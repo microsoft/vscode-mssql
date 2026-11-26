@@ -56,6 +56,7 @@ export enum TelemetryViews {
     ServiceClient = "ServiceClient",
     SqlToolsMcp = "SqlToolsMcp",
     ProtocolHandler = "ProtocolHandler",
+    SqlApp = "SqlApp",
 }
 
 export enum TelemetryActions {
@@ -366,6 +367,17 @@ export enum TelemetryActions {
     PeekDefinitionRequested = "PeekDefinitionRequested",
     IntellisenseQuantile = "IntellisenseQuantile",
     // ------------------------------- </ SQL Tools Service > -----------------------------------
+    // ------------------------------- < Build a SQL app > --------------------------------------
+    SqlAppOpened = "SqlAppOpened",
+    SqlAppBuildClicked = "SqlAppBuildClicked",
+    SqlAppReadyCheck = "SqlAppReadyCheck",
+    SqlAppBuildStep = "SqlAppBuildStep",
+    SqlAppDatabaseReady = "SqlAppDatabaseReady",
+    SqlAppAgentHandoff = "SqlAppAgentHandoff",
+    SqlAppPromptRun = "SqlAppPromptRun",
+    SqlAppChecksRun = "SqlAppChecksRun",
+    SqlAppDeployStarted = "SqlAppDeployStarted",
+    // ------------------------------- </ Build a SQL app > -------------------------------------
 }
 
 /**

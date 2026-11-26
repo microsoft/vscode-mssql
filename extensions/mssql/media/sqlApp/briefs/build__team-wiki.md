@@ -13,18 +13,18 @@ Build the wiki and task board for a team. People keep their pages (specs, runboo
 
 The default team is Litware, a product team of about 12 people that builds Litware Shifts, a shift scheduling app for restaurants and stores. The examples in this prompt use it.
 
-Read the entire instruction set before executing. Ask the person four questions before you start, together:
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions. Ask the person four questions before you start, together:
 
 1. **What kind of team is it?** Offer three or four examples, such as a software product team (the default), a marketing agency, a school department, or a research lab, and accept their own. If they already have pages, such as a folder of Markdown files, ask where they are and import them as each page's first version instead of generated pages.
 2. **What is the team called?** Suggest a name that fits their answer to the first question, and use Litware if they keep the default. The name appears in the header, the page title, the pages themselves and the README.
 3. **Which database should it use?**
-   - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
-   - **An Azure SQL Database they already have**: ask for the server and database name.
-   - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
+    - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
+    - **An Azure SQL Database they already have**: ask for the server and database name.
+    - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
 4. **Where should it run?**
-   - **On this machine only** (the default): against the database from question 3. No deploy files.
-   - **Azure**: the same, plus Azure Container Apps with `azd up`.
-   - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
+    - **On this machine only** (the default): against the database from question 3. No deploy files.
+    - **Azure**: the same, plus Azure Container Apps with `azd up`.
+    - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
 
 Build for those answers. The kind of team and its name set the sections, pages, tasks, people and copy. The database sets how the app connects. Where it runs changes only the Ship it section.
 
@@ -45,7 +45,7 @@ Design for the job: reading and writing team knowledge, and answering "what did 
 4. **Compare.** Two versions side by side, aligned line by line: removed lines on the left, added lines on the right, changed lines paired with the changed words marked inside them, and long unchanged runs collapsed to "12 unchanged lines". A header names both versions with their authors and times, and the title too if it changed.
 5. **Editor.** Markdown on the left, a live preview on the right, a title field and an optional edit summary ("Add the canary step"). Saving carries the version the edit started from. If someone else saved in between, a conflict dialog says who saved, when and with what summary, links to their changes, says whether your edits and theirs overlap, and offers **Merge** (a three-way merge that keeps both sets of changes and marks any lines both of you changed, for you to resolve before saving), **Overwrite with mine** (saves yours as a new version; theirs stays in the history) and **Copy my text**. Unsaved text survives a reload.
 6. **Tasks board.** Columns To do, In progress, Blocked and Done. Each card shows its title, assignee, due date and the page it belongs to; a page shows its tasks, and a card links back to its page. Editors add tasks, edit them and move them between columns, by drag and drop and by keyboard. Tasks have their own history, with the same conflict check. The board follows the time slider, so you can see what was in progress last Tuesday.
-7. **This week.** A feed of what changed, grouped by day: page edits with their summaries and line counts, new pages, deletions, restores, and task changes ("Theo Lindqvist finished *Remove the 9 flags that are fully on*", "John Doe moved *Payroll: daily overtime* to Blocked"). Each page entry opens the matching comparison. A range control for the last 7 days (the default) and the last 30 days.
+7. **This week.** A feed of what changed, grouped by day: page edits with their summaries and line counts, new pages, deletions, restores, and task changes ("Theo Lindqvist finished _Remove the 9 flags that are fully on_", "John Doe moved _Payroll: daily overtime_ to Blocked"). Each page entry opens the matching comparison. A range control for the last 7 days (the default) and the last 30 days.
 8. **Search.** Full-text search across page titles and bodies with the matching words highlighted in a snippet. With the slider in the past, search runs against the wiki as it was then, and the results say so.
 9. **Summarize changes.** On a page: "What changed since Monday?" A short summary of the edits between that date and now, written only from the page's version history, with each point citing the versions it came from. A citation opens that comparison.
 10. **Deleted pages.** Pages deleted in the past year, who deleted them and when, with "Bring back" for editors. A page that comes back keeps its whole history.
@@ -140,6 +140,10 @@ Build only what the person chose.
 - `npx rayfin up` deploys it, and `npx rayfin up status` confirms it.
 
 For Azure or Fabric, the README says how to deploy, how to tear it down, and what it costs at rest.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

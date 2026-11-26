@@ -1,0 +1,238 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        A roles table (Reader, Editor) beside a chat transcript where an agent reads rows and is
+        refused a delete.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#a4265e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Data agent</text>
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="520"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="72" y="188" font-size="34" font-weight="700" fill="#1f2328">Roles</text>
+    <g
+        transform="translate(312 214) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+        <circle cx="8" cy="8" r="2" />
+    </g>
+    <g
+        transform="translate(392 214) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M10.5 2.5l3 3-8 8H2.5v-3Z" />
+    </g>
+    <g
+        transform="translate(472 214) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9" />
+    </g>
+    <path d="M64 270H536" stroke="#d6dbe1" stroke-width="2" />
+    <text x="72" y="332" font-size="36" font-weight="600" fill="#1f2328">Reader</text>
+    <circle cx="330" cy="318" r="22" fill="#0e700e" />
+    <g
+        transform="translate(316 304) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <circle cx="410" cy="318" r="22" fill="#e3e8ed" />
+    <g
+        transform="translate(398 306) scale(1.5)"
+        fill="none"
+        stroke="#8a949e"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+    </g>
+    <circle cx="490" cy="318" r="22" fill="#e3e8ed" />
+    <g
+        transform="translate(478 306) scale(1.5)"
+        fill="none"
+        stroke="#8a949e"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+    </g>
+    <path d="M64 366H536" stroke="#d6dbe1" stroke-width="2" />
+    <text x="72" y="428" font-size="36" font-weight="600" fill="#1f2328">Editor</text>
+    <circle cx="330" cy="414" r="22" fill="#0e700e" />
+    <g
+        transform="translate(316 400) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <circle cx="410" cy="414" r="22" fill="#0e700e" />
+    <g
+        transform="translate(396 400) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <circle cx="490" cy="414" r="22" fill="#e3e8ed" />
+    <g
+        transform="translate(478 402) scale(1.5)"
+        fill="none"
+        stroke="#8a949e"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+    </g>
+    <path d="M64 462H536" stroke="#d6dbe1" stroke-width="2" />
+    <g
+        transform="translate(72 494) scale(2.5)"
+        fill="none"
+        stroke="#a4265e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <rect x="130" y="506" width="150" height="18" rx="9" fill="#59636e" />
+    <rect x="400" y="508" width="110" height="14" rx="7" fill="#c5ced8" />
+    <g
+        transform="translate(72 578) scale(2.5)"
+        fill="none"
+        stroke="#a4265e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <rect x="130" y="590" width="190" height="18" rx="9" fill="#59636e" />
+    <rect x="400" y="592" width="110" height="14" rx="7" fill="#c5ced8" />
+    <g
+        transform="translate(72 662) scale(2.5)"
+        fill="none"
+        stroke="#a4265e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <rect x="130" y="674" width="130" height="18" rx="9" fill="#59636e" />
+    <rect x="400" y="676" width="110" height="14" rx="7" fill="#c5ced8" />
+    <circle cx="624" cy="166" r="28" fill="#a4265e" />
+    <g
+        transform="translate(608 150) scale(2)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="3" y="5" width="10" height="8" rx="2" />
+        <path d="M8 2.5V5" />
+        <circle cx="6" cy="9" r=".6" />
+        <circle cx="10" cy="9" r=".6" />
+    </g>
+    <rect
+        x="668"
+        y="128"
+        width="572"
+        height="236"
+        rx="18"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="700" y="186" font-size="34" font-weight="600" fill="#1f2328">Read 12 orders</text>
+    <rect
+        x="700"
+        y="212"
+        width="508"
+        height="124"
+        rx="8"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="724" y="234" width="200" height="14" rx="7" fill="#c5ced8" />
+    <rect x="980" y="234" width="90" height="14" rx="7" fill="#c5ced8" />
+    <rect x="724" y="268" width="200" height="14" rx="7" fill="#c5ced8" />
+    <rect x="980" y="268" width="90" height="14" rx="7" fill="#c5ced8" />
+    <rect x="724" y="302" width="200" height="14" rx="7" fill="#c5ced8" />
+    <rect x="980" y="302" width="90" height="14" rx="7" fill="#c5ced8" />
+    <rect x="912.5" y="396" width="327.5" height="84" rx="20" fill="#f4e5ec" />
+    <text x="1208" y="451" font-size="34" fill="#1f2328" text-anchor="end">Delete order 1042</text>
+    <circle cx="624" cy="554" r="28" fill="#a4265e" />
+    <g
+        transform="translate(608 538) scale(2)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="3" y="5" width="10" height="8" rx="2" />
+        <path d="M8 2.5V5" />
+        <circle cx="6" cy="9" r=".6" />
+        <circle cx="10" cy="9" r=".6" />
+    </g>
+    <rect
+        x="668"
+        y="512"
+        width="400"
+        height="92"
+        rx="18"
+        fill="#fde7e9"
+        stroke="#e8a1a8"
+        stroke-width="2" />
+    <g
+        transform="translate(696 538) scale(2.5)"
+        fill="none"
+        stroke="#b10e1c"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="3" y="7" width="10" height="7" rx="1.5" />
+        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </g>
+    <text x="752" y="572" font-size="40" font-weight="700" fill="#b10e1c">Refused</text>
+    <rect x="700" y="636" width="360" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

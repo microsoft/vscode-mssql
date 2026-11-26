@@ -3273,6 +3273,137 @@
     "Native TypeScript (Tedious)": "Native TypeScript (Tedious)",
     "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.": "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.",
     "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.": "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.",
+    "Build a SQL app (Preview)": "Build a SQL app (Preview)",
+    "SQL app: {0}/{0} is the project's template title, for example CRM for a small team": {
+        "message": "SQL app: {0}",
+        "comment": ["{0} is the project's template title, for example CRM for a small team"]
+    },
+    "SQL app": "SQL app",
+    "SQL app: {0}/{0} is the project's template title": {
+        "message": "SQL app: {0}",
+        "comment": ["{0} is the project's template title"]
+    },
+    "Database: {0}. App: {1}. Open the project page./{0} and {1} are status values such as Running or Stopped": {
+        "message": "Database: {0}. App: {1}. Open the project page.",
+        "comment": ["{0} and {1} are status values such as Running or Stopped"]
+    },
+    "Open project page": "Open project page",
+    "App": "App",
+    "Next prompts": "Next prompts",
+    "Not built yet": "Not built yet",
+    "Checking": "Checking",
+    "Build a SQL app is turned off. Turn on the mssql.sqlApp.enabled setting to use it.": "Build a SQL app is turned off. Turn on the mssql.sqlApp.enabled setting to use it.",
+    "This folder was not started from a Build a SQL app template.": "This folder was not started from a Build a SQL app template.",
+    "Build a SQL app": "Build a SQL app",
+    "Databases for apps started with Build a SQL app": "Databases for apps started with Build a SQL app",
+    "Choose where to create the project": "Choose where to create the project",
+    "Prompt copied. Paste it into your agent in an empty folder.": "Prompt copied. Paste it into your agent in an empty folder.",
+    "Create the folder and write the brief": "Create the folder and write the brief",
+    "Start a local Azure SQL database (port {0})/{0} is a TCP port number": {
+        "message": "Start a local Azure SQL database (port {0})",
+        "comment": ["{0} is a TCP port number"]
+    },
+    "Write the connection for {0} to .env/{0} is the name of a saved connection": {
+        "message": "Write the connection for {0} to .env",
+        "comment": ["{0} is the name of a saved connection"]
+    },
+    "Write the connection for your free Azure SQL database to .env": "Write the connection for your free Azure SQL database to .env",
+    "Write the connection for your database to .env": "Write the connection for your database to .env",
+    "Open the folder in this window": "Open the folder in this window",
+    "Start Copilot with the prompt": "Start Copilot with the prompt",
+    "Creating the folder": "Creating the folder",
+    "Writing the brief": "Writing the brief",
+    "Starting the local database": "Starting the local database",
+    "Creating the app database": "Creating the app database",
+    "Writing the connection": "Writing the connection",
+    "Opening the folder": "Opening the folder",
+    "Starting Copilot": "Starting Copilot",
+    "Try again": "Try again",
+    "Show output": "Show output",
+    "Build started at {0}./{0} is a local date and time": {
+        "message": "Build started at {0}.",
+        "comment": ["{0} is a local date and time"]
+    },
+    "This step did not finish. Show output for details.": "This step did not finish. Show output for details.",
+    "Could not create the folder.": "Could not create the folder.",
+    "The folder is not empty. Choose another folder.": "The folder is not empty. Choose another folder.",
+    "Could not write the project files.": "Could not write the project files.",
+    "Could not open the folder.": "Could not open the folder.",
+    "No container runtime is running. Start Docker or Podman, then try again.": "No container runtime is running. Start Docker or Podman, then try again.",
+    "Could not download the Azure SQL Database image.": "Could not download the Azure SQL Database image.",
+    "Could not create the database container.": "Could not create the database container.",
+    "The container did not become ready.": "The container did not become ready.",
+    "Could not create the app database and user.": "Could not create the app database and user.",
+    "The saved connection was not found.": "The saved connection was not found.",
+    "Copilot Chat did not open. The prompt is copied. Paste it into Copilot Chat.": "Copilot Chat did not open. The prompt is copied. Paste it into Copilot Chat.",
+    "This check did not finish.": "This check did not finish.",
+    "Full-text search in the local container currently needs an x64 machine.": "Full-text search in the local container currently needs an x64 machine.",
+    "Docker is running": "Docker is running",
+    "Podman is running": "Podman is running",
+    "Docker is installed but not running.": "Docker is installed but not running.",
+    "Docker is installed but not running. Start Docker, then check again.": "Docker is installed but not running. Start Docker, then check again.",
+    "Podman is installed but not running. Run podman machine start, then check again.": "Podman is installed but not running. Run podman machine start, then check again.",
+    "No container runtime found.": "No container runtime found.",
+    "GitHub Copilot is signed in": "GitHub Copilot is signed in",
+    "GitHub Copilot is not signed in.": "GitHub Copilot is not signed in.",
+    "GitHub Copilot is not installed.": "GitHub Copilot is not installed.",
+    "Azure SQL skills are installed": "Azure SQL skills are installed",
+    "Azure SQL skills are not installed.": "Azure SQL skills are not installed.",
+    "Azure SQL skills can be installed only in a local window.": "Azure SQL skills can be installed only in a local window.",
+    "No language runtime needed": "No language runtime needed",
+    "{0} found/{0} is one or more runtime names, for example .NET SDK": {
+        "message": "{0} found",
+        "comment": ["{0} is one or more runtime names, for example .NET SDK"]
+    },
+    "{0} was not found. Copilot can install it, or you can install it first./{0} is a runtime name, for example Node.js": {
+        "message": "{0} was not found. Copilot can install it, or you can install it first.",
+        "comment": ["{0} is a runtime name, for example Node.js"]
+    },
+    "Port {0} is free/{0} is a TCP port": {
+        "message": "Port {0} is free",
+        "comment": ["{0} is a TCP port"]
+    },
+    "Port {0} is in use. The database will use {1}./{0} and {1} are TCP ports": {
+        "message": "Port {0} is in use. The database will use {1}.",
+        "comment": ["{0} and {1} are TCP ports"]
+    },
+    "No free port was found for the database.": "No free port was found for the database.",
+    "Azure account: signed in": "Azure account: signed in",
+    "Azure account: not signed in.": "Azure account: not signed in.",
+    "Create the free Azure SQL database first. When it is ready, choose Existing and pick its connection.": "Create the free Azure SQL database first. When it is ready, choose Existing and pick its connection.",
+    "Using {0}/{0} is the name of a saved connection": {
+        "message": "Using {0}",
+        "comment": ["{0} is the name of a saved connection"]
+    },
+    "Choose a saved connection.": "Choose a saved connection.",
+    "No saved connections yet.": "No saved connections yet.",
+    "Use a free Azure SQL database": "Use a free Azure SQL database",
+    "Use an existing database": "Use an existing database",
+    "Install a container runtime": "Install a container runtime",
+    "Start Docker": "Start Docker",
+    "Check again": "Check again",
+    "Install GitHub Copilot": "Install GitHub Copilot",
+    "Copy prompt instead": "Copy prompt instead",
+    "Install {0}/{0} is a runtime name, for example Node.js": {
+        "message": "Install {0}",
+        "comment": ["{0} is a runtime name, for example Node.js"]
+    },
+    "Create a free Azure SQL database": "Create a free Azure SQL database",
+    "The container {0} was not found./{0} is a container name": {
+        "message": "The container {0} was not found.",
+        "comment": ["{0} is a container name"]
+    },
+    "Docker or Podman is not running, so the database status is unknown.": "Docker or Podman is not running, so the database status is unknown.",
+    "Check it works": "Check it works",
+    "This app has no check command yet. Copilot records it in .azuresql/quickstart.json when the app runs.": "This app has no check command yet. Copilot records it in .azuresql/quickstart.json when the app runs.",
+    "This app has no run command yet. Copilot records it in .azuresql/quickstart.json when the app runs.": "This app has no run command yet. Copilot records it in .azuresql/quickstart.json when the app runs.",
+    "This project has no saved connection. Open it from the Connections view.": "This project has no saved connection. Open it from the Connections view.",
+    "That did not open. Show output for details.": "That did not open. Show output for details.",
+    "Remove {0} from SQL apps?/{0} is the project's template title": {
+        "message": "Remove {0} from SQL apps?",
+        "comment": ["{0} is the project's template title"]
+    },
+    "This removes its saved connection and hides it from the side bar and status bar. The folder and the database container stay.": "This removes its saved connection and hides it from the side bar and status bar. The folder and the database container stay.",
     "Pin this result set to a read-only tab": "Pin this result set to a read-only tab",
     "Pin result set": "Pin result set",
     "PRODUCTION connection — modifications will ask for confirmation": "PRODUCTION connection — modifications will ask for confirmation",
@@ -5171,7 +5302,6 @@
     "Waiting for you": "Waiting for you",
     "Check Docker": "Check Docker",
     "Checking for Docker": "Checking for Docker",
-    "Start Docker": "Start Docker",
     "Starting Docker Desktop": "Starting Docker Desktop",
     "Wait for Docker engine": "Wait for Docker engine",
     "Waiting for Docker to start": "Waiting for Docker to start",
@@ -7166,5 +7296,305 @@
         "message": "Copy discount code {0}",
         "comment": ["{0} is a registration discount code, e.g. VSCODE200"]
     },
-    "Discount code copied": "Discount code copied"
+    "Discount code copied": "Discount code copied",
+    "Pick a template. Copilot builds it on Azure SQL, running on your machine.": "Pick a template. Copilot builds it on Azure SQL, running on your machine.",
+    "Describe the app you want to build": "Describe the app you want to build",
+    "Try:": "Try:",
+    "Surprise me": "Surprise me",
+    "Closest templates:": "Closest templates:",
+    "{0} of {1} characters/{0} is the number of characters typed{1} is the limit": {
+        "message": "{0} of {1} characters",
+        "comment": ["{0} is the number of characters typed", "{1} is the limit"]
+    },
+    "Type at least {0} characters to build./{0} is the minimum number of characters": {
+        "message": "Type at least {0} characters to build.",
+        "comment": ["{0} is the minimum number of characters"]
+    },
+    "Apps": "Apps",
+    "Building blocks": "Building blocks",
+    "Prompts": "Prompts",
+    "Template types": "Template types",
+    "Categories": "Categories",
+    "Category: {0}/{0} is the selected category, such as All or Websites": {
+        "message": "Category: {0}",
+        "comment": ["{0} is the selected category, such as All or Websites"]
+    },
+    "Search templates": "Search templates",
+    "Search building blocks": "Search building blocks",
+    "Search prompts": "Search prompts",
+    "{0} ({1})/{0} is a filter name{1} is the number of active choices": {
+        "message": "{0} ({1})",
+        "comment": ["{0} is a filter name", "{1} is the number of active choices"]
+    },
+    "Stack": "Stack",
+    "More": "More",
+    "Remove filter {0}/{0} is the filter, such as SQL feature: Temporal tables": {
+        "message": "Remove filter {0}",
+        "comment": ["{0} is the filter, such as SQL feature: Temporal tables"]
+    },
+    "Sort: {0}/{0} is the sort order, such as Recommended": {
+        "message": "Sort: {0}",
+        "comment": ["{0} is the sort order, such as Recommended"]
+    },
+    "All templates": "All templates",
+    "1 template": "1 template",
+    "{0} templates/{0} is the number of templates": {
+        "message": "{0} templates",
+        "comment": ["{0} is the number of templates"]
+    },
+    "No templates match those filters.": "No templates match those filters.",
+    "No prompts match that search.": "No prompts match that search.",
+    "No building blocks match that search.": "No building blocks match that search.",
+    "Describe your app instead": "Describe your app instead",
+    "Not what you need?": "Not what you need?",
+    "Describe your app and we will write the prompt.": "Describe your app and we will write the prompt.",
+    "You are offline. Showing saved templates.": "You are offline. Showing saved templates.",
+    "Could not load the latest templates. Showing the built-in set.": "Could not load the latest templates. Showing the built-in set.",
+    "That template needs a newer version of the MSSQL extension.": "That template needs a newer version of the MSSQL extension.",
+    "Opened from the Azure SQL Developer Hub. Nothing has run yet. Review the template, then choose Build with Copilot.": "Opened from the Azure SQL Developer Hub. Nothing has run yet. Review the template, then choose Build with Copilot.",
+    "Copy prompt for {0}/{0} is a template or prompt title": {
+        "message": "Copy prompt for {0}",
+        "comment": ["{0} is a template or prompt title"]
+    },
+    "Build {0}/{0} is a template title": {
+        "message": "Build {0}",
+        "comment": ["{0} is a template title"]
+    },
+    "More actions for {0}/{0} is a template title": {
+        "message": "More actions for {0}",
+        "comment": ["{0} is a template title"]
+    },
+    "Open the prompt for {0}/{0} is a template title": {
+        "message": "Open the prompt for {0}",
+        "comment": ["{0} is a template title"]
+    },
+    "Copy full prompt": "Copy full prompt",
+    "Get the code": "Get the code",
+    "Coming soon": "Coming soon",
+    "Open on the Developer Hub": "Open on the Developer Hub",
+    "View details": "View details",
+    "Needs a cloud database on this machine": "Needs a cloud database on this machine",
+    "+{0}/{0} is the number of SQL features not shown": {
+        "message": "+{0}",
+        "comment": ["{0} is the number of SQL features not shown"]
+    },
+    "1 more SQL feature": "1 more SQL feature",
+    "{0} more SQL features/{0} is a number": {
+        "message": "{0} more SQL features",
+        "comment": ["{0} is a number"]
+    },
+    "Level: {0}/{0} is Basic, Intermediate, or Advanced": {
+        "message": "Level: {0}",
+        "comment": ["{0} is Basic, Intermediate, or Advanced"]
+    },
+    "Prompt copied": "Prompt copied",
+    "SQL copied": "SQL copied",
+    "URL copied": "URL copied",
+    "Could not copy. Select the text and copy it.": "Could not copy. Select the text and copy it.",
+    "Run {0}/{0} is a prompt title": {
+        "message": "Run {0}",
+        "comment": ["{0} is a prompt title"]
+    },
+    "No inputs": "No inputs",
+    "1 input": "1 input",
+    "{0} inputs/{0} is the number of inputs": {
+        "message": "{0} inputs",
+        "comment": ["{0} is the number of inputs"]
+    },
+    "Sent to Copilot": "Sent to Copilot",
+    "Mark as done": "Mark as done",
+    "Available when the app is running.": "Available when the app is running.",
+    "From your database, {0}./{0} is a database name, such as appdb": {
+        "message": "From your database, {0}.",
+        "comment": ["{0} is a database name, such as appdb"]
+    },
+    "From the template's data model.": "From the template's data model.",
+    "Choose file": "Choose file",
+    "Select a table": "Select a table",
+    "Select an option": "Select an option",
+    "Show prompt": "Show prompt",
+    "Hide prompt": "Hide prompt",
+    "Screens": "Screens",
+    "What you get": "What you get",
+    "How it uses Azure SQL": "How it uses Azure SQL",
+    "Data model": "Data model",
+    "Prompt": "Prompt",
+    "Make it yours": "Make it yours",
+    "Secure and ship": "Secure and ship",
+    "Related templates": "Related templates",
+    "Hide SQL": "Hide SQL",
+    "Copy SQL for {0}/{0} is a SQL feature, such as Temporal tables": {
+        "message": "Copy SQL for {0}",
+        "comment": ["{0} is a SQL feature, such as Temporal tables"]
+    },
+    "Data model with the tables {0}/{0} is a list of table names": {
+        "message": "Data model with the tables {0}",
+        "comment": ["{0} is a list of table names"]
+    },
+    "{0} to {1}/{0} and {1} are related table names": {
+        "message": "{0} to {1}",
+        "comment": ["{0} and {1} are related table names"]
+    },
+    "Prompt length": "Prompt length",
+    "Short": "Short",
+    "View as Markdown": "View as Markdown",
+    "About {0} words/{0} is a rounded number of words, such as 3,000": {
+        "message": "About {0} words",
+        "comment": ["{0} is a rounded number of words, such as 3,000"]
+    },
+    "Copy this prompt to build with another agent. Build with Copilot sets up the project and sends Copilot its own prompt.": "Copy this prompt to build with another agent. Build with Copilot sets up the project and sends Copilot its own prompt.",
+    "Loading the brief": "Loading the brief",
+    "The full brief is not available. Showing the short prompt.": "The full brief is not available. Showing the short prompt.",
+    "Build with Copilot": "Build with Copilot",
+    "More actions": "More actions",
+    "You need": "You need",
+    "Build: {0}/{0} is a template title or the idea the user typed": {
+        "message": "Build: {0}",
+        "comment": ["{0} is a template title or the idea the user typed"]
+    },
+    "Start with": "Start with",
+    "Starter code": "Starter code",
+    "Generate": "Generate",
+    "Coming soon for this template.": "Coming soon for this template.",
+    "Verified code. Runs in about {0} minutes./{0} is a number of minutes": {
+        "message": "Verified code. Runs in about {0} minutes.",
+        "comment": ["{0} is a number of minutes"]
+    },
+    "Verified code.": "Verified code.",
+    "Copilot builds it from the brief. Pick another stack if you like.": "Copilot builds it from the brief. Pick another stack if you like.",
+    "Copilot proposes the screens and tables first and waits for your OK.": "Copilot proposes the screens and tables first and waits for your OK.",
+    "Existing": "Existing",
+    "Choose a connection": "Choose a connection",
+    "No saved connections. Add one in the Connections view.": "No saved connections. Add one in the Connections view.",
+    "Business name": "Business name",
+    "Verified": "Verified",
+    "Not verified": "Not verified",
+    "Folder name": "Folder name",
+    "That folder already exists and is not empty. Choose another folder or name.": "That folder already exists and is not empty. Choose another folder or name.",
+    "Ready check": "Ready check",
+    "What happens next": "What happens next",
+    "Create and build": "Create and build",
+    "Create and run": "Create and run",
+    "Fix 1 item to continue.": "Fix 1 item to continue.",
+    "Fix {0} items to continue./{0} is a number": {
+        "message": "Fix {0} items to continue.",
+        "comment": ["{0} is a number"]
+    },
+    "Wait for the ready check to finish.": "Wait for the ready check to finish.",
+    "Build progress": "Build progress",
+    "Information": "Information",
+    "Pending": "Pending",
+    "{0}: {1}/{0} is a step name{1} is its status, such as Done": {
+        "message": "{0}: {1}",
+        "comment": ["{0} is a step name", "{1} is its status, such as Done"]
+    },
+    "Elapsed time {0}/{0} is a duration, such as 04:12": {
+        "message": "Elapsed time {0}",
+        "comment": ["{0} is a duration, such as 04:12"]
+    },
+    "Took {0}/{0} is a duration, such as 0:12": {
+        "message": "Took {0}",
+        "comment": ["{0} is a duration, such as 0:12"]
+    },
+    "Open app": "Open app",
+    "Run and debug": "Run and debug",
+    "Open folder in terminal": "Open folder in terminal",
+    "Open BRIEF.md": "Open BRIEF.md",
+    "Open quickstart.json": "Open quickstart.json",
+    "Remove from SQL apps": "Remove from SQL apps",
+    "{0} · from the {1} template, version {2}, {3}/{0} is the business name{1} is the template title{2} is a version number{3} is Starter code or Generate": {
+        "message": "{0} · from the {1} template, version {2}, {3}",
+        "comment": [
+            "{0} is the business name",
+            "{1} is the template title",
+            "{2} is a version number",
+            "{3} is Starter code or Generate"
+        ]
+    },
+    "From the {0} template, version {1}, {2}/{0} is the template title{1} is a version number{2} is Starter code or Generate": {
+        "message": "From the {0} template, version {1}, {2}",
+        "comment": [
+            "{0} is the template title",
+            "{1} is a version number",
+            "{2} is Starter code or Generate"
+        ]
+    },
+    "Built from your idea": "Built from your idea",
+    "Database: {0}/{0} is a status, such as Running": {
+        "message": "Database: {0}",
+        "comment": ["{0} is a status, such as Running"]
+    },
+    "App: {0}/{0} is a status, such as Running": {
+        "message": "App: {0}",
+        "comment": ["{0} is a status, such as Running"]
+    },
+    "Start database": "Start database",
+    "Journey": "Journey",
+    "{0}, done/{0} is a journey stage, such as Set up": {
+        "message": "{0}, done",
+        "comment": ["{0} is a journey stage, such as Set up"]
+    },
+    "{0}, current stage/{0} is a journey stage, such as Make it yours": {
+        "message": "{0}, current stage",
+        "comment": ["{0} is a journey stage, such as Make it yours"]
+    },
+    "Trust this folder to continue. The extension runs only the commands listed above.": "Trust this folder to continue. The extension runs only the commands listed above.",
+    "Copilot is building your app": "Copilot is building your app",
+    "Usually about {0} minutes. You can keep working./{0} is a number of minutes": {
+        "message": "Usually about {0} minutes. You can keep working.",
+        "comment": ["{0} is a number of minutes"]
+    },
+    "You can keep working.": "You can keep working.",
+    "Read the brief": "Read the brief",
+    "Create the schema": "Create the schema",
+    "Build the screens": "Build the screens",
+    "Load sample data": "Load sample data",
+    "Run the checks": "Run the checks",
+    "Show chat": "Show chat",
+    "{0} is running./{0} is the app's title": {
+        "message": "{0} is running.",
+        "comment": ["{0} is the app's title"]
+    },
+    "Next:": "Next:",
+    "Copilot built this app from BRIEF.md in the project folder.": "Copilot built this app from BRIEF.md in the project folder.",
+    "The build has not started yet.": "The build has not started yet.",
+    "Add capabilities": "Add capabilities",
+    "{0} of {1} passed/{0} is the number of checks that passed{1} is the total": {
+        "message": "{0} of {1} passed",
+        "comment": ["{0} is the number of checks that passed", "{1} is the total"]
+    },
+    "Run checks": "Run checks",
+    "Run checks to see results": "Run checks to see results",
+    "Last run {0}/{0} is a time, such as 3:42 PM": {
+        "message": "Last run {0}",
+        "comment": ["{0} is a time, such as 3:42 PM"]
+    },
+    "Fix with Copilot": "Fix with Copilot",
+    "Mark as passed: {0}/{0} is a check, such as Create a deal and drag it across stages.": {
+        "message": "Mark as passed: {0}",
+        "comment": ["{0} is a check, such as Create a deal and drag it across stages."]
+    },
+    "Checks passed.": "Checks passed.",
+    "Checks failed with exit code {0}./{0} is a process exit code": {
+        "message": "Checks failed with exit code {0}.",
+        "comment": ["{0} is a process exit code"]
+    },
+    "Not run": "Not run",
+    "Tools": "Tools",
+    "Open in Connections": "Open in Connections",
+    "Put the database and the app on Azure. Nothing is created without your OK.": "Put the database and the app on Azure. Nothing is created without your OK.",
+    "Move the database to Azure": "Move the database to Azure",
+    "Creates a free Azure SQL database and copies your schema. You choose whether to copy data.": "Creates a free Azure SQL database and copies your schema. You choose whether to copy data.",
+    "Deploy the app": "Deploy the app",
+    "Copilot deploys to Azure Container Apps. It lists every resource and waits for your OK.": "Copilot deploys to Azure Container Apps. It lists every resource and waits for your OK.",
+    "Switch to passwordless": "Switch to passwordless",
+    "The app signs in to the database with a managed identity.": "The app signs in to the database with a managed identity.",
+    "Start wizard": "Start wizard",
+    "Move the database first.": "Move the database first.",
+    "Deploy the app first.": "Deploy the app first.",
+    "Your app is live.": "Your app is live.",
+    "Copy URL": "Copy URL",
+    "After you ship": "After you ship",
+    "Show all building blocks": "Show all building blocks",
+    "Show fewer": "Show fewer"
 }

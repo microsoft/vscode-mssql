@@ -1,0 +1,212 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Live line charts above a device grid where one device is alerting.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#5c2e91" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Fabrikam devices</text>
+    <rect x="1080" y="26" width="110" height="44" rx="22" fill="rgba(255,255,255,.2)" />
+    <circle cx="1106" cy="48" r="9" fill="#ff6b6b" />
+    <text x="1124" y="58" font-size="28" font-weight="600" fill="#fff">Live</text>
+    <rect
+        x="40"
+        y="128"
+        width="590"
+        height="300"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="68" y="180" font-size="30" font-weight="600" fill="#59636e">Temperature</text>
+    <path d="M68 262H602" stroke="#d13438" stroke-width="3" stroke-dasharray="12 10" />
+    <polyline
+        points="68,301 101,296 135,305 168,290 202,297 235,292 268,299 302,286 335,294 368,290 402,296 435,288 469,292 502,284 535,290 569,240 602,225"
+        fill="none"
+        stroke="#5c2e91"
+        stroke-width="6"
+        stroke-linejoin="round"
+        stroke-linecap="round" />
+    <circle cx="602" cy="225.2" r="12" fill="#d13438" stroke="#fff" stroke-width="5" />
+    <rect
+        x="650"
+        y="128"
+        width="590"
+        height="300"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="678" y="180" font-size="30" font-weight="600" fill="#59636e">Pressure</text>
+    <polyline
+        points="678,324 711,316 745,320 778,313 812,318 845,311 878,315 912,316 945,309 978,313 1012,315 1045,307 1079,311 1112,313 1145,309 1179,311 1212,307"
+        fill="none"
+        stroke="#9577b8"
+        stroke-width="6"
+        stroke-linejoin="round"
+        stroke-linecap="round" />
+    <rect
+        x="40"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="74" cy="490" r="10" fill="#2f9e44" />
+    <rect x="96" y="482" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="62" y="548" width="70" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="243"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="277" cy="490" r="10" fill="#2f9e44" />
+    <rect x="299" y="482" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="265" y="548" width="90" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="446"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fde7e9"
+        stroke="#d13438"
+        stroke-width="4" />
+    <g
+        transform="translate(466 472) scale(2.25)"
+        fill="none"
+        stroke="#d13438"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 2 14.5 13.5h-13Z M8 6.5v3.2M8 11.6v.2" />
+    </g>
+    <text x="510" y="504" font-size="34" font-weight="700" fill="#b10e1c">Pump 7</text>
+    <text x="466" y="570" font-size="44" font-weight="700" fill="#b10e1c">92°C</text>
+    <rect
+        x="649"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="683" cy="490" r="10" fill="#2f9e44" />
+    <rect x="705" y="482" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="671" y="548" width="80" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="852"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="886" cy="490" r="10" fill="#2f9e44" />
+    <rect x="908" y="482" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="874" y="548" width="74" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="1055"
+        y="452"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="1089" cy="490" r="10" fill="#2f9e44" />
+    <rect x="1111" y="482" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="1077" y="548" width="66" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="40"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="74" cy="652" r="10" fill="#2f9e44" />
+    <rect x="96" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="62" y="710" width="70" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="243"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="277" cy="652" r="10" fill="#2f9e44" />
+    <rect x="299" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="265" y="710" width="90" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="446"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="480" cy="652" r="10" fill="#2f9e44" />
+    <rect x="502" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="468" y="710" width="60" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="649"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="683" cy="652" r="10" fill="#2f9e44" />
+    <rect x="705" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="671" y="710" width="80" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="852"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="886" cy="652" r="10" fill="#2f9e44" />
+    <rect x="908" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="874" y="710" width="74" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="1055"
+        y="614"
+        width="184"
+        height="146"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="1089" cy="652" r="10" fill="#2f9e44" />
+    <rect x="1111" y="644" width="100" height="16" rx="8" fill="#59636e" />
+    <rect x="1077" y="710" width="66" height="22" rx="11" fill="#c5ced8" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

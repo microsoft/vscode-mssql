@@ -1,0 +1,207 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Tables listed on the left, generated endpoints on the right (GET /api/Product and a GraphQL
+        query).
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#3b5b7a" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Contoso API</text>
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="440"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(68 156) scale(2.5)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <ellipse cx="8" cy="4" rx="5" ry="2" />
+        <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" />
+    </g>
+    <text x="124" y="188" font-size="34" font-weight="700" fill="#1f2328">Tables</text>
+    <rect
+        x="64"
+        y="226"
+        width="392"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(88 248) scale(2.5)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <text x="148" y="281" font-size="34" font-weight="600" fill="#1f2328">Product</text>
+    <rect
+        x="64"
+        y="330"
+        width="392"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(88 352) scale(2.5)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <text x="148" y="385" font-size="34" font-weight="600" fill="#1f2328">Customer</text>
+    <rect
+        x="64"
+        y="434"
+        width="392"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(88 456) scale(2.5)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <text x="148" y="489" font-size="34" font-weight="600" fill="#1f2328">Order</text>
+    <rect
+        x="64"
+        y="538"
+        width="392"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(88 560) scale(2.5)"
+        fill="none"
+        stroke="#9aa5b1"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" />
+        <path d="M2 6.5h12M6.5 6.5V13" />
+    </g>
+    <rect x="148" y="572" width="140" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="520" cy="448" r="32" fill="#3b5b7a" />
+    <g
+        transform="translate(503 431) scale(2.125)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M2.5 8h11M9.5 4l4 4-4 4" />
+    </g>
+    <rect
+        x="560"
+        y="128"
+        width="680"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(588 156) scale(2.5)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8Z" />
+    </g>
+    <text x="644" y="188" font-size="34" font-weight="700" fill="#1f2328">Endpoints</text>
+    <rect
+        x="584"
+        y="226"
+        width="632"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="604" y="243" width="104" height="50" rx="8" fill="#dbe7f3" />
+    <text x="628.658" y="278" font-size="28" font-weight="700" fill="#24507c">GET</text>
+    <text x="732" y="280" font-size="32" font-weight="600" fill="#1f2328">/api/Product</text>
+    <rect
+        x="584"
+        y="330"
+        width="632"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="604" y="347" width="104" height="50" rx="8" fill="#dbe7f3" />
+    <text x="628.658" y="382" font-size="28" font-weight="700" fill="#24507c">GET</text>
+    <text x="732" y="384" font-size="32" font-weight="600" fill="#1f2328">/api/Customer</text>
+    <rect
+        x="584"
+        y="434"
+        width="632"
+        height="84"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="604" y="451" width="150" height="50" rx="8" fill="#efe4f5" />
+    <text x="623.14" y="486" font-size="28" font-weight="700" fill="#6b2c91">GraphQL</text>
+    <text x="778" y="488" font-size="32" font-weight="600" fill="#1f2328">/graphql</text>
+    <rect
+        x="584"
+        y="538"
+        width="632"
+        height="206"
+        rx="10"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="604" y="556" width="87" height="46" rx="23" fill="#dff6dd" />
+    <text x="623" y="589" font-size="28" font-weight="600" fill="#0e700e">200</text>
+    <rect x="636" y="624" width="120" height="14" rx="7" fill="#9dadbd" />
+    <rect x="780" y="624" width="180" height="14" rx="7" fill="#c5ced8" />
+    <rect x="636" y="658" width="120" height="14" rx="7" fill="#9dadbd" />
+    <rect x="780" y="658" width="140" height="14" rx="7" fill="#c5ced8" />
+    <rect x="636" y="692" width="120" height="14" rx="7" fill="#9dadbd" />
+    <rect x="780" y="692" width="200" height="14" rx="7" fill="#c5ced8" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

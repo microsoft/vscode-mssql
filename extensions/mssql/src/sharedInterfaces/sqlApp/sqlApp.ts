@@ -182,12 +182,20 @@ export interface SqlAppWebviewState {
     /** Webview URI of media/sqlApp/thumbnails, no trailing slash. */
     thumbnailBaseUri: string;
     /** Where the gallery panel should open; consumed by the webview on change. */
-    initialRoute?: { page: "gallery" } | { page: "detail"; templateId: string } | { page: "build"; target: BuildTarget };
+    initialRoute?:
+        | { page: "gallery" }
+        | { page: "detail"; templateId: string }
+        | { page: "build"; target: BuildTarget };
     /** Bumped each time the host asks the webview to navigate, so the same route can be re-applied. */
     routeNonce: number;
     deepLink?: DeepLinkArrival;
     build?: BuildPanelState;
     project?: ProjectState;
+    /**
+     * process.arch of the extension host ("x64", "arm64"). Optional: when absent the webview
+     * assumes x64. Templates with requires.x64Only show "Needs a cloud database on this machine".
+     */
+    hostArch?: string;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -234,7 +242,11 @@ export interface SqlAppReducers {
 export namespace SqlAppCopyRequest {
     /** Copies text to the clipboard. `kind` is for telemetry only. */
     export const type = new RequestType<
-        { text: string; kind: "short" | "full" | "prompt" | "block" | "idea" | "command" | "url"; id?: string },
+        {
+            text: string;
+            kind: "short" | "full" | "prompt" | "block" | "idea" | "command" | "url";
+            id?: string;
+        },
         boolean,
         void
     >("sqlApp/copy");
@@ -276,16 +288,20 @@ export namespace SqlAppRunToolRequest {
 
 export namespace SqlAppSendToCopilotRequest {
     /** Copies the text and sends it to Copilot agent mode. Returns false when chat is unavailable. */
-    export const type = new RequestType<{ text: string; kind: "build" | "idea" | "prompt" }, boolean, void>(
-        "sqlApp/sendToCopilot",
-    );
+    export const type = new RequestType<
+        { text: string; kind: "build" | "idea" | "prompt" },
+        boolean,
+        void
+    >("sqlApp/sendToCopilot");
 }
 
 export namespace SqlAppPickFileRequest {
     /** Lets the user pick a file for a prompt input; returns a workspace-relative path. */
-    export const type = new RequestType<{ filters?: Record<string, string[]> }, string | undefined, void>(
-        "sqlApp/pickFile",
-    );
+    export const type = new RequestType<
+        { filters?: Record<string, string[]> },
+        string | undefined,
+        void
+    >("sqlApp/pickFile");
 }
 
 /** Webview-local option shape for the Build panel's database segment. */

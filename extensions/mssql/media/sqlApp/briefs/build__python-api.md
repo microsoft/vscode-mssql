@@ -14,11 +14,12 @@ validated: false
 **Purpose:** Build a FastAPI service for a task list with list, create, and complete endpoints, connected to an existing Azure SQL Database with a Microsoft Entra token. No passwords.
 
 **Scope:**
+
 - Assumes Python 3.10 or newer (`mssql-python` has no distribution for 3.9) and an Azure SQL Database that already exists. The person running this has signed in with `az login`.
 - Uses `mssql-python`, the current Microsoft driver, not `pyodbc`. The connection URL dialect name is not needed here; there is no ORM.
 - If the project already has code, add this as a new module and preserve what exists.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -168,6 +169,10 @@ curl -s localhost:8000/tasks
 ```
 
 ---
+
+## Run record
+
+When the API runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl` (such as `http://localhost:8000`). Create the file if it is missing, and keep every key already in it. Make the check command test each validation rule below and write one result per rule, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Add an "Under the hood" section to the README that lists the SQL each endpoint runs. Neither file holds a password or a connection string.
 
 ## Validation rules
 

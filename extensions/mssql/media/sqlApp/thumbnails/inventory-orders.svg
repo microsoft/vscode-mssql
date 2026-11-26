@@ -1,0 +1,154 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Wide World Importers stock table with two low-stock rows highlighted and a Reorder button.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Wide World Importers</text>
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <text x="40" y="184" font-size="48" font-weight="700" fill="#1f2328">Stock</text>
+    <rect x="190" y="162" width="160" height="18" rx="9" fill="#c5ced8" />
+    <rect x="984" y="132" width="256" height="72" rx="10" fill="#0f6cbd" />
+    <g
+        transform="translate(1010 150) scale(2.25)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 3v10M3 8h10" />
+    </g>
+    <text x="1060" y="180" font-size="34" font-weight="600" fill="#fff">Reorder</text>
+    <rect
+        x="40"
+        y="230"
+        width="1200"
+        height="538"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <path d="M42 300H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="132" y="256" width="90" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1030" y="256" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="72"
+        y="324"
+        width="34"
+        height="34"
+        rx="8"
+        fill="#fff"
+        stroke="#9aa5b1"
+        stroke-width="2" />
+    <rect x="132" y="318" width="46" height="46" rx="8" fill="#cfe2f2" />
+    <rect x="200" y="332" width="260" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="332" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <text x="1150" y="353" font-size="34" font-weight="400" fill="#59636e" text-anchor="end">
+        128
+    </text>
+    <rect x="42" y="379" width="1196" height="77" fill="#fff4ce" />
+    <rect x="42" y="379" width="8" height="77" fill="#c19c00" />
+    <path d="M42 379H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="72" y="401" width="34" height="34" rx="8" fill="#0f6cbd" />
+    <g
+        transform="translate(75 404) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <rect x="132" y="395" width="46" height="46" rx="8" fill="#e7e0f1" />
+    <rect x="200" y="409" width="220" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="409" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <rect x="850" y="392" width="111" height="52" rx="26" fill="#fde7e9" />
+    <text x="872" y="429" font-size="32" font-weight="600" fill="#b10e1c">Low</text>
+    <text x="1150" y="430" font-size="34" font-weight="700" fill="#b10e1c" text-anchor="end">
+        4
+    </text>
+    <path d="M42 456H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect
+        x="72"
+        y="478"
+        width="34"
+        height="34"
+        rx="8"
+        fill="#fff"
+        stroke="#9aa5b1"
+        stroke-width="2" />
+    <rect x="132" y="472" width="46" height="46" rx="8" fill="#cde6e7" />
+    <rect x="200" y="486" width="300" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="486" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <text x="1150" y="507" font-size="34" font-weight="400" fill="#59636e" text-anchor="end">
+        86
+    </text>
+    <rect x="42" y="533" width="1196" height="77" fill="#fff4ce" />
+    <rect x="42" y="533" width="8" height="77" fill="#c19c00" />
+    <path d="M42 533H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="72" y="555" width="34" height="34" rx="8" fill="#0f6cbd" />
+    <g
+        transform="translate(75 558) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <rect x="132" y="549" width="46" height="46" rx="8" fill="#cfe2f2" />
+    <rect x="200" y="563" width="190" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="563" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <rect x="850" y="546" width="111" height="52" rx="26" fill="#fde7e9" />
+    <text x="872" y="583" font-size="32" font-weight="600" fill="#b10e1c">Low</text>
+    <text x="1150" y="584" font-size="34" font-weight="700" fill="#b10e1c" text-anchor="end">
+        2
+    </text>
+    <path d="M42 610H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect
+        x="72"
+        y="632"
+        width="34"
+        height="34"
+        rx="8"
+        fill="#fff"
+        stroke="#9aa5b1"
+        stroke-width="2" />
+    <rect x="132" y="626" width="46" height="46" rx="8" fill="#e7e0f1" />
+    <rect x="200" y="640" width="240" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="640" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <text x="1150" y="661" font-size="34" font-weight="400" fill="#59636e" text-anchor="end">
+        240
+    </text>
+    <path d="M42 687H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect
+        x="72"
+        y="709"
+        width="34"
+        height="34"
+        rx="8"
+        fill="#fff"
+        stroke="#9aa5b1"
+        stroke-width="2" />
+    <rect x="132" y="703" width="46" height="46" rx="8" fill="#cde6e7" />
+    <rect x="200" y="717" width="280" height="18" rx="9" fill="#59636e" />
+    <rect x="600" y="717" width="140" height="16" rx="8" fill="#e3e8ed" />
+    <text x="1150" y="738" font-size="34" font-weight="400" fill="#59636e" text-anchor="end">
+        57
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

@@ -1,0 +1,174 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Pipeline board (Lead, Qualified, Proposal, Won) with deal cards such as Northwind Traders,
+        $18,400, and a Possible duplicate flag on one contact.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Pipeline</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect x="32" y="128" width="252" height="640" rx="12" fill="#eef1f4" />
+    <text x="54" y="182" font-size="36" font-weight="700" fill="#1f2328">Lead</text>
+    <rect
+        x="44"
+        y="208"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="66" y="242" width="130" height="18" rx="9" fill="#59636e" />
+    <rect x="66" y="276" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="66" y="320" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="232" cy="332" r="20" fill="#038387" />
+    <rect
+        x="44"
+        y="388"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="66" y="422" width="110" height="18" rx="9" fill="#59636e" />
+    <rect x="66" y="456" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="66" y="500" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="232" cy="512" r="20" fill="#ca5010" />
+    <rect
+        x="44"
+        y="568"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="66" y="602" width="140" height="18" rx="9" fill="#59636e" />
+    <rect x="66" y="636" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="66" y="680" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="232" cy="692" r="20" fill="#4f6bed" />
+    <rect x="300" y="128" width="408" height="640" rx="12" fill="#eef1f4" />
+    <text x="322" y="182" font-size="36" font-weight="700" fill="#1f2328">Qualified</text>
+    <rect x="616" y="162" width="70" height="16" rx="8" fill="#c5ced8" />
+    <rect x="312" y="214" width="384" height="160" rx="12" fill="#1f2328" opacity=".07" />
+    <rect x="312" y="210" width="384" height="160" rx="12" fill="#1f2328" opacity=".06" />
+    <rect
+        x="312"
+        y="208"
+        width="384"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#0f6cbd"
+        stroke-width="3" />
+    <text x="336" y="264" font-size="34" font-weight="700" fill="#1f2328">Northwind Traders</text>
+    <text x="336" y="332" font-size="52" font-weight="700" fill="#0f6cbd">$18,400</text>
+    <circle cx="650" cy="318" r="26" fill="#8764b8" />
+    <rect
+        x="312"
+        y="388"
+        width="384"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#e3c35a"
+        stroke-width="3" />
+    <rect x="334" y="420" width="170" height="18" rx="9" fill="#59636e" />
+    <rect x="334" y="450" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="332" y="480" width="345" height="52" rx="26" fill="#fff4ce" />
+    <g
+        transform="translate(348 490.8) scale(1.9)"
+        fill="none"
+        stroke="#7a5800"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 2 14.5 13.5h-13Z M8 6.5v3.2M8 11.6v.2" />
+    </g>
+    <text x="388.4" y="517" font-size="32" font-weight="600" fill="#7a5800">
+        Possible duplicate
+    </text>
+    <rect
+        x="312"
+        y="568"
+        width="384"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="334" y="602" width="240" height="18" rx="9" fill="#59636e" />
+    <rect x="334" y="636" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="334" y="680" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="656" cy="692" r="20" fill="#c239b3" />
+    <rect x="724" y="128" width="252" height="640" rx="12" fill="#eef1f4" />
+    <text x="746" y="182" font-size="36" font-weight="700" fill="#1f2328">Proposal</text>
+    <rect
+        x="736"
+        y="208"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="758" y="242" width="130" height="18" rx="9" fill="#59636e" />
+    <rect x="758" y="276" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="758" y="320" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="924" cy="332" r="20" fill="#4f6bed" />
+    <rect
+        x="736"
+        y="388"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="758" y="422" width="110" height="18" rx="9" fill="#59636e" />
+    <rect x="758" y="456" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="758" y="500" width="90" height="22" rx="11" fill="#9fc4e5" />
+    <circle cx="924" cy="512" r="20" fill="#c239b3" />
+    <rect x="992" y="128" width="252" height="640" rx="12" fill="#eef1f4" />
+    <text x="1014" y="182" font-size="36" font-weight="700" fill="#1f2328">Won</text>
+    <rect
+        x="1004"
+        y="208"
+        width="228"
+        height="160"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="1026" y="242" width="100" height="18" rx="9" fill="#59636e" />
+    <rect x="1026" y="276" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1026" y="320" width="90" height="22" rx="11" fill="#0e700e" />
+    <circle cx="1192" cy="332" r="20" fill="#c239b3" />
+    <circle cx="1192" cy="252" r="20" fill="#0e700e" />
+    <g
+        transform="translate(1180 240) scale(1.5)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

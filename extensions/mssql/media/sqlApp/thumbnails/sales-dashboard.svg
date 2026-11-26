@@ -1,0 +1,99 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Proseware KPI tiles, a revenue line chart, and an Ask box containing a question.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#5c2e91" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Proseware sales</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="384"
+        height="150"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="68" y="180" font-size="30" fill="#59636e">Revenue</text>
+    <text x="68" y="248" font-size="56" font-weight="700" fill="#1f2328">$1.2M</text>
+    <rect
+        x="448"
+        y="128"
+        width="384"
+        height="150"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="476" y="180" font-size="30" fill="#59636e">Orders</text>
+    <text x="476" y="248" font-size="56" font-weight="700" fill="#1f2328">8,412</text>
+    <rect
+        x="856"
+        y="128"
+        width="384"
+        height="150"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="884" y="180" font-size="30" fill="#59636e">Growth</text>
+    <text x="884" y="248" font-size="56" font-weight="700" fill="#0e700e">+12%</text>
+    <rect
+        x="40"
+        y="302"
+        width="1200"
+        height="300"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g stroke="#e3e8ed" stroke-width="2">
+        <path d="M72 380H1208" />
+        <path d="M72 450H1208" />
+        <path d="M72 520H1208" />
+    </g>
+    <polygon
+        points="72,570 72,501 175,483 279,492 382,464 485,469 588,444 692,450 795,425 898,432 1001,404 1105,391 1208,358 1208,570"
+        fill="#ebe6f2" />
+    <polyline
+        points="72,501 175,483 279,492 382,464 485,469 588,444 692,450 795,425 898,432 1001,404 1105,391 1208,358"
+        fill="none"
+        stroke="#5c2e91"
+        stroke-width="7"
+        stroke-linejoin="round"
+        stroke-linecap="round" />
+    <circle cx="1208" cy="358.4" r="12" fill="#5c2e91" stroke="#fff" stroke-width="5" />
+    <rect x="72" y="330" width="160" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="40"
+        y="626"
+        width="1200"
+        height="142"
+        rx="12"
+        fill="#fff"
+        stroke="#5c2e91"
+        stroke-width="4" />
+    <g transform="translate(72 676) scale(2.625)" fill="#5c2e91">
+        <path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" />
+    </g>
+    <text x="134" y="711" font-size="38" fill="#1f2328">Which region grew fastest?</text>
+    <rect x="1060" y="650" width="156" height="94" rx="10" fill="#5c2e91" />
+    <text x="1138" y="710" font-size="36" font-weight="600" fill="#fff" text-anchor="middle">
+        Ask
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

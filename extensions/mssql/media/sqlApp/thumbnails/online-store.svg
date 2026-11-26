@@ -1,0 +1,86 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Tailspin Toys product page showing Only 3 left and a cart hold countdown.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0e7a6e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Tailspin Toys</text>
+    <rect x="900" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <rect x="1020" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <g
+        transform="translate(1168 30) scale(2.25)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M1.5 2.5h2l1.5 8h7.5l1.5-6H4.2" />
+        <circle cx="6" cy="13" r="1" />
+        <circle cx="12" cy="13" r="1" />
+    </g>
+    <circle cx="1210" cy="34" r="15" fill="#fff" />
+    <text x="1210" y="44" font-size="28" font-weight="700" fill="#0e7a6e" text-anchor="middle">
+        1
+    </text>
+    <rect x="40" y="128" width="600" height="640" rx="12" fill="#e7f2f1" />
+    <path d="M130 432H460Q540 432 540 458Q540 484 460 484H130Z" fill="#e9a23b" />
+    <path d="M300 432L330 300H390L400 432Z" fill="#d6524a" />
+    <path d="M300 484L330 600H390L400 484Z" fill="#c2443d" />
+    <path d="M130 432L110 350H160L190 432Z" fill="#d6524a" />
+    <circle cx="450" cy="456" r="18" fill="#fff" opacity=".85" />
+    <rect x="536" y="380" width="14" height="156" rx="7" fill="#5b6670" />
+    <text x="690" y="214" font-size="56" font-weight="700" fill="#1f2328">Stunt plane</text>
+    <rect x="690" y="246" width="220" height="18" rx="9" fill="#c5ced8" />
+    <text x="690" y="330" font-size="48" font-weight="600" fill="#1f2328">$39.99</text>
+    <rect x="690" y="360" width="333" height="80" rx="40" fill="#fde7e9" />
+    <g
+        transform="translate(724 379.1) scale(2.612)"
+        fill="none"
+        stroke="#b10e1c"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 2 14.5 13.5h-13Z M8 6.5v3.2M8 11.6v.2" />
+    </g>
+    <text x="775.8" y="415" font-size="44" font-weight="600" fill="#b10e1c">Only 3 left</text>
+    <rect x="690" y="474" width="550" height="92" rx="10" fill="#0e7a6e" />
+    <text x="965" y="533" font-size="36" font-weight="600" fill="#fff" text-anchor="middle">
+        Add to cart
+    </text>
+    <rect
+        x="690"
+        y="598"
+        width="550"
+        height="130"
+        rx="12"
+        fill="#fff4ce"
+        stroke="#e3c35a"
+        stroke-width="2" />
+    <g
+        transform="translate(722 641) scale(2.875)"
+        fill="none"
+        stroke="#7a5800"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="790" y="678" font-size="36" font-weight="600" fill="#7a5800">Cart hold</text>
+    <text x="1204" y="682" font-size="52" font-weight="700" fill="#7a5800" text-anchor="end">
+        9:42
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

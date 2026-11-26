@@ -178,6 +178,10 @@
     <trans-unit id="++CODE++dbfb6fb3f275d24e8e32113cbbabeffe9d78165e6bdaf5b82c0fede5881451b5">
       <source xml:lang="en">+ Create Connection Group</source>
     </trans-unit>
+    <trans-unit id="++CODE++c1f1ce192ff9c55b831ebb127ba980f30a9675ce070e8fee6a9bb1d188eb3320">
+      <source xml:lang="en">+{0}</source>
+      <note>{0} is the number of SQL features not shown</note>
+    </trans-unit>
     <trans-unit id="++CODE++ffa4599627193dcc5580da1c4ea06c039bec3aff5a12c86729973b18648195da">
       <source xml:lang="en">, Col</source>
     </trans-unit>
@@ -220,6 +224,12 @@
     <trans-unit id="++CODE++f8b8883f0c9d8d823a8df096ebde57ec04abe9f9cbc4eea1cbc3454c5025c484">
       <source xml:lang="en">1 hour</source>
     </trans-unit>
+    <trans-unit id="++CODE++2e538c1647020516f74a9f38337aff9bd792238018138056bfc4e514bb0968d9">
+      <source xml:lang="en">1 input</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1cc113d412596c44d86d8020403287f9c55148411e83706d6f62944ac560fc67">
+      <source xml:lang="en">1 more SQL feature</source>
+    </trans-unit>
     <trans-unit id="++CODE++d5f4c3002f680249739d3e05c784800b888753a9d697bc07b5acf4eb0d2cdb9d">
       <source xml:lang="en">1 object deployed</source>
     </trans-unit>
@@ -234,6 +244,9 @@
     </trans-unit>
     <trans-unit id="++CODE++623e78b5bca41393286d3b34ba12d740b3dfc69c0d7c8af4db2229b7c3bc67de">
       <source xml:lang="en">1 skill</source>
+    </trans-unit>
+    <trans-unit id="++CODE++161932480f6d6958a3f22bc6040ca1bb8f5477101e0a1bb149ea4fcb62550da0">
+      <source xml:lang="en">1 template</source>
     </trans-unit>
     <trans-unit id="++CODE++b0a4d8a2401239ab045539ceaf4c647e96e5b143d5ec1cbb3892241805590732">
       <source xml:lang="en">1 warning</source>
@@ -375,6 +388,10 @@
       <source xml:lang="en">ATLANTA</source>
       <note>City where the SQLCON conference takes place, shown in capital letters</note>
     </trans-unit>
+    <trans-unit id="++CODE++9a122753f1cec35b0a1d3686fdef525c846233450517e75b9e1f116b3cc1ec1d">
+      <source xml:lang="en">About {0} words</source>
+      <note>{0} is a rounded number of words, such as 3,000</note>
+    </trans-unit>
     <trans-unit id="++CODE++89713b9c9c1b8f659c9f49db25e4a47886dd673fee248c3f650391f09a759cef">
       <source xml:lang="en">Accept</source>
     </trans-unit>
@@ -509,6 +526,9 @@
     </trans-unit>
     <trans-unit id="++CODE++f929081d85d7455c7414f04435ed1583c3ae9bcbbb8b0ab7cb160848f4945d5d">
       <source xml:lang="en">Add at least one filter value before saving this filter.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a8a11e1f0fc774d2ad04c09b66890baab541d102f2ae64f8e6a57a8d4f33e797">
+      <source xml:lang="en">Add capabilities</source>
     </trans-unit>
     <trans-unit id="++CODE++b7fcd3ba4ed0707d6bd561508d2841d345833737409969f18f1bb60568c9544f">
       <source xml:lang="en">Add configuration to the current workspace</source>
@@ -659,6 +679,9 @@
     <trans-unit id="++CODE++3f545aa57f78a315212ce8d19669341213bb4d998c8b9648ae1c6044086d06e4">
       <source xml:lang="en">After installing a container engine, select Retry. If it is still not detected, restart VS Code to pick up PATH changes.</source>
     </trans-unit>
+    <trans-unit id="++CODE++4aa1cf0ea368fc457714fd0c1f7a42f9d5210f86ce7156f80d1f5325511af0f6">
+      <source xml:lang="en">After you ship</source>
+    </trans-unit>
     <trans-unit id="++CODE++7cb0154423f4e208531c0ab32537384bffd7b92ace440743085f715a3a9042b7">
       <source xml:lang="en">Agent mode</source>
     </trans-unit>
@@ -703,6 +726,9 @@
     </trans-unit>
     <trans-unit id="++CODE++222b823b4b06fbaee8182e65844c15a278fe21f952490451c025e85fed20945f">
       <source xml:lang="en">All severities</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ffb4b44abb4fae895a40e5d4843769db1591a8b2a6f8edd63e61165b1ac473b0">
+      <source xml:lang="en">All templates</source>
     </trans-unit>
     <trans-unit id="++CODE++4d33c136b843b3ddc449137e1c655e000f830c7ce36da8d6645e9a76633d035f">
       <source xml:lang="en">Allow Null</source>
@@ -804,6 +830,13 @@
     <trans-unit id="++CODE++cd49d6cc64ed982f76900e24f39621c175be85e18b284e1a8aa0fcc616747da5">
       <source xml:lang="en">Any Azure resources created have been left in place. Check the target before retrying and choose a new database name.</source>
     </trans-unit>
+    <trans-unit id="++CODE++0d04bfeb7d64b71c74fc925cca93d683154e8cc7e6e5838faced498e34c9984d">
+      <source xml:lang="en">App</source>
+    </trans-unit>
+    <trans-unit id="++CODE++89dfecad59203ee49f5d2c1c3c63ebd461510352f778f1b65fea8df60750fb20">
+      <source xml:lang="en">App: {0}</source>
+      <note>{0} is a status, such as Running</note>
+    </trans-unit>
     <trans-unit id="++CODE++a6f31505cd1943fe9695363ab1c0a08e79c015c0747830d411a24e29689f4899">
       <source xml:lang="en">Append to the existing backup set</source>
     </trans-unit>
@@ -880,6 +913,9 @@
     </trans-unit>
     <trans-unit id="++CODE++6007acbe30b2cd98703e83350ea665c06009fcd51f26dd73b309294235f45f21">
       <source xml:lang="en">Approve</source>
+    </trans-unit>
+    <trans-unit id="++CODE++89dd748442c194857825848e1500abbbc5f52fb067ad27fb05dc9fb23eebba3b">
+      <source xml:lang="en">Apps</source>
     </trans-unit>
     <trans-unit id="++CODE++5a0515f60bd3693347830f37a0e69fa8477aa11b9fb3b0fef1a52e898ce46a76">
       <source xml:lang="en">Are you sure you want to cancel this background task?</source>
@@ -1072,6 +1108,9 @@
     <trans-unit id="++CODE++0b5cc185ca6a07f98625ce51f17da6ab56e7003264c3b98dac6324d231d61652">
       <source xml:lang="en">Automatically selects an available Microsoft Entra ID identity from providers installed on your system. Click the info icon to learn more.</source>
     </trans-unit>
+    <trans-unit id="++CODE++d23686103366cce8f889b963c0484d3211194bb6eee6bec2c95a30717f2c4f1c">
+      <source xml:lang="en">Available when the app is running.</source>
+    </trans-unit>
     <trans-unit id="++CODE++b38ae2c5b84529e8027b43a69c8ce9426a3cb081dae97b77bdcd2fdc5a9df742">
       <source xml:lang="en">Average</source>
     </trans-unit>
@@ -1182,6 +1221,15 @@
     <trans-unit id="++CODE++d58bf1f323a38f50b921c7d963ad40d4323ebb5085fc456c8afbcc6542b0eb7a">
       <source xml:lang="en">Azure SQL databases provisioning</source>
     </trans-unit>
+    <trans-unit id="++CODE++e49d03e29f5a5d781d2b2e57daab7e7f9bb1434a8b4d9ab7fc518b2e77ef756e">
+      <source xml:lang="en">Azure SQL skills are installed</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bca6811312032b7335e531ab418dc566bccaf5a8c3d8e5a44ac16784afb6b9d3">
+      <source xml:lang="en">Azure SQL skills are not installed.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3df3eb10630f9336928f5980b6d69ccffb7449532786dcd75720e92ed26b5497">
+      <source xml:lang="en">Azure SQL skills can be installed only in a local window.</source>
+    </trans-unit>
     <trans-unit id="++CODE++30589904fe40cc5cf062e9a15ff419200e9fb4c82a3c44e4873d78aa1b0eb751">
       <source xml:lang="en">Azure SQL target</source>
     </trans-unit>
@@ -1194,6 +1242,12 @@
     <trans-unit id="++CODE++27dda4355b44df3f400de7845fe1bfc83a880707d4630f52be097d95625f7bfa">
       <source xml:lang="en">Azure account &apos;{0}&apos; was not found. Sign in with the correct account or select a different one.</source>
       <note>{0} is the display name or ID of the Azure account that was not found</note>
+    </trans-unit>
+    <trans-unit id="++CODE++471cd1098c90aa733b2c97895018c0ae491aad92fdc347dc9d07d2ef852144b2">
+      <source xml:lang="en">Azure account: not signed in.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++26cdbaf2fdd2cf4df593199f6761048a22c864140fedb758f1021012e6d7f158">
+      <source xml:lang="en">Azure account: signed in</source>
     </trans-unit>
     <trans-unit id="++CODE++54d6357819e0a33bbf39d4ec071dd52f206561df9a795f622fb8bc6fd08506b7">
       <source xml:lang="en">Azure location</source>
@@ -1417,6 +1471,15 @@
     <trans-unit id="++CODE++5f33398fd058c49bcbe7d8a66910102a22546719983c1ef4e8710f8323aab90c">
       <source xml:lang="en">Build History</source>
     </trans-unit>
+    <trans-unit id="++CODE++698918c9ab5430cb010719ec88b32d073c45c75f6e6bfc33d0ad7d9c5cf9306f">
+      <source xml:lang="en">Build a SQL app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++069c43ab770d969baf01b6cd75a258c90f9674c049b4f4bb39646e556d7dbed4">
+      <source xml:lang="en">Build a SQL app (Preview)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0bf80dc03a3d609d087acc50f6cb87c531cba402f8208ee5505da20dfd105ac0">
+      <source xml:lang="en">Build a SQL app is turned off. Turn on the mssql.sqlApp.enabled setting to use it.</source>
+    </trans-unit>
     <trans-unit id="++CODE++13c21cbf0c8262d9afe95473cca56d822ff75f02ee7857e032bad6473fbd73ec">
       <source xml:lang="en">Build a database-backed app from setup to API and running.</source>
     </trans-unit>
@@ -1441,8 +1504,18 @@
     <trans-unit id="++CODE++e6cb9e0e853fd4aa07ae0bfe1b3928c0dd224e8d592e8af73d092705ce56a706">
       <source xml:lang="en">Build or tooling issue</source>
     </trans-unit>
+    <trans-unit id="++CODE++776b21faa0feadf4c80b8392f26ba85ec6a7af8c8e924c41fdcc0461f7908ca2">
+      <source xml:lang="en">Build progress</source>
+    </trans-unit>
+    <trans-unit id="++CODE++185d6c12abf647cff8c2ac2128be8a63018e57a9727f85daaf44a6e7d0b95878">
+      <source xml:lang="en">Build started at {0}.</source>
+      <note>{0} is a local date and time</note>
+    </trans-unit>
     <trans-unit id="++CODE++bb58800ec91d1ccd8fc4f138bc7f5d65dc2dab9fd3a00222f1fb478036140092">
       <source xml:lang="en">Build the persistence layer for this app: tables for its entities, ordered migrations that are safe to re-run, and the data access code it calls. Keep the app&apos;s tables, migration history and locks in their own schema, and run migrations only against the app&apos;s database. Make sure a migration can never report success while leaving something that fails later.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++13dd5b220eb9e47dc397460b4312448a3f25f063c014f718ac4487dad6ab7969">
+      <source xml:lang="en">Build the screens</source>
     </trans-unit>
     <trans-unit id="++CODE++83786570b57c8ba630ba1a34a6392b74bd535658df4105674f535468e8bf66a3">
       <source xml:lang="en">Build with AI using GitHub Copilot</source>
@@ -1450,20 +1523,37 @@
     <trans-unit id="++CODE++167a9f61c87101ded76d9d8e39680662a12b6ac2aa063cc9442060968683c079">
       <source xml:lang="en">Build with Code Analysis</source>
     </trans-unit>
+    <trans-unit id="++CODE++8be0f00b5e786827497df12d3576851bb6e0200b09d7b76a65dde03264cb0742">
+      <source xml:lang="en">Build with Copilot</source>
+    </trans-unit>
+    <trans-unit id="++CODE++693fa7fa9877607f8b7aaae8479e8be0b0cf66daf49fb731f92c31dbb5f760b5">
+      <source xml:lang="en">Build {0}</source>
+      <note>{0} is a template title</note>
+    </trans-unit>
     <trans-unit id="++CODE++070df86dfd0e7f4066a971ef2e0d5b9ee8ddbb826c4edf0924026bca37ac603f">
       <source xml:lang="en">Build {0}</source>
     </trans-unit>
     <trans-unit id="++CODE++b3fe0b5ce7a20241890435d5ce1a96ce37143bd71bcb1f855995388e00b559e0">
       <source xml:lang="en">Build, publish with the visual Publish Dialog, and analyze SQL projects with Code Analysis</source>
     </trans-unit>
+    <trans-unit id="++CODE++ed1b0e9c5701a75ecc2ad69237438e588e5de96e59824da5f15e1bc669c7f831">
+      <source xml:lang="en">Build: {0}</source>
+      <note>{0} is a template title or the idea the user typed</note>
+    </trans-unit>
     <trans-unit id="++CODE++0858ea10700a4d39530b2d54f88b290bc6d74404a384e148adef6ef52982f2d4">
       <source xml:lang="en">Building and checking Azure SQL support</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8d09a1432e430de6081610022477918ac62bb85563726c6e4245b4d95d0d530c">
+      <source xml:lang="en">Building blocks</source>
     </trans-unit>
     <trans-unit id="++CODE++9168a1046e45504ed34edeecd99ec73be336161e82395399aa9a3c1d912be6b2">
       <source xml:lang="en">Building {0}...</source>
     </trans-unit>
     <trans-unit id="++CODE++55b4a6e44ed8c1cdf729b8f240b9a2241674bcb579bf4c327e6b3da947a08ca0">
       <source xml:lang="en">Builds the {0} SQL project</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bf02f194fd819ef5b18a3930a8188d7909e00615fd6b3e33ad75ab37f8c9a76f">
+      <source xml:lang="en">Built from your idea</source>
     </trans-unit>
     <trans-unit id="++CODE++0e065649e8d08d5182df2d21e09c4601b250d55237faf7166fb300ea125f3d8b">
       <source xml:lang="en">Built-in encryption, firewall rules, and Microsoft Entra ID integration to protect your data.</source>
@@ -1473,6 +1563,9 @@
     </trans-unit>
     <trans-unit id="++CODE++6f52d618fb243f0ae137c3c850eb0bda8b347766a553b613fc210f6eb6bb5c97">
       <source xml:lang="en">Bulk-logged</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a921756ed1ccfa2a883d041baf5c266e8629839ba7d13d14690eb5fe15c658a9">
+      <source xml:lang="en">Business name</source>
     </trans-unit>
     <trans-unit id="++CODE++6248ef8e6f3f4bffe577436b4b10be7aac958451c9c04117656b54ca93601f2b">
       <source xml:lang="en">By group · latency p95</source>
@@ -1660,8 +1753,15 @@
     <trans-unit id="++CODE++9527fb2b3d5ccb62606c88f7604ddb16febed19faead67b1edf263f6e0c8fe0b">
       <source xml:lang="en">Cascade</source>
     </trans-unit>
+    <trans-unit id="++CODE++b8b1d894c683725260dcd78f8ed64f979331a1ab61fc8311e9ccfc300fd5de20">
+      <source xml:lang="en">Categories</source>
+    </trans-unit>
     <trans-unit id="++CODE++292c06f0045a45d044be282b132b7055ae224e18e02b523a451d8ea96fadfd24">
       <source xml:lang="en">Category</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b9cc4ec7332b8d7c162c05d918175926db9da7f207ebd8923d379c9d5f47f241">
+      <source xml:lang="en">Category: {0}</source>
+      <note>{0} is the selected category, such as All or Websites</note>
     </trans-unit>
     <trans-unit id="++CODE++16f637921eba69b04b80b33acfce138c0f48121ce6b33eda1a10aaf7c5216b23">
       <source xml:lang="en">Certificates</source>
@@ -1790,8 +1890,17 @@
     <trans-unit id="++CODE++ab9c8309d8c68accad01eeca5137b9224898ee13dca8aa8e31715c8db5ea6320">
       <source xml:lang="en">Check Docker</source>
     </trans-unit>
+    <trans-unit id="++CODE++fb7099ad8e818d42eceefe0d97c824fd54ddb0eeef54c263ec72c77d39198ac9">
+      <source xml:lang="en">Check again</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2249f06fd327dd625d21581c294a679a535846014b41fd7e604584622c1225e5">
+      <source xml:lang="en">Check it works</source>
+    </trans-unit>
     <trans-unit id="++CODE++c4152381e591eb56f29211e9e1041f2db298ba2a28040a4bff7894f1602bb4ca">
       <source xml:lang="en">Check output pane for more details</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0dfe1d63c9d868967e5de8777847eeb8e53b08533f1736ddf596d37e9df1737c">
+      <source xml:lang="en">Checking</source>
     </trans-unit>
     <trans-unit id="++CODE++49642942f7d4c80ba07961e658a4514aa19b474b6154b0716d674fa23dfcaf52">
       <source xml:lang="en">Checking Docker</source>
@@ -1847,6 +1956,13 @@
     <trans-unit id="++CODE++2e5f79bb94a8c40b3a103600323d7faee672abfb51f3c38679aab02fd4075a8d">
       <source xml:lang="en">Checking...</source>
     </trans-unit>
+    <trans-unit id="++CODE++4c90d4f673681c4e628f424f963adc5a8b6bd1124f9123ffe7d0981238b999de">
+      <source xml:lang="en">Checks failed with exit code {0}.</source>
+      <note>{0} is a process exit code</note>
+    </trans-unit>
+    <trans-unit id="++CODE++a837bcb5433dbb20be75bc6dd477f9f6ea0c3447da93ae55f117a5f82172d0d1">
+      <source xml:lang="en">Checks passed.</source>
+    </trans-unit>
     <trans-unit id="++CODE++a1fb02a00cfacc8f4e60be92e03ecba3eedba5a49fb2911abaf3e4e7dff72373">
       <source xml:lang="en">Checks your local database for Azure compatibility, then deploys its schema, or schema and data, to a new free tier Azure SQL Database.</source>
     </trans-unit>
@@ -1877,6 +1993,9 @@
     <trans-unit id="++CODE++a89bad7e873f85fc6867185da8c42b2743f3264bf2df68800c16c23a20e1a9cf">
       <source xml:lang="en">Choose a Microsoft Entra tenant</source>
     </trans-unit>
+    <trans-unit id="++CODE++5d554ff71ee5e4ffaa430f026a206263e19eb522a2d684496e81d1b848b5af46">
+      <source xml:lang="en">Choose a connection</source>
+    </trans-unit>
     <trans-unit id="++CODE++b05ab4483a5949bf2effb49592a7bb9dceafedb9a3c6aae12a32341025fc1511">
       <source xml:lang="en">Choose a connection profile from the list below</source>
     </trans-unit>
@@ -1895,6 +2014,9 @@
     <trans-unit id="++CODE++2191d6b3f382356ffd46db277fcd0896e4b5f73a62989e0af8754832ed84c319">
       <source xml:lang="en">Choose a port to host the SQL Server Docker Container</source>
     </trans-unit>
+    <trans-unit id="++CODE++c7a8b061a96c8ba35db477ba77426906e1e2794b61d7cdc60d9b34e6df0a64f4">
+      <source xml:lang="en">Choose a saved connection.</source>
+    </trans-unit>
     <trans-unit id="++CODE++0e5a270df8b544ad79ba4ec8c1900744376eccf4ac1a2d19a091dab2a4e09782">
       <source xml:lang="en">Choose an execution plan to compare.</source>
     </trans-unit>
@@ -1903,6 +2025,9 @@
     </trans-unit>
     <trans-unit id="++CODE++ac64b397d6dc32aa86e749583723d12ec51ada87e971cfe6c41de1454f7131b0">
       <source xml:lang="en">Choose color</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b09c73d9d3f802101ab763e35a520ed14101c966c87ef6f2130171b121db8b51">
+      <source xml:lang="en">Choose file</source>
     </trans-unit>
     <trans-unit id="++CODE++33cae60710d18883f5948aa5911afb6dd1569629731526de9d6fbf18856274a0">
       <source xml:lang="en">Choose other folder</source>
@@ -1915,6 +2040,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4ccc2e9603461fb60e8f8e5a5b8dbddd023bb4a1423c348bc99e0714f6c3812e">
       <source xml:lang="en">Choose the behavior for new editors</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f64c8b2e110a243c19e61a745f32a49abf2c9ed854c39c0248241ddf3600ef24">
+      <source xml:lang="en">Choose where to create the project</source>
     </trans-unit>
     <trans-unit id="++CODE++988c00d268f2867e2e35f7c7de12ddee2e7c5516193dc246ff16186208f335d2">
       <source xml:lang="en">Choose whether this stored procedure appears as a GraphQL mutation or query. DAB defaults to mutation.</source>
@@ -2095,6 +2223,9 @@
     <trans-unit id="++CODE++548e8cc0e8c2423c61f30c6e8b75a1a40c995e3be119df6272b280ab6c15a011">
       <source xml:lang="en">Close the current connection</source>
     </trans-unit>
+    <trans-unit id="++CODE++c4a91fec6ef8bc8a2ddd028d8f61d717280bc0000cc2fb40242c17a6496bc758">
+      <source xml:lang="en">Closest templates:</source>
+    </trans-unit>
     <trans-unit id="++CODE++3c7b470089d5686bf5295ce8455026208381441672b649aebdc03663e68b6975">
       <source xml:lang="en">Code Analysis</source>
     </trans-unit>
@@ -2235,6 +2366,12 @@
     </trans-unit>
     <trans-unit id="++CODE++9504ef48c5eab40c3e3a086cbbdc3d70b44e607552db6adfbdd7c278ddabe357">
       <source xml:lang="en">Columns in the primary key.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4f7d64017689437e6d93f5724f3f797054f3935d98a13148025b616b8db8fb2c">
+      <source xml:lang="en">Coming soon</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bb5c166ad72d6af032b401e85e08139571465e66815346e64bde2f6c09e3bdb4">
+      <source xml:lang="en">Coming soon for this template.</source>
     </trans-unit>
     <trans-unit id="++CODE++713166971d730f81fcf8b757f2ea239d1a0360d9f74e8f5afe60fba97105879c">
       <source xml:lang="en">Command</source>
@@ -2888,6 +3025,24 @@
       <source xml:lang="en">Copilot Changes ({0})</source>
       <note>{0} is the number of copilot changes</note>
     </trans-unit>
+    <trans-unit id="++CODE++9e8ab6ba4d9c156d767b48305259d4c456901807c574ebca3ee98d4c7a6bbbd0">
+      <source xml:lang="en">Copilot Chat did not open. The prompt is copied. Paste it into Copilot Chat.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a3c9b22d5e77c30c911b0b0d8bf8f57ab0c68437bebc2e1bf57d6b0202ea3678">
+      <source xml:lang="en">Copilot builds it from the brief. Pick another stack if you like.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0e4cede80665284b1c58f5f2270ec059d2672c2ffe30a142ed9ef0ca96148bd3">
+      <source xml:lang="en">Copilot built this app from BRIEF.md in the project folder.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8b7c9ce2c2412dfb64d848de09c1246eeec9c8fdeab9669a70f1000205f5fba0">
+      <source xml:lang="en">Copilot deploys to Azure Container Apps. It lists every resource and waits for your OK.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1d38f733e7b356c172cc9b05d7dc741248fcd31c164c5ee2f5fd3f171d223882">
+      <source xml:lang="en">Copilot is building your app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b60ecee4e5a991b06602710dbde2af4cca779bcc6b6c610e7f5ec60d3a3a1070">
+      <source xml:lang="en">Copilot proposes the screens and tables first and waits for your OK.</source>
+    </trans-unit>
     <trans-unit id="++CODE++e21f935f11d7e966dbbae78da9daa378fe8142a14e7c0cd7434183005faa6c5c">
       <source xml:lang="en">Copy</source>
     </trans-unit>
@@ -2918,11 +3073,18 @@
     <trans-unit id="++CODE++4f61ddf87f04daa497bc88efa7c7fdc5e0af4a1d16e48a4ed7fc3ca9cedc720f">
       <source xml:lang="en">Copy SQL</source>
     </trans-unit>
+    <trans-unit id="++CODE++93c7fc63d0133b44e32c04c445ae8b13b278984f3309b145a74c62205e734777">
+      <source xml:lang="en">Copy SQL for {0}</source>
+      <note>{0} is a SQL feature, such as Temporal tables</note>
+    </trans-unit>
     <trans-unit id="++CODE++970a1f3493ca367ca4e95e0f203ef44c08040fa0563dd8b2cc2c9c69cf125da4">
       <source xml:lang="en">Copy Script</source>
     </trans-unit>
     <trans-unit id="++CODE++84f5172141bab484104cf73fd00dc9d1d9426606ec2f0a3785ede261956f1ed2">
       <source xml:lang="en">Copy Script to Clipboard</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b26d1037f1c2da31a0296d915982f12049f91bfedb998b105ce967b73a796699">
+      <source xml:lang="en">Copy URL</source>
     </trans-unit>
     <trans-unit id="++CODE++cff1fcfa3d69896163231217fdb3cb04307b50a3d367053e68e6be27d8cee6cd">
       <source xml:lang="en">Copy Value</source>
@@ -2985,6 +3147,9 @@
     <trans-unit id="++CODE++3445c4802a96131120ac2a8e228d505e08afc53b917172374c3810badc0407c7">
       <source xml:lang="en">Copy error details</source>
     </trans-unit>
+    <trans-unit id="++CODE++87bd26de03358807fa939c79599b3fe15ab32dddf01d2f30c5bf7a40c9a7c950">
+      <source xml:lang="en">Copy full prompt</source>
+    </trans-unit>
     <trans-unit id="++CODE++dbf362d4f210c780513a9258278d4d07abe8a224f84ba7ad775d819039342e77">
       <source xml:lang="en">Copy link</source>
     </trans-unit>
@@ -2999,6 +3164,13 @@
     </trans-unit>
     <trans-unit id="++CODE++ffc64b8bb8c4532dd3df46f541a61e131d0a0ce5c9993db071afec0bfc272e5e">
       <source xml:lang="en">Copy prompt</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8bcf05abe8ed033ed11ffedc9477cc957b5600b8a4b8556fd4aef28a3fdc680a">
+      <source xml:lang="en">Copy prompt for {0}</source>
+      <note>{0} is a template or prompt title</note>
+    </trans-unit>
+    <trans-unit id="++CODE++39c730e17e58446e4f092239b34aa6af5d52c7028c9f3a33763b76ceec0cf84c">
+      <source xml:lang="en">Copy prompt instead</source>
     </trans-unit>
     <trans-unit id="++CODE++1f8cffa01e66950bcb8c3947e18fb2f73d9e41e73411be33c9ba75afb7d0ff41">
       <source xml:lang="en">Copy raw response</source>
@@ -3037,6 +3209,9 @@
       <source xml:lang="en">Copy the structure of {0} and the rows in its tables - a working copy of your database, ready to run in Azure SQL.</source>
       <note>{0} is the selected local database name</note>
     </trans-unit>
+    <trans-unit id="++CODE++5f015baf17bd42fbaa3b57d7246993d79a809c73de559412bd00c6dc32dd7f61">
+      <source xml:lang="en">Copy this prompt to build with another agent. Build with Copilot sets up the project and sends Copilot its own prompt.</source>
+    </trans-unit>
     <trans-unit id="++CODE++3ae569f53ee1e765e3551a7f7881999f868289afbf0b1c6077d906c68cd10525">
       <source xml:lang="en">Copy with Headers</source>
     </trans-unit>
@@ -3069,8 +3244,23 @@
       <source xml:lang="en">Could not connect to database: {0}</source>
       <note>{0} is the database name</note>
     </trans-unit>
+    <trans-unit id="++CODE++ec33825955b570e2891c316c584de4138ae2a963b91f0f7537f17f02230e0237">
+      <source xml:lang="en">Could not copy. Select the text and copy it.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e83c27d8fde2437b29314acf5642514dad2126f623c0ed9f49a479a779f7058a">
+      <source xml:lang="en">Could not create the app database and user.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b3004aee520cc01ce373820d67c454cda227fe32d10e56e7321706ad929729be">
+      <source xml:lang="en">Could not create the database container.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4ada4b7d2f79a5d9e088e27428c28dad44423eb581522e985081749bd1d9da73">
+      <source xml:lang="en">Could not create the folder.</source>
+    </trans-unit>
     <trans-unit id="++CODE++03c0e95da7ae52bf9392b845b82870dbf28db813a7fd4a72085f8a544de37916">
       <source xml:lang="en">Could not detect your client IP address. Please add a firewall rule manually in the Azure portal.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5d134893e70d1161dad35ffa9abf2f639e9e83df6acce844240c9084de5c9628">
+      <source xml:lang="en">Could not download the Azure SQL Database image.</source>
     </trans-unit>
     <trans-unit id="++CODE++f630f91edbf1dc6649a7de55179cb551ef8245ef63461de0094de54e58d5ea62">
       <source xml:lang="en">Could not find scripting metadata for {0} &apos;{1}&apos;.</source>
@@ -3086,6 +3276,12 @@
     <trans-unit id="++CODE++56d39ec1e8163f0966464f66392c8d028981d568f3a30e02e506d9fbc12b4f8b">
       <source xml:lang="en">Could not load the database list: {0}</source>
       <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++bf321839118e22f821a0f493287df71ea564ee52d460fe99989baf3835bdcc4f">
+      <source xml:lang="en">Could not load the latest templates. Showing the built-in set.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d4070eb2fff9aa0f0689255d0dff6ba4b8d26f8fcb8d5618858807567bf7bcec">
+      <source xml:lang="en">Could not open the folder.</source>
     </trans-unit>
     <trans-unit id="++CODE++075e35b93a826d81e3d565dae8d668dd2a64dedd0a4ed5ab17df44aab6066af2">
       <source xml:lang="en">Could not read SQL Server session information.</source>
@@ -3121,6 +3317,9 @@
     </trans-unit>
     <trans-unit id="++CODE++71e0b348ec348e9236d9c0984d670475cb786378fa5e97176bc94bc4a42826d5">
       <source xml:lang="en">Could not write the configuration.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++92fceed49ee71d24fc4bec294e2955fb35867306fb7d3d1c02bd8ab4d23fdd6a">
+      <source xml:lang="en">Could not write the project files.</source>
     </trans-unit>
     <trans-unit id="++CODE++161c4ff101236d05f09023c17fc525c3a8a9d2dffead5c936a141e9dde98c53c">
       <source xml:lang="en">Couldn&apos;t load event detail — select the event again to retry.</source>
@@ -3207,6 +3406,9 @@
     <trans-unit id="++CODE++477e49a037fdbc58507e0dd4b1d9b89896bbc8d8dfb513d120680ddd1c5c8d34">
       <source xml:lang="en">Create a database on your local SQL Server instance.</source>
     </trans-unit>
+    <trans-unit id="++CODE++ffe660620b43f1dd5ef4032c1da39b59a54a6b3f3661d23d9e6460db71fa8ec5">
+      <source xml:lang="en">Create a free Azure SQL database</source>
+    </trans-unit>
     <trans-unit id="++CODE++77271edf16afc87caaf1595a456daa3bf1560bc1bf782d9aab48b5c5185924b2">
       <source xml:lang="en">Create a free tier Azure SQL Database and deploy the schema from your local development database. Your local database and container will not be changed or removed.</source>
     </trans-unit>
@@ -3241,6 +3443,9 @@
     <trans-unit id="++CODE++acec06774fae8b2161f8778c38944f32e7d8a021d3c6bbb9b8ba42489dce36fd">
       <source xml:lang="en">Create and Deploy</source>
     </trans-unit>
+    <trans-unit id="++CODE++449dfa8b40596a4834bf9943cb2ccbdf61c1d98b964f231672d18452ba446272">
+      <source xml:lang="en">Create and build</source>
+    </trans-unit>
     <trans-unit id="++CODE++dfc42cab83fbac4fe6fa1922367034eb24905e5540deef714d06396fb60dbe31">
       <source xml:lang="en">Create and manage keyboard shortcuts for frequently used queries, as well as query editor and results grid actions, to discover available commands and execute them more efficiently.</source>
     </trans-unit>
@@ -3249,6 +3454,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9fc87f0fbf5eabd421ad4e4774e1c249b6d1b299b30eee856842672298146168">
       <source xml:lang="en">Create and manage tables with a visual interface</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8790ca3ad3e642697889a4afee26d62cce3e522fc63a9f5734ead1846288ad3c">
+      <source xml:lang="en">Create and run</source>
     </trans-unit>
     <trans-unit id="++CODE++920a110919d9017fb66218139efb71c5907532cbe6292a1db645f05d06a171ae">
       <source xml:lang="en">Create as Script</source>
@@ -3273,6 +3481,15 @@
     <trans-unit id="++CODE++df71f4b96b979f9c3e85500de3a22246aeeebfa03664d2f7ea8db2b79e01f222">
       <source xml:lang="en">Create project from database</source>
     </trans-unit>
+    <trans-unit id="++CODE++951b475cda16a89efa7b8e35e9582be89db7e80ffb9443f1ab74256725566bb2">
+      <source xml:lang="en">Create the folder and write the brief</source>
+    </trans-unit>
+    <trans-unit id="++CODE++69f9a30cb28f52d3e5a32d1b542662fa2fca532ad12f5165d1030b548771232c">
+      <source xml:lang="en">Create the free Azure SQL database first. When it is ready, choose Existing and pick its connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++be263259311852dcaeac854cc25d081cb082a4371f8c54e586108383c22b7af7">
+      <source xml:lang="en">Create the schema</source>
+    </trans-unit>
     <trans-unit id="++CODE++9f5536c554c4ef316c1eec300ef63cac4497346c928e31196a716ad418b9ac76">
       <source xml:lang="en">Create, start, stop, and remove your container from the MSSQL extension using Docker, Podman, containerd (nerdctl), or WSL containers on Windows.</source>
     </trans-unit>
@@ -3282,6 +3499,9 @@
     </trans-unit>
     <trans-unit id="++CODE++40321f05833c7d2deaaff609703bfef087fba72af02bb6f918d24bb50a53f955">
       <source xml:lang="en">Creates a dedicated MCP tool for this stored procedure. When disabled, the procedure can still be available through generic MCP execute tools if MCP is enabled.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fc4b4e0eeb57965797af64e557e885369263d8da740666104d135151d810d2a6">
+      <source xml:lang="en">Creates a free Azure SQL database and copies your schema. You choose whether to copy data.</source>
     </trans-unit>
     <trans-unit id="++CODE++e7d103b1170502b9fb94e08c67732e21aa132dbed79e58605736029791d7a8a8">
       <source xml:lang="en">Creating Container</source>
@@ -3319,6 +3539,12 @@
     </trans-unit>
     <trans-unit id="++CODE++9d53a6934e313cb60a72d492c57818580258a2ddd35da316ce3f5a8c833b3ba2">
       <source xml:lang="en">Creating the Azure SQL database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++51d7b6b5ff028a5fd3a8e8d65a3ea7593aee10b2f840705ed3115a11da7e8800">
+      <source xml:lang="en">Creating the app database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++37090dd12a5d8d4fe3617d5d3ef57fa597f584b80b801fad01be5212671ae7e8">
+      <source xml:lang="en">Creating the folder</source>
     </trans-unit>
     <trans-unit id="++CODE++dbfe0a6c5a4cae79965c542e317484c3b53346daa195d3ec31d91c55c92181a3">
       <source xml:lang="en">Creating workspace with capacity {0}</source>
@@ -3534,6 +3760,13 @@
     <trans-unit id="++CODE++b5521e491246f30be2e361bccb99dc09eea4223717ce7a282e5f541ad69ed84e">
       <source xml:lang="en">Data flush interval</source>
     </trans-unit>
+    <trans-unit id="++CODE++59f183a7dd89dc0638dfa898268f4a8c8ffcfc5313c789edcaed77745d5eecf3">
+      <source xml:lang="en">Data model</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2eac6c696f3e2689da5b1fa39d3f3d538932f22abb3a882326e48a4361bfa76d">
+      <source xml:lang="en">Data model with the tables {0}</source>
+      <note>{0} is a list of table names</note>
+    </trans-unit>
     <trans-unit id="++CODE++548c5b4d99727c76519438c8f3ae4cdd9fce1c53f1e12fdc4705bfedc47a7a8b">
       <source xml:lang="en">Data source</source>
     </trans-unit>
@@ -3674,11 +3907,22 @@
     <trans-unit id="++CODE++45a5bf9ffbdf878b81a327b0686a367e4649276dc25f1028bb4522d04072642f">
       <source xml:lang="en">Database variable</source>
     </trans-unit>
+    <trans-unit id="++CODE++3eca1de50dce0b924539b2498de6dba1981bfee2cff9f145d77e8d56124ee236">
+      <source xml:lang="en">Database: {0}</source>
+      <note>{0} is a status, such as Running</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f86ffa9ad745fcefbbe14e771ea00d59a29b6c55a1fe0aa0657a35e7fdf7dbf4">
+      <source xml:lang="en">Database: {0}. App: {1}. Open the project page.</source>
+      <note>{0} and {1} are status values such as Running or Stopped</note>
+    </trans-unit>
     <trans-unit id="++CODE++b387433c2578a3f7370d165966a0e7f9c00b58cbdce9b504fd8e42626c934937">
       <source xml:lang="en">DatabaseProject</source>
     </trans-unit>
     <trans-unit id="++CODE++61d2afe2349913ce5b96de2556ffe0f14deb1e86cdfeda218e0a3d83a35670c7">
       <source xml:lang="en">Databases</source>
+    </trans-unit>
+    <trans-unit id="++CODE++decb2c5c98155a316954ecdef833a38f74b5397fbe6262dfd8f08b55715fc3ab">
+      <source xml:lang="en">Databases for apps started with Build a SQL app</source>
     </trans-unit>
     <trans-unit id="++CODE++1550aee6c0d6b779c25ee298d845a55bf9c4a69cc9625e44d1cabea7e378ec6f">
       <source xml:lang="en">Databases unavailable: {0}. Refresh to retry.</source>
@@ -3826,6 +4070,12 @@
     <trans-unit id="++CODE++5fa5f06a3fb16046cc6023f3cc2a92d9a7024be5480836ad4d1ab5c884bada54">
       <source xml:lang="en">Deploy tables, views, and procedures without copying any rows. You can move data later.</source>
     </trans-unit>
+    <trans-unit id="++CODE++70607be1fbb6957c22907914d574d2c253ca47404777fee60572a25647ebbe7d">
+      <source xml:lang="en">Deploy the app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ec637ee5bc09b227de68cc3c7063ce0b4002f500599cf8337c2f0ae55f3de664">
+      <source xml:lang="en">Deploy the app first.</source>
+    </trans-unit>
     <trans-unit id="++CODE++97dc38d5949112e250523663a3556643b30754a83c8305adb6e79d88b13b200d">
       <source xml:lang="en">Deploy to Existing Database</source>
     </trans-unit>
@@ -3911,6 +4161,15 @@
     </trans-unit>
     <trans-unit id="++CODE++e2d63f5e06d035a1e421efa44a7f1f92ec06b908d7ef82cb6ca89c2b8ee192ec">
       <source xml:lang="en">Deployments cannot be tracked because the extension&apos;s storage location is unavailable.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++51ccf8c09a47561c026cbe6ecaf4a8c41eeec21dc1786d30a1d69f4f8fd4572f">
+      <source xml:lang="en">Describe the app you want to build</source>
+    </trans-unit>
+    <trans-unit id="++CODE++aff6e13a833e4da76cb7f0be59eaea1116ebb9fab60098d0fce0c6423491131b">
+      <source xml:lang="en">Describe your app and we will write the prompt.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++13800a3a4f13ccb9322d0c8c48b309cc278a4bd04c10a11753f85493fbbaaf61">
+      <source xml:lang="en">Describe your app instead</source>
     </trans-unit>
     <trans-unit id="++CODE++526e0087cc3f254d9f86f6c7d8e23d954c4dfda2b312efc29194ae8a860106ba">
       <source xml:lang="en">Description</source>
@@ -4142,8 +4401,20 @@
     <trans-unit id="++CODE++6ca9d6623e40335fc13a80d426d2dd39b8c8a8b656c66b0d973cee8d5d49e4d9">
       <source xml:lang="en">Docker failed to start within the timeout period. Please manually start Docker and try again.</source>
     </trans-unit>
+    <trans-unit id="++CODE++29f7f407642eec2907045756194be18a67b07358c64f9078c5a4fe87d5098dc2">
+      <source xml:lang="en">Docker is installed but not running.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8df5a924e670c5f9e7ba25d31fdf2288aef351f68de9e46cb047512ec7ea4c73">
+      <source xml:lang="en">Docker is installed but not running. Start Docker, then check again.</source>
+    </trans-unit>
     <trans-unit id="++CODE++a5d38a76e9010d59374fafce6a3d75189df15be61859ee1ffa33da6e9cf97b05">
       <source xml:lang="en">Docker is not installed or not in PATH. Please install Docker Desktop and try again.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8ef3522eda67d96ca47f63bf399b142d8a4e62495a5632c3113472341b936049">
+      <source xml:lang="en">Docker is running</source>
+    </trans-unit>
+    <trans-unit id="++CODE++caece9c4cc1a17793876b3d28232d6a857860d3f233212d4586a323001ec786f">
+      <source xml:lang="en">Docker or Podman is not running, so the database status is unknown.</source>
     </trans-unit>
     <trans-unit id="++CODE++d1d2395e0811db06e65dc198b4058df434f11f068d9fc753f66f114d8feabea1">
       <source xml:lang="en">Docker preparation failed: {0}&#10;SQL connection failed: {1}</source>
@@ -4323,6 +4594,10 @@
     </trans-unit>
     <trans-unit id="++CODE++7df64a9f48aa848c4d73ffa6d0d63511e082d0b8a592b9d6880d3988fb4006a7">
       <source xml:lang="en">Either profileId or serverName must be provided.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++03190f1f376af198f570d0be298c54a80b79952b9119530c92dad48a747edd7c">
+      <source xml:lang="en">Elapsed time {0}</source>
+      <note>{0} is a duration, such as 04:12</note>
     </trans-unit>
     <trans-unit id="++CODE++e451b91d33132634ff0a558d8d40b0e2daa3e392c45f0b75591924534362255d">
       <source xml:lang="en">Elapsed time: {0}</source>
@@ -5000,6 +5275,9 @@
     </trans-unit>
     <trans-unit id="++CODE++3b9094bd77ac83f0b0b367fd435295ea0724ac13c996d2573272e3e608d1a6c8">
       <source xml:lang="en">Executions (recent / baseline)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0a597385b8bebf6f72e9528351fa0e58c9fe4d02bf5041e3154c32ce2970cd35">
+      <source xml:lang="en">Existing</source>
     </trans-unit>
     <trans-unit id="++CODE++e6f85bab1a8295e091b4d2324b0e37eeacee571d5d3d7cd29827be17e7a0aa52">
       <source xml:lang="en">Existing Database</source>
@@ -5947,6 +6225,16 @@
     <trans-unit id="++CODE++50f82f3bd4638f41e11892aa681c016d9f858ac119041d52c52d5fb661c5936f">
       <source xml:lang="en">First Page</source>
     </trans-unit>
+    <trans-unit id="++CODE++e8b1d6f13a612cc70114197c6a1474d05d9bd7edf424654f5c89600bc5d6abf8">
+      <source xml:lang="en">Fix 1 item to continue.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++594b2d776c8928bf2b4cc2f401841b1a505f7711f5d061c16427d19e6d18ae99">
+      <source xml:lang="en">Fix with Copilot</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6b25fb29db1ca162b031e0e5348a02ec576176c0dbcd7ff2b5f1b9cbbde04a84">
+      <source xml:lang="en">Fix {0} items to continue.</source>
+      <note>{0} is a number</note>
+    </trans-unit>
     <trans-unit id="++CODE++9285cedcf26a7cbb5277c70b4651a54679ee9d2c89767bc9dbe532b14f4bb697">
       <source xml:lang="en">Flat</source>
     </trans-unit>
@@ -5979,6 +6267,9 @@
     </trans-unit>
     <trans-unit id="++CODE++e3d91814a2d89326a2afb1cc16c31bbae8c0e2b80db75026503b604e9eea23d3">
       <source xml:lang="en">Folder is required</source>
+    </trans-unit>
+    <trans-unit id="++CODE++14d34edf50ef6c8738db97eb3fc56d0d5c8521b4555404b3ad456cedbb0c815d">
+      <source xml:lang="en">Folder name</source>
     </trans-unit>
     <trans-unit id="++CODE++98bca2fab915abe0541e612db447c6cf9ad18d1aaa595f052c5d1bf6a697995b">
       <source xml:lang="en">Folder path</source>
@@ -6106,8 +6397,21 @@
     <trans-unit id="++CODE++3813fd079009b900370730c8257f14aee2df6f72bbb4c0a165d67b26682bffc0">
       <source xml:lang="en">From date</source>
     </trans-unit>
+    <trans-unit id="++CODE++229d4fb66b2557748b556ce379175f59a6b909a21eda5b805d12baff828b76b3">
+      <source xml:lang="en">From the template&apos;s data model.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1c4cd8af335fe112d116135de9502e2cd2d81e17e5a870489bd09360e01101b7">
+      <source xml:lang="en">From the {0} template, version {1}, {2}</source>
+      <note>{0} is the template title
+{1} is a version number
+{2} is Starter code or Generate</note>
+    </trans-unit>
     <trans-unit id="++CODE++ec4245e0f1da435f41ee7220796ef0a07a76241b8f6065d192c03cd19017c7cb">
       <source xml:lang="en">From time</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f5c11639d5e7c2b66e639b727d078111ea26186468cc44b24b0704990bd2e7df">
+      <source xml:lang="en">From your database, {0}.</source>
+      <note>{0} is a database name, such as appdb</note>
     </trans-unit>
     <trans-unit id="++CODE++008dacb6d1e85bd8c0ae9661c4472810ef75537f690dd75d77fc74ca62f78fec">
       <source xml:lang="en">Full</source>
@@ -6127,6 +6431,9 @@
     <trans-unit id="++CODE++07352e1d76f1378919449695f499f339f74cb5616783696977ba2f986f468a51">
       <source xml:lang="en">Full fidelity: prompts, responses, schema context, replay</source>
     </trans-unit>
+    <trans-unit id="++CODE++dd240b46f7cbe94d8528ce091af79b4821bb16cd04104f90feb6454b1305c3c4">
+      <source xml:lang="en">Full-text search in the local container currently needs an x64 machine.</source>
+    </trans-unit>
     <trans-unit id="++CODE++c803710302d5769d8fcd51958c516ff27f2a3c5ad9373c348d1d180c04a74624">
       <source xml:lang="en">Function</source>
     </trans-unit>
@@ -6141,6 +6448,9 @@
     </trans-unit>
     <trans-unit id="++CODE++fe9fa5778e6299904ef31d5f6e87aed494f00eb96d5aba3ab8b23beed99759c9">
       <source xml:lang="en">General Purpose</source>
+    </trans-unit>
+    <trans-unit id="++CODE++49e49bb4401e67bd54ffe1e9ab6c2af87ddad0cdc8ca1c84ba1b4e94234438ba">
+      <source xml:lang="en">Generate</source>
     </trans-unit>
     <trans-unit id="++CODE++752307275e5358665596d28a3080462e4933b77005bbbf2ba1eca87f1dca1fcc">
       <source xml:lang="en">Generate Data API builder configurations using natural language through GitHub Copilot chat and agent tools. Describe your API requirements and let GitHub Copilot scaffold the configuration for you.</source>
@@ -6218,6 +6528,9 @@
     <trans-unit id="++CODE++8bde3f60db45131ca6d89e390a60e3c51055b79725379f6b897ec7111bf00457">
       <source xml:lang="en">Get familiar with the core database experience in the MSSQL extension.</source>
     </trans-unit>
+    <trans-unit id="++CODE++6e9ef210252902a5db3f80d7d0438d46b45ab66e288274677830c0b7d8b6d2e1">
+      <source xml:lang="en">Get the code</source>
+    </trans-unit>
     <trans-unit id="++CODE++4e63fb87cbc6a025a54031861b7d3c365603bbb20ec7da137882527c7e31f488">
       <source xml:lang="en">Getting Azure CLI</source>
     </trans-unit>
@@ -6272,6 +6585,15 @@
     </trans-unit>
     <trans-unit id="++CODE++417d51fadd3d0a015407cc0fd8a632098a2fa435bf7dd75a74b2c657b259fbde">
       <source xml:lang="en">GitHub Copilot integration in Data API builder</source>
+    </trans-unit>
+    <trans-unit id="++CODE++77dfaba3dc5d73f4b0a9e3ff5c06b1bd1b3dc7d5c048e86841efb0ed94c35cbc">
+      <source xml:lang="en">GitHub Copilot is not installed.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fb2312ebd0cf6f12979335ff5b429850fcd2c318e6d6076d3ec6dab9fd26e644">
+      <source xml:lang="en">GitHub Copilot is not signed in.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c442d390fb657850d8917954fa5c9a0da1c52b94bcb78b2c9c8df8708628998c">
+      <source xml:lang="en">GitHub Copilot is signed in</source>
     </trans-unit>
     <trans-unit id="++CODE++f311c2fb4a90d31362e0c6578ce52cd4b6200755caf41040acf39fc9ea6ed487">
       <source xml:lang="en">GitHub Copilot survey</source>
@@ -6354,6 +6676,9 @@
     <trans-unit id="++CODE++44900cb30578cbda86187326c4e7acfddc7828094583ff5d097f6080464aa6fc">
       <source xml:lang="en">Hide New Password</source>
     </trans-unit>
+    <trans-unit id="++CODE++8549276066e38e3b5c6f274c7589b2abfb1e0911b5eef189a5f241e94552f9ca">
+      <source xml:lang="en">Hide SQL</source>
+    </trans-unit>
     <trans-unit id="++CODE++82504e524f0fff2954a2fe00d8fa93299502a613d6de6b0264fc1ee72af3db88">
       <source xml:lang="en">Hide SQL Pane</source>
     </trans-unit>
@@ -6368,6 +6693,9 @@
     </trans-unit>
     <trans-unit id="++CODE++a60a56c584b3b05b1a95076a36edbab7131a447910cf21124efcb35f769502df">
       <source xml:lang="en">Hide password</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5e345dd239691e2f336291222bddc6f540269080a8692b5fad2f8af107efeba7">
+      <source xml:lang="en">Hide prompt</source>
     </trans-unit>
     <trans-unit id="++CODE++7a364dd1e84a9c227a255eac46ca09a24bf78df77f50f95dec04e8899516908d">
       <source xml:lang="en">Hide this panel</source>
@@ -6411,6 +6739,9 @@
     </trans-unit>
     <trans-unit id="++CODE++2db533557011ec539fc4c6604367e99cbb77c0a49b8b73b655841d3ee08f4f3e">
       <source xml:lang="en">Hostname</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fde79e01cd8b7e0d7f0082023e123cd4afd924ef689d5447c5f0eab308cbef0a">
+      <source xml:lang="en">How it uses Azure SQL</source>
     </trans-unit>
     <trans-unit id="++CODE++cdcc527989217aea79f51128ad3c86fa74d6c9def496f199f6b8d9728791d3b4">
       <source xml:lang="en">How likely it is that you would recommend the MSSQL extension to a friend or colleague?</source>
@@ -6624,6 +6955,9 @@
     <trans-unit id="++CODE++e0fdf15cabfc0286848c74cc8e73affadad62daf524fdce0bc51696dbc3641ed">
       <source xml:lang="en">Info (sanitized completion)</source>
     </trans-unit>
+    <trans-unit id="++CODE++1cb0ba125f84c982b00ba3639cdfb2cee6b70f94b5e0115c045fef607af4f216">
+      <source xml:lang="en">Information</source>
+    </trans-unit>
     <trans-unit id="++CODE++7d5a4174a3753666f30d8be2beadced4087df37a4af22a189e7b5abc55e1c382">
       <source xml:lang="en">Initializing DAB configuration...</source>
     </trans-unit>
@@ -6648,14 +6982,24 @@
     <trans-unit id="++CODE++336a8af254446c5c9006e090f430a9f283960aeefdd0dc52cf0401fa2c19ac03">
       <source xml:lang="en">Install Docker</source>
     </trans-unit>
+    <trans-unit id="++CODE++4bcb1d3daf2d3c5cd369a0537ad0d5b2da288e9221debeae99bd051513b2d427">
+      <source xml:lang="en">Install GitHub Copilot</source>
+    </trans-unit>
     <trans-unit id="++CODE++d56aa379d1859b571d1b92472ad781dfea9b07303fb09ac866bbed6054ba3e45">
       <source xml:lang="en">Install Python</source>
     </trans-unit>
     <trans-unit id="++CODE++b637f48231c287ed10c7c8f2dc3078f0eb4535efd992d75b15b940b06ecebcc5">
       <source xml:lang="en">Install a container engine to continue</source>
     </trans-unit>
+    <trans-unit id="++CODE++39559db905e645df892fbf5c32fa3b3af27a342a3d093956abe3a382207fc06d">
+      <source xml:lang="en">Install a container runtime</source>
+    </trans-unit>
     <trans-unit id="++CODE++bacb967a562a0c1059bd81be06c024c01789e81d12dd3fe6e3d74ae2641c9566">
       <source xml:lang="en">Install the MSSQL Database Management Keymap extension</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bc34026a9aa63b55d3038db8c7540b90f5268170fc5306f894a6b05abd61611f">
+      <source xml:lang="en">Install {0}</source>
+      <note>{0} is a runtime name, for example Node.js</note>
     </trans-unit>
     <trans-unit id="++CODE++304cf94ca84882ceab9045322f13885d78294bb80ffbbf862f6acac7bff7c07c">
       <source xml:lang="en">Installing with pip ({0}%). This can take a few minutes.</source>
@@ -6801,6 +7145,9 @@
     <trans-unit id="++CODE++e6f8bd7a4d88085ba9ebc38087f9fcdbe54c7e3728d1817c4427d9bcd7b58585">
       <source xml:lang="en">Journal-backed capture session from the local observability store (read-only; retention owns deletion)</source>
     </trans-unit>
+    <trans-unit id="++CODE++fe50ed105fe467092bccbd34983a9bc0dd2c70924cbe82908f8a9c09e833951f">
+      <source xml:lang="en">Journey</source>
+    </trans-unit>
     <trans-unit id="++CODE++221070e6e9e93137307b7b8550d0b10a2a33347b295213e8661211a19e455e3b">
       <source xml:lang="en">Jupyter-based SQL notebooks with rich results and IntelliSense.</source>
     </trans-unit>
@@ -6864,6 +7211,10 @@
     <trans-unit id="++CODE++b8f3640255f78d304f45c51f9295dce5cc05665dd3064d437b763a6a4cc80051">
       <source xml:lang="en">Last force failed: {0}</source>
       <note>{0} is the failure reason code, for example NO_INDEX</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f44d3a9f2fcc6452f5678dd189dac201788f6347ed1005dbb42ed957fd662338">
+      <source xml:lang="en">Last run {0}</source>
+      <note>{0} is a time, such as 3:42 PM</note>
     </trans-unit>
     <trans-unit id="++CODE++77f1336674762d8238a6694c12dd79f2837fba43d26a7cbb0ed945b76ccf8b99">
       <source xml:lang="en">Lat mean</source>
@@ -6957,6 +7308,10 @@
     </trans-unit>
     <trans-unit id="++CODE++19d5a0a0a9c5159918790f72c1a36cae7489b531aa68fbf99356cff1dd9f9fd9">
       <source xml:lang="en">Let GitHub Copilot guide your migration from assessment through validation — recommend a target and method, build the prerequisite plan, size the Azure SQL SKU, run the migration, and validate the data afterwards.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4bdf8d5ea9db884a86489433583e9ba90b2f1810f71441a089281996cbb992d8">
+      <source xml:lang="en">Level: {0}</source>
+      <note>{0} is Basic, Intermediate, or Advanced</note>
     </trans-unit>
     <trans-unit id="++CODE++d7852cd0d2453e8c9b71b61cad6423697997b1e518b5de2493111524e294fa6c">
       <source xml:lang="en">Line</source>
@@ -7106,6 +7461,9 @@
     </trans-unit>
     <trans-unit id="++CODE++323ed460497fcfa6d1f92f52778381421eefa8ba36a3e9896b3f05a4a2050ca2">
       <source xml:lang="en">Load profile...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++87c196af804189355c6c8df749af4ecd5d35a94af9c4f67641362a7d33d598fa">
+      <source xml:lang="en">Load sample data</source>
     </trans-unit>
     <trans-unit id="++CODE++81b2b539fca979a0122cec8429386032584500cf44116d93ce90258970ee8289">
       <source xml:lang="en">Load source, target, and options saved in an .scmp file</source>
@@ -7260,6 +7618,9 @@
     </trans-unit>
     <trans-unit id="++CODE++136a37d2ee433b1eb4302a84ebee86659922e34ca61c2383bc863191b5aeeafa">
       <source xml:lang="en">Loading text view...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d23cf63edc9dcbfcd58d63750d2460eaed5dd3e35eb2b76a09d55ba8e422582e">
+      <source xml:lang="en">Loading the brief</source>
     </trans-unit>
     <trans-unit id="++CODE++58878f300e53ea741b29ea101504537639f39f997791a5950d225f8353fad887">
       <source xml:lang="en">Loading workspaces</source>
@@ -7479,6 +7840,9 @@
     <trans-unit id="++CODE++af56abadd6f783641801adf6ed9b7d1fcf4b7a5d207dab320252520f49d4894f">
       <source xml:lang="en">Make everything read-only</source>
     </trans-unit>
+    <trans-unit id="++CODE++34ca8a4540f5238f274f4bea7038463d9e3cf241eea55b1e76a8c027d9303b35">
+      <source xml:lang="en">Make it yours</source>
+    </trans-unit>
     <trans-unit id="++CODE++614e5389e87ce465fe548a0665aeaa67a52a06ff792f2f791615cd37fb610178">
       <source xml:lang="en">Manage Connection Profiles</source>
     </trans-unit>
@@ -7493,6 +7857,13 @@
     </trans-unit>
     <trans-unit id="++CODE++d54543fb6beb1b6dc5aaa5961c0d92fe25a4ae3bc6fe81b241bd9064e43f46d7">
       <source xml:lang="en">Mandatory (True)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++62aa4b87cc5234553edd1d19ac8ccef4c0b444a744e53a124f8c79aba9c97968">
+      <source xml:lang="en">Mark as done</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4fd2c7db383ebce7ad6e11abf6b8faa03e6bb736a067fe54173ba85cb924a572">
+      <source xml:lang="en">Mark as passed: {0}</source>
+      <note>{0} is a check, such as Create a deal and drag it across stages.</note>
     </trans-unit>
     <trans-unit id="++CODE++12f219ba7bf6711635f0f1f52391fa89fc993a8612262d94846160b40161ba03">
       <source xml:lang="en">Matrix cell</source>
@@ -7833,8 +8204,18 @@
     <trans-unit id="++CODE++7b2f513a67abc570d3348717ad85ae669570734afe2bf57015c2cc9b0dce3764">
       <source xml:lang="en">Monthly limits</source>
     </trans-unit>
+    <trans-unit id="++CODE++d47d7cb0e4f8fd2be5ee07826694c18917d83ca77d0a01698582d05f432db996">
+      <source xml:lang="en">More</source>
+    </trans-unit>
     <trans-unit id="++CODE++0149b409a73e8498a5256e13dbf70225738e9e1fed0d976e20ad8ef338cc2d22">
       <source xml:lang="en">More Query Actions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f8d46c2570e70736d62beb6e2e8df321d7cb4842a2b894f2025c47b31871d9f1">
+      <source xml:lang="en">More actions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5db1d022ea60296d7773c642dce14b28ba0d99ee45c8c3d64f31395092c56685">
+      <source xml:lang="en">More actions for {0}</source>
+      <note>{0} is a template title</note>
     </trans-unit>
     <trans-unit id="++CODE++0c94b5f19becc4862e3862d599e2d386c40079841aba3ab70d05241df1ff6802">
       <source xml:lang="en">More actions for {0}</source>
@@ -7893,6 +8274,12 @@
     </trans-unit>
     <trans-unit id="++CODE++b76bc80b8a0e64a7d4bdcb44be4f61adea3c7657d8ab9c599ab349d1d772d7b1">
       <source xml:lang="en">Move selection to the last cell in the row</source>
+    </trans-unit>
+    <trans-unit id="++CODE++cb9a071f18fc37db209fc002b6b1097fed328a3bbfa4b9952e70e485d3c656df">
+      <source xml:lang="en">Move the database first.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fa208ad04867a7dc87b028f1d1ce1d26ef2396c46193f71fff3c838cfc0b4721">
+      <source xml:lang="en">Move the database to Azure</source>
     </trans-unit>
     <trans-unit id="++CODE++960ef6bb14d79f9da3081501845f832d315f186a724083aa6b3b818a27e4a9a2">
       <source xml:lang="en">Move to New Group</source>
@@ -7981,6 +8368,9 @@
     </trans-unit>
     <trans-unit id="++CODE++3db65f8c2a7d1861b4bca37da3adec5aa7905931eb6faddbc595a35f75e6ca40">
       <source xml:lang="en">Navigation</source>
+    </trans-unit>
+    <trans-unit id="++CODE++80d5d07f24b191a6c7af1f8830c5f54000a67622af07201a2c8ecb4941420b7d">
+      <source xml:lang="en">Needs a cloud database on this machine</source>
     </trans-unit>
     <trans-unit id="++CODE++c1ebc7817870e5be78fceae559ba5fcac2b68d5c5498d8080298004f3f79d62d">
       <source xml:lang="en">Needs attention</source>
@@ -8085,8 +8475,14 @@
     <trans-unit id="++CODE++6ead5dfdc11ef7da26e4c09f348d42a8d6306b7faa54ce0a7dc6c567dab1db6f">
       <source xml:lang="en">Next Page</source>
     </trans-unit>
+    <trans-unit id="++CODE++63f2d8de21a1dbfe664968281ebebc6fdfe75b2934453c39d226e6068317b86a">
+      <source xml:lang="en">Next prompts</source>
+    </trans-unit>
     <trans-unit id="++CODE++d16ec5726f48c5b08e87c321cb51cbf747a0f93819614dc25c7d9ee2ed2acea7">
       <source xml:lang="en">Next result grid</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5693e770dd678bffd158319aca27ed013d23127d2b5c21d992ee0b8998ff09ca">
+      <source xml:lang="en">Next:</source>
     </trans-unit>
     <trans-unit id="++CODE++1ea442a134b2a184bd5d40104401f2a37fbc09ccf3f4bc9da161c6099be3691d">
       <source xml:lang="en">No</source>
@@ -8164,6 +8560,9 @@
     <trans-unit id="++CODE++28d115b213708bfb6e9ca13caa6f043eda00d3c142d15889922f76dfc0a70669">
       <source xml:lang="en">No blobs found</source>
     </trans-unit>
+    <trans-unit id="++CODE++fabb08d4d6638fc81f0c367ed22c8a895ec103c8b1ab7d9c173c3e498ac61d03">
+      <source xml:lang="en">No building blocks match that search.</source>
+    </trans-unit>
     <trans-unit id="++CODE++29b8c8b535a3642dbc2b304fb226b5ea8d7e872d7a219b780325fe82f7b6ca05">
       <source xml:lang="en">No categories</source>
     </trans-unit>
@@ -8224,6 +8623,12 @@
     </trans-unit>
     <trans-unit id="++CODE++afa6373905dd0df844c57d2c0c940e04d0c8a70c203a6d842bbcf4554d43952f">
       <source xml:lang="en">No container engine found</source>
+    </trans-unit>
+    <trans-unit id="++CODE++be699e5c6eee74b64a34199410cb513cddfb9cf32818661c404bed69a8a854ca">
+      <source xml:lang="en">No container runtime found.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c999589051e2124275388bb65f21311c5af2b6e49512417c95606133dfe210e3">
+      <source xml:lang="en">No container runtime is running. Start Docker or Podman, then try again.</source>
     </trans-unit>
     <trans-unit id="++CODE++3da75270eacf985d78bd5f504130e299acb9022f261146dfc7f1ac655fba70bd">
       <source xml:lang="en">No customized settings found</source>
@@ -8298,6 +8703,9 @@
     <trans-unit id="++CODE++0b6ccfdcffbebddf187dbda4178da2bd0a4889bdb715df0d62ea75774aebfad4">
       <source xml:lang="en">No filter is currently active</source>
     </trans-unit>
+    <trans-unit id="++CODE++eb769f19af8e452fd4b3d589ac149dc3bc8082a94542e32327eb729843c0731b">
+      <source xml:lang="en">No free port was found for the database.</source>
+    </trans-unit>
     <trans-unit id="++CODE++af8d964e329e1e3b03df8fc6da5d731dccf6957dd436ec89b9cae46ed3af0768">
       <source xml:lang="en">No free port was found from port {0}. Free a port for Data API builder and try again.</source>
       <note>{0} is the port number the search started from</note>
@@ -8305,8 +8713,14 @@
     <trans-unit id="++CODE++039da3f8e6e2c085314868632cb24a762da3513ea620f51d5cd25dee2699dba9">
       <source xml:lang="en">No harness markers found in the selected directory.</source>
     </trans-unit>
+    <trans-unit id="++CODE++2cab7024fb8f2c3670d176ba4bfcb32f49d4a720faf8ad2334938b2cf660283e">
+      <source xml:lang="en">No inputs</source>
+    </trans-unit>
     <trans-unit id="++CODE++6c351c116cc7feeaf5724426f891c890b4f7d9cb8baab5f2ec1d6c512cc016b6">
       <source xml:lang="en">No items</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e1a62ba00d0a0ffc439763be58022c7ee2522e5a6b8e1df54231b382e65b59f4">
+      <source xml:lang="en">No language runtime needed</source>
     </trans-unit>
     <trans-unit id="++CODE++2c3c73bdbcffdc00632403b405934d8246fd8aaaa38d86a084ef60ca3ac31254">
       <source xml:lang="en">No loaded events match the current dataset and filters.</source>
@@ -8357,6 +8771,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9d6298c8a19610c3253afad30305a202c182b8bffab325a89302b0d3420c7873">
       <source xml:lang="en">No profiler templates available</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8c6db21c59f71e135f2dde95c58071f3aa5a13e20455121549381c9914a8aedb">
+      <source xml:lang="en">No prompts match that search.</source>
     </trans-unit>
     <trans-unit id="++CODE++75c1acf6c3d31028f8a7be377fdfe2ac75dee6d75450a900a103a3007a83b1ef">
       <source xml:lang="en">No property changes available.</source>
@@ -8420,6 +8837,12 @@
     <trans-unit id="++CODE++86147502503bfa8f5f4b25b018362f8a6990334ff839907a0c3008e98d4d7125">
       <source xml:lang="en">No saved connections found. Please create a connection first.</source>
     </trans-unit>
+    <trans-unit id="++CODE++9fcafd8c93ed8ac011facef708a20d04f791b3390ee438989bbe1f5a67f6c352">
+      <source xml:lang="en">No saved connections yet.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ed3a05c8528caac047fa21d6ebef5327fc64e9a471c2ddd8da70b634a8508e30">
+      <source xml:lang="en">No saved connections. Add one in the Connections view.</source>
+    </trans-unit>
     <trans-unit id="++CODE++eeddc2d2b8a061542fceffe9d5d62fb60e9ca3fa23ee78a8611539290b709d6b">
       <source xml:lang="en">No saved local connections found. Add a localhost server or database connection in the Connections view, then refresh this list.</source>
     </trans-unit>
@@ -8474,6 +8897,9 @@
     </trans-unit>
     <trans-unit id="++CODE++6150f2aa36fc0da88b93d47481d99a988bcafd046bd60d962401893399cd0995">
       <source xml:lang="en">No templates available</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5b600922018c223171ac3436d2a1fd9cc243fd6b60c332c82e1f608665dac22d">
+      <source xml:lang="en">No templates match those filters.</source>
     </trans-unit>
     <trans-unit id="++CODE++b77c82c64fb4c0907bfdbdcd893ae285b16a8ef67c42e1ecc6ee3d28fe71e708">
       <source xml:lang="en">No tenant selected</source>
@@ -8553,6 +8979,9 @@
     <trans-unit id="++CODE++6b63db09b404fbb32d9a1c00b76e17be0b11b81dac474a8aa6dc39fb0304cee6">
       <source xml:lang="en">Not available for read-only file sessions</source>
     </trans-unit>
+    <trans-unit id="++CODE++45ecacee6d987c4974d65f30f5d5a3f39d79bc0bd40dd561f9a4a8ff3a0ccc20">
+      <source xml:lang="en">Not built yet</source>
+    </trans-unit>
     <trans-unit id="++CODE++0303e182467081801f8b614862519a3b174c0ae84ff08b70e7d126080c3f4b95">
       <source xml:lang="en">Not connected</source>
     </trans-unit>
@@ -8586,6 +9015,9 @@
     <trans-unit id="++CODE++a0e63d7c7125d29af84d6919af5550529be77c327324940c98c4b2cb13a99c8c">
       <source xml:lang="en">Not now</source>
     </trans-unit>
+    <trans-unit id="++CODE++25f0c23a0878a1dee3c8785e84a37b2a77499660a9bd39115a82a0759428ce74">
+      <source xml:lang="en">Not run</source>
+    </trans-unit>
     <trans-unit id="++CODE++9e3856eef37c48e551fcb274637d0d3499eec816116e0a3aa509990a59a49040">
       <source xml:lang="en">Not running</source>
     </trans-unit>
@@ -8605,6 +9037,12 @@
     </trans-unit>
     <trans-unit id="++CODE++326a5993a3b8a8cc018f72efba4bb30039df814c25455368285ee8ab27d815cf">
       <source xml:lang="en">Not supported for this connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++15133907259330dac7e0fb305768c8350396d821da7718205e12654c8cf10e96">
+      <source xml:lang="en">Not verified</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7e91ed87c3266817b0a2d47d54e2c2d51cd5109f5b550cf7abe5b1071ff407f1">
+      <source xml:lang="en">Not what you need?</source>
     </trans-unit>
     <trans-unit id="++CODE++07b555a4dd9446c56aae7bbe326905f8aabc205d5eee96191a71e15510fbb53f">
       <source xml:lang="en">Note: A self-signed certificate offers only limited protection and is not a recommended practice for production environments. Do you want to enable &apos;Trust server certificate&apos; on this connection and retry?</source>
@@ -8723,6 +9161,9 @@
     <trans-unit id="++CODE++afe20ac8b79880f255ada45b4113ce2356e2e96da5a833a6262b495ef67c7c33">
       <source xml:lang="en">Open .scmp file</source>
     </trans-unit>
+    <trans-unit id="++CODE++6c93cde37e097f895c7d789ef16a727f8c84d0046ad12db7f0b27808a097b3b6">
+      <source xml:lang="en">Open BRIEF.md</source>
+    </trans-unit>
     <trans-unit id="++CODE++4e9ed877274d932876f2dd53a433559bc0a9f8c388ab4ab0683fedf546ed68ec">
       <source xml:lang="en">Open Connection dialog</source>
     </trans-unit>
@@ -8798,6 +9239,9 @@
     <trans-unit id="++CODE++2b1004d060800d1c4dacdeb9f86c00b83db5b48e88f9b6a09a9a15fbca714f86">
       <source xml:lang="en">Open a perf-runs directory</source>
     </trans-unit>
+    <trans-unit id="++CODE++e51c6b48fb9e73e340a2804fd209dd67b2fe22952170a846a939fe3ba18b1e5e">
+      <source xml:lang="en">Open app</source>
+    </trans-unit>
     <trans-unit id="++CODE++0ff35606d4c615fdb3160459aad9f61192a9321945983e2559c2175dd96b3f8f">
       <source xml:lang="en">Open column menu</source>
     </trans-unit>
@@ -8810,8 +9254,14 @@
     <trans-unit id="++CODE++6a9084025c4bf3e1e99c40dd84245d6b8ccf4da301ffb703a6dc1a1ea7aa1b04">
       <source xml:lang="en">Open folder</source>
     </trans-unit>
+    <trans-unit id="++CODE++80164fdde512699f1f2683c3e23218557921e6b773c5eafe4fe687cdb62e1d7e">
+      <source xml:lang="en">Open folder in terminal</source>
+    </trans-unit>
     <trans-unit id="++CODE++44f2deab26b86d1a29c1265dff182b2c99e14b31a1ef26f75f57e3f6ee8e4caf">
       <source xml:lang="en">Open in Azure portal</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2172a3c7831e03b3390c291eaeece8f68ff80c9168a534a7e89a64822c0531dc">
+      <source xml:lang="en">Open in Connections</source>
     </trans-unit>
     <trans-unit id="++CODE++7c2a6e6d128104ab72f768886cf074498197834446e974c04a7c589f5dc5813c">
       <source xml:lang="en">Open in Copilot</source>
@@ -8843,6 +9293,9 @@
     <trans-unit id="++CODE++2459090e2f5b55ad3e76eb8a0c8dc4c969e4285aefa4f5279d62885e8e0c4bfa">
       <source xml:lang="en">Open in the execution plan viewer</source>
     </trans-unit>
+    <trans-unit id="++CODE++4a7b101394012c832f2b93f3cf4d3ea0b0ed0110ff4acd0de5de6e671bbebce2">
+      <source xml:lang="en">Open on the Developer Hub</source>
+    </trans-unit>
     <trans-unit id="++CODE++98d03db7b37aae7f194c1969557b119e09a712fd4b8cbdb79f8f637f5b0658da">
       <source xml:lang="en">Open output</source>
     </trans-unit>
@@ -8856,8 +9309,14 @@
       <source xml:lang="en">Open plan {0} in the execution plan viewer</source>
       <note>{0} is the Query Store plan ID</note>
     </trans-unit>
+    <trans-unit id="++CODE++da6f8cc1ad866678720c46fa123e15e66c8c3fb7259041d5b957a36d073a6510">
+      <source xml:lang="en">Open project page</source>
+    </trans-unit>
     <trans-unit id="++CODE++9dcffdf11df4b3a383824e2c9f70dbcd0642eccf2a35385f3cb43e2d08155dcd">
       <source xml:lang="en">Open query plan in new tab</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9e375aebcb826d2ab0be9eb75083a8d51f2ae0a03ca36a3396300bb6dab41cd8">
+      <source xml:lang="en">Open quickstart.json</source>
     </trans-unit>
     <trans-unit id="++CODE++d3976936e979be164499768f7baa4965692500bfc5f78042b4f73efd932028ef">
       <source xml:lang="en">Open sign-in page</source>
@@ -8874,8 +9333,15 @@
     <trans-unit id="++CODE++dbb50adbb73b1b5f818d1141b21f7ba002a3227a0d46c6409398beb2f97fb904">
       <source xml:lang="en">Open the active column menu</source>
     </trans-unit>
+    <trans-unit id="++CODE++e783be41b2e85b20241a63f0bba5a05e69e8ca0bb89e14c71db51a05570858d5">
+      <source xml:lang="en">Open the folder in this window</source>
+    </trans-unit>
     <trans-unit id="++CODE++eca206dacc5627de738a49f5b7cc3a89393f5c0d8e5da0dadfb8baec1c274678">
       <source xml:lang="en">Open the generated SELECT statement in a new editor</source>
+    </trans-unit>
+    <trans-unit id="++CODE++cc9a6cc60a2a88a0b27a3a7f18bb32013433a8fdc3925061fb078f58e8bf27a0">
+      <source xml:lang="en">Open the prompt for {0}</source>
+      <note>{0} is a template title</note>
     </trans-unit>
     <trans-unit id="++CODE++bcec92c3fcbd6a1012ed2ae1a5d10e462184bbb5ca83b2df5552cb49620c78cf">
       <source xml:lang="en">Open the recommended index script in a new query editor</source>
@@ -8900,6 +9366,9 @@
     <trans-unit id="++CODE++f019e0add1fccf57f3aafbd4e20ea0b7806b423d468bfa8c358092adfeaafe3f">
       <source xml:lang="en">Open-source container engine, often used as a Docker alternative. · Windows, macOS, Linux</source>
     </trans-unit>
+    <trans-unit id="++CODE++4eabc6e073c4d9f18ba4480f03502aa3780776fa8d7d42257efe13d79e2579cb">
+      <source xml:lang="en">Opened from the Azure SQL Developer Hub. Nothing has run yet. Review the template, then choose Build with Copilot.</source>
+    </trans-unit>
     <trans-unit id="++CODE++0184aa15fddaf2cf9c1019f5b52366b5f0f9c3e32bcb7bbbf5abe19a72962252">
       <source xml:lang="en">Opened the Dev Containers extension&apos;s template picker instead.</source>
     </trans-unit>
@@ -8908,6 +9377,9 @@
     </trans-unit>
     <trans-unit id="++CODE++42f0a9b8f0b08d41b25a7c2828128a8207accf7b1abee62f0e5acaae63e7cd52">
       <source xml:lang="en">Opening builds the container and reloads this window inside it.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++dc4552a7de803f4474a32def2ec5e18ca1c319b43500b2a17d778d1b0abe2d52">
+      <source xml:lang="en">Opening the folder</source>
     </trans-unit>
     <trans-unit id="++CODE++ddd76bedf653f86f49a5645b4eaf7744a3f40fbb8e54092c9e1c315d41d695e7">
       <source xml:lang="en">Opening the performance dashboard of database &apos;{0}&apos; on &apos;{1}&apos;</source>
@@ -9135,6 +9607,9 @@
     <trans-unit id="++CODE++b0c99209b59c6d7ac573d0eacaa18989cc0a4213bc131cd4535072359d746f26">
       <source xml:lang="en">Paused - click to resume</source>
     </trans-unit>
+    <trans-unit id="++CODE++331551b0de4157c9abc7b72b61b96a2a928fd6db3cdf029c1fc44b08ad633aa6">
+      <source xml:lang="en">Pending</source>
+    </trans-unit>
     <trans-unit id="++CODE++e87dbc12e88933c84d9ccdb30d89a4c9977b80894c26a85504ed7b1b42fda674">
       <source xml:lang="en">Perform checksum before writing to media</source>
     </trans-unit>
@@ -9150,6 +9625,9 @@
     </trans-unit>
     <trans-unit id="++CODE++abccc78cc93c07931feccfbd0665c003373b48334fd8d4cf5c6d0c714e68f26e">
       <source xml:lang="en">Permissions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++afbda89f7c79501d53e5cc2afd1802dbb24a68f5e3909903ecb70be14c907174">
+      <source xml:lang="en">Pick a template. Copilot builds it on Azure SQL, running on your machine.</source>
     </trans-unit>
     <trans-unit id="++CODE++4c09d189302f2506e79be79caf623ccc300816ff936119f9dc5f5bbfd9ee5b0a">
       <source xml:lang="en">Pick from multiple SQL Server versions, including SQL Server 2025 with built-in AI capabilities like vector search and JSON enhancements.</source>
@@ -9302,6 +9780,12 @@
     <trans-unit id="++CODE++dcf103b39c072dc6ba804fab5401897e47a5175fcd4736c8ede992d392d9fde1">
       <source xml:lang="en">Podman</source>
     </trans-unit>
+    <trans-unit id="++CODE++b59e813db1d17f8a80ef3d0fc64a149a11b790a654e7a91cd55e963a089baa8f">
+      <source xml:lang="en">Podman is installed but not running. Run podman machine start, then check again.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c062149e640c5966f0f4fad26a4ed8b9b0c3fc93a5733225d5ea6af4a49ffb45">
+      <source xml:lang="en">Podman is running</source>
+    </trans-unit>
     <trans-unit id="++CODE++bc7051ce0441313dcb7c9b9d349caa1600527dbe0a54a25654881eeef7c4b0b4">
       <source xml:lang="en">Point Data API Builder at your tables to expose REST and GraphQL endpoints.</source>
     </trans-unit>
@@ -9325,6 +9809,14 @@
     <trans-unit id="++CODE++a1c60409bfd9bcd53f31a132bd46b1f125ebf2b16012ceb2bf16baacc460e61c">
       <source xml:lang="en">Port {0} is already in use. Please choose a different port.</source>
       <note>{0} is the port number</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9d12eb01d8262a673d89e780dee7102477e5b6a41e9c1a27dcf4d00e708286b1">
+      <source xml:lang="en">Port {0} is free</source>
+      <note>{0} is a TCP port</note>
+    </trans-unit>
+    <trans-unit id="++CODE++e945f023c01d8eab09a24ae5403c792f63cdb5a0305574d23ed50a13dbc24f51">
+      <source xml:lang="en">Port {0} is in use. The database will use {1}.</source>
+      <note>{0} and {1} are TCP ports</note>
     </trans-unit>
     <trans-unit id="++CODE++c56a86c298eb5a88289af29ba70d8dfdfbf42f6a0c6cf7fe8317a824db4eb767">
       <source xml:lang="en">Possible Data Loss detected. Please review the changes.</source>
@@ -9514,14 +10006,29 @@
     <trans-unit id="++CODE++b3312d12465238fa10bf2e39b15bd5506aab624634052a4bf170ad149a838a6e">
       <source xml:lang="en">Promotes directly or indirectly related foreign-key tables into detailed context.</source>
     </trans-unit>
+    <trans-unit id="++CODE++5c39123805ffb4e2f01ba096f17a5b18afb43c4f223afa4ba2d5a3f31cf74e09">
+      <source xml:lang="en">Prompt</source>
+    </trans-unit>
     <trans-unit id="++CODE++e4085a0c49854ebf51ec2ec12605e55f2d4c96e8887c07e3c58222a972577821">
       <source xml:lang="en">Prompt assembly</source>
     </trans-unit>
     <trans-unit id="++CODE++d1293ea3f37f1d127c21e0bb540430d88babfd9a767cec29246b4936232220a6">
       <source xml:lang="en">Prompt budgets</source>
     </trans-unit>
+    <trans-unit id="++CODE++c55394776b1492cf0c21f3401fb0c3eef792175825808e8c5a657233eef876c7">
+      <source xml:lang="en">Prompt copied</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c8f3ca0e3747b8f8173fd24bec7cb0dd67af2661f7ad54597b8af82160111840">
+      <source xml:lang="en">Prompt copied. Paste it into your agent in an empty folder.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++aced974e305e11c3a4d829edea99e1051bd851f60874d123113abe6a1be3b2c9">
+      <source xml:lang="en">Prompt length</source>
+    </trans-unit>
     <trans-unit id="++CODE++eae5513df7ffedf3c8fecd0e7017004f3ac7df6b55b981aeb1ae1acbcdc5187f">
       <source xml:lang="en">Prompt preview</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5f2e66e6539797d0bd28bc075bb8c65f2ef0e3b6379e33cb933d72b4277d7b7e">
+      <source xml:lang="en">Prompts</source>
     </trans-unit>
     <trans-unit id="++CODE++ae43692b2a310b8ed2443d2b7d2a3e4cf0b6d73115badd72831b3d22381f235f">
       <source xml:lang="en">Properties</source>
@@ -9607,6 +10114,9 @@
     </trans-unit>
     <trans-unit id="++CODE++0e1d9858f1e51bd313981a0d8da504fb12e0405fc869634ad52babe02eff9e3d">
       <source xml:lang="en">Pulling the SQL Server container image. This might take a few minutes depending on your internet connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bac42cd417c6e98ef5b45dcf0d4b2c865a0702684cd6fe1d19b3ee056476555e">
+      <source xml:lang="en">Put the database and the app on Azure. Nothing is created without your OK.</source>
     </trans-unit>
     <trans-unit id="++CODE++1ccde94ff3f5c16749c8ae57866958f186e6ce12fa0cfac86bf4b9250cc4af75">
       <source xml:lang="en">Python + Azure SQL</source>
@@ -9906,6 +10416,9 @@
     <trans-unit id="++CODE++95afd13ac532a72eaf92176d5ea81e5376d8bd0e10586bdf2221118633550f86">
       <source xml:lang="en">Read the active Data API builder configuration with mssql_dab operation &apos;get_state&apos; before applying changes.</source>
     </trans-unit>
+    <trans-unit id="++CODE++91eee6b7b39520422541d0dfdb62b79b812df0c3e58301f791129705da6ca1ba">
+      <source xml:lang="en">Read the brief</source>
+    </trans-unit>
     <trans-unit id="++CODE++50ac7bee2ca7323d7c7849848ec1cefc996272a88087b23a1b7381c788110486">
       <source xml:lang="en">Read the docs on Microsoft Learn</source>
     </trans-unit>
@@ -9938,6 +10451,9 @@
     </trans-unit>
     <trans-unit id="++CODE++5fa7aac5375c5815787fba3f49559f9b45b14023147ce0652803387974144e5f">
       <source xml:lang="en">Ready</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5911c059516d78408a33f1d9eae698f3baf88ae1e36b7693b78a441da8b6d585">
+      <source xml:lang="en">Ready check</source>
     </trans-unit>
     <trans-unit id="++CODE++7431387db0575c0bc776bebd8f869bc2256f41f9df8da234d893f414f909d704">
       <source xml:lang="en">Ready for Azure SQL · 0 blocking</source>
@@ -10083,6 +10599,9 @@
     <trans-unit id="++CODE++ab604a360777735fe2993aec7d4ffae415f1515b0a4c989269603fd3d5c07b61">
       <source xml:lang="en">Reject</source>
     </trans-unit>
+    <trans-unit id="++CODE++250da5d7b82216c9da82c345a9115a977ac4ce4e1fc8587df1d294ce0e9f6b49">
+      <source xml:lang="en">Related templates</source>
+    </trans-unit>
     <trans-unit id="++CODE++e2fe72dc57f866f97e9f99e3c58ae412b798d8b536d57eaa1c12e4acb91ded78">
       <source xml:lang="en">Relevance terms</source>
     </trans-unit>
@@ -10126,6 +10645,13 @@
       <source xml:lang="en">Remove filter for {0}</source>
       <note>{0} is the column name</note>
     </trans-unit>
+    <trans-unit id="++CODE++705cbf3dc4080b82bba80b65679f3d34062d72dccee0d1e7bf73eecf98571f3a">
+      <source xml:lang="en">Remove filter {0}</source>
+      <note>{0} is the filter, such as SQL feature: Temporal tables</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c7d22563bdd0706a91feccaf6697c39ee0c0882c1ec31b25d05f5d0bf3025a09">
+      <source xml:lang="en">Remove from SQL apps</source>
+    </trans-unit>
     <trans-unit id="++CODE++18720329ca307c792fee6c6c1f707145c981d07c2b5a1b7127732ccd6e7203eb">
       <source xml:lang="en">Remove from favorites</source>
     </trans-unit>
@@ -10145,6 +10671,10 @@
     <trans-unit id="++CODE++4f98318295cf61965501b5ff934574dfd3efea58641100c01dfa70131a732b31">
       <source xml:lang="en">Remove {0}</source>
       <note>{0} is the object type</note>
+    </trans-unit>
+    <trans-unit id="++CODE++324e4f3fb95f3b493e92c3d13b0e6e1f8856ac3ff3ae985996d8b1aa1eaa6d1d">
+      <source xml:lang="en">Remove {0} from SQL apps?</source>
+      <note>{0} is the project&apos;s template title</note>
     </trans-unit>
     <trans-unit id="++CODE++b12c68bdd1c3d15918f555ba5951f083a38bf5182cceee2b20a33a5790dd0797">
       <source xml:lang="en">Removed {0} diagnostic session(s).</source>
@@ -10583,6 +11113,9 @@
     <trans-unit id="++CODE++ef5fb2fe18bf0f6f0cf293bb6a7b66062f41c47743a0e060f2c5c1dce5bda88c">
       <source xml:lang="en">Run and Don&apos;t Ask Again This Session</source>
     </trans-unit>
+    <trans-unit id="++CODE++f5b9a9a82442a596ccd6a14892d32cca8273fa3c62ad30c502d634e4cbfa5c00">
+      <source xml:lang="en">Run and debug</source>
+    </trans-unit>
     <trans-unit id="++CODE++0ab80ab98d7d16f11e736faff60edd6bc2b3d343621580f76a97d7055a675509">
       <source xml:lang="en">Run and iterate</source>
     </trans-unit>
@@ -10591,6 +11124,12 @@
     </trans-unit>
     <trans-unit id="++CODE++809093ba1934fb40c0d6573a538a6710a827413cfffbc637dc29c1321b7b25b1">
       <source xml:lang="en">Run check again</source>
+    </trans-unit>
+    <trans-unit id="++CODE++36d93c489ad72f0032288c7b19bad374f91e97ad6d1eee7ee8c9108daf362588">
+      <source xml:lang="en">Run checks</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fe9a8795ea1a3c469569e013c42670ee7bfd2cc166052b8a1c751e3de1cdfe65">
+      <source xml:lang="en">Run checks to see results</source>
     </trans-unit>
     <trans-unit id="++CODE++e4a7eef54f61befcda35db794ab6b91a9c78f0dc71ed873af0e5ad085dbd90bc">
       <source xml:lang="en">Run config matrix</source>
@@ -10625,6 +11164,9 @@
     <trans-unit id="++CODE++4da9216545080e8a99bac954b2109da175d7047b97e8a483d4a225951d97b7f5">
       <source xml:lang="en">Run the cart across a profile x schema config matrix.</source>
     </trans-unit>
+    <trans-unit id="++CODE++77b1ee9eb74a3bb9bee2795887d3c24fd571674bc4bb8c7603f17d0fee10981e">
+      <source xml:lang="en">Run the checks</source>
+    </trans-unit>
     <trans-unit id="++CODE++a7a384abc83e37761ee41ba5f19362042a34b3a53742e0638055c378197f0829">
       <source xml:lang="en">Run your app against the API and keep refining the schema as you go.</source>
     </trans-unit>
@@ -10633,6 +11175,10 @@
     </trans-unit>
     <trans-unit id="++CODE++5879cfccb1c09591c9b8a1677e0e1f0935cb541d24aebeb7ed596666a3919113">
       <source xml:lang="en">Run your migrations</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9acb3ed48118a02c5167d5d9ed363d1b74a8ca68618177028766877314c2510f">
+      <source xml:lang="en">Run {0}</source>
+      <note>{0} is a prompt title</note>
     </trans-unit>
     <trans-unit id="++CODE++5ccbc78ca828a71e0c83f5dba0f6c6c3ccb094127f40d984565fdf61ef016ae7">
       <source xml:lang="en">Run, cancel, and create queries</source>
@@ -10774,8 +11320,22 @@
     <trans-unit id="++CODE++018348b418e39ee569a6de6af9d230eddf43702499067bb1749c0aa0cb1f4d47">
       <source xml:lang="en">SQL administrator user name</source>
     </trans-unit>
+    <trans-unit id="++CODE++4c4f857fa0ab2ba57e80d99382690cb37cad85c38ade433a374b074895c3171b">
+      <source xml:lang="en">SQL app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++20e8058eb9d354e141491efa792dc0320784e645d04f54a3ccbfe533004248c6">
+      <source xml:lang="en">SQL app: {0}</source>
+      <note>{0} is the project&apos;s template title</note>
+    </trans-unit>
+    <trans-unit id="++CODE++22d54198bf7fa5ffa0b0280f8481db9e9c1ccd26d1445c8ccd975d7c399d2bdb">
+      <source xml:lang="en">SQL app: {0}</source>
+      <note>{0} is the project&apos;s template title, for example CRM for a small team</note>
+    </trans-unit>
     <trans-unit id="++CODE++f82bf397fbecb2b80b5ae141ab451c140c4635d090b66f828705d7ac5e31f98f">
       <source xml:lang="en">SQL connection string</source>
+    </trans-unit>
+    <trans-unit id="++CODE++35226284099bc79cfc30ee95e1871638a9ad44f6e6eb1c974af0ce0e2d3b2dee">
+      <source xml:lang="en">SQL copied</source>
     </trans-unit>
     <trans-unit id="++CODE++9ae793c44500f6cd1d15d751baaa468f9cf94715473c5cab3bb2603f3c80e942">
       <source xml:lang="en">SQL database in Fabric</source>
@@ -11118,6 +11678,9 @@
     <trans-unit id="++CODE++e1a5abf3d17607dc3e8e97210d60a1e1711209fb1b2846fab04ea3279666f804">
       <source xml:lang="en">Schemas · {0} selected</source>
     </trans-unit>
+    <trans-unit id="++CODE++4727a1a2b79c0c214a2c2050e86b796f8728699c567519ae8015df1d48269c03">
+      <source xml:lang="en">Screens</source>
+    </trans-unit>
     <trans-unit id="++CODE++102acc10e67a297d79f7a0440d9fb96e2bfe8b1830676ae1d524cde6203212e0">
       <source xml:lang="en">Script</source>
     </trans-unit>
@@ -11161,6 +11724,9 @@
     <trans-unit id="++CODE++bd74591fea2d60dc873cec192685f7b6a930d2a370d5b3c9032014bf8224529a">
       <source xml:lang="en">Search Workspaces</source>
     </trans-unit>
+    <trans-unit id="++CODE++1d1c89e3a058f0d2bb4ccd1ed2835d644f8a70f729f04dc275ea3abf52760d44">
+      <source xml:lang="en">Search building blocks</source>
+    </trans-unit>
     <trans-unit id="++CODE++835fe744506efdec82aceb836376bcd5d0208201907accc16550edc325218947">
       <source xml:lang="en">Search by file name, path, or project</source>
     </trans-unit>
@@ -11188,6 +11754,9 @@
     <trans-unit id="++CODE++49ff54ad141b9f4b74b176a98807c6b9a1282dfe026c3f38015dd596c54c4a84">
       <source xml:lang="en">Search options...</source>
     </trans-unit>
+    <trans-unit id="++CODE++613d8a7cbd1afa842d0e0c8a209098034a4d6ee33fe74c1a9909667eaaaee546">
+      <source xml:lang="en">Search prompts</source>
+    </trans-unit>
     <trans-unit id="++CODE++ce4982451b9a6820da6a83b6fd5c65695ee7a60c124abc7abfed340798260789">
       <source xml:lang="en">Search queries</source>
     </trans-unit>
@@ -11205,6 +11774,9 @@
     </trans-unit>
     <trans-unit id="++CODE++771f5d2c0599dcf4194e3fdddd9a5212d6392f4703d29971575bb455b5287a84">
       <source xml:lang="en">Search tables...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++04b9835b977e1fc3c11bc69552b0c9fc12cae36d5e5f0ac8f3094b923b4f5b5c">
+      <source xml:lang="en">Search templates</source>
     </trans-unit>
     <trans-unit id="++CODE++404b4ef5cba30d5d524422e7639bb1502d686405be95ff2dec636eb5fedfe992">
       <source xml:lang="en">Search values...</source>
@@ -11225,6 +11797,9 @@
     <trans-unit id="++CODE++06945f53f6f3426aff80ff3d1ebd63cc295edc8d60121dc8fdb5ee773d4db823">
       <source xml:lang="en">Second {0} filter value</source>
       <note>{0} is a filter property name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++63d8caefe33ebdc2390ecd4cfd2b0b2133168b2fc79bb38343c5ccae9ee3e833">
+      <source xml:lang="en">Secure and ship</source>
     </trans-unit>
     <trans-unit id="++CODE++8f6fb4eb7f42c0e245e29e63f5b82cc3ba19852681d1ed9aed291f59cf75ec0e">
       <source xml:lang="en">Security</source>
@@ -11400,6 +11975,9 @@
     <trans-unit id="++CODE++af249974055c6abde49a71dc16b1e5521a624eb0edbb1f7a89af564529be5338">
       <source xml:lang="en">Select a supported authentication type.</source>
     </trans-unit>
+    <trans-unit id="++CODE++3b750b1a72ab1b252e3b1293e4fb6b6adb65ddfd299ff5097ee2026095e86937">
+      <source xml:lang="en">Select a table</source>
+    </trans-unit>
     <trans-unit id="++CODE++ba9bb750744bd9e7ebb8626d0c7104abe572221c6a4f846fe7e635076be038da">
       <source xml:lang="en">Select a target schema, then press Compare.</source>
     </trans-unit>
@@ -11463,6 +12041,9 @@
     </trans-unit>
     <trans-unit id="++CODE++16900742d2f35c9ffb6cc72369893127a8357154e22d9c4b84f020e87dac0602">
       <source xml:lang="en">Select an operation</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fb1cbc38fb4060f4a648fbe213f1910915d66229d9f2b7753b7e68be1a17689f">
+      <source xml:lang="en">Select an option</source>
     </trans-unit>
     <trans-unit id="++CODE++7d8a948ef1fc8dca43f8f1a6acbb4d8871bf3fe513e3f5a970c04046d64eac94">
       <source xml:lang="en">Select at least one logical key column to expose this table or view.</source>
@@ -11585,6 +12166,9 @@
     </trans-unit>
     <trans-unit id="++CODE++84195de9375af87cb637fbb3eb7587d1dcdce5d9ea648de8dfc28b7ea4134509">
       <source xml:lang="en">Send Feedback</source>
+    </trans-unit>
+    <trans-unit id="++CODE++da7287316a3b13859172023c30156069761493390240cfc7b14faa216b957721">
+      <source xml:lang="en">Sent to Copilot</source>
     </trans-unit>
     <trans-unit id="++CODE++a86680170983b3079c1da29abd8131385a12fe4c1873f48d335f491ba3c25283">
       <source xml:lang="en">Separate message</source>
@@ -11795,6 +12379,9 @@
     <trans-unit id="++CODE++80f262ac7205e6e637dfb7909be1886e4ec4e7b1ee58084eb378507a215a4fd3">
       <source xml:lang="en">Shares the configuration with others through source control</source>
     </trans-unit>
+    <trans-unit id="++CODE++f5d61ead3eefbf5c0bfff31493eaa7af16b17479511bcf8ba4f73d4fc1e05f26">
+      <source xml:lang="en">Short</source>
+    </trans-unit>
     <trans-unit id="++CODE++7df9233c34942f40098ba8bdf90337318b392cd4aac5517b6f3d09dd84fc4814">
       <source xml:lang="en">Short guided tours that set up a working example, one step at a time.</source>
     </trans-unit>
@@ -11843,11 +12430,20 @@
     <trans-unit id="++CODE++e003a6ddd41b59eec63e1e129d92668798116d9cf37d1d07d9b64c94fe2e872e">
       <source xml:lang="en">Show all Quick Query shortcuts in VS Code Keyboard Shortcuts</source>
     </trans-unit>
+    <trans-unit id="++CODE++a0cd47333acd1ec2534b82966d0bdb11b415bb4415e4da684cc95b553898cd87">
+      <source xml:lang="en">Show all building blocks</source>
+    </trans-unit>
     <trans-unit id="++CODE++87e6b9fe0c51b9ad481c1e47b40fbc5a13ea3464c5131908b81cb2b21cd33822">
       <source xml:lang="en">Show all columns</source>
     </trans-unit>
+    <trans-unit id="++CODE++e7b849e97b2900ec8da5cb5c9363865b09431bc9c053d7825441c80126838f02">
+      <source xml:lang="en">Show chat</source>
+    </trans-unit>
     <trans-unit id="++CODE++1af77ee273cbdaaec500c36db6130612d94fc3450a9b4665433508954070fde9">
       <source xml:lang="en">Show details</source>
+    </trans-unit>
+    <trans-unit id="++CODE++255beb6510e7827d37ec1cd22d080f910888ae00f29374dd9545c8b3d1fce43a">
+      <source xml:lang="en">Show fewer</source>
     </trans-unit>
     <trans-unit id="++CODE++4594a3b522d344e30019ce3188a5adee37ffe43239eab8cc1c4a8a05eb2f061a">
       <source xml:lang="en">Show filters</source>
@@ -11870,8 +12466,14 @@
     <trans-unit id="++CODE++03cd9b98d0e655868474c63968d4e0979851a6f4a8412764029837f5331efb5e">
       <source xml:lang="en">Show or hide the query result panel</source>
     </trans-unit>
+    <trans-unit id="++CODE++9dbbb249c2a73b47d012a1400a3c4691302b025b42cc80ad58f62a7d37b83786">
+      <source xml:lang="en">Show output</source>
+    </trans-unit>
     <trans-unit id="++CODE++6aeaa6a53d09dcad071fdda6280b1e7c42aa164cd0514304ff162e7da440ffaa">
       <source xml:lang="en">Show password</source>
+    </trans-unit>
+    <trans-unit id="++CODE++af42cee1abdfd2c15ea0e1aaa2c6631e556d913a993da47d1ccad77f9a953362">
+      <source xml:lang="en">Show prompt</source>
     </trans-unit>
     <trans-unit id="++CODE++d4b0e244982736172e751446416c00931f56f19bddeebff84a19214b9b7cacbd">
       <source xml:lang="en">Show release notes after updates</source>
@@ -12040,6 +12642,10 @@
     <trans-unit id="++CODE++8993b788afbe1634760d811d4c6985d7c7386f9bbe950875d0d911f3d0cfc807">
       <source xml:lang="en">Sort descending</source>
     </trans-unit>
+    <trans-unit id="++CODE++ec62ef5fdcc4cc4fd95a3dd7f881dcb6907c6da80b451a12904132040ab0cff1">
+      <source xml:lang="en">Sort: {0}</source>
+      <note>{0} is the sort order, such as Recommended</note>
+    </trans-unit>
     <trans-unit id="++CODE++0e570ca6fabe24f94e52c1833f3ffd25567022beb826fa16891f3322051bc221">
       <source xml:lang="en">Source</source>
     </trans-unit>
@@ -12078,6 +12684,9 @@
     <trans-unit id="++CODE++750a67f87ba0f31ee32659e1f32e6c6dfba4ca3ceb0a303c7242aff561a7d7e4">
       <source xml:lang="en">SqlPackage Command</source>
     </trans-unit>
+    <trans-unit id="++CODE++e551641242ce7246ae460270ed60105e4c8370fd38b7144debd8688931c703f6">
+      <source xml:lang="en">Stack</source>
+    </trans-unit>
     <trans-unit id="++CODE++c2fed746cc0e2142b5a2bb118d3d02721c0800c3bf25385c936a6c846d773f7f">
       <source xml:lang="en">Stacked</source>
     </trans-unit>
@@ -12093,6 +12702,9 @@
     <trans-unit id="++CODE++dc886878e735deffe0170f33b2a7f82a5b864c6427f628721e1e16a5d2e02b6f">
       <source xml:lang="en">Start Container</source>
     </trans-unit>
+    <trans-unit id="++CODE++07b053000cfb554502e39cceef1ada9821d1145c04e34911697f101c5fc8e402">
+      <source xml:lang="en">Start Copilot with the prompt</source>
+    </trans-unit>
     <trans-unit id="++CODE++7fd6642c6c7058ce12b65457118c18ba9e256e973925e1ec4b0753c9ce670782">
       <source xml:lang="en">Start Docker</source>
     </trans-unit>
@@ -12102,8 +12714,15 @@
     <trans-unit id="++CODE++271189ae389a39d79c24cd43cee7e86f57b7543bd1aebe14817ea8981cfdfcde">
       <source xml:lang="en">Start Time</source>
     </trans-unit>
+    <trans-unit id="++CODE++0ae22af4fbe9b98686a1181c2acfe567b48513f599331976a30d66e25bead4d1">
+      <source xml:lang="en">Start a local Azure SQL database (port {0})</source>
+      <note>{0} is a TCP port number</note>
+    </trans-unit>
     <trans-unit id="++CODE++081917aac8ef49fe296c61c39645bd49befe725bd8511f72c5e02ef75226117e">
       <source xml:lang="en">Start anyway · {0}</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9f5c34ae84daaf2dade2296f9f558904a8f43c8ce2472e8028ba14a078591029">
+      <source xml:lang="en">Start database</source>
     </trans-unit>
     <trans-unit id="++CODE++3009ce75e6d4c08a042ab2d77360f5334cd765390fc51f1c2740a66b12eaed46">
       <source xml:lang="en">Start free with the free offer for a fully managed database in Azure. Best for apps you host in Azure.</source>
@@ -12114,8 +12733,14 @@
     <trans-unit id="++CODE++44d2a0a2acc914c78aa0e8c8159f46438f59c7964dcde4aa05b490fb1d6d99c7">
       <source xml:lang="en">Start profiling session</source>
     </trans-unit>
+    <trans-unit id="++CODE++a78c1dbf13ba92d5ffade2c17450557067765a3b86bfd0953d61ae57f7d22a98">
+      <source xml:lang="en">Start with</source>
+    </trans-unit>
     <trans-unit id="++CODE++f98d8beeeedee01c720a55b91742e6560515ae435c07a7fbfb8151f445e428ec">
       <source xml:lang="en">Start with the core pieces to develop and publish schemas for Azure SQL Edge Database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++53e8974c00dcfcd179c0ce3028bc6b54455885b7c455fc561154e0ec7cb1fc0a">
+      <source xml:lang="en">Start wizard</source>
     </trans-unit>
     <trans-unit id="++CODE++bdc02a6178825493234ef2190acba2fe15e3fb76a37fb9a740ea4e5b7b843961">
       <source xml:lang="en">Start, stop, and remove containers directly from the extension.</source>
@@ -12134,6 +12759,9 @@
       <source xml:lang="en">Started saving results to {0}</source>
       <note>{0} is the file path</note>
     </trans-unit>
+    <trans-unit id="++CODE++8ff597e095f5be6eb4084c6b2f4f554cc220ab04209cf40b14085d14e9ed4c08">
+      <source xml:lang="en">Starter code</source>
+    </trans-unit>
     <trans-unit id="++CODE++aeed4d26bb5f0c312bc8a9ee9ce362899252110089263414690ae7b5d6625427">
       <source xml:lang="en">Starting</source>
     </trans-unit>
@@ -12143,6 +12771,9 @@
     </trans-unit>
     <trans-unit id="++CODE++184772131710be8ca20d9a4e83be0ab0c86c87c6a6aca01beca9b06c3d71e39b">
       <source xml:lang="en">Starting Container...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8d8d0a79b72f300c3c6879d977bad58c65de3acb0338b1aeca06356e2fa73af7">
+      <source xml:lang="en">Starting Copilot</source>
     </trans-unit>
     <trans-unit id="++CODE++26e931032bc7932e0b673f8586025a7a3930db078f3aab5f9fb90d947673594c">
       <source xml:lang="en">Starting Docker</source>
@@ -12155,6 +12786,9 @@
     </trans-unit>
     <trans-unit id="++CODE++b12a45c403025f29f967009916f052c898381648bc046529f6aa7d0ff03300ea">
       <source xml:lang="en">Starting the API</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a8b0977091c4cb3c1a5b40ab12096bfd96ac3d22664db547f2c775ab8032e1a4">
+      <source xml:lang="en">Starting the local database</source>
     </trans-unit>
     <trans-unit id="++CODE++3bd451a10a86c5f3b6edebcde31b6a0e51c4fbcf0b42752066f7496a1ed6077b">
       <source xml:lang="en">Starting {0}...</source>
@@ -12314,6 +12948,9 @@
     <trans-unit id="++CODE++80ee14639029361a0df6f0a7dc915add2263a133778342ff214f336b388633a4">
       <source xml:lang="en">Suppress errors caused by unresolved references in the referenced project</source>
     </trans-unit>
+    <trans-unit id="++CODE++fc704e0c035ae7451dc1980d6725bf84b860880b553dda68f089c166404aa083">
+      <source xml:lang="en">Surprise me</source>
+    </trans-unit>
     <trans-unit id="++CODE++bd54fadd00a5561a2e50e77ed7ae3ae1fb037c7772cdf3f72ad59c715c1aa1a0">
       <source xml:lang="en">Swap plans</source>
     </trans-unit>
@@ -12354,6 +12991,9 @@
     <trans-unit id="++CODE++1cd65c404018fe0b10838ebb1d185bc820d942c2bab789cf9e0ed90db9bb6451">
       <source xml:lang="en">Switch to Text View ({0})</source>
       <note>{0} is the keyboard shortcut for switching to text view</note>
+    </trans-unit>
+    <trans-unit id="++CODE++901a0350f16f85a4619037a7485b8c9f92694850d453319551455b848f9411b5">
+      <source xml:lang="en">Switch to passwordless</source>
     </trans-unit>
     <trans-unit id="++CODE++ed15b242aa1a7a4a806b10b44d2a0010fdcd7582ee1d23ff253e9d376230e87b">
       <source xml:lang="en">Switched to {0}</source>
@@ -12547,6 +13187,9 @@
     <trans-unit id="++CODE++e87c57f595420aa9027e059cf6e0052e578c1af6eba2d1cf341517c9e9389145">
       <source xml:lang="en">Telemetry</source>
     </trans-unit>
+    <trans-unit id="++CODE++f7bbe3238a2d83e7de8009dd1f652da100dcee49814c15372dc1950ce84da931">
+      <source xml:lang="en">Template types</source>
+    </trans-unit>
     <trans-unit id="++CODE++e23969d284c3424c8014c6e5b1b85ebc275bc5c74321e7677a21d023e6ea154c">
       <source xml:lang="en">Tenant</source>
     </trans-unit>
@@ -12597,6 +13240,15 @@
     </trans-unit>
     <trans-unit id="++CODE++f522d631993a3ff32b8e0aff417f52361af3197c6c442c34f476ae4d503703d8">
       <source xml:lang="en">That connection group no longer exists. Refresh the view.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++07a206a617d4dfc4550d09baad2437a1afad83e19a96b815ca19621e9fcfdf06">
+      <source xml:lang="en">That did not open. Show output for details.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++64f5486539dcf3b946d4c069e2daff97e571d645345e3fe52780c7b45387c6d0">
+      <source xml:lang="en">That folder already exists and is not empty. Choose another folder or name.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6fcfb95fb4898debaa702d82203b567589f020a531386b843f57ac4cd312fb04">
+      <source xml:lang="en">That template needs a newer version of the MSSQL extension.</source>
     </trans-unit>
     <trans-unit id="++CODE++fd4cd1ebcce84a342f8bfad9435dafc4703f350e443812adf3724485e42d6894">
       <source xml:lang="en">The &apos;connectionString&apos; property was removed from connection &apos;{0}&apos;. Removed connection string: &apos;{1}&apos;.</source>
@@ -12709,6 +13361,9 @@
     <trans-unit id="++CODE++937f464ef0aeec05ccd346845932275ed958c6a2703921f0ef89d5095e189f82">
       <source xml:lang="en">The affected extensions could not be opened. Open the Extensions view and uninstall older Data Workspace and SQL Database Projects extensions.</source>
     </trans-unit>
+    <trans-unit id="++CODE++a6af88122cbf8840e348eb3abc38d1005183157a665acb0b235db1938bd94262">
+      <source xml:lang="en">The app signs in to the database with a managed identity.</source>
+    </trans-unit>
     <trans-unit id="++CODE++da2282046faea4f8b041fcbd9df14a0a986cd8cfd5c29974e415064e706ec87e">
       <source xml:lang="en">The baseline must end before the recent period starts. Choose another baseline.</source>
     </trans-unit>
@@ -12717,6 +13372,9 @@
     </trans-unit>
     <trans-unit id="++CODE++1a4205e9f5cc50eaf70719b64956352b74a99badba266027a6244def0d016b73">
       <source xml:lang="en">The behavior when a user tries to update a row with data that is involved in a foreign key relationship.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++153457467e1ff85a999a324d4009489a2bd059491c2f62bb4f07c9eedfa8b2a6">
+      <source xml:lang="en">The build has not started yet.</source>
     </trans-unit>
     <trans-unit id="++CODE++9cb184bfbce8489983076e7d2b758fba742453f68e82aa907ad3b48c7247c61f">
       <source xml:lang="en">The built-in administrator login for the developer container.</source>
@@ -12768,8 +13426,15 @@
       <note>{0} is the container name
 {1} is the list of connection display names</note>
     </trans-unit>
+    <trans-unit id="++CODE++fa68415da817cc0e498a17c0bcde9c2ea0de9c643f0a5c00afaad89805cd44dc">
+      <source xml:lang="en">The container did not become ready.</source>
+    </trans-unit>
     <trans-unit id="++CODE++f24f0ea65710646b02db37e614de2d14b6869f13fca2fa875a61d673cab12499">
       <source xml:lang="en">The container started, but the extension could not create its database connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3f43246673cda695fbd2cd8bd554dcf9a4e2e7d692f1b8f3072b66959cd54638">
+      <source xml:lang="en">The container {0} was not found.</source>
+      <note>{0} is a container name</note>
     </trans-unit>
     <trans-unit id="++CODE++90a4ba6d5483f640dbf83e90ca81103b564ff6be1e78dc9caf91eea1c299757e">
       <source xml:lang="en">The custom cloud choice is not configured. Please configure the setting `{0}`.</source>
@@ -12834,9 +13499,15 @@
       <note>{0} is the operator for the filter
 {1} is the name of the filter</note>
     </trans-unit>
+    <trans-unit id="++CODE++189c3911be1408739f5587672829c70ab7f043519675cebcb9f429e32cd8411d">
+      <source xml:lang="en">The folder is not empty. Choose another folder.</source>
+    </trans-unit>
     <trans-unit id="++CODE++9f0bbf0f3fc1ec45ca02debcaf080ecd6f40e8a11bae6e0189136badee4946a7">
       <source xml:lang="en">The following workspace or workspace folder connections are missing the &apos;id&apos; property and are being ignored.  Please manually add the &apos;id&apos; property to the connection in order to use it. &#10;&#10; {0}</source>
       <note>{0} is the list of display names for the connections that have been ignored</note>
+    </trans-unit>
+    <trans-unit id="++CODE++7eb4f6976a816772480822adf88583af48206d5a788131e3333d909048ac2950">
+      <source xml:lang="en">The full brief is not available. Showing the short prompt.</source>
     </trans-unit>
     <trans-unit id="++CODE++165859562845402828987200e5aa14c44dffb25584ee962b984d30418a65f9b5">
       <source xml:lang="en">The host port used to connect to the database. The default is 1433.</source>
@@ -12942,6 +13613,9 @@
     </trans-unit>
     <trans-unit id="++CODE++19edb2921020d6d5903fd3e186755e4237736ae2697694fc51568c369a4f7263">
       <source xml:lang="en">The result data is no longer available in full. The export could not be completed.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++73a11c691a2415d720f34f982036ef56f1473b045a286a06a6e6f25e5f8edf01">
+      <source xml:lang="en">The saved connection was not found.</source>
     </trans-unit>
     <trans-unit id="++CODE++7621353b3602357d7a8f798077b58679a673bcaa4558e28438058a075f4bcf32">
       <source xml:lang="en">The schema package does not contain a valid database model.</source>
@@ -13102,8 +13776,17 @@
     <trans-unit id="++CODE++7f3b508c5df6af5c73b74af4fa1b87ddac20dfc3d6592207e9ecd25162e112d4">
       <source xml:lang="en">This action needs a database. Use a database node.</source>
     </trans-unit>
+    <trans-unit id="++CODE++a5e9d92c0c9fdcd7497116636af54adba5edb29f21fa71f483f84410325927d5">
+      <source xml:lang="en">This app has no check command yet. Copilot records it in .azuresql/quickstart.json when the app runs.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4138b1f3b9dc6dbc789031c41708c59fb746fd011c6f0263d60a7ee361631999">
+      <source xml:lang="en">This app has no run command yet. Copilot records it in .azuresql/quickstart.json when the app runs.</source>
+    </trans-unit>
     <trans-unit id="++CODE++1d5a0e4294af7ff4294cc0d40a35ceda4da4b6a0db8514de857fe9658520e19b">
       <source xml:lang="en">This change turns Query Store on.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a01a0f6dd64468eb316c20b9cfaffa42dc0c53b8590f0240cdaa2999431ac3b8">
+      <source xml:lang="en">This check did not finish.</source>
     </trans-unit>
     <trans-unit id="++CODE++4bda9012e26c7aa81f4fd0d092c03cac871b93fdbe8090778885a3c1a60cdc29">
       <source xml:lang="en">This check runs locally and requires the .NET SDK. Restoring SQL build dependencies may require internet access.</source>
@@ -13164,6 +13847,9 @@
     <trans-unit id="++CODE++cb4eade41a7e9bf4aecf7539c5167bf881e1dac0fd35c216a8fbf4b1b4d3fa84">
       <source xml:lang="en">This file name is reserved for use by Windows. Choose another name and try again</source>
     </trans-unit>
+    <trans-unit id="++CODE++56d4156537e380b925cc0196da5cbc8fbdf08ae8441b488e61cae7f3f6cd1f44">
+      <source xml:lang="en">This folder was not started from a Build a SQL app template.</source>
+    </trans-unit>
     <trans-unit id="++CODE++66a045be71d2c3ed806236f9c3a18bca4f77af0eba747b54bd8e9c96737d3e2f">
       <source xml:lang="en">This is a dispatcher plan.</source>
     </trans-unit>
@@ -13185,8 +13871,14 @@
     <trans-unit id="++CODE++174959f5d73693f0a200518e8628bc5f2a3a1eaa6e9a834296e47264ea7f9548">
       <source xml:lang="en">This port is already in use. Choose a different port.</source>
     </trans-unit>
+    <trans-unit id="++CODE++2269e9388dcc59af326bfb7d95a8d4f2dcde7d13aa479071311aaef47010e85b">
+      <source xml:lang="en">This project has no saved connection. Open it from the Connections view.</source>
+    </trans-unit>
     <trans-unit id="++CODE++d2cd4222b87fe208131546fa04e7a1627d7270f2581fc96c91e88a4e870c9fc0">
       <source xml:lang="en">This project type does not support drag and drop.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++76c78870ae4d45dd0d892d27ffb00591ee595017e5200cf6afe3112cf61a24af">
+      <source xml:lang="en">This removes its saved connection and hides it from the side bar and status bar. The folder and the database container stay.</source>
     </trans-unit>
     <trans-unit id="++CODE++cbc6ae36d1aec69e8b4ab32b18eac65c87ac1ded2fe8e3c342df068fb83be36d">
       <source xml:lang="en">This server only supports Microsoft Entra ID authentication.</source>
@@ -13205,6 +13897,9 @@
     </trans-unit>
     <trans-unit id="++CODE++30bc13b49dca001aeab4b8447c759c4f374ff741a22f914a7db838cf7aa507e8">
       <source xml:lang="en">This shortcut requires selected text to be passed as a parameter. Select text in the SQL editor, then run the shortcut again.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e463ebc23de7085ed2f72cbd136514a4c661080093d03fc78972326dd22286af">
+      <source xml:lang="en">This step did not finish. Show output for details.</source>
     </trans-unit>
     <trans-unit id="++CODE++ca183916f4df68cde28991184673588f722539df84b5c1e59594bbcd63de3172">
       <source xml:lang="en">This stops and removes the container {0}. Its endpoints stop responding.</source>
@@ -13358,6 +14053,13 @@
     <trans-unit id="++CODE++a039dfb9628b53ddaebcfe8ef0793e3fdf19867601295f00d192acef59050869">
       <source xml:lang="en">Tokens</source>
     </trans-unit>
+    <trans-unit id="++CODE++7df8a1adcf5e27e167c9a303f53f6232f481a536fddbca2fd499a2e33a2ceb8e">
+      <source xml:lang="en">Took {0}</source>
+      <note>{0} is a duration, such as 0:12</note>
+    </trans-unit>
+    <trans-unit id="++CODE++ea93d6a262ecb87a9fa4d09edbd7654c046597936a8e235fc3949eb01775ff99">
+      <source xml:lang="en">Tools</source>
+    </trans-unit>
     <trans-unit id="++CODE++f156671af4d9c073eaa66da7139da31bdfc389ee653841d5d83ab9a66715784e">
       <source xml:lang="en">Top operation: {0}</source>
       <note>{0} is an execution plan operation name</note>
@@ -13426,8 +14128,14 @@
     <trans-unit id="++CODE++dadabe100e080a7068316b2a91caeb46ed5a60c2bf94a1a30acf4703bd3eb24d">
       <source xml:lang="en">Truncate the transaction log</source>
     </trans-unit>
+    <trans-unit id="++CODE++40896326fcdeee546f95e0f83de5592877f06b748581418bc387e2ba00b39638">
+      <source xml:lang="en">Trust this folder to continue. The extension runs only the commands listed above.</source>
+    </trans-unit>
     <trans-unit id="++CODE++54f7b4c24a0e08663b5d9d1cf65cdbb9e6e5e94413398f2480b1f2b717ab8ec4">
       <source xml:lang="en">Try adjusting your search or filters</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d8b8392e2c542950ca64867168e4ef87d4ad606882d5898f826b51c6d553988f">
+      <source xml:lang="en">Try again</source>
     </trans-unit>
     <trans-unit id="++CODE++fe69511137842f6fddcfcc1e96e39bf6920b5ed00251ec6549d79463928b2e0c">
       <source xml:lang="en">Try it</source>
@@ -13437,6 +14145,9 @@
     </trans-unit>
     <trans-unit id="++CODE++afca09a8409008c96ae284a9907ab46092f88096cfbb89b9635809fd2a005fa4">
       <source xml:lang="en">Try these prompts</source>
+    </trans-unit>
+    <trans-unit id="++CODE++02895382125f0c0cc9c96f8a74819cf2ea30eb650ce64f30cf7b053621269a30">
+      <source xml:lang="en">Try:</source>
     </trans-unit>
     <trans-unit id="++CODE++1ae28ccb95a9e8a208a88da08177dd26341fcd71294e1a5b620c47f7c710c80c">
       <source xml:lang="en">Turn assessment findings into an actionable, safe migration plan.</source>
@@ -13450,6 +14161,10 @@
     <trans-unit id="++CODE++baaddf70fb5d432b8bd948ef91d6f910124a6d138edae4d5f000c4610ddc8eae">
       <source xml:lang="en">Type</source>
     </trans-unit>
+    <trans-unit id="++CODE++b625567dbc23362663c880ec0743c4d99f299991af8682f163df5ba71cf7888e">
+      <source xml:lang="en">Type at least {0} characters to build.</source>
+      <note>{0} is the minimum number of characters</note>
+    </trans-unit>
     <trans-unit id="++CODE++eab9bd4ed6506f418e00977a0a7bcc445774cac844a2f6debffeff1efc0b75f2">
       <source xml:lang="en">TypeORM</source>
     </trans-unit>
@@ -13461,6 +14176,9 @@
     </trans-unit>
     <trans-unit id="++CODE++e7a241debad56609ee660a5d2ef258a1aceb7357ff210ac66d7280b3add02a9a">
       <source xml:lang="en">URL</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0017bda4785398554bce6ca491883f232dbb4484f87d443b5e86f408a7e62430">
+      <source xml:lang="en">URL copied</source>
     </trans-unit>
     <trans-unit id="++CODE++2f396c3e6698a5aefbc9dbd89992cd1b65545a314b6d48bbed7dd703ba526dbc">
       <source xml:lang="en">URL copied to clipboard</source>
@@ -13789,6 +14507,12 @@
     <trans-unit id="++CODE++b54533f75c4dd9f3a45207229c7b10e2d96aafda21eb31d7e6478ad8d613c7ae">
       <source xml:lang="en">Use a code instead</source>
     </trans-unit>
+    <trans-unit id="++CODE++3966d6f8c67c2eb895f534528826e3d36e38bba3ac4653a3d3745dc46d17ab6f">
+      <source xml:lang="en">Use a free Azure SQL database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++08412119417e85f773b5d5129455ee15c40c8f0e1ae8dd3a4e81baaae52f4329">
+      <source xml:lang="en">Use an existing database</source>
+    </trans-unit>
     <trans-unit id="++CODE++72f88b3f19d98ff8757d99f53ebc655f62758dbe6d5db7af04fc28c6d86eeb5f">
       <source xml:lang="en">Use default model</source>
     </trans-unit>
@@ -13892,6 +14616,14 @@
     <trans-unit id="++CODE++0e45859156eb917f67d5bb511da17e8dde10f6a94e0cc8c5713c989ce37985a0">
       <source xml:lang="en">Using my assessment results, create an end-to-end migration plan for the recommended Azure SQL target. Resolve or account for identified blockers and dependencies, choose an appropriate migration approach, and define the sequence of steps from preparation through cutover. Include prerequisites, validation checkpoints, rollback considerations, and anything I need to address before starting the migration.</source>
     </trans-unit>
+    <trans-unit id="++CODE++4f7ff530b14dffe79f51c6d6e711ad918add483813ec8880768ecc59b898ab8e">
+      <source xml:lang="en">Using {0}</source>
+      <note>{0} is the name of a saved connection</note>
+    </trans-unit>
+    <trans-unit id="++CODE++a7a2df626362443315bbc26d6d8dfb1290a4207268c312329d1385500c005b1c">
+      <source xml:lang="en">Usually about {0} minutes. You can keep working.</source>
+      <note>{0} is a number of minutes</note>
+    </trans-unit>
     <trans-unit id="++CODE++40611abbdda22526b47ddcb41553bf3f556195a6855f2aca8404d62791a7ec67">
       <source xml:lang="en">Validate</source>
     </trans-unit>
@@ -13951,6 +14683,16 @@
     </trans-unit>
     <trans-unit id="++CODE++2cd57109145ab1cb603c7417e2c382756f332d0fc0f9a43b4d461f7d55f5a09f">
       <source xml:lang="en">Verbose</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4f7838402f37674e8ebedb6cf048c0aea66bacdb25607aa3eee4b53093d83f5c">
+      <source xml:lang="en">Verified</source>
+    </trans-unit>
+    <trans-unit id="++CODE++899a084be41ab6788855fdf1ff4ef85af8a181775113d4c3ccf012c5a7dc9670">
+      <source xml:lang="en">Verified code.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7d9bcd6457d19f4050080ef9f867a5a8bf61d9f062b43ba3a19966431fc9762f">
+      <source xml:lang="en">Verified code. Runs in about {0} minutes.</source>
+      <note>{0} is a number of minutes</note>
     </trans-unit>
     <trans-unit id="++CODE++eea2745e2867a6772adc3e813211e6ce7b6ebd312d7e84a7c1b1aa2f8c75fd4b">
       <source xml:lang="en">Verify</source>
@@ -14012,6 +14754,9 @@
     <trans-unit id="++CODE++201fe6233cf418576171175ad80c1858cb255daf2d06964b57c116445a378cc9">
       <source xml:lang="en">View Table Diagram</source>
     </trans-unit>
+    <trans-unit id="++CODE++17d36a505f972e68d0a81c212ff4d54427b2df3859346d0aa65f60bb61c75d38">
+      <source xml:lang="en">View as Markdown</source>
+    </trans-unit>
     <trans-unit id="++CODE++72057bd929c6fa80c5d08704eac7beeb1546ee9c89630aab286bbeb163fe7e08">
       <source xml:lang="en">View by</source>
     </trans-unit>
@@ -14023,6 +14768,9 @@
     </trans-unit>
     <trans-unit id="++CODE++75eb42c8194b2b5b2a13e3514f1a20da13b21713180fab98b61e111b0d323e34">
       <source xml:lang="en">View deployment log</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d1bf045bb524dae5b02c471c230958bcd1bf232d7a49367b1cdf977855a06b41">
+      <source xml:lang="en">View details</source>
     </trans-unit>
     <trans-unit id="++CODE++7cf4febf4bd4fde0ce1d1c48faa577c4aa71b23b775ef63b0b238f022a92d9b3">
       <source xml:lang="en">View full value of {0}</source>
@@ -14103,6 +14851,9 @@
     </trans-unit>
     <trans-unit id="++CODE++519b61a06a129105d65818f2c3139243924b6eb8e8cd80624f55178f4560b5bb">
       <source xml:lang="en">Wait for Docker engine</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5ec4354ccccf42e850edc8e2a0260dbbefbed372162fcb9115e78638a2f73249">
+      <source xml:lang="en">Wait for the ready check to finish.</source>
     </trans-unit>
     <trans-unit id="++CODE++43fef9270e611cc704b5c76d8dab18bebdde254887331672a65943a864438a7e">
       <source xml:lang="en">Wait statistics</source>
@@ -14201,8 +14952,14 @@
     <trans-unit id="++CODE++bf3cd82434efadb9ea501ff44c7d52b0dd98b3d11c0097ba88a10b7fd14d9b54">
       <source xml:lang="en">What can we do to improve?</source>
     </trans-unit>
+    <trans-unit id="++CODE++8f9b77e6e0b4eebac0a0786b761ecfaf5782fd7223b1fb34ae6c6bbe2fd63a9b">
+      <source xml:lang="en">What happens next</source>
+    </trans-unit>
     <trans-unit id="++CODE++9fcd1bd9fb9b77bd29848005ab6cddc3f31fec85fb595816a03e990086634b7c">
       <source xml:lang="en">What to deploy</source>
+    </trans-unit>
+    <trans-unit id="++CODE++41a1acbef29623685b95a7897210d52f3fa609998ccc95c68f266c423277c9e2">
+      <source xml:lang="en">What you get</source>
     </trans-unit>
     <trans-unit id="++CODE++80951190f29dfee120dd907c3873d8a149d585a5f711c4f5bed59e14493cc4c6">
       <source xml:lang="en">What&apos;s new</source>
@@ -14261,8 +15018,24 @@
     <trans-unit id="++CODE++8aa105b901acedb4a843195d9a4f4453b834578064202c08417dd4f405a9a791">
       <source xml:lang="en">Write and run SQL queries in native Visual Studio Code Jupyter notebooks with interactive results, sorting, filtering, and Markdown documentation.</source>
     </trans-unit>
+    <trans-unit id="++CODE++e62731c6e4523c711e96c8a1d7ac951020263ffa0d48e1f48582e6bca4a3044d">
+      <source xml:lang="en">Write the connection for your database to .env</source>
+    </trans-unit>
+    <trans-unit id="++CODE++31deba8cfc71310d610dba30aa4511f255b2bd7d7fa326cea944d5e9216bb7c2">
+      <source xml:lang="en">Write the connection for your free Azure SQL database to .env</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b0ff5bea546ca3ec113599b3824424caa64247eb8c280fcdbdf1653e6bb1c9ac">
+      <source xml:lang="en">Write the connection for {0} to .env</source>
+      <note>{0} is the name of a saved connection</note>
+    </trans-unit>
     <trans-unit id="++CODE++78136f9b54ff8a9aa678d2792ad7ea0768dc943956feb18f4e94056036731b56">
       <source xml:lang="en">Writes this template&apos;s .devcontainer files into the current workspace.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++acf60a4762565a47ea55c3d1ac246d86f4ebc045f3f65b1657091b98fff662bb">
+      <source xml:lang="en">Writing the brief</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9c1e61f2c3c76bdcf13b88eafab473506b4a83ddda8e9277bbd1d6c7f2509558">
+      <source xml:lang="en">Writing the connection</source>
     </trans-unit>
     <trans-unit id="++CODE++05028899e7a8d10fa3f3006a1573a289ad95e841ee2633eea71d9da29abdc18d">
       <source xml:lang="en">XML Schema Collections</source>
@@ -14281,6 +15054,12 @@
     </trans-unit>
     <trans-unit id="++CODE++e5a352ab8dee5fff73fa9fb263752bb1ad06777858e9a2e4f9b0bdc6397b3828">
       <source xml:lang="en">You are about to modify a PRODUCTION database.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ee3a0e2dc439b0e802157e905a397a6f2e9b4b4c1e26ac398ac1d7c9ac68ca91">
+      <source xml:lang="en">You are offline. Showing saved templates.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7f151a6e782e13e1ae8a6d18b41a06cedea8adcb02bddf4383a65800cc35965a">
+      <source xml:lang="en">You can keep working.</source>
     </trans-unit>
     <trans-unit id="++CODE++ee6604b8608c95bcd41d746470a4afd5a0254262421599e83cf70c4ebe40255c">
       <source xml:lang="en">You have captured Profiler events that have not been exported. If you close now, you will lose all captured events. Do you want to export them to a CSV file?</source>
@@ -14303,6 +15082,9 @@
     <trans-unit id="++CODE++72f5c8fcf386f50a0af8057b25cbd6d2cbfe99d41c859934b12e7592b60b2690">
       <source xml:lang="en">You must review and accept the terms to proceed</source>
     </trans-unit>
+    <trans-unit id="++CODE++cae78796053546d24f0d19fdf6ab09a59bf4f6170c00fd397e331504c806b5f7">
+      <source xml:lang="en">You need</source>
+    </trans-unit>
     <trans-unit id="++CODE++ab8777152cf969abbc877d75cce394eec2e194315322ff5ec2b2ce227c886957">
       <source xml:lang="en">You need ALTER permission on the database to change the Query Store settings.</source>
     </trans-unit>
@@ -14324,6 +15106,9 @@
     <trans-unit id="++CODE++4d665ff14f7810a8d97b139336a650d9bf37854683886f2df4679232ec55bae4">
       <source xml:lang="en">Your account needs re-authentication to access {0} resources. Press Open to start the authentication process.</source>
       <note>{0} is the resource</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b7206bb726840ccf3975241b081706f46520be225e2f7cf73630d9d1e7cc4c4a">
+      <source xml:lang="en">Your app is live.</source>
     </trans-unit>
     <trans-unit id="++CODE++cae61ae576cc3d82cec2579b9ac71b72196f7ff3f543408342b416c4877cce4e">
       <source xml:lang="en">Your client IP Address &apos;{0}&apos; does not have access to the server &apos;{1}&apos; you&apos;re attempting to connect to. Would you like to create new firewall rule?</source>
@@ -14934,6 +15719,11 @@
 {1} is the completion percent
 {2} is the task message</note>
     </trans-unit>
+    <trans-unit id="++CODE++2c0a226b3a94ce541b6c288f2c5ec7c8ced69119479eb035eb51943f0c97174a">
+      <source xml:lang="en">{0} ({1})</source>
+      <note>{0} is a filter name
+{1} is the number of active choices</note>
+    </trans-unit>
     <trans-unit id="++CODE++f9ee8fab2ea9181b38b62bb3ecb7abcaeeaf33b3958d2a82ed5b5bb6b024bda1">
       <source xml:lang="en">{0} ({1})</source>
       <note>{0} is the name of a collection of agent skills
@@ -15122,6 +15912,10 @@
       <source xml:lang="en">{0} filter value</source>
       <note>{0} is a filter property name</note>
     </trans-unit>
+    <trans-unit id="++CODE++c86eb4c0b08ac53c8f4031bb6cb6d345c095a81b8d52f6f7c7e4cbbb87c4d089">
+      <source xml:lang="en">{0} found</source>
+      <note>{0} is one or more runtime names, for example .NET SDK</note>
+    </trans-unit>
     <trans-unit id="++CODE++16885df9a4767fe04d26b997deabc5a36f96f34bf58bbed4b4a87d029f25209b">
       <source xml:lang="en">{0} has been closed. Would you like to restore it?</source>
       <note>{0} is the webview name</note>
@@ -15137,6 +15931,10 @@
     </trans-unit>
     <trans-unit id="++CODE++ebbe9b87a489ba1d93c1d28e404806351782810745a3555c03dbd9008ea36f14">
       <source xml:lang="en">{0} included trace files, {1} included events</source>
+    </trans-unit>
+    <trans-unit id="++CODE++75cddf7a4f0f240529f0616902eaf2294ec173d5b38b0dd9ad8f2e6d7a3b8cc9">
+      <source xml:lang="en">{0} inputs</source>
+      <note>{0} is the number of inputs</note>
     </trans-unit>
     <trans-unit id="++CODE++dde734013704b68f0d2d57a1385773d7e4bfbae374a67c150f3f06d8abb95f9d">
       <source xml:lang="en">{0} invalid Entra accounts have been removed; you may need to run `MS SQL: Clear Microsoft Entra account token cache` and log in again.</source>
@@ -15154,6 +15952,10 @@
       <source xml:lang="en">{0} is not enabled globally</source>
       <note>{0} is the API type, e.g. REST, GraphQL, or MCP</note>
     </trans-unit>
+    <trans-unit id="++CODE++c161b86fcfe45b7e16cd4544ecb502b335b5b9aa96af7482aa46e904e5016f4d">
+      <source xml:lang="en">{0} is running.</source>
+      <note>{0} is the app&apos;s title</note>
+    </trans-unit>
     <trans-unit id="++CODE++e3620e8a37371c6057d768faed05a7608c6e5ee783372a58b137b047300e8b7a">
       <source xml:lang="en">{0} issue</source>
       <note>{0} is the number of issues</note>
@@ -15169,6 +15971,10 @@
     <trans-unit id="++CODE++2e39ee748df53ec4f2cfc15f5579d4fe23c8b379a219e1988778380c09c6b38e">
       <source xml:lang="en">{0} minutes</source>
       <note>{0} is a number of minutes</note>
+    </trans-unit>
+    <trans-unit id="++CODE++16c81ae8353a5987edff0c7935a93b618d6b6da965a9cf555ffcb201fcd1d5d7">
+      <source xml:lang="en">{0} more SQL features</source>
+      <note>{0} is a number</note>
     </trans-unit>
     <trans-unit id="++CODE++589686730a4f1bccc91d67c7e4499902b5619e2a6fcdd691439449654b9f9d64">
       <source xml:lang="en">{0} ms</source>
@@ -15201,6 +16007,11 @@
       <note>{0} is the number of active elements
 {1} is the total number of elements</note>
     </trans-unit>
+    <trans-unit id="++CODE++9a0536b9bad6ef0ebd83fe6a9925cd793d883f5fbf2906280a61ab71e8c61fec">
+      <source xml:lang="en">{0} of {1} characters</source>
+      <note>{0} is the number of characters typed
+{1} is the limit</note>
+    </trans-unit>
     <trans-unit id="++CODE++51e6bdbb52f5fe3271eb11b24de7b07440a59a88f0df6bfc9b620179db64c925">
       <source xml:lang="en">{0} of {1} connection groups selected.</source>
       <note>{0} is the number of groups selected for import
@@ -15215,6 +16026,11 @@
       <source xml:lang="en">{0} of {1} enabled</source>
       <note>{0} is the number of enabled entities
 {1} is the total number of entities</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9ed6daa6dabe2f760ab897eecd189109e722d77fbd3b2d68f9befbedc29601e3">
+      <source xml:lang="en">{0} of {1} passed</source>
+      <note>{0} is the number of checks that passed
+{1} is the total</note>
     </trans-unit>
     <trans-unit id="++CODE++0a5386056b438f9a10684f843b73fdbfb59ebd88cfb1f936900d1528da2844ea">
       <source xml:lang="en">{0} of {1} rules</source>
@@ -15328,6 +16144,14 @@
       <source xml:lang="en">{0} stopped successfully.</source>
       <note>{0} stopped successfully.</note>
     </trans-unit>
+    <trans-unit id="++CODE++0643997554ed4c28cb7c273615a4b470d54a78833b5b400fe4e9b28abf9c32b0">
+      <source xml:lang="en">{0} templates</source>
+      <note>{0} is the number of templates</note>
+    </trans-unit>
+    <trans-unit id="++CODE++a30f1afda028ec05a98c69486fcf77c56060538cfa2e812ad2c0b68b14714704">
+      <source xml:lang="en">{0} to {1}</source>
+      <note>{0} and {1} are related table names</note>
+    </trans-unit>
     <trans-unit id="++CODE++e2e727788da888573309a9b16c048dfbf6a1fcf52d90b32362b49652aad67e09">
       <source xml:lang="en">{0} traces</source>
     </trans-unit>
@@ -15343,6 +16167,10 @@
     <trans-unit id="++CODE++c4777dc358a4dd9d44e2865392ea9fb6b761d10b718279ab38df4f72f5645fa7">
       <source xml:lang="en">{0} warnings</source>
       <note>{0} is the number of warnings</note>
+    </trans-unit>
+    <trans-unit id="++CODE++7e460b072ae15a6787986a25dd4f6f603c28c7fe9c10eb7791cf0c4375762046">
+      <source xml:lang="en">{0} was not found. Copilot can install it, or you can install it first.</source>
+      <note>{0} is a runtime name, for example Node.js</note>
     </trans-unit>
     <trans-unit id="++CODE++cae2c3d90c47b81d0cc503a5ce7809d61e2358ec2f097074d940fa0e52a4a254">
       <source xml:lang="en">{0} x {1}</source>
@@ -15383,6 +16211,13 @@
 {1} is the port number
 {2} is when it was deployed, such as &apos;Deployed 6 hours ago&apos;</note>
     </trans-unit>
+    <trans-unit id="++CODE++91779491db0a460c18a579fd54f651fa1da46b445ea6b5902170199bdee26105">
+      <source xml:lang="en">{0} · from the {1} template, version {2}, {3}</source>
+      <note>{0} is the business name
+{1} is the template title
+{2} is a version number
+{3} is Starter code or Generate</note>
+    </trans-unit>
     <trans-unit id="++CODE++4b08f85687f250882816a7a5214ef8e2e89d123359b39d5a2b8c03e289ef75f7">
       <source xml:lang="en">{0} · {1}</source>
       <note>{0} is the database name
@@ -15399,6 +16234,14 @@
       <source xml:lang="en">{0}, +{1} more</source>
       <note>{0} is the first changed property label
 {1} is the count of additional changed properties</note>
+    </trans-unit>
+    <trans-unit id="++CODE++db9f5c34bab0f176b6650932511ef2ee9d1ba2246373f40df2a141fc84656dcb">
+      <source xml:lang="en">{0}, current stage</source>
+      <note>{0} is a journey stage, such as Make it yours</note>
+    </trans-unit>
+    <trans-unit id="++CODE++2feccf4673a78a9c184ef3a28753796a1d2b649ea2b49e7835501ce82690affa">
+      <source xml:lang="en">{0}, done</source>
+      <note>{0} is a journey stage, such as Set up</note>
     </trans-unit>
     <trans-unit id="++CODE++c995a51106e3a93a7bd4c38f6c239d20c1f5cdb74d9d437693cfa3bde3562cdd">
       <source xml:lang="en">{0}, line {1}</source>
@@ -15432,6 +16275,11 @@
     </trans-unit>
     <trans-unit id="++CODE++5fd44598ec268805cf92bd60814f615bb3e35574bd29adccd8359cfe1952ba76">
       <source xml:lang="en">{0}/{1} shown</source>
+    </trans-unit>
+    <trans-unit id="++CODE++25c82e7d8714e6ac889985472bfc21738e7009d2da6e4be3d4ec1b1463477759">
+      <source xml:lang="en">{0}: {1}</source>
+      <note>{0} is a step name
+{1} is its status, such as Done</note>
     </trans-unit>
     <trans-unit id="++CODE++a2d133c4fbcb2f605ecd460e6639e824d6bc388d75b5df672fd4cbf95d1e71f9">
       <source xml:lang="en">{0}: {1}</source>
@@ -15609,6 +16457,9 @@
     </trans-unit>
   </body></file>
   <file original="package" source-language="en" datatype="plaintext"><body>
+    <trans-unit id="mssql.sqlApp.enabled.description">
+      <source xml:lang="en">(Preview) Show Build a SQL app: the command, the Connections view button, the SQL app side bar section, and the status bar item.</source>
+    </trans-unit>
     <trans-unit id="mssql.saveAsExcel.autoFilterHeaderRow">
       <source xml:lang="en">**Used when column headers are enabled.** When true, enable auto filtering on the header row when saving results as an Excel file</source>
     </trans-unit>
@@ -15767,6 +16618,9 @@
     </trans-unit>
     <trans-unit id="sqlDatabaseProjects.buildWithCodeAnalysis">
       <source xml:lang="en">Build With Code Analysis</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApp.open">
+      <source xml:lang="en">Build a SQL App</source>
     </trans-unit>
     <trans-unit id="mssql.cancelContainerOperation">
       <source xml:lang="en">Cancel</source>
@@ -16305,6 +17159,9 @@
     <trans-unit id="mssql.objectExplorer.v2.groupBySchema.description">
       <source xml:lang="en">Group supported Connections (Private Preview) database objects by schema.</source>
     </trans-unit>
+    <trans-unit id="mssql.sqlApp.remoteCatalogUrl.description">
+      <source xml:lang="en">HTTPS URL of a Build a SQL app catalog to load instead of the built-in set. Leave empty to use the catalog that ships with the extension, for example in restricted environments.</source>
+    </trans-unit>
     <trans-unit id="mssql.hideOverviewInObjectExplorer">
       <source xml:lang="en">Hide</source>
     </trans-unit>
@@ -16574,6 +17431,9 @@
     </trans-unit>
     <trans-unit id="mssql.profiler.openXelFile">
       <source xml:lang="en">Open Query Profiler (Preview) XEL File</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApp.openProject">
+      <source xml:lang="en">Open SQL App Project Page</source>
     </trans-unit>
     <trans-unit id="mssql.shortcutsConfiguration.open">
       <source xml:lang="en">Open Shortcuts Configuration</source>
@@ -16907,6 +17767,9 @@
     </trans-unit>
     <trans-unit id="mssql.sqlToolsMcp.serverLabel">
       <source xml:lang="en">SQL Tools (MSSQL)</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApp.viewName">
+      <source xml:lang="en">SQL app</source>
     </trans-unit>
     <trans-unit id="mssql.query.defaultSqlCmdMode.disabled.description">
       <source xml:lang="en">SQL editors open with SQLCMD mode disabled.</source>

@@ -1,6 +1,4 @@
 ---
-# Hidden: kept in the repository, not published (see hidden_templates in index.md).
-published: false
 layout: page
 title: Build a chat-with-your-docs app
 description: "Build a document Q&A app on Azure SQL Database: answers grounded in your documents with citations, passages searched with VECTOR_DISTANCE, and saved conversations."
@@ -13,7 +11,7 @@ validated: false
 
 Build a document question-and-answer app for a small team's handbook. People add text or Markdown documents, ask questions in a chat, and get answers grounded in those documents, with each answer citing the passages it used. Conversations are saved and can be resumed. Deleting a document removes its passages, so it is never cited again. Seed the sample documents below once. Preserve documents and conversations through application and database restarts. Provide a clean desktop layout and a usable narrow-screen layout, tests, migrations, startup instructions, and a running app.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -54,6 +52,14 @@ Seed these once:
 - Changes made from the app's pages use POST, PUT, or DELETE with a JSON body, and a request whose `Origin` header names another site is rejected. An endpoint meant for other programs, such as a webhook, an ingest API, or an enqueue API, never relies on a browser cookie.
 - Limit request bodies to what the app needs, and enforce every length, size, and range limit in this prompt on the server, not only in the browser.
 - For unexpected errors, return a short plain message and log the details on the server. Never send SQL, driver, or stack-trace text to the browser.
+
+## Under the hood
+
+A toggle on every page opens a panel that shows the exact SQL behind what is on screen, with its parameters, duration and row count, captured where the queries run rather than retyped.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

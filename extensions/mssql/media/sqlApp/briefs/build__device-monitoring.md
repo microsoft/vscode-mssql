@@ -13,18 +13,18 @@ Build the monitoring console for a business with thousands of connected devices.
 
 The default business is Northwind Cold Storage, which runs refrigerated warehouses and trucks with temperature, humidity and door sensors. The examples in this prompt use it.
 
-Read the entire instruction set before executing. Ask the person four questions before you start, together:
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions. Ask the person four questions before you start, together:
 
 1. **What kind of devices are they?** Offer three or four examples, such as cold-chain sensors in warehouses and trucks (the default), wind turbines on a wind farm, greenhouses, or office buildings, and accept their own. If they have their own devices or readings, ask how the readings arrive and use them instead of the simulator and generated history.
 2. **What is the business called?** Suggest a name that fits their answer to the first question, and use Northwind Cold Storage if they keep the default. The name appears in the header, the page title and the README.
 3. **Which database should it use?**
-   - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
-   - **An Azure SQL Database they already have**: ask for the server and database name.
-   - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
+    - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
+    - **An Azure SQL Database they already have**: ask for the server and database name.
+    - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
 4. **Where should it run?**
-   - **On this machine only** (the default): against the database from question 3. No deploy files.
-   - **Azure**: the same, plus Azure Container Apps with `azd up`.
-   - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
+    - **On this machine only** (the default): against the database from question 3. No deploy files.
+    - **Azure**: the same, plus Azure Container Apps with `azd up`.
+    - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
 
 Build for those answers. The kind of devices and the business name set the sites, assets, metrics, alert rules, sample incidents and copy. The database sets how the app connects. Where it runs changes only the Ship it section.
 
@@ -52,11 +52,11 @@ For other kinds of devices, keep the same shape: a few sites, a few kinds of ass
 Design for the job: spotting trouble in seconds and acting on it. Make the live data the page. No marketing copy, no hero, no empty space for decoration.
 
 1. **Overview.** Everything on one screen, laid out to fit 1440 by 900 without scrolling:
-   - A slim header with the business name, the pages (Overview, Alerts with a count of open alerts, Rules), a live status pill ("Live" with a pulsing dot and the current readings per second, or "Paused"), the Under the hood toggle and the signed-in person with their role. The alert count and the live pill stay current on every page.
-   - A row of dense KPI tiles: devices online (of the total), readings per second (with a sparkline of the last five minutes), open alerts (split into critical and warning), readings stored, and how long the last ingest batch and the last rollup query took. The numbers update live.
-   - A grid of sites. Each site tile shows its name, its open alerts, and one small cell per asset, grouped by kind (freezers, chillers, docks, trucks), colored by state: normal, warning, critical, or not reporting. Hovering a cell shows the asset and its latest reading; clicking it opens the device page.
-   - Live charts: readings per second over the last ten minutes, and the average temperature of each asset kind over the last six hours in five-minute buckets, with the newest bucket drawn as still filling. The charts update in place as readings arrive, without flashing or jumping.
-   - The open alerts, unacknowledged first, then most severe, then newest, each with the asset, the site, the rule, how long it has been open and its current value, plus acknowledge for operators. Under them, the alerts that closed in the last 24 hours.
+    - A slim header with the business name, the pages (Overview, Alerts with a count of open alerts, Rules), a live status pill ("Live" with a pulsing dot and the current readings per second, or "Paused"), the Under the hood toggle and the signed-in person with their role. The alert count and the live pill stay current on every page.
+    - A row of dense KPI tiles: devices online (of the total), readings per second (with a sparkline of the last five minutes), open alerts (split into critical and warning), readings stored, and how long the last ingest batch and the last rollup query took. The numbers update live.
+    - A grid of sites. Each site tile shows its name, its open alerts, and one small cell per asset, grouped by kind (freezers, chillers, docks, trucks), colored by state: normal, warning, critical, or not reporting. Hovering a cell shows the asset and its latest reading; clicking it opens the device page.
+    - Live charts: readings per second over the last ten minutes, and the average temperature of each asset kind over the last six hours in five-minute buckets, with the newest bucket drawn as still filling. The charts update in place as readings arrive, without flashing or jumping.
+    - The open alerts, unacknowledged first, then most severe, then newest, each with the asset, the site, the rule, how long it has been open and its current value, plus acknowledge for operators. Under them, the alerts that closed in the last 24 hours.
 2. **Device.** One asset's device: its name, site, kind, set point and status, the latest reading and when it arrived. A live chart for a chosen range (last hour, 6 hours, 24 hours, 7 days, 28 days) with the bucket size following the range, an average line, a minimum to maximum band, and the warning and critical thresholds of the rules that apply drawn as colored bands. Under it, a strip that shows when the asset's door was open, and the asset's recent alerts.
 3. **Alerts.** Tabs for alerts not acknowledged yet, acknowledged but still open, closed, and all, each with its count, filterable by site and severity, newest first and paged with keyset paging. Each row shows severity, asset, site, rule, opened, closed or how long it has been open, the peak value, and who acknowledged it and when. Operators acknowledge with an optional note. Every alert has **Explain**, which writes a short plain-English explanation from the readings around it (see AI).
 4. **Rules.** The alert rules as a table: name, asset kind, metric, condition, window, severity, on or off, and how many alerts each has open. Operators add and edit rules in a form that reads like a sentence ("Alert when the average temperature over the last 15 minutes is above -15 °C on freezers; clear it below -17 °C"), and see before saving how many devices the rule would alert on right now, computed by the same SQL that evaluates rules. Viewers see the table read-only.
@@ -158,6 +158,10 @@ Build only what the person chose.
 - `npx rayfin up` deploys it, and `npx rayfin up status` confirms it.
 
 For Azure or Fabric, the README says how to deploy, how to tear it down, and what it costs at rest.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

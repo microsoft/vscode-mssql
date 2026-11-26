@@ -14,11 +14,12 @@ validated: false
 **Purpose:** Enable Change Tracking on the database and on `dbo.tasks`, then add an Azure Functions SQL trigger that fires on inserts, updates, and deletes and logs each change. Prove it with one insert.
 
 **Scope:**
+
 - Assumes the serverless scenario's project exists (`TasksApi`, .NET isolated worker, `SqlConnectionString` configured with `Active Directory Default`). If not, create that project first using the serverless scenario.
 - Change Tracking is required by the SQL trigger. Without it the function never fires and reports no error.
 - The free tier runs on serverless compute with auto-pause. The trigger polls; the first poll against a paused database can fail with error 40613 and then succeed once the database resumes. Expect one retry, not a bug.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -102,6 +103,10 @@ INSERT INTO dbo.tasks (title) VALUES (N'trigger test');
 Within a few seconds the `func start` output logs `Insert task <id>`.
 
 ---
+
+## Run record
+
+If the project has `.azuresql/quickstart.json`, keep every key in it, and change `tasks.run`, `tasks.check` or `appUrl` only if this change altered how the app starts or is checked. Add this change's tests to the existing check command rather than replacing it, so `.azuresql/checks.json` still lists the app's own checks in order. If there is no such file, create one with `tasks.setup`, `tasks.run` and `tasks.check` for what you built. Neither file holds a password or a connection string.
 
 ## Validation rules
 

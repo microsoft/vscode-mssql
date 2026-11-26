@@ -1,0 +1,79 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>VanArsdel invoice list with status pills (Paid, Due, Overdue) and a totals bar.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">VanArsdel</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <text x="40" y="186" font-size="48" font-weight="700" fill="#1f2328">Invoices</text>
+    <rect x="270" y="164" width="140" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="40"
+        y="222"
+        width="1200"
+        height="344"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="76" y="258" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect x="250" y="258" width="260" height="18" rx="9" fill="#59636e" />
+    <text x="900" y="278" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $4,200
+    </text>
+    <rect x="1034" y="242" width="170" height="50" rx="25" fill="#dff6dd" />
+    <text x="1088.445" y="278" font-size="30" font-weight="600" fill="#0e700e">Paid</text>
+    <path d="M42 309H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="76" y="343" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect x="250" y="343" width="220" height="18" rx="9" fill="#59636e" />
+    <text x="900" y="363" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $2,750
+    </text>
+    <rect x="1034" y="327" width="170" height="50" rx="25" fill="#fff4ce" />
+    <text x="1092.855" y="363" font-size="30" font-weight="600" fill="#7a5800">Due</text>
+    <path d="M42 394H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="76" y="428" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect x="250" y="428" width="300" height="18" rx="9" fill="#59636e" />
+    <text x="900" y="448" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $1,980
+    </text>
+    <rect x="1034" y="412" width="170" height="50" rx="25" fill="#fde7e9" />
+    <text x="1062.3" y="448" font-size="30" font-weight="600" fill="#b10e1c">Overdue</text>
+    <path d="M42 479H1238" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="76" y="513" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect x="250" y="513" width="240" height="18" rx="9" fill="#59636e" />
+    <text x="900" y="533" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $3,400
+    </text>
+    <rect x="1034" y="497" width="170" height="50" rx="25" fill="#dff6dd" />
+    <text x="1088.445" y="533" font-size="30" font-weight="600" fill="#0e700e">Paid</text>
+    <rect
+        x="40"
+        y="594"
+        width="1200"
+        height="174"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="76" y="662" font-size="30" fill="#59636e">Total</text>
+    <text x="76" y="726" font-size="52" font-weight="700" fill="#1f2328">$24,300</text>
+    <rect x="420" y="660" width="431.20000000000005" height="40" rx="0" fill="#2f9e44" />
+    <rect x="851.2" y="660" width="235.2" height="40" fill="#e3b021" />
+    <rect x="1086.4" y="660" width="117.6" height="40" fill="#d13438" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

@@ -1,0 +1,142 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Sign-in screen beside an organization switcher and a members list.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#3b5b7a" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Proseware</text>
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="520"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="72" y="168" width="56" height="56" rx="14" fill="#3b5b7a" />
+    <text x="72" y="296" font-size="52" font-weight="700" fill="#1f2328">Sign in</text>
+    <rect x="72" y="330" width="260" height="16" rx="8" fill="#c5ced8" />
+    <rect x="72" y="388" width="100" height="14" rx="7" fill="#c5ced8" />
+    <rect
+        x="72"
+        y="414"
+        width="456"
+        height="72"
+        rx="10"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="96" y="442" width="220" height="16" rx="8" fill="#59636e" />
+    <rect x="72" y="510" width="456" height="80" rx="10" fill="#3b5b7a" />
+    <text x="300" y="562" font-size="34" font-weight="600" fill="#fff" text-anchor="middle">
+        Continue
+    </text>
+    <path d="M72 628H528" stroke="#d6dbe1" stroke-width="2" />
+    <rect
+        x="72"
+        y="664"
+        width="456"
+        height="72"
+        rx="10"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <g
+        transform="translate(210 682) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="5" cy="8" r="3" />
+        <path d="M8 8h6.5M12 8v2.5M14.2 8v2" />
+    </g>
+    <rect x="262" y="692" width="120" height="16" rx="8" fill="#59636e" />
+    <rect
+        x="600"
+        y="128"
+        width="640"
+        height="84"
+        rx="12"
+        fill="#fff"
+        stroke="#3b5b7a"
+        stroke-width="3" />
+    <rect x="624" y="148" width="44" height="44" rx="10" fill="#d8dee4" />
+    <g
+        transform="translate(630 154) scale(2)"
+        fill="none"
+        stroke="#3b5b7a"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 14V3h6v11M9 6h4v8M2 14h12M5 5.5h2M5 8h2M5 10.5h2" />
+    </g>
+    <text x="688" y="184" font-size="34" font-weight="700" fill="#1f2328">Contoso</text>
+    <g
+        transform="translate(1184 152) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4 6 4 4 4-4" />
+    </g>
+    <rect x="600" y="228" width="640" height="180" rx="12" fill="#1f2328" opacity=".07" />
+    <rect x="600" y="224" width="640" height="180" rx="12" fill="#1f2328" opacity=".06" />
+    <rect
+        x="600"
+        y="222"
+        width="640"
+        height="180"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="624" y="250" width="40" height="40" rx="10" fill="#e1d8ed" />
+    <text x="688" y="282" font-size="32" font-weight="600" fill="#1f2328">Fabrikam</text>
+    <rect x="624" y="330" width="40" height="40" rx="10" fill="#c0e0e1" />
+    <text x="688" y="362" font-size="32" font-weight="600" fill="#1f2328">Litware</text>
+    <rect
+        x="600"
+        y="426"
+        width="640"
+        height="342"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="632" y="482" font-size="34" font-weight="700" fill="#1f2328">Members</text>
+    <path d="M624 506H1216" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="664" cy="548" r="26" fill="#038387" />
+    <rect x="708" y="532" width="180" height="16" rx="8" fill="#59636e" />
+    <rect x="708" y="558" width="120" height="12" rx="6" fill="#c5ced8" />
+    <rect x="1068" y="523" width="140" height="50" rx="25" fill="#e2e6eb" />
+    <text x="1092.64" y="559" font-size="30" font-weight="600" fill="#3b5b7a">Owner</text>
+    <path d="M624 590H1216" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="664" cy="632" r="26" fill="#ca5010" />
+    <rect x="708" y="616" width="150" height="16" rx="8" fill="#59636e" />
+    <rect x="708" y="642" width="120" height="12" rx="6" fill="#c5ced8" />
+    <rect x="1068" y="607" width="140" height="50" rx="25" fill="#eef1f4" />
+    <text x="1094.215" y="643" font-size="30" font-weight="600" fill="#59636e">Admin</text>
+    <path d="M624 674H1216" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="664" cy="716" r="26" fill="#4f6bed" />
+    <rect x="708" y="700" width="200" height="16" rx="8" fill="#59636e" />
+    <rect x="708" y="726" width="120" height="12" rx="6" fill="#c5ced8" />
+    <rect x="1068" y="691" width="140" height="50" rx="25" fill="#eef1f4" />
+    <text x="1080.985" y="727" font-size="30" font-weight="600" fill="#59636e">Member</text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

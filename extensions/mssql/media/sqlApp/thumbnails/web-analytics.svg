@@ -1,0 +1,84 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Visitors chart, a top pages table, and funnel bars.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#5c2e91" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Contoso analytics</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="1200"
+        height="316"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="72" y="200" font-size="56" font-weight="700" fill="#1f2328">12,480</text>
+    <text x="270" y="200" font-size="32" fill="#59636e">visitors</text>
+    <polygon
+        points="72,412 72,340 153,329 234,336 315,313 397,322 478,300 559,308 640,315 721,293 802,286 883,297 965,275 1046,282 1127,268 1208,257 1208,412"
+        fill="#e8e2f0" />
+    <polyline
+        points="72,340 153,329 234,336 315,313 397,322 478,300 559,308 640,315 721,293 802,286 883,297 965,275 1046,282 1127,268 1208,257"
+        fill="none"
+        stroke="#5c2e91"
+        stroke-width="6"
+        stroke-linejoin="round" />
+    <rect
+        x="40"
+        y="468"
+        width="700"
+        height="300"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="72" y="524" font-size="32" font-weight="600" fill="#1f2328">Top pages</text>
+    <rect x="64" y="556" width="652" height="54" rx="8" fill="#e8e2f0" />
+    <text x="84" y="594" font-size="30" font-weight="600" fill="#1f2328">/pricing</text>
+    <rect x="612" y="576" width="80" height="14" rx="7" fill="#c5ced8" />
+    <rect x="64" y="622" width="456" height="54" rx="8" fill="#e8e2f0" />
+    <text x="84" y="660" font-size="30" font-weight="600" fill="#1f2328">/blog</text>
+    <rect x="612" y="642" width="80" height="14" rx="7" fill="#c5ced8" />
+    <rect x="64" y="688" width="313" height="54" rx="8" fill="#e8e2f0" />
+    <text x="84" y="726" font-size="30" font-weight="600" fill="#1f2328">/docs</text>
+    <rect x="612" y="708" width="80" height="14" rx="7" fill="#c5ced8" />
+    <rect
+        x="764"
+        y="468"
+        width="476"
+        height="300"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <text x="796" y="524" font-size="32" font-weight="600" fill="#1f2328">Funnel</text>
+    <rect x="796" y="556" width="300" height="54" rx="8" fill="#5c2e91" />
+    <text x="1208" y="594" font-size="30" font-weight="700" fill="#1f2328" text-anchor="end">
+        100%
+    </text>
+    <rect x="796" y="622" width="186" height="54" rx="8" fill="#a58cc3" />
+    <text x="1208" y="660" font-size="30" font-weight="700" fill="#1f2328" text-anchor="end">
+        38%
+    </text>
+    <rect x="796" y="688" width="102" height="54" rx="8" fill="#c6b6d9" />
+    <text x="1208" y="726" font-size="30" font-weight="700" fill="#1f2328" text-anchor="end">
+        12%
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

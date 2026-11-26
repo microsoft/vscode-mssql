@@ -1,0 +1,53 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Hero headline for Relecloud, an email signup field, and a counter reading 2,418 people on
+        the list.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0e7a6e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Relecloud</text>
+    <rect x="880" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <text x="640" y="300" font-size="72" font-weight="700" fill="#1f2328" text-anchor="middle">
+        Trips that plan themselves
+    </text>
+    <rect x="370" y="346" width="540" height="18" rx="9" fill="#c5ced8" />
+    <rect x="450" y="380" width="380" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="280"
+        y="446"
+        width="490"
+        height="92"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="3" />
+    <text x="316" y="505" font-size="36" fill="#8a949e">Email</text>
+    <rect x="786" y="446" width="214" height="92" rx="10" fill="#0e7a6e" />
+    <text x="893" y="504" font-size="34" font-weight="600" fill="#fff" text-anchor="middle">
+        Join waitlist
+    </text>
+    <rect x="361.653" y="600" width="556.694" height="84" rx="42" fill="#e2efee" />
+    <circle cx="407.653" cy="642" r="24" fill="#8764b8" stroke="#e2efee" stroke-width="5" />
+    <circle cx="437.653" cy="642" r="24" fill="#038387" stroke="#e2efee" stroke-width="5" />
+    <circle cx="467.653" cy="642" r="24" fill="#ca5010" stroke="#e2efee" stroke-width="5" />
+    <text x="511.653" y="655" font-size="36" font-weight="700" fill="#1f2328">
+        2,418 people on the list
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

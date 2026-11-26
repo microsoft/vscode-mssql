@@ -13,18 +13,18 @@ Build the online store for a business that sells things it has only so many of: 
 
 The default business is Adventure Works Cycles, a bike maker that sells limited-run bikes in timed drops and bookable service and fitting slots in its workshops. The examples in this prompt use it.
 
-Read the entire instruction set before executing. Ask the person four questions before you start, together:
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions. Ask the person four questions before you start, together:
 
 1. **What do they sell?** Offer three or four examples, such as limited drops plus bookable appointments (the default, a bike maker with workshop slots), concert tickets with seats, a bakery with pre-orders and pickup slots, or a sneaker shop with limited releases, and accept their own. If they have their own product list, ask where it is and use it instead of generated products.
 2. **What is the business called?** Suggest a name that fits their answer to the first question, and use Adventure Works Cycles if they keep the default. The name appears in the header, the page title, the order emails and the README.
 3. **Which database should it use?**
-   - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
-   - **An Azure SQL Database they already have**: ask for the server and database name.
-   - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
+    - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
+    - **An Azure SQL Database they already have**: ask for the server and database name.
+    - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
 4. **Where should it run?**
-   - **On this machine only** (the default): against the database from question 3. No deploy files.
-   - **Azure**: the same, plus Azure Container Apps with `azd up`.
-   - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
+    - **On this machine only** (the default): against the database from question 3. No deploy files.
+    - **Azure**: the same, plus Azure Container Apps with `azd up`.
+    - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
 
 Build for those answers. What they sell and the business name set the products, sizes, services, locations, drop names, copy and pictures. The database sets how the app connects. Where it runs changes only the Ship it section.
 
@@ -40,22 +40,22 @@ Build for those answers. What they sell and the business name set the products, 
 Design for the job: a release people line up for. Make the product and the stock count the page, and keep it fast and loud. Staff screens are for watching and proving, so make the numbers big there too.
 
 1. **Drop page** (the home page). The live drop fills the first screen:
-   - A large picture of the product on a stage, with the drop number and name in very big type.
-   - A live "N left" counter, the largest thing on the page after the picture, with a bar for how much has sold. It updates every two seconds without a reload, and flashes when the number changes.
-   - A countdown to the drop's close (or to its open, for an upcoming drop) that ticks every second.
-   - Sizes or options, each with its own count, and sold-out ones crossed out. Then **Add to cart**, which takes the stock right away and starts the hold timer.
-   - Under the fold: a live feed of the latest purchases ("Size M, Portland, 12 seconds ago", never a name), the specs, the size chart, the next drops with their open times, and the drops that already sold out.
-   - When the drop sells out, the page says so in the same big type, with the time it sold out.
+    - A large picture of the product on a stage, with the drop number and name in very big type.
+    - A live "N left" counter, the largest thing on the page after the picture, with a bar for how much has sold. It updates every two seconds without a reload, and flashes when the number changes.
+    - A countdown to the drop's close (or to its open, for an upcoming drop) that ticks every second.
+    - Sizes or options, each with its own count, and sold-out ones crossed out. Then **Add to cart**, which takes the stock right away and starts the hold timer.
+    - Under the fold: a live feed of the latest purchases ("Size M, Portland, 12 seconds ago", never a name), the specs, the size chart, the next drops with their open times, and the drops that already sold out.
+    - When the drop sells out, the page says so in the same big type, with the time it sold out.
 2. **Cart.** Every line shows a hold timer ("Held for you for 8:41"). When it runs out, the line greys out and says the item went back on sale, with a button to try again. Removing a line gives the stock back at once.
 3. **Checkout.** A summary, the shopper's name and email, a pickup or delivery choice, and a plain note that this store takes no real payment. **Place order** is safe to click twice, to retry after a network error, and to submit from two tabs: it always makes one order.
 4. **Order confirmation.** The order number, the lines, the total, and a live status that moves from "Placed" to "Sent to the warehouse" (or "Sent to the workshop" for a booking) when a worker delivers it. A list of the shopper's own orders is one click away.
 5. **Book a service.** A week calendar of the workshops' slots for a chosen service and workshop: open slots, slots someone else is holding, and booked slots, each in its own color. Choosing a slot holds it in the cart like a product. Next and previous week, and the next 14 days are always bookable. On a Saturday or Sunday, open on next week, since the rest of this one is mostly gone. Slots that have already started show as gone, not open.
 6. **Ops (staff).**
-   - Live orders, newest first, with each one's outbox state.
-   - The outbox: waiting, being sent, sent in the last hour, and failed attempts that will be retried, plus the latest rows.
-   - The workers: each one's name, when it last checked in, and how many messages it sent.
-   - The drops, with stock, held, sold and their windows. Staff can move a drop's open and close time.
-   - The rush simulator (below), and the slowest queries from Query Store.
+    - Live orders, newest first, with each one's outbox state.
+    - The outbox: waiting, being sent, sent in the last hour, and failed attempts that will be retried, plus the latest rows.
+    - The workers: each one's name, when it last checked in, and how many messages it sent.
+    - The drops, with stock, held, sold and their windows. Staff can move a drop's open and close time.
+    - The rush simulator (below), and the slowest queries from Query Store.
 7. **Rush simulator (staff).** Choose how many buyers (default 500) and how many units (default 100), and press **Start the rush**. The app creates a practice drop with that stock, never the live one, and fires every buyer at it at once, each through the same add-to-cart and checkout path a shopper uses, some of them clicking Place order twice. While it runs, counters climb live: tries, held, sold, sold out, double clicks absorbed. When it ends it shows sold against stock, oversold (always 0), orders and outbox rows (equal to sold), and the time per add to cart (median and p95). A second lane, off by default, runs the same buyers with a naive "read the stock, then write it" approach against a scratch counter with no constraint, so staff can see that one oversell.
 8. **Under the hood.** A toggle on every page opens a panel that shows the exact SQL behind what is on screen, its parameters and its duration. For every statement that changes stock, slots, orders or the outbox, it also says which isolation level and which locks or hints it relies on, and why. On the drop page, before the shopper has added anything, it also shows the add to cart statement that will run, marked as not run yet, with its locking. On the ops page it shows the worker's claim statement first. On every page it shows the outbox queue in one line: waiting, sent in the last hour, and workers checking in. This is the part that teaches. Keep it accurate.
 
@@ -146,6 +146,10 @@ Build only what the person chose.
 - `npx rayfin up` deploys it, and `npx rayfin up status` confirms it.
 
 For Azure or Fabric, the README says how to deploy, how to tear it down, and what it costs at rest.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

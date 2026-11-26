@@ -20,11 +20,13 @@ import { TelemetryActions, TelemetryViews } from "./sharedInterfaces/telemetry";
 import { getErrorMessage } from "./utils/utils";
 import * as Constants from "./constants/constants";
 import { DeploymentType } from "./sharedInterfaces/deployment";
+import { cmdOpenSqlAppDeepLink } from "./sqlApp/sqlAppCommands";
 
 enum Command {
     connect = "/connect",
     openConnectionDialog = "/openConnectionDialog",
     deploy = "/deploy",
+    quickstart = "/quickstart",
 }
 
 /**
@@ -68,6 +70,7 @@ export class MssqlProtocolHandler {
      * - vscode://ms-mssql.mssql/deploy?type=azureSqlContainer
      * - vscode://ms-mssql.mssql/deploy?type=fabricSqlDatabase
      * - vscode://ms-mssql.mssql/deploy?type=localToCloud
+     * - vscode://ms-mssql.mssql/quickstart?template=crm-lite&database=local&src=hub
      *
      * @param uri - The URI to handle.
      * @returns The connection information or undefined if not applicable.
@@ -94,6 +97,12 @@ export class MssqlProtocolHandler {
                 // if no recognized type is given.
                 case Command.deploy:
                     await this.handleDeployCommand(uri);
+                    handled = true;
+                    break;
+
+                // Build a SQL app: open the template's page for review. Nothing runs from a link.
+                case Command.quickstart:
+                    await vscode.commands.executeCommand(cmdOpenSqlAppDeepLink, uri.query);
                     handled = true;
                     break;
 

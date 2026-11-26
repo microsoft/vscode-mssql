@@ -188,6 +188,7 @@ import {
 } from "../sharedInterfaces/overview";
 import { RecentSqlFilesStore } from "../models/recentSqlFilesStore";
 import { AgentPluginsInstaller, AgentSkillsDownloads } from "../agentPlugins/agentPluginsInstaller";
+import { SqlAppManager } from "../sqlApp/sqlAppManager";
 import { DeploymentType, isDeploymentType } from "../sharedInterfaces/deployment";
 import type { LocalDatabaseSource } from "../sharedInterfaces/azureSqlDatabase";
 import { getLocalDatabaseSources } from "../deployment/localToCloudHelpers";
@@ -232,6 +233,7 @@ export default class MainController implements vscode.Disposable {
     private _overviewController: OverviewWebviewController | undefined;
     private _recentSqlFilesStore: RecentSqlFilesStore;
     private _agentPluginsInstallers: ReadonlyMap<AgentSkillPluginName, AgentPluginsInstaller>;
+    private _sqlAppManager: SqlAppManager | undefined;
     private _backgroundTaskLogContentProvider: BackgroundTaskLogContentProvider;
     private _backgroundTasksProvider: BackgroundTasksProvider;
     private _scriptingService: ScriptingService;
@@ -648,6 +650,7 @@ export default class MainController implements vscode.Disposable {
             this.initializeBackgroundTasks();
             this.initializeRecentSqlFiles();
             this.initializeAgentPlugins();
+            this.initializeSqlApp();
 
             this.sqlTasksService = new SqlTasksService(
                 SqlToolsServerClient.instance,
@@ -2918,6 +2921,15 @@ export default class MainController implements vscode.Disposable {
                 this._logger.error(`Checking for ${plugin} skill updates failed`, error);
             });
         }
+    }
+
+    /** Build a SQL app: commands, panels, side bar section, status bar item, deep link. */
+    private initializeSqlApp(): void {
+        this._sqlAppManager = new SqlAppManager(this._context, this, () =>
+            this._agentPluginsInstallers?.get("microsoft-sql-vscode"),
+        );
+        this._sqlAppManager.activate();
+        this._context.subscriptions.push(this._sqlAppManager);
     }
 
     /**

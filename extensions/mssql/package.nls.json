@@ -625,5 +625,10 @@
     "mssql.objectExplorerV2.scriptDrop": "Script as Drop",
     "mssql.objectExplorerV2.scriptExecute": "Script as Execute",
     "mssql.objectExplorerV2.generateScriptSubmenu": "Generate Script",
-    "mssql.sqlDataPlane.tsNative.overrides": "Advanced preview diagnostics for the Native TypeScript provider. Disconnect all native sessions and reconnect, or reload the extension host, to apply changes. Supports lower page/cell limits, a memory budget, explicit lossy previews, capability masks, and deterministic fault injection. Unknown settings are ignored. Leave empty for normal use and performance comparisons."
+    "mssql.sqlDataPlane.tsNative.overrides": "Advanced preview diagnostics for the Native TypeScript provider. Disconnect all native sessions and reconnect, or reload the extension host, to apply changes. Supports lower page/cell limits, a memory budget, explicit lossy previews, capability masks, and deterministic fault injection. Unknown settings are ignored. Leave empty for normal use and performance comparisons.",
+    "mssql.sqlApp.open": "Build a SQL App",
+    "mssql.sqlApp.openProject": "Open SQL App Project Page",
+    "mssql.sqlApp.viewName": "SQL app",
+    "mssql.sqlApp.enabled.description": "(Preview) Show Build a SQL app: the command, the Connections view button, the SQL app side bar section, and the status bar item.",
+    "mssql.sqlApp.remoteCatalogUrl.description": "HTTPS URL of a Build a SQL app catalog to load instead of the built-in set. Leave empty to use the catalog that ships with the extension, for example in restricted environments."
 }

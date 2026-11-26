@@ -14,11 +14,12 @@ validated: false
 **Purpose:** Create a table with a native `VECTOR` column in an existing Azure SQL Database, embed a few text chunks with a hosted embedding model, store the vectors, and run top-k similarity search with `VECTOR_DISTANCE`. Source text and embeddings live in the same database; no separate vector store.
 
 **Scope:**
+
 - Assumes Python 3.10+, an Azure SQL Database that already exists, and `az login` done.
 - The embedding model is hosted. **Before writing any code, ask which embedding service the person can access** (Azure OpenAI Service, OpenAI, or another provider) and what the model's dimension is. Do not assume one.
 - Uses `mssql-python` with an Entra access token, same pattern as the Python API scenario.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -120,6 +121,10 @@ python rag.py
 ```
 
 ---
+
+## Run record
+
+If the project has `.azuresql/quickstart.json`, keep every key in it, and change `tasks.run`, `tasks.check` or `appUrl` only if this change altered how the app starts or is checked. Add this change's tests to the existing check command rather than replacing it, so `.azuresql/checks.json` still lists the app's own checks in order. If there is no such file, create one with `tasks.setup`, `tasks.run` and `tasks.check` for what you built. Neither file holds a password or a connection string.
 
 ## Validation rules
 

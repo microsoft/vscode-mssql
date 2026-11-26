@@ -1,0 +1,200 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Split view: spreadsheet rows on the left, the same data as a searchable table and edit form
+        on the right.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Fabrikam orders</text>
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="520"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <g
+        transform="translate(64 150) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M4 1.5h5.5L13 5v9.5H4Z M9.5 1.5V5H13" />
+    </g>
+    <text x="112" y="180" font-size="32" font-weight="600" fill="#1f2328">orders.csv</text>
+    <rect x="42" y="214" width="516" height="56" fill="#eef1f4" />
+    <text x="178" y="254" font-size="32" font-weight="600" fill="#59636e" text-anchor="middle">
+        A
+    </text>
+    <text x="330" y="254" font-size="32" font-weight="600" fill="#59636e" text-anchor="middle">
+        B
+    </text>
+    <text x="482" y="254" font-size="32" font-weight="600" fill="#59636e" text-anchor="middle">
+        C
+    </text>
+    <g stroke="#d6dbe1" stroke-width="2">
+        <path d="M42 270H558" />
+        <path d="M42 330H558" />
+        <path d="M42 390H558" />
+        <path d="M42 450H558" />
+        <path d="M42 510H558" />
+        <path d="M42 570H558" />
+        <path d="M42 630H558" />
+        <path d="M42 690H558" />
+        <path d="M42 750H558" />
+        <path d="M102 214V766" />
+        <path d="M254 214V766" />
+        <path d="M406 214V766" />
+    </g>
+    <text x="72" y="310" font-size="28" fill="#8a949e" text-anchor="middle">1</text>
+    <rect x="118" y="294" width="96" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="294" width="70" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="294" width="60" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="370" font-size="28" fill="#8a949e" text-anchor="middle">2</text>
+    <rect x="118" y="354" width="120" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="354" width="100" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="354" width="84" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="430" font-size="28" fill="#8a949e" text-anchor="middle">3</text>
+    <rect x="118" y="414" width="80" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="414" width="88" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="414" width="70" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="490" font-size="28" fill="#8a949e" text-anchor="middle">4</text>
+    <rect x="118" y="474" width="110" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="474" width="60" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="474" width="92" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="550" font-size="28" fill="#8a949e" text-anchor="middle">5</text>
+    <rect x="118" y="534" width="100" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="534" width="96" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="534" width="66" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="610" font-size="28" fill="#8a949e" text-anchor="middle">6</text>
+    <rect x="118" y="594" width="90" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="594" width="76" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="594" width="80" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="670" font-size="28" fill="#8a949e" text-anchor="middle">7</text>
+    <rect x="118" y="654" width="116" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="654" width="90" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="654" width="58" height="14" rx="7" fill="#9aa5b1" />
+    <text x="72" y="730" font-size="28" fill="#8a949e" text-anchor="middle">8</text>
+    <rect x="118" y="714" width="84" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="270" y="714" width="64" height="14" rx="7" fill="#9aa5b1" />
+    <rect x="422" y="714" width="88" height="14" rx="7" fill="#9aa5b1" />
+    <circle cx="600" cy="448" r="30" fill="#0f6cbd" />
+    <g
+        transform="translate(584 432) scale(2)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M2.5 8h11M9.5 4l4 4-4 4" />
+    </g>
+    <rect
+        x="640"
+        y="128"
+        width="600"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect
+        x="664"
+        y="152"
+        width="552"
+        height="72"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <g
+        transform="translate(684 170) scale(2.25)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="m10.4 10.4 3.6 3.6" />
+    </g>
+    <text x="734" y="200" font-size="32" fill="#8a949e">Search</text>
+    <rect x="684" y="276" width="150" height="16" rx="8" fill="#59636e" />
+    <rect x="880" y="276" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="276" width="70" height="16" rx="8" fill="#c5ced8" />
+    <rect x="652" y="320" width="576" height="72" rx="8" fill="#e2edf7" />
+    <rect x="684" y="348" width="170" height="16" rx="8" fill="#0f6cbd" />
+    <rect x="880" y="348" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="348" width="70" height="16" rx="8" fill="#c5ced8" />
+    <path d="M664 392H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="684" y="420" width="130" height="16" rx="8" fill="#59636e" />
+    <rect x="880" y="420" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="420" width="70" height="16" rx="8" fill="#c5ced8" />
+    <path d="M664 464H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="684" y="492" width="160" height="16" rx="8" fill="#59636e" />
+    <rect x="880" y="492" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="492" width="70" height="16" rx="8" fill="#c5ced8" />
+    <path d="M664 536H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="684" y="564" width="140" height="16" rx="8" fill="#59636e" />
+    <rect x="880" y="564" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="564" width="70" height="16" rx="8" fill="#c5ced8" />
+    <path d="M664 608H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="684" y="636" width="150" height="16" rx="8" fill="#59636e" />
+    <rect x="880" y="636" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="1040" y="636" width="70" height="16" rx="8" fill="#c5ced8" />
+    <rect x="860" y="426" width="356" height="324" rx="12" fill="#1f2328" opacity=".07" />
+    <rect x="860" y="422" width="356" height="324" rx="12" fill="#1f2328" opacity=".06" />
+    <rect
+        x="860"
+        y="420"
+        width="356"
+        height="324"
+        rx="12"
+        fill="#fff"
+        stroke="#87b6de"
+        stroke-width="2" />
+    <text x="888" y="476" font-size="34" font-weight="700" fill="#1f2328">Edit order</text>
+    <rect x="888" y="504" width="90" height="14" rx="7" fill="#c5ced8" />
+    <rect
+        x="888"
+        y="528"
+        width="300"
+        height="52"
+        rx="8"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="904" y="548" width="150" height="14" rx="7" fill="#59636e" />
+    <rect x="888" y="598" width="90" height="14" rx="7" fill="#c5ced8" />
+    <rect
+        x="888"
+        y="622"
+        width="300"
+        height="52"
+        rx="8"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="904" y="642" width="110" height="14" rx="7" fill="#59636e" />
+    <rect x="1048" y="684" width="140" height="52" rx="8" fill="#0f6cbd" />
+    <text x="1118" y="721" font-size="32" font-weight="600" fill="#fff" text-anchor="middle">
+        Save
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

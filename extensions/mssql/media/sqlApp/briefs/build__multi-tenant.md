@@ -14,11 +14,12 @@ validated: false
 **Purpose:** Add a `tenant_id` column to `dbo.tasks`, create a filter predicate and security policy keyed on `SESSION_CONTEXT`, set the tenant from the app on every connection, and write a test that shows tenant A cannot read tenant B's rows even when it asks for them.
 
 **Scope:**
+
 - Assumes the scaffold scenario's project exists (Next.js, `mssql` driver, `src/lib/db.ts` with one pool). If not, create it first.
 - Isolation is enforced by the engine. Application code sets the tenant; it does not filter rows.
 - The security policy filters reads and blocks writes for the wrong tenant.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -73,32 +74,38 @@ In `src/lib/db.ts`:
 // Server-side mapping from the signed-in user's Entra object id to a tenant.
 // In a real app this is a table; for the demo it is a constant.
 const TENANT_BY_OID: Record<string, number> = {
-  "<oid-of-user-a>": 1,
-  "<oid-of-user-b>": 2,
+    "<oid-of-user-a>": 1,
+    "<oid-of-user-b>": 2,
 };
 
 export function tenantFor(oid: string): number {
-  const t = TENANT_BY_OID[oid];
-  if (!t) throw new Error("no tenant for this identity");
-  return t;
+    const t = TENANT_BY_OID[oid];
+    if (!t) throw new Error("no tenant for this identity");
+    return t;
 }
 
 // Runs `work` with the tenant set on a single pinned connection, then clears it.
-export async function withTenant<T>(tenantId: number, work: (req: () => sql.Request) => Promise<T>): Promise<T> {
-  const pool = await getPool();
-  const tx = new sql.Transaction(pool);
-  await tx.begin();
-  try {
-    await new sql.Request(tx).input("tenant", sql.Int, tenantId)
-      .query("EXEC sp_set_session_context @key = N'tenant_id', @value = @tenant");
-    const result = await work(() => new sql.Request(tx));
-    await new sql.Request(tx).query("EXEC sp_set_session_context @key = N'tenant_id', @value = NULL");
-    await tx.commit();
-    return result;
-  } catch (e) {
-    await tx.rollback();
-    throw e;
-  }
+export async function withTenant<T>(
+    tenantId: number,
+    work: (req: () => sql.Request) => Promise<T>,
+): Promise<T> {
+    const pool = await getPool();
+    const tx = new sql.Transaction(pool);
+    await tx.begin();
+    try {
+        await new sql.Request(tx)
+            .input("tenant", sql.Int, tenantId)
+            .query("EXEC sp_set_session_context @key = N'tenant_id', @value = @tenant");
+        const result = await work(() => new sql.Request(tx));
+        await new sql.Request(tx).query(
+            "EXEC sp_set_session_context @key = N'tenant_id', @value = NULL",
+        );
+        await tx.commit();
+        return result;
+    } catch (e) {
+        await tx.rollback();
+        throw e;
+    }
 }
 ```
 
@@ -118,37 +125,48 @@ import sql from "mssql";
 import { withTenant } from "../src/lib/db";
 
 describe("row-level security", () => {
-  it("tenant 1 cannot see tenant 2 rows even when asking for them", async () => {
-    const n = await withTenant(1, async (req) => {
-      const r = await req().query("SELECT COUNT(*) AS n FROM dbo.tasks WHERE tenant_id = 2");
-      return r.recordset[0].n;
+    it("tenant 1 cannot see tenant 2 rows even when asking for them", async () => {
+        const n = await withTenant(1, async (req) => {
+            const r = await req().query("SELECT COUNT(*) AS n FROM dbo.tasks WHERE tenant_id = 2");
+            return r.recordset[0].n;
+        });
+        expect(n).toBe(0);
     });
-    expect(n).toBe(0);
-  });
 
-  it("tenant 2 sees its own row", async () => {
-    const n = await withTenant(2, async (req) => {
-      const r = await req().query("SELECT COUNT(*) AS n FROM dbo.tasks WHERE tenant_id = 2");
-      return r.recordset[0].n;
+    it("tenant 2 sees its own row", async () => {
+        const n = await withTenant(2, async (req) => {
+            const r = await req().query("SELECT COUNT(*) AS n FROM dbo.tasks WHERE tenant_id = 2");
+            return r.recordset[0].n;
+        });
+        expect(n).toBe(1);
     });
-    expect(n).toBe(1);
-  });
 
-  it("tenant 1 cannot move a row to tenant 2", async () => {
-    await expect(withTenant(1, async (req) => {
-      await req().input("t", sql.Int, 2)
-        .query("UPDATE dbo.tasks SET tenant_id = @t WHERE tenant_id = 1");
-    })).rejects.toThrow();
-  });
+    it("tenant 1 cannot move a row to tenant 2", async () => {
+        await expect(
+            withTenant(1, async (req) => {
+                await req()
+                    .input("t", sql.Int, 2)
+                    .query("UPDATE dbo.tasks SET tenant_id = @t WHERE tenant_id = 1");
+            }),
+        ).rejects.toThrow();
+    });
 
-  it("interleaved tenants do not leak across pooled connections", async () => {
-    const [a, b] = await Promise.all([
-      withTenant(1, async (req) => (await req().query("SELECT COUNT(*) AS n FROM dbo.tasks")).recordset[0].n),
-      withTenant(2, async (req) => (await req().query("SELECT COUNT(*) AS n FROM dbo.tasks")).recordset[0].n),
-    ]);
-    expect(a).toBe(3);
-    expect(b).toBe(1);
-  });
+    it("interleaved tenants do not leak across pooled connections", async () => {
+        const [a, b] = await Promise.all([
+            withTenant(
+                1,
+                async (req) =>
+                    (await req().query("SELECT COUNT(*) AS n FROM dbo.tasks")).recordset[0].n,
+            ),
+            withTenant(
+                2,
+                async (req) =>
+                    (await req().query("SELECT COUNT(*) AS n FROM dbo.tasks")).recordset[0].n,
+            ),
+        ]);
+        expect(a).toBe(3);
+        expect(b).toBe(1);
+    });
 });
 ```
 
@@ -161,6 +179,10 @@ npx vitest run
 All four pass.
 
 ---
+
+## Run record
+
+If the project has `.azuresql/quickstart.json`, keep every key in it, and change `tasks.run`, `tasks.check` or `appUrl` only if this change altered how the app starts or is checked. Add this change's tests to the existing check command rather than replacing it, so `.azuresql/checks.json` still lists the app's own checks in order. If there is no such file, create one with `tasks.setup`, `tasks.run` and `tasks.check` for what you built. Neither file holds a password or a connection string.
 
 ## Validation rules
 

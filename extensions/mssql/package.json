@@ -40,7 +40,8 @@
         "onNotebook:jupyter-notebook",
         "onView:dataworkspace.views.main",
         "workspaceContains:**/*.sqlproj",
-        "onCustomEditor:mssql.queryStudio"
+        "onCustomEditor:mssql.queryStudio",
+        "workspaceContains:.azuresql/quickstart.json"
     ],
     "main": "./dist/extension",
     "l10n": "./l10n",
@@ -261,6 +262,12 @@
                 {
                     "id": "objectExplorer",
                     "name": "%extension.connections%",
+                    "icon": "media/objectTypes/Database.svg"
+                },
+                {
+                    "id": "mssql.sqlApp",
+                    "name": "%mssql.sqlApp.viewName%",
+                    "when": "mssql.sqlApp.active && config.mssql.sqlApp.enabled",
                     "icon": "media/objectTypes/Database.svg"
                 },
                 {
@@ -628,6 +635,11 @@
                     "command": "sqlDatabaseProjects.openDocumentation",
                     "when": "view == dataworkspace.views.main",
                     "group": "2_documentation@1"
+                },
+                {
+                    "command": "mssql.sqlApp.openFromConnections",
+                    "when": "view == objectExplorer && config.mssql.sqlApp.enabled",
+                    "group": "navigation@3"
                 }
             ],
             "view/item/context": [
@@ -2106,6 +2118,18 @@
                 {
                     "command": "mssql.objectExplorerV2.deleteContainer",
                     "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApp.open",
+                    "when": "config.mssql.sqlApp.enabled"
+                },
+                {
+                    "command": "mssql.sqlApp.openFromConnections",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApp.openProject",
+                    "when": "mssql.sqlApp.active && config.mssql.sqlApp.enabled"
                 }
             ],
             "webview/context": [
@@ -3558,6 +3582,24 @@
                 "title": "%mssql.deleteContainer%",
                 "category": "MS SQL",
                 "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
+            },
+            {
+                "command": "mssql.sqlApp.open",
+                "title": "%mssql.sqlApp.open%",
+                "category": "MS SQL",
+                "icon": "$(rocket)"
+            },
+            {
+                "command": "mssql.sqlApp.openFromConnections",
+                "title": "%mssql.sqlApp.open%",
+                "category": "MS SQL",
+                "icon": "$(rocket)"
+            },
+            {
+                "command": "mssql.sqlApp.openProject",
+                "title": "%mssql.sqlApp.openProject%",
+                "category": "MS SQL",
+                "icon": "$(database)"
             }
         ],
         "keybindings": [
@@ -5645,6 +5687,21 @@
                         "tags": [
                             "experimental"
                         ]
+                    },
+                    "mssql.sqlApp.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "%mssql.sqlApp.enabled.description%",
+                        "tags": [
+                            "preview"
+                        ],
+                        "scope": "application"
+                    },
+                    "mssql.sqlApp.remoteCatalogUrl": {
+                        "type": "string",
+                        "default": "",
+                        "markdownDescription": "%mssql.sqlApp.remoteCatalogUrl.description%",
+                        "scope": "application"
                     }
                 }
             },

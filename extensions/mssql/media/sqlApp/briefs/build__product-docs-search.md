@@ -13,18 +13,18 @@ Build the search experience for an online store. Shoppers type what they want in
 
 The default store is Contoso Outdoors, an outdoor gear shop, where shoppers search for things like "warm jacket for a rainy hike under $150" or "how do I wash a down sleeping bag". The examples in this prompt use it.
 
-Read the entire instruction set before executing. Ask the person four questions before you start, together:
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions. Ask the person four questions before you start, together:
 
 1. **What kind of store is it?** Offer three or four examples, such as outdoor gear (the default), home and kitchen, electronics, or beauty, and accept their own. If they use their own catalog, ask where it is and use it instead of generated products.
 2. **What is the store called?** Suggest a name that fits their answer to the first question, and use Contoso Outdoors if they keep the default. The name appears in the header, the page title, the help articles and the README.
 3. **Which database should it use?**
-   - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
-   - **An Azure SQL Database they already have**: ask for the server and database name.
-   - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
+    - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
+    - **An Azure SQL Database they already have**: ask for the server and database name.
+    - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
 4. **Where should it run?**
-   - **On this machine only** (the default): against the database from question 3. No deploy files.
-   - **Azure**: the same, plus Azure Container Apps with `azd up`.
-   - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
+    - **On this machine only** (the default): against the database from question 3. No deploy files.
+    - **Azure**: the same, plus Azure Container Apps with `azd up`.
+    - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
 
 Build for those answers. The kind of store and its name set the products, categories, help articles, images, suggested searches and copy. The database sets how the app connects. Where it runs changes only the Ship it section.
 
@@ -40,7 +40,7 @@ Build for those answers. The kind of store and its name set the products, catego
 Design for the job: finding the right thing fast. Make the search box the page: put it on a colored band, not in a marketing hero, and keep dashboard chrome off the shopper side.
 
 1. **Search.** One large search box, focused on load, with `/` to focus it from anywhere. Results update as the person types, debounced about 250 ms, and a newer request cancels an older one. Under the box, a three-way control: **Words**, **Meaning**, **Both** (default). Show suggested searches before the first keystroke.
-2. **Results.** Products on the left as a grid of cards: the product's image, name, brand, price, rating and stock. Help articles on the right as passages with the matching part highlighted. Each product card says why it matched: "Matches *waterproof*, *jacket*" for words, "Similar meaning" for vectors, or both. Facets for category, brand, price band and in stock, each with a count that matches the current results. Arrow keys move through results and Enter opens one.
+2. **Results.** Products on the left as a grid of cards: the product's image, name, brand, price, rating and stock. Help articles on the right as passages with the matching part highlighted. Each product card says why it matched: "Matches _waterproof_, _jacket_" for words, "Similar meaning" for vectors, or both. Facets for category, brand, price band and in stock, each with a count that matches the current results. Arrow keys move through results and Enter opens one.
 3. **Answer.** When the query reads like a question, show an answer card above the results, written only from the retrieved passages and products, with numbered citations that scroll to and highlight their source. If nothing relevant is found, say so instead of guessing.
 4. **Product.** Details, specs and a "Similar products" row found by vector distance from this product.
 5. **No results.** Never a dead end. Show the closest matches by meaning and suggest broader searches. Every zero-result search is recorded for staff.
@@ -124,6 +124,10 @@ Build only what the person chose.
 - `npx rayfin up` deploys it, and `npx rayfin up status` confirms it.
 
 For Azure or Fabric, the README says how to deploy, how to tear it down, and what it costs at rest.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

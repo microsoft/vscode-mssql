@@ -6453,6 +6453,482 @@ export class LocConstants {
             discountCodeCopied: l10n.t("Discount code copied"),
         };
     }
+    public get sqlApp() {
+        return {
+            // Gallery
+            pageTitle: l10n.t("Build a SQL app"),
+            preview: l10n.t("Preview"),
+            subhead: l10n.t(
+                "Pick a template. Copilot builds it on Azure SQL, running on your machine.",
+            ),
+            ideaPlaceholder: l10n.t("Describe the app you want to build"),
+            build: l10n.t("Build"),
+            tryLabel: l10n.t("Try:"),
+            surpriseMe: l10n.t("Surprise me"),
+            closestTemplates: l10n.t("Closest templates:"),
+            ideaCounter: (length: number, max: number) =>
+                l10n.t({
+                    message: "{0} of {1} characters",
+                    args: [length, max],
+                    comment: ["{0} is the number of characters typed", "{1} is the limit"],
+                }),
+            ideaTooShort: (min: number) =>
+                l10n.t({
+                    message: "Type at least {0} characters to build.",
+                    args: [min],
+                    comment: ["{0} is the minimum number of characters"],
+                }),
+            tabApps: l10n.t("Apps"),
+            tabBlocks: l10n.t("Building blocks"),
+            tabPrompts: l10n.t("Prompts"),
+            galleryTabs: l10n.t("Template types"),
+            categoryAll: l10n.t("All"),
+            categories: l10n.t("Categories"),
+            categoryMenu: (category: string) =>
+                l10n.t({
+                    message: "Category: {0}",
+                    args: [category],
+                    comment: ["{0} is the selected category, such as All or Websites"],
+                }),
+            searchTemplates: l10n.t("Search templates"),
+            searchBlocks: l10n.t("Search building blocks"),
+            searchPrompts: l10n.t("Search prompts"),
+            filters: l10n.t("Filters"),
+            withCount: (label: string, n: number) =>
+                l10n.t({
+                    message: "{0} ({1})",
+                    args: [label, n],
+                    comment: ["{0} is a filter name", "{1} is the number of active choices"],
+                }),
+            stack: l10n.t("Stack"),
+            more: l10n.t("More"),
+            clear: l10n.t("Clear"),
+            done: l10n.t("Done"),
+            clearFilters: l10n.t("Clear filters"),
+            removeFilter: (label: string) =>
+                l10n.t({
+                    message: "Remove filter {0}",
+                    args: [label],
+                    comment: ["{0} is the filter, such as SQL feature: Temporal tables"],
+                }),
+            sortLabel: (label: string) =>
+                l10n.t({
+                    message: "Sort: {0}",
+                    args: [label],
+                    comment: ["{0} is the sort order, such as Recommended"],
+                }),
+            allTemplates: l10n.t("All templates"),
+            templateCount: (n: number) =>
+                n === 1
+                    ? l10n.t("1 template")
+                    : l10n.t({
+                          message: "{0} templates",
+                          args: [n],
+                          comment: ["{0} is the number of templates"],
+                      }),
+            noResults: l10n.t("No templates match those filters."),
+            noPromptResults: l10n.t("No prompts match that search."),
+            noBlockResults: l10n.t("No building blocks match that search."),
+            describeInstead: l10n.t("Describe your app instead"),
+            notWhatYouNeed: l10n.t("Not what you need?"),
+            describeYourApp: l10n.t("Describe your app and we will write the prompt."),
+            offlineBanner: l10n.t("You are offline. Showing saved templates."),
+            fallbackBanner: l10n.t(
+                "Could not load the latest templates. Showing the built-in set.",
+            ),
+            retry: l10n.t("Retry"),
+            newerTemplate: l10n.t("That template needs a newer version of the MSSQL extension."),
+            update: l10n.t("Update"),
+            deepLinkInfo: l10n.t(
+                "Opened from the Azure SQL Developer Hub. Nothing has run yet. Review the template, then choose Build with Copilot.",
+            ),
+            dismiss: l10n.t("Dismiss"),
+
+            // Tiles
+            copyPrompt: l10n.t("Copy prompt"),
+            copyPromptFor: (title: string) =>
+                l10n.t({
+                    message: "Copy prompt for {0}",
+                    args: [title],
+                    comment: ["{0} is a template or prompt title"],
+                }),
+            buildTemplate: (title: string) =>
+                l10n.t({
+                    message: "Build {0}",
+                    args: [title],
+                    comment: ["{0} is a template title"],
+                }),
+            moreActionsFor: (title: string) =>
+                l10n.t({
+                    message: "More actions for {0}",
+                    args: [title],
+                    comment: ["{0} is a template title"],
+                }),
+            openPromptFor: (title: string) =>
+                l10n.t({
+                    message: "Open the prompt for {0}",
+                    args: [title],
+                    comment: ["{0} is a template title"],
+                }),
+            copyFullPrompt: l10n.t("Copy full prompt"),
+            getTheCode: l10n.t("Get the code"),
+            comingSoon: l10n.t("Coming soon"),
+            openOnHub: l10n.t("Open on the Developer Hub"),
+            viewDetails: l10n.t("View details"),
+            details: l10n.t("Details"),
+            cannotRunLocally: l10n.t("Needs a cloud database on this machine"),
+            moreFeatures: (n: number) =>
+                l10n.t({
+                    message: "+{0}",
+                    args: [n],
+                    comment: ["{0} is the number of SQL features not shown"],
+                }),
+            moreFeaturesLabel: (n: number) =>
+                n === 1
+                    ? l10n.t("1 more SQL feature")
+                    : l10n.t({
+                          message: "{0} more SQL features",
+                          args: [n],
+                          comment: ["{0} is a number"],
+                      }),
+            levelLabel: (level: string) =>
+                l10n.t({
+                    message: "Level: {0}",
+                    args: [level],
+                    comment: ["{0} is Basic, Intermediate, or Advanced"],
+                }),
+            copied: l10n.t("Copied"),
+            promptCopied: l10n.t("Prompt copied"),
+            sqlCopied: l10n.t("SQL copied"),
+            urlCopied: l10n.t("URL copied"),
+            copyFailed: l10n.t("Could not copy. Select the text and copy it."),
+
+            // Prompt cards and building blocks
+            copy: l10n.t("Copy"),
+            run: l10n.t("Run"),
+            runPromptFor: (title: string) =>
+                l10n.t({
+                    message: "Run {0}",
+                    args: [title],
+                    comment: ["{0} is a prompt title"],
+                }),
+            inputCount: (n: number) =>
+                n === 0
+                    ? l10n.t("No inputs")
+                    : n === 1
+                      ? l10n.t("1 input")
+                      : l10n.t({
+                            message: "{0} inputs",
+                            args: [n],
+                            comment: ["{0} is the number of inputs"],
+                        }),
+            sentToCopilot: l10n.t("Sent to Copilot"),
+            markAsDone: l10n.t("Mark as done"),
+            promptDone: l10n.t("Done"),
+            availableWhenRunning: l10n.t("Available when the app is running."),
+            fromDatabase: (database: string) =>
+                l10n.t({
+                    message: "From your database, {0}.",
+                    args: [database],
+                    comment: ["{0} is a database name, such as appdb"],
+                }),
+            fromTemplate: l10n.t("From the template's data model."),
+            chooseFile: l10n.t("Choose file"),
+            selectTable: l10n.t("Select a table"),
+            selectOption: l10n.t("Select an option"),
+            promptPreview: l10n.t("Prompt preview"),
+            showPrompt: l10n.t("Show prompt"),
+            hidePrompt: l10n.t("Hide prompt"),
+
+            // Template detail
+            screens: l10n.t("Screens"),
+            whatYouGet: l10n.t("What you get"),
+            howItUsesSql: l10n.t("How it uses Azure SQL"),
+            dataModel: l10n.t("Data model"),
+            checkItWorks: l10n.t("Check it works"),
+            prompt: l10n.t("Prompt"),
+            makeItYours: l10n.t("Make it yours"),
+            secureAndShip: l10n.t("Secure and ship"),
+            relatedTemplates: l10n.t("Related templates"),
+            showSql: l10n.t("Show SQL"),
+            hideSql: l10n.t("Hide SQL"),
+            copySqlFor: (title: string) =>
+                l10n.t({
+                    message: "Copy SQL for {0}",
+                    args: [title],
+                    comment: ["{0} is a SQL feature, such as Temporal tables"],
+                }),
+            dataModelLabel: (tables: string) =>
+                l10n.t({
+                    message: "Data model with the tables {0}",
+                    args: [tables],
+                    comment: ["{0} is a list of table names"],
+                }),
+            relation: (from: string, to: string) =>
+                l10n.t({
+                    message: "{0} to {1}",
+                    args: [from, to],
+                    comment: ["{0} and {1} are related table names"],
+                }),
+            promptForm: l10n.t("Prompt length"),
+            short: l10n.t("Short"),
+            full: l10n.t("Full"),
+            viewAsMarkdown: l10n.t("View as Markdown"),
+            aboutWords: (words: string) =>
+                l10n.t({
+                    message: "About {0} words",
+                    args: [words],
+                    comment: ["{0} is a rounded number of words, such as 3,000"],
+                }),
+            promptHelper: l10n.t(
+                "Copy this prompt to build with another agent. Build with Copilot sets up the project and sends Copilot its own prompt.",
+            ),
+            loadingBrief: l10n.t("Loading the brief"),
+            briefUnavailable: l10n.t("The full brief is not available. Showing the short prompt."),
+            buildWithCopilot: l10n.t("Build with Copilot"),
+            moreActions: l10n.t("More actions"),
+            youNeed: l10n.t("You need"),
+
+            // Build panel
+            buildTitle: (name: string) =>
+                l10n.t({
+                    message: "Build: {0}",
+                    args: [name],
+                    comment: ["{0} is a template title or the idea the user typed"],
+                }),
+            close: l10n.t("Close"),
+            back: l10n.t("Back"),
+            startWith: l10n.t("Start with"),
+            starterCode: l10n.t("Starter code"),
+            generate: l10n.t("Generate"),
+            starterComingSoon: l10n.t("Coming soon for this template."),
+            starterHelper: (minutes: number) =>
+                l10n.t({
+                    message: "Verified code. Runs in about {0} minutes.",
+                    args: [minutes],
+                    comment: ["{0} is a number of minutes"],
+                }),
+            starterHelperNoTime: l10n.t("Verified code."),
+            generateHelper: l10n.t(
+                "Copilot builds it from the brief. Pick another stack if you like.",
+            ),
+            ideaHelper: l10n.t(
+                "Copilot proposes the screens and tables first and waits for your OK.",
+            ),
+            database: l10n.t("Database"),
+            existingShort: l10n.t("Existing"),
+            connection: l10n.t("Connection"),
+            chooseConnection: l10n.t("Choose a connection"),
+            noConnections: l10n.t("No saved connections. Add one in the Connections view."),
+            businessName: l10n.t("Business name"),
+            verified: l10n.t("Verified"),
+            notVerified: l10n.t("Not verified"),
+            folder: l10n.t("Folder"),
+            change: l10n.t("Change"),
+            changeFolder: l10n.t("Change folder"),
+            folderName: l10n.t("Folder name"),
+            folderConflict: l10n.t(
+                "That folder already exists and is not empty. Choose another folder or name.",
+            ),
+            readyCheck: l10n.t("Ready check"),
+            checkAgain: l10n.t("Check again"),
+            whatHappensNext: l10n.t("What happens next"),
+            createAndBuild: l10n.t("Create and build"),
+            createAndRun: l10n.t("Create and run"),
+            fixItems: (n: number) =>
+                n === 1
+                    ? l10n.t("Fix 1 item to continue.")
+                    : l10n.t({
+                          message: "Fix {0} items to continue.",
+                          args: [n],
+                          comment: ["{0} is a number"],
+                      }),
+            waitForCheck: l10n.t("Wait for the ready check to finish."),
+            copyPromptInstead: l10n.t("Copy prompt instead"),
+            showOutput: l10n.t("Show output"),
+            buildProgress: l10n.t("Build progress"),
+            statusPass: l10n.t("Passed"),
+            statusInfo: l10n.t("Information"),
+            statusWarning: l10n.t("Warning"),
+            statusError: l10n.t("Error"),
+            statusChecking: l10n.t("Checking"),
+            stepPending: l10n.t("Pending"),
+            stepRunning: l10n.t("Running"),
+            stepDone: l10n.t("Done"),
+            stepFailed: l10n.t("Failed"),
+            stepAnnouncement: (label: string, status: string) =>
+                l10n.t({
+                    message: "{0}: {1}",
+                    args: [label, status],
+                    comment: ["{0} is a step name", "{1} is its status, such as Done"],
+                }),
+            elapsed: (time: string) =>
+                l10n.t({
+                    message: "Elapsed time {0}",
+                    args: [time],
+                    comment: ["{0} is a duration, such as 04:12"],
+                }),
+            tookTime: (time: string) =>
+                l10n.t({
+                    message: "Took {0}",
+                    args: [time],
+                    comment: ["{0} is a duration, such as 0:12"],
+                }),
+
+            // Project page
+            openApp: l10n.t("Open app"),
+            runAndDebug: l10n.t("Run and debug"),
+            stop: l10n.t("Stop"),
+            openTerminal: l10n.t("Open folder in terminal"),
+            openBrief: l10n.t("Open BRIEF.md"),
+            openRecord: l10n.t("Open quickstart.json"),
+            removeProject: l10n.t("Remove from SQL apps"),
+            provenance: (business: string, title: string, version: string, mode: string) =>
+                l10n.t({
+                    message: "{0} · from the {1} template, version {2}, {3}",
+                    args: [business, title, version, mode],
+                    comment: [
+                        "{0} is the business name",
+                        "{1} is the template title",
+                        "{2} is a version number",
+                        "{3} is Starter code or Generate",
+                    ],
+                }),
+            provenanceNoBusiness: (title: string, version: string, mode: string) =>
+                l10n.t({
+                    message: "From the {0} template, version {1}, {2}",
+                    args: [title, version, mode],
+                    comment: [
+                        "{0} is the template title",
+                        "{1} is a version number",
+                        "{2} is Starter code or Generate",
+                    ],
+                }),
+            provenanceIdea: l10n.t("Built from your idea"),
+            databasePill: (status: string) =>
+                l10n.t({
+                    message: "Database: {0}",
+                    args: [status],
+                    comment: ["{0} is a status, such as Running"],
+                }),
+            appPill: (status: string) =>
+                l10n.t({
+                    message: "App: {0}",
+                    args: [status],
+                    comment: ["{0} is a status, such as Running"],
+                }),
+            statusRunning: l10n.t("Running"),
+            statusStarting: l10n.t("Starting"),
+            statusStopped: l10n.t("Stopped"),
+            statusNotBuilt: l10n.t("Not built yet"),
+            statusErrorValue: l10n.t("Error"),
+            statusUnknown: l10n.t("Checking"),
+            startDatabase: l10n.t("Start database"),
+            journey: l10n.t("Journey"),
+            stageDone: (label: string) =>
+                l10n.t({
+                    message: "{0}, done",
+                    args: [label],
+                    comment: ["{0} is a journey stage, such as Set up"],
+                }),
+            stageCurrent: (label: string) =>
+                l10n.t({
+                    message: "{0}, current stage",
+                    args: [label],
+                    comment: ["{0} is a journey stage, such as Make it yours"],
+                }),
+            settingUp: l10n.t("Setting up"),
+            trustBanner: l10n.t(
+                "Trust this folder to continue. The extension runs only the commands listed above.",
+            ),
+            buildingTitle: l10n.t("Copilot is building your app"),
+            buildingUsual: (minutes: number) =>
+                l10n.t({
+                    message: "Usually about {0} minutes. You can keep working.",
+                    args: [minutes],
+                    comment: ["{0} is a number of minutes"],
+                }),
+            buildingNoEstimate: l10n.t("You can keep working."),
+            buildingSteps: [
+                l10n.t("Read the brief"),
+                l10n.t("Create the schema"),
+                l10n.t("Build the screens"),
+                l10n.t("Load sample data"),
+                l10n.t("Run the checks"),
+            ],
+            showChat: l10n.t("Show chat"),
+            firstRun: (title: string) =>
+                l10n.t({
+                    message: "{0} is running.",
+                    args: [title],
+                    comment: ["{0} is the app's title"],
+                }),
+            nextLabel: l10n.t("Next:"),
+            builtFromBrief: l10n.t("Copilot built this app from BRIEF.md in the project folder."),
+            buildNotStarted: l10n.t("The build has not started yet."),
+            addCapabilities: l10n.t("Add capabilities"),
+            checksSummary: (passed: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1} passed",
+                    args: [passed, total],
+                    comment: ["{0} is the number of checks that passed", "{1} is the total"],
+                }),
+            runChecks: l10n.t("Run checks"),
+            runChecksToSee: l10n.t("Run checks to see results"),
+            lastRun: (time: string) =>
+                l10n.t({
+                    message: "Last run {0}",
+                    args: [time],
+                    comment: ["{0} is a time, such as 3:42 PM"],
+                }),
+            fixWithCopilot: l10n.t("Fix with Copilot"),
+            markPassed: (text: string) =>
+                l10n.t({
+                    message: "Mark as passed: {0}",
+                    args: [text],
+                    comment: ["{0} is a check, such as Create a deal and drag it across stages."],
+                }),
+            checksPassedExit: l10n.t("Checks passed."),
+            checksFailedExit: (code: number) =>
+                l10n.t({
+                    message: "Checks failed with exit code {0}.",
+                    args: [code],
+                    comment: ["{0} is a process exit code"],
+                }),
+            checkFailed: l10n.t("Failed"),
+            checkNotRun: l10n.t("Not run"),
+            tools: l10n.t("Tools"),
+            schemaDesigner: l10n.t("Schema Designer"),
+            performanceDashboard: l10n.t("Query Performance Dashboard"),
+            dataApiBuilder: l10n.t("Data API builder"),
+            openInConnections: l10n.t("Open in Connections"),
+
+            // Ship
+            shipIntro: l10n.t(
+                "Put the database and the app on Azure. Nothing is created without your OK.",
+            ),
+            shipDbTitle: l10n.t("Move the database to Azure"),
+            shipDbText: l10n.t(
+                "Creates a free Azure SQL database and copies your schema. You choose whether to copy data.",
+            ),
+            shipAppTitle: l10n.t("Deploy the app"),
+            shipAppText: l10n.t(
+                "Copilot deploys to Azure Container Apps. It lists every resource and waits for your OK.",
+            ),
+            shipPasswordlessTitle: l10n.t("Switch to passwordless"),
+            shipPasswordlessText: l10n.t(
+                "The app signs in to the database with a managed identity.",
+            ),
+            startWizard: l10n.t("Start wizard"),
+            moveDbFirst: l10n.t("Move the database first."),
+            deployAppFirst: l10n.t("Deploy the app first."),
+            shipLive: l10n.t("Your app is live."),
+            copyUrl: l10n.t("Copy URL"),
+            afterYouShip: l10n.t("After you ship"),
+            showAllBlocks: l10n.t("Show all building blocks"),
+            showFewerBlocks: l10n.t("Show fewer"),
+        };
+    }
 }
 
 export let locConstants = LocConstants.getInstance();

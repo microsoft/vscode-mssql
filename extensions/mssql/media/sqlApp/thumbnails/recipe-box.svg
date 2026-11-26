@@ -1,0 +1,112 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Recipe cards under a search box reading something with chickpeas and spinach.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#a4265e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Recipe box</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="1200"
+        height="96"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="3" />
+    <g
+        transform="translate(72 154) scale(2.75)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="m10.4 10.4 3.6 3.6" />
+    </g>
+    <text x="136" y="190" font-size="36" fill="#1f2328">something with chickpeas and spinach</text>
+    <g transform="translate(1188 156) scale(2.25)" fill="#a4265e">
+        <path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" />
+    </g>
+    <rect
+        x="40"
+        y="252"
+        width="384"
+        height="516"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <path d="M52 264H412V540H52Z" fill="#f6efe6" />
+    <circle cx="232" cy="410" r="112" fill="#fff" stroke="#e6dccd" stroke-width="4" />
+    <circle cx="232" cy="410" r="84" fill="#e8c27a" />
+    <circle cx="200" cy="388" r="26" fill="#e0a43a" />
+    <circle cx="262" cy="380" r="22" fill="#d0782f" />
+    <circle cx="254" cy="440" r="28" fill="#6a9a3c" />
+    <circle cx="202" cy="444" r="20" fill="#d0782f" />
+    <circle cx="234" cy="412" r="16" fill="#e0a43a" />
+    <text x="68" y="604" font-size="36" font-weight="700" fill="#1f2328">Chickpea curry</text>
+    <rect x="68" y="634" width="200" height="16" rx="8" fill="#c5ced8" />
+    <rect x="68" y="680" width="150" height="48" rx="24" fill="#f6e9ef" />
+    <text x="143" y="714" font-size="28" font-weight="600" fill="#59636e"></text>
+    <rect x="90" y="696" width="106" height="16" rx="8" fill="#d293af" />
+    <rect
+        x="448"
+        y="252"
+        width="384"
+        height="516"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <path d="M460 264H820V540H460Z" fill="#f6efe6" />
+    <circle cx="640" cy="410" r="112" fill="#fff" stroke="#e6dccd" stroke-width="4" />
+    <circle cx="640" cy="410" r="84" fill="#c74a3a" />
+    <circle cx="608" cy="388" r="26" fill="#5f9a3e" />
+    <circle cx="670" cy="380" r="22" fill="#8cbf5a" />
+    <circle cx="662" cy="440" r="28" fill="#e3c35a" />
+    <circle cx="610" cy="444" r="20" fill="#8cbf5a" />
+    <circle cx="642" cy="412" r="16" fill="#5f9a3e" />
+    <text x="476" y="604" font-size="36" font-weight="700" fill="#1f2328">Spinach salad</text>
+    <rect x="476" y="634" width="200" height="16" rx="8" fill="#c5ced8" />
+    <rect x="476" y="680" width="150" height="48" rx="24" fill="#f6e9ef" />
+    <text x="551" y="714" font-size="28" font-weight="600" fill="#59636e"></text>
+    <rect x="498" y="696" width="106" height="16" rx="8" fill="#d293af" />
+    <rect
+        x="856"
+        y="252"
+        width="384"
+        height="516"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <path d="M868 264H1228V540H868Z" fill="#f6efe6" />
+    <circle cx="1048" cy="410" r="112" fill="#fff" stroke="#e6dccd" stroke-width="4" />
+    <circle cx="1048" cy="410" r="84" fill="#d0782f" />
+    <circle cx="1016" cy="388" r="26" fill="#b5793c" />
+    <circle cx="1078" cy="380" r="22" fill="#6a9a3c" />
+    <circle cx="1070" cy="440" r="28" fill="#e8d2a6" />
+    <circle cx="1018" cy="444" r="20" fill="#6a9a3c" />
+    <circle cx="1050" cy="412" r="16" fill="#b5793c" />
+    <text x="884" y="604" font-size="36" font-weight="700" fill="#1f2328">Falafel bowl</text>
+    <rect x="884" y="634" width="200" height="16" rx="8" fill="#c5ced8" />
+    <rect x="884" y="680" width="150" height="48" rx="24" fill="#f6e9ef" />
+    <text x="959" y="714" font-size="28" font-weight="600" fill="#59636e"></text>
+    <rect x="906" y="696" width="106" height="16" rx="8" fill="#d293af" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

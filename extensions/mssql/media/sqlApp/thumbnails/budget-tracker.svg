@@ -1,0 +1,129 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Monthly spending donut chart beside a category list with amounts.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Budget</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="560"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle
+        cx="320"
+        cy="448"
+        r="178"
+        fill="none"
+        stroke="#0b4f8c"
+        stroke-width="64"
+        stroke-dasharray="568.9 549.5"
+        stroke-dashoffset="0.0"
+        transform="rotate(-90 320 448)" />
+    <circle
+        cx="320"
+        cy="448"
+        r="178"
+        fill="none"
+        stroke="#0f6cbd"
+        stroke-width="64"
+        stroke-dasharray="213.5 904.9"
+        stroke-dashoffset="-574.9"
+        transform="rotate(-90 320 448)" />
+    <circle
+        cx="320"
+        cy="448"
+        r="178"
+        fill="none"
+        stroke="#4b98de"
+        stroke-width="64"
+        stroke-dasharray="129.9 988.5"
+        stroke-dashoffset="-794.4"
+        transform="rotate(-90 320 448)" />
+    <circle
+        cx="320"
+        cy="448"
+        r="178"
+        fill="none"
+        stroke="#8bbcec"
+        stroke-width="64"
+        stroke-dasharray="103.8 1014.7"
+        stroke-dashoffset="-930.3"
+        transform="rotate(-90 320 448)" />
+    <circle
+        cx="320"
+        cy="448"
+        r="178"
+        fill="none"
+        stroke="#c4dcf5"
+        stroke-width="64"
+        stroke-dasharray="72.4 1046.0"
+        stroke-dashoffset="-1040.0"
+        transform="rotate(-90 320 448)" />
+    <text x="320" y="454" font-size="60" font-weight="700" fill="#1f2328" text-anchor="middle">
+        $2,140
+    </text>
+    <text x="320" y="500" font-size="30" fill="#59636e" text-anchor="middle">November</text>
+    <rect
+        x="632"
+        y="128"
+        width="608"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="664" y="186" width="36" height="36" rx="8" fill="#0b4f8c" />
+    <text x="724" y="216" font-size="34" font-weight="600" fill="#1f2328">Rent</text>
+    <text x="1208" y="216" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $1,100
+    </text>
+    <rect x="724" y="238" width="300" height="8" rx="4" fill="#6d95ba" />
+    <path d="M656 268H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="664" y="306" width="36" height="36" rx="8" fill="#0f6cbd" />
+    <text x="724" y="336" font-size="34" font-weight="600" fill="#1f2328">Groceries</text>
+    <text x="1208" y="336" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $420
+    </text>
+    <rect x="724" y="358" width="114.54545454545455" height="8" rx="4" fill="#6fa7d7" />
+    <path d="M656 388H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="664" y="426" width="36" height="36" rx="8" fill="#4b98de" />
+    <text x="724" y="456" font-size="34" font-weight="600" fill="#1f2328">Transport</text>
+    <text x="1208" y="456" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $260
+    </text>
+    <rect x="724" y="478" width="70.9090909090909" height="8" rx="4" fill="#93c1eb" />
+    <path d="M656 508H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="664" y="546" width="36" height="36" rx="8" fill="#8bbcec" />
+    <text x="724" y="576" font-size="34" font-weight="600" fill="#1f2328">Dining</text>
+    <text x="1208" y="576" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $210
+    </text>
+    <rect x="724" y="598" width="57.27272727272727" height="8" rx="4" fill="#b9d7f4" />
+    <path d="M656 628H1216" stroke="#d6dbe1" stroke-width="2" />
+    <rect x="664" y="666" width="36" height="36" rx="8" fill="#c4dcf5" />
+    <text x="724" y="696" font-size="34" font-weight="600" fill="#1f2328">Other</text>
+    <text x="1208" y="696" font-size="34" font-weight="600" fill="#1f2328" text-anchor="end">
+        $150
+    </text>
+    <rect x="724" y="718" width="40.90909090909091" height="8" rx="4" fill="#dceaf9" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

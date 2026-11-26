@@ -13,18 +13,18 @@ Build the sales dashboard for a business owner. They open it and see in seconds 
 
 The default business is Proseware, a software company that sells a team collaboration app by subscription, on monthly and annual plans, in five regions. The examples in this prompt use it.
 
-Read the entire instruction set before executing. Ask the person four questions before you start, together:
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions. Ask the person four questions before you start, together:
 
 1. **What kind of business is it?** Offer three or four examples, such as software subscriptions (the default), a coffee chain, an online store, or a furniture maker, and accept their own. If they have their own sales data, ask where it is and use it instead of generated data.
 2. **What is the business called?** Suggest a name that fits their answer to the first question, and use Proseware if they keep the default. The name appears in the header, the page title and the README.
 3. **Which database should it use?**
-   - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
-   - **An Azure SQL Database they already have**: ask for the server and database name.
-   - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
+    - **The Azure SQL Database container on this machine** (the default when Docker is available): free, with no Azure account. If it isn't running, show the person the commands to pull `mcr.microsoft.com/mssql/azure-sql-db-server:latest` and start it, and ask before running them.
+    - **An Azure SQL Database they already have**: ask for the server and database name.
+    - **A new free Azure SQL Database**: point them to the free offer in the Azure portal, or create one only after they say yes.
 4. **Where should it run?**
-   - **On this machine only** (the default): against the database from question 3. No deploy files.
-   - **Azure**: the same, plus Azure Container Apps with `azd up`.
-   - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
+    - **On this machine only** (the default): against the database from question 3. No deploy files.
+    - **Azure**: the same, plus Azure Container Apps with `azd up`.
+    - **Microsoft Fabric**: a Fabric app with `rayfin up`. It uses the Fabric app's own SQL database, so question 3 doesn't apply, and it needs a Fabric workspace even while developing.
 
 Build for those answers. The kind of business and its name set the KPIs, products, channels, regions, sample questions and copy. The database sets how the app connects. Where it runs changes only the Ship it section.
 
@@ -40,18 +40,18 @@ Build for those answers. The kind of business and its name set the KPIs, product
 Design for the job: knowing in ten seconds whether the business is on track, and finding out why. Make the numbers the page. No marketing copy, no empty space for decoration.
 
 1. **Overview.** A colored band at the top with the business name, the date range (last 7 days, 30 days, quarter, year, custom, default the last 90 days) and the comparison period (the same period last year, the default because sales are seasonal, or the period before). Under it:
-   - Four KPI tiles that fit the business. For subscriptions: revenue, new subscriptions, average revenue per account and churn rate. For a store: revenue, orders, average order value and return rate. Each shows the value, the change against the comparison period as a colored arrow and percentage, and a sparkline.
-   - Revenue over time as a line or area chart, with the comparison period as a faint line behind it and a daily, weekly or monthly grain that follows the range. Show only complete weeks or months, or label the last partial one, so it never reads as a sudden drop.
-   - Revenue by region, by channel and by product (for subscriptions, by plan) as bars, each sorted and labeled.
-   - The top products or add-ons, with units or seats, revenue and change.
+    - Four KPI tiles that fit the business. For subscriptions: revenue, new subscriptions, average revenue per account and churn rate. For a store: revenue, orders, average order value and return rate. Each shows the value, the change against the comparison period as a colored arrow and percentage, and a sparkline.
+    - Revenue over time as a line or area chart, with the comparison period as a faint line behind it and a daily, weekly or monthly grain that follows the range. Show only complete weeks or months, or label the last partial one, so it never reads as a sudden drop.
+    - Revenue by region, by channel and by product (for subscriptions, by plan) as bars, each sorted and labeled.
+    - The top products or add-ons, with units or seats, revenue and change.
 2. **Cross-filtering.** Click any bar, region or product to filter every other chart to it. Active filters show as chips that can be removed one at a time. The URL holds the range, comparison and filters, so a shared link shows the same view.
 3. **Drill in.** From any chart, open the sales behind a number (invoices for subscriptions, orders for a store): a table with date, number, customer, region, channel, items or plan, total and status, sorted by date and paged with keyset paging. Totals at the top of the table equal the number that was clicked.
 4. **Ask.** A question box under the band, focused with `/`. Suggested questions appear before the first keystroke. An answer shows:
-   - a one or two sentence answer in plain words,
-   - a chart chosen for the shape of the result (a line for time, bars for categories, a single big number for one value) and the table under it,
-   - the SQL that ran, with a "Read-only" badge,
-   - and a way to save the question, so it reruns with fresh data later.
-   If the question can't be answered from this data, or asks to change data, say so plainly and suggest what can be asked.
+    - a one or two sentence answer in plain words,
+    - a chart chosen for the shape of the result (a line for time, bars for categories, a single big number for one value) and the table under it,
+    - the SQL that ran, with a "Read-only" badge,
+    - and a way to save the question, so it reruns with fresh data later.
+      If the question can't be answered from this data, or asks to change data, say so plainly and suggest what can be asked.
 5. **Insights (analysts).** Questions asked this week, questions that failed and why, the slowest queries from Query Store, and the state of the columnstore index: row groups, rows, and how many row groups the last query skipped.
 6. **Under the hood.** A toggle on every page opens a panel that shows, for each chart and answer on screen, the exact SQL, its parameters, its duration, the rows it read, whether it ran in batch mode, and how many columnstore row groups it skipped. This is the part that teaches. Keep it accurate.
 
@@ -134,6 +134,10 @@ Build only what the person chose.
 - `npx rayfin up` deploys it, and `npx rayfin up status` confirms it.
 
 For Azure or Fabric, the README says how to deploy, how to tear it down, and what it costs at rest.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 

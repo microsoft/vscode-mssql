@@ -1,0 +1,197 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Fabrikam Outdoor product grid with a Request a quote drawer open over the right edge.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0e7a6e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Fabrikam Outdoor</text>
+    <rect x="600" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="52" y="140" width="240" height="180" rx="8" fill="#e4efe9" />
+    <path d="M92 286L172 181L252 286Z" fill="#7aa58f" />
+    <path d="M158 286L172 246L186 286Z" fill="#3f6b55" />
+    <rect x="62" y="342" width="150" height="18" rx="9" fill="#c5ced8" />
+    <text x="62" y="404" font-size="34" font-weight="600" fill="#1f2328">$249</text>
+    <rect
+        x="324"
+        y="128"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="336" y="140" width="240" height="180" rx="8" fill="#e8eef5" />
+    <rect x="406" y="176" width="100" height="120" rx="30" fill="#6f8fb3" />
+    <rect x="426" y="226" width="60" height="44" rx="10" fill="#4f6f93" />
+    <rect x="346" y="342" width="150" height="18" rx="9" fill="#c5ced8" />
+    <text x="346" y="404" font-size="34" font-weight="600" fill="#1f2328">$129</text>
+    <rect
+        x="608"
+        y="128"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="620" y="140" width="240" height="180" rx="8" fill="#f3ece2" />
+    <rect x="714" y="174" width="52" height="22" rx="8" fill="#b98b55" />
+    <rect x="700" y="196" width="80" height="100" rx="20" fill="#e2b46e" />
+    <circle cx="740" cy="246" r="22" fill="#fff4dc" />
+    <rect x="630" y="342" width="150" height="18" rx="9" fill="#c5ced8" />
+    <text x="630" y="404" font-size="34" font-weight="600" fill="#1f2328">$39</text>
+    <rect
+        x="892"
+        y="128"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="904" y="140" width="240" height="180" rx="8" fill="#eae7f3" />
+    <path d="M934 286L994 196L1034 246L1064 216L1114 286Z" fill="#8d82b5" />
+    <rect x="914" y="342" width="150" height="18" rx="9" fill="#c5ced8" />
+    <text x="914" y="404" font-size="34" font-weight="600" fill="#1f2328">$89</text>
+    <rect
+        x="40"
+        y="458"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="52" y="470" width="240" height="180" rx="8" fill="#e4efe9" />
+    <rect x="122" y="506" width="100" height="120" rx="30" fill="#6f8fb3" />
+    <rect x="142" y="556" width="60" height="44" rx="10" fill="#4f6f93" />
+    <rect x="62" y="672" width="150" height="18" rx="9" fill="#c5ced8" />
+    <rect x="62" y="710" width="90" height="18" rx="9" fill="#e3e8ed" />
+    <rect
+        x="324"
+        y="458"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="336" y="470" width="240" height="180" rx="8" fill="#e8eef5" />
+    <rect x="430" y="504" width="52" height="22" rx="8" fill="#b98b55" />
+    <rect x="416" y="526" width="80" height="100" rx="20" fill="#e2b46e" />
+    <circle cx="456" cy="576" r="22" fill="#fff4dc" />
+    <rect x="346" y="672" width="150" height="18" rx="9" fill="#c5ced8" />
+    <rect x="346" y="710" width="90" height="18" rx="9" fill="#e3e8ed" />
+    <rect
+        x="608"
+        y="458"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="620" y="470" width="240" height="180" rx="8" fill="#f3ece2" />
+    <path d="M650 616L710 526L750 576L780 546L830 616Z" fill="#8d82b5" />
+    <rect x="630" y="672" width="150" height="18" rx="9" fill="#c5ced8" />
+    <rect x="630" y="710" width="90" height="18" rx="9" fill="#e3e8ed" />
+    <rect
+        x="892"
+        y="458"
+        width="264"
+        height="306"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="904" y="470" width="240" height="180" rx="8" fill="#eae7f3" />
+    <path d="M944 616L1024 511L1104 616Z" fill="#7aa58f" />
+    <path d="M1010 616L1024 576L1038 616Z" fill="#3f6b55" />
+    <rect x="914" y="672" width="150" height="18" rx="9" fill="#c5ced8" />
+    <rect x="914" y="710" width="90" height="18" rx="9" fill="#e3e8ed" />
+    <path d="M0 96H1280V788Q1280 800 1268 800H12Q0 800 0 788Z" fill="#1f2328" opacity=".22" />
+    <rect x="784" y="96" width="16" height="704" fill="#1f2328" opacity=".08" />
+    <path d="M800 96H1280V788Q1280 800 1268 800H800Z" fill="#fff" />
+    <text x="840" y="182" font-size="44" font-weight="700" fill="#1f2328">Request a quote</text>
+    <g
+        transform="translate(1196 146) scale(2.5)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+    </g>
+    <rect
+        x="840"
+        y="220"
+        width="400"
+        height="100"
+        rx="12"
+        fill="#f6f8fa"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="856" y="236" width="68" height="68" rx="8" fill="#e4efe9" />
+    <path d="M866 294L890 250L914 294Z" fill="#7aa58f" />
+    <rect x="944" y="252" width="170" height="18" rx="9" fill="#59636e" />
+    <rect x="944" y="284" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="840" y="356" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="840"
+        y="386"
+        width="400"
+        height="64"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="840" y="466" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="840"
+        y="496"
+        width="400"
+        height="64"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="840" y="576" width="120" height="16" rx="8" fill="#c5ced8" />
+    <rect
+        x="840"
+        y="606"
+        width="400"
+        height="64"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <rect x="840" y="696" width="400" height="76" rx="10" fill="#0e7a6e" />
+    <text x="1040" y="746" font-size="34" font-weight="600" fill="#fff" text-anchor="middle">
+        Send request
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

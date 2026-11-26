@@ -1,0 +1,137 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>Litware ticket queue with SLA timers and a company switcher in the header.</title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Helpdesk</text>
+    <rect x="868" y="18" width="300" height="60" rx="10" fill="#fff" />
+    <g
+        transform="translate(886 30) scale(2.25)"
+        fill="none"
+        stroke="#0f6cbd"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 14V3h6v11M9 6h4v8M2 14h12M5 5.5h2M5 8h2M5 10.5h2" />
+    </g>
+    <text x="936" y="61" font-size="34" font-weight="700" fill="#1f2328">Litware</text>
+    <g
+        transform="translate(1120 32) scale(2)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m4 6 4 4 4-4" />
+    </g>
+    <circle cx="1214" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <text x="40" y="186" font-size="48" font-weight="700" fill="#1f2328">Open tickets</text>
+    <rect x="360" y="164" width="120" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="40"
+        y="224"
+        width="1200"
+        height="544"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <circle cx="84" cy="280" r="10" fill="#b10e1c" />
+    <rect x="120" y="260" width="420" height="20" rx="10" fill="#59636e" />
+    <rect x="120" y="294" width="220" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="860" cy="280" r="26" fill="#0f6cbd" />
+    <rect x="1042" y="252" width="168" height="56" rx="28" fill="#fde7e9" />
+    <g
+        transform="translate(1073.376 264.8) scale(1.9)"
+        fill="none"
+        stroke="#b10e1c"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="1113.776" y="291" font-size="32" font-weight="600" fill="#b10e1c">0:42</text>
+    <path d="M42 334H1238" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="84" cy="388" r="10" fill="#7a5800" />
+    <rect x="120" y="368" width="360" height="20" rx="10" fill="#59636e" />
+    <rect x="120" y="402" width="260" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="860" cy="388" r="26" fill="#8764b8" />
+    <rect x="1042" y="360" width="168" height="56" rx="28" fill="#fff4ce" />
+    <g
+        transform="translate(1079.088 372.8) scale(1.9)"
+        fill="none"
+        stroke="#7a5800"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="1119.488" y="399" font-size="32" font-weight="600" fill="#7a5800">1:15</text>
+    <path d="M42 442H1238" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="84" cy="496" r="10" fill="#9aa5b1" />
+    <rect x="120" y="476" width="460" height="20" rx="10" fill="#59636e" />
+    <rect x="120" y="510" width="180" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="860" cy="496" r="26" fill="#038387" />
+    <rect x="1042" y="468" width="168" height="56" rx="28" fill="#eef1f4" />
+    <g
+        transform="translate(1073.376 480.8) scale(1.9)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="1113.776" y="507" font-size="32" font-weight="600" fill="#59636e">3:30</text>
+    <path d="M42 550H1238" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="84" cy="604" r="10" fill="#9aa5b1" />
+    <rect x="120" y="584" width="330" height="20" rx="10" fill="#59636e" />
+    <rect x="120" y="618" width="240" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="860" cy="604" r="26" fill="#ca5010" />
+    <rect x="1042" y="576" width="168" height="56" rx="28" fill="#eef1f4" />
+    <g
+        transform="translate(1076.232 588.8) scale(1.9)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="1116.632" y="615" font-size="32" font-weight="600" fill="#59636e">5:10</text>
+    <path d="M42 658H1238" stroke="#d6dbe1" stroke-width="2" />
+    <circle cx="84" cy="712" r="10" fill="#9aa5b1" />
+    <rect x="120" y="692" width="390" height="20" rx="10" fill="#59636e" />
+    <rect x="120" y="726" width="200" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="860" cy="712" r="26" fill="#4f6bed" />
+    <rect x="1042" y="684" width="168" height="56" rx="28" fill="#eef1f4" />
+    <g
+        transform="translate(1073.376 696.8) scale(1.9)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.8V8l2.4 1.5" />
+    </g>
+    <text x="1113.776" y="723" font-size="32" font-weight="600" fill="#59636e">6:45</text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

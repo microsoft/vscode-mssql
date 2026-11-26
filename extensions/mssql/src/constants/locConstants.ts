@@ -6711,3 +6711,216 @@ export class NativeSqlProvider {
         "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.",
     );
 }
+
+export class SqlApp {
+    public static galleryTitle = l10n.t("Build a SQL app (Preview)");
+    public static projectTitle = (title: string) =>
+        l10n.t({
+            message: "SQL app: {0}",
+            args: [title],
+            comment: ["{0} is the project's template title, for example CRM for a small team"],
+        });
+    public static sideBarSection = l10n.t("SQL app");
+    public static outputChannelName = l10n.t("SQL app");
+    public static statusBarText = (title: string) =>
+        l10n.t({
+            message: "SQL app: {0}",
+            args: [title],
+            comment: ["{0} is the project's template title"],
+        });
+    public static statusBarTooltip = (database: string, app: string) =>
+        l10n.t({
+            message: "Database: {0}. App: {1}. Open the project page.",
+            args: [database, app],
+            comment: ["{0} and {1} are status values such as Running or Stopped"],
+        });
+    public static openProjectPage = l10n.t("Open project page");
+    public static treeDatabase = l10n.t("Database");
+    public static treeApp = l10n.t("App");
+    public static treeNextPrompts = l10n.t("Next prompts");
+    public static statusRunning = l10n.t("Running");
+    public static statusStarting = l10n.t("Starting");
+    public static statusStopped = l10n.t("Stopped");
+    public static statusNotBuilt = l10n.t("Not built yet");
+    public static statusError = l10n.t("Error");
+    public static statusChecking = l10n.t("Checking");
+    public static featureDisabled = l10n.t(
+        "Build a SQL app is turned off. Turn on the mssql.sqlApp.enabled setting to use it.",
+    );
+    public static noProjectOpen = l10n.t(
+        "This folder was not started from a Build a SQL app template.",
+    );
+    public static openGalleryAction = l10n.t("Build a SQL app");
+    public static groupDescription = l10n.t("Databases for apps started with Build a SQL app");
+    public static chooseFolderTitle = l10n.t("Choose where to create the project");
+    public static chooseFolderLabel = l10n.t("Use this folder");
+    public static promptCopied = l10n.t(
+        "Prompt copied. Paste it into your agent in an empty folder.",
+    );
+
+    // What happens next (Build panel)
+    public static stepCreateFolderAndBrief = l10n.t("Create the folder and write the brief");
+    public static stepStartLocalDatabase = (port: number) =>
+        l10n.t({
+            message: "Start a local Azure SQL database (port {0})",
+            args: [port],
+            comment: ["{0} is a TCP port number"],
+        });
+    public static stepWriteConnectionFor = (connection: string) =>
+        l10n.t({
+            message: "Write the connection for {0} to .env",
+            args: [connection],
+            comment: ["{0} is the name of a saved connection"],
+        });
+    public static stepWriteConnectionFree = l10n.t(
+        "Write the connection for your free Azure SQL database to .env",
+    );
+    public static stepWriteConnection = l10n.t("Write the connection for your database to .env");
+    public static stepOpenFolder = l10n.t("Open the folder in this window");
+    public static stepStartCopilot = l10n.t("Start Copilot with the prompt");
+
+    // Progress steps
+    public static progressCreatingFolder = l10n.t("Creating the folder");
+    public static progressWritingBrief = l10n.t("Writing the brief");
+    public static progressStartingDatabase = l10n.t("Starting the local database");
+    public static progressCreatingAppDatabase = l10n.t("Creating the app database");
+    public static progressWritingConnection = l10n.t("Writing the connection");
+    public static progressOpeningFolder = l10n.t("Opening the folder");
+    public static progressStartingCopilot = l10n.t("Starting Copilot");
+    public static actionTryAgain = l10n.t("Try again");
+    public static actionShowOutput = l10n.t("Show output");
+    public static outputBuildStarted = (time: string) =>
+        l10n.t({
+            message: "Build started at {0}.",
+            args: [time],
+            comment: ["{0} is a local date and time"],
+        });
+
+    // Step errors (one line each)
+    public static stepFailed = l10n.t("This step did not finish. Show output for details.");
+    public static folderFailed = l10n.t("Could not create the folder.");
+    public static folderNotEmpty = l10n.t("The folder is not empty. Choose another folder.");
+    public static writeFilesFailed = l10n.t("Could not write the project files.");
+    public static openFolderFailed = l10n.t("Could not open the folder.");
+    public static noRunningContainerRuntime = l10n.t(
+        "No container runtime is running. Start Docker or Podman, then try again.",
+    );
+    public static databasePullFailed = l10n.t("Could not download the Azure SQL Database image.");
+    public static databaseCreateFailed = l10n.t("Could not create the database container.");
+    public static databaseNotReady = l10n.t("The container did not become ready.");
+    public static appDatabaseFailed = l10n.t("Could not create the app database and user.");
+    public static connectionNotFound = l10n.t("The saved connection was not found.");
+    public static chatUnavailable = l10n.t(
+        "Copilot Chat did not open. The prompt is copied. Paste it into Copilot Chat.",
+    );
+
+    // Ready check
+    public static readyChecking = l10n.t("Checking");
+    public static readyCheckDidNotFinish = l10n.t("This check did not finish.");
+    public static readyX64Only = l10n.t(
+        "Full-text search in the local container currently needs an x64 machine.",
+    );
+    public static readyDockerRunning = l10n.t("Docker is running");
+    public static readyPodmanRunning = l10n.t("Podman is running");
+    public static readyDockerNotRunning = l10n.t("Docker is installed but not running.");
+    public static readyDockerNotRunningManual = l10n.t(
+        "Docker is installed but not running. Start Docker, then check again.",
+    );
+    public static readyPodmanNotRunning = l10n.t(
+        "Podman is installed but not running. Run podman machine start, then check again.",
+    );
+    public static readyNoContainerRuntime = l10n.t("No container runtime found.");
+    public static readyCopilotSignedIn = l10n.t("GitHub Copilot is signed in");
+    public static readyCopilotNotSignedIn = l10n.t("GitHub Copilot is not signed in.");
+    public static readyCopilotNotInstalled = l10n.t("GitHub Copilot is not installed.");
+    public static readySkillsInstalled = l10n.t("Azure SQL skills are installed");
+    public static readySkillsNotInstalled = l10n.t("Azure SQL skills are not installed.");
+    public static readySkillsRemote = l10n.t(
+        "Azure SQL skills can be installed only in a local window.",
+    );
+    public static readyNoRuntimeNeeded = l10n.t("No language runtime needed");
+    public static readyRuntimeFound = (runtimes: string) =>
+        l10n.t({
+            message: "{0} found",
+            args: [runtimes],
+            comment: ["{0} is one or more runtime names, for example .NET SDK"],
+        });
+    public static readyRuntimeMissing = (runtime: string) =>
+        l10n.t({
+            message: "{0} was not found. Copilot can install it, or you can install it first.",
+            args: [runtime],
+            comment: ["{0} is a runtime name, for example Node.js"],
+        });
+    public static readyPortFree = (port: number) =>
+        l10n.t({ message: "Port {0} is free", args: [port], comment: ["{0} is a TCP port"] });
+    public static readyPortInUse = (port: number, alternate: number) =>
+        l10n.t({
+            message: "Port {0} is in use. The database will use {1}.",
+            args: [port, alternate],
+            comment: ["{0} and {1} are TCP ports"],
+        });
+    public static readyNoFreePort = l10n.t("No free port was found for the database.");
+    public static readyAzureSignedIn = l10n.t("Azure account: signed in");
+    public static readyAzureNotSignedIn = l10n.t("Azure account: not signed in.");
+    public static readyFreeDatabaseFirst = l10n.t(
+        "Create the free Azure SQL database first. When it is ready, choose Existing and pick its connection.",
+    );
+    public static readyUsingConnection = (connection: string) =>
+        l10n.t({
+            message: "Using {0}",
+            args: [connection],
+            comment: ["{0} is the name of a saved connection"],
+        });
+    public static readyChooseConnection = l10n.t("Choose a saved connection.");
+    public static readyNoConnections = l10n.t("No saved connections yet.");
+
+    // Fix actions
+    public static fixUseFreeDatabase = l10n.t("Use a free Azure SQL database");
+    public static fixUseExistingDatabase = l10n.t("Use an existing database");
+    public static fixInstallContainerRuntime = l10n.t("Install a container runtime");
+    public static fixStartDocker = l10n.t("Start Docker");
+    public static fixCheckAgain = l10n.t("Check again");
+    public static fixSignIn = l10n.t("Sign in");
+    public static fixInstallCopilot = l10n.t("Install GitHub Copilot");
+    public static fixCopyPromptInstead = l10n.t("Copy prompt instead");
+    public static fixInstall = l10n.t("Install");
+    public static fixInstallRuntime = (runtime: string) =>
+        l10n.t({
+            message: "Install {0}",
+            args: [runtime],
+            comment: ["{0} is a runtime name, for example Node.js"],
+        });
+    public static fixCreateFreeDatabase = l10n.t("Create a free Azure SQL database");
+
+    // Project page
+    public static containerMissing = (containerName: string) =>
+        l10n.t({
+            message: "The container {0} was not found.",
+            args: [containerName],
+            comment: ["{0} is a container name"],
+        });
+    public static containerEngineUnavailable = l10n.t(
+        "Docker or Podman is not running, so the database status is unknown.",
+    );
+    public static checkTaskName = l10n.t("Check it works");
+    public static noCheckCommand = l10n.t(
+        "This app has no check command yet. Copilot records it in .azuresql/quickstart.json when the app runs.",
+    );
+    public static noRunCommand = l10n.t(
+        "This app has no run command yet. Copilot records it in .azuresql/quickstart.json when the app runs.",
+    );
+    public static noProjectConnection = l10n.t(
+        "This project has no saved connection. Open it from the Connections view.",
+    );
+    public static toolFailed = l10n.t("That did not open. Show output for details.");
+    public static removeProjectConfirm = (title: string) =>
+        l10n.t({
+            message: "Remove {0} from SQL apps?",
+            args: [title],
+            comment: ["{0} is the project's template title"],
+        });
+    public static removeProjectDetail = l10n.t(
+        "This removes its saved connection and hides it from the side bar and status bar. The folder and the database container stay.",
+    );
+    public static removeProjectAction = l10n.t("Remove");
+}

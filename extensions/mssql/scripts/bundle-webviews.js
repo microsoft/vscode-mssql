@@ -82,6 +82,7 @@ void run(
                 searchDatabase: "src/webviews/pages/SearchDatabase/index.tsx",
                 performanceDashboard: "src/webviews/pages/PerformanceDashboard/index.tsx",
                 changelog: "src/webviews/pages/Changelog/index.tsx",
+                sqlApp: "src/webviews/pages/SqlApp/index.tsx",
                 overview: "src/webviews/pages/Overview/index.tsx",
                 profiler: "src/webviews/pages/Profiler/index.tsx",
                 azureDataStudioMigration: "src/webviews/pages/AzureDataStudioMigration/index.tsx",

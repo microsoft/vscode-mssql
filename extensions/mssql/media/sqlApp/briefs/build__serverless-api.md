@@ -14,10 +14,11 @@ validated: false
 **Purpose:** Create a .NET isolated-worker Functions app with two functions: `GET /api/tasks` reads rows through the SQL input binding, `POST /api/tasks` writes a row through the SQL output binding. Connect with an identity, not a password. Run it locally.
 
 **Scope:**
+
 - Assumes .NET 8 SDK, Azure Functions Core Tools v4, and an Azure SQL Database that already exists. The person has signed in with `az login`; locally, `Active Directory Default` uses that login.
 - Isolated worker model only.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -46,11 +47,11 @@ In `local.settings.json`, add the connection string. No password: `Authenticatio
 
 ```json
 {
-  "IsEncrypted": false,
-  "Values": {
-    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "SqlConnectionString": "Server=tcp:<server>.database.windows.net,1433;Database=<database>;Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False;"
-  }
+    "IsEncrypted": false,
+    "Values": {
+        "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+        "SqlConnectionString": "Server=tcp:<server>.database.windows.net,1433;Database=<database>;Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False;"
+    }
 }
 ```
 
@@ -157,6 +158,10 @@ curl -s localhost:7071/api/tasks
 Before deploying, put Microsoft Entra authentication in front of the app (App Service authentication or API Management) so callers are identified, not just keyed.
 
 ---
+
+## Run record
+
+When the API runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl` (such as `http://localhost:7071`). Create the file if it is missing, and keep every key already in it. Make the check command test each validation rule below and write one result per rule, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Add an "Under the hood" section to the README that lists the SQL each endpoint runs. Neither file holds a password or a connection string.
 
 ## Validation rules
 

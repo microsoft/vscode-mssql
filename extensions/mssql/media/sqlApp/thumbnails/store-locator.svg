@@ -1,0 +1,102 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Fourth Coffee map with pins and a list sorted by distance: 0.4 mi, 1.2 mi, 2.7 mi.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0e7a6e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Fourth Coffee</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <path d="M500 128H1228Q1240 128 1240 140V756Q1240 768 1228 768H500Z" fill="#e8eee4" />
+    <path
+        d="M1240 560Q1120 600 1080 680Q1060 730 1090 768H1228Q1240 768 1240 756Z"
+        fill="#cfe1ef" />
+    <rect x="560" y="180" width="220" height="160" rx="30" fill="#d3e6c9" />
+    <g stroke="#fff" stroke-linecap="round" fill="none">
+        <path d="M500 420H1240M820 128V768M500 640L1240 260" stroke-width="26" />
+        <path d="M640 128V768M1020 128V560M500 250H820M820 560H1240" stroke-width="14" />
+    </g>
+    <circle cx="760" cy="470" r="34" fill="#0f6cbd" opacity=".18" />
+    <circle cx="760" cy="470" r="14" fill="#0f6cbd" stroke="#fff" stroke-width="5" />
+    <path d="M880 410L858 376A30 30 0 1 1 902 376Z" fill="#0e7a6e" stroke="#fff" stroke-width="4" />
+    <text x="880" y="366" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <path
+        d="M1010 600L988 566A30 30 0 1 1 1032 566Z"
+        fill="#4a9b92"
+        stroke="#fff"
+        stroke-width="4" />
+    <text x="1010" y="556" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">
+        2
+    </text>
+    <path d="M620 260L598 226A30 30 0 1 1 642 226Z" fill="#4a9b92" stroke="#fff" stroke-width="4" />
+    <text x="620" y="216" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <rect
+        x="40"
+        y="128"
+        width="440"
+        height="640"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect
+        x="64"
+        y="152"
+        width="392"
+        height="76"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="2" />
+    <g
+        transform="translate(84 172) scale(2.25)"
+        fill="none"
+        stroke="#0e7a6e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Z" />
+        <circle cx="8" cy="6.5" r="1.6" />
+    </g>
+    <text x="136" y="202" font-size="32" font-weight="600" fill="#1f2328">Near me</text>
+    <rect x="52" y="256" width="416" height="152" rx="10" fill="#e7f2f1" />
+    <circle cx="100" cy="306" r="26" fill="#0e7a6e" />
+    <text x="100" y="317" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <rect x="144" y="294" width="120" height="20" rx="10" fill="#59636e" />
+    <rect x="144" y="334" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="144" y="364" width="80" height="16" rx="8" fill="#e3e8ed" />
+    <text x="452" y="320" font-size="44" font-weight="700" fill="#0e7a6e" text-anchor="end">
+        0.4 mi
+    </text>
+    <circle cx="100" cy="474" r="26" fill="#4a9b92" />
+    <text x="100" y="485" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <rect x="144" y="462" width="120" height="20" rx="10" fill="#59636e" />
+    <rect x="144" y="502" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="144" y="532" width="80" height="16" rx="8" fill="#e3e8ed" />
+    <text x="452" y="488" font-size="44" font-weight="700" fill="#1f2328" text-anchor="end">
+        1.2 mi
+    </text>
+    <circle cx="100" cy="642" r="26" fill="#4a9b92" />
+    <text x="100" y="653" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <rect x="144" y="630" width="120" height="20" rx="10" fill="#59636e" />
+    <rect x="144" y="670" width="100" height="16" rx="8" fill="#c5ced8" />
+    <rect x="144" y="700" width="80" height="16" rx="8" fill="#e3e8ed" />
+    <text x="452" y="656" font-size="44" font-weight="700" fill="#1f2328" text-anchor="end">
+        2.7 mi
+    </text>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

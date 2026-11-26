@@ -1,0 +1,170 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Three columns (To do, Doing, Done) for a Contoso launch, cards with initials avatars and due
+        dates.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#0f6cbd" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Contoso launch</text>
+    <circle cx="1140" cy="48" r="22" fill="#0f6cbd" stroke="#fff" stroke-width="4" />
+    <circle cx="1176" cy="48" r="22" fill="#8764b8" stroke="#fff" stroke-width="4" />
+    <circle cx="1212" cy="48" r="22" fill="#038387" stroke="#fff" stroke-width="4" />
+    <rect x="40" y="128" width="388" height="640" rx="12" fill="#eef1f4" />
+    <text x="64" y="184" font-size="40" font-weight="700" fill="#1f2328">To do</text>
+    <rect x="352" y="150" width="52" height="44" rx="22" fill="#fff" />
+    <text x="370" y="182" font-size="28" font-weight="600" fill="#59636e">3</text>
+    <rect
+        x="56"
+        y="214"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="80" y="244" width="270" height="18" rx="9" fill="#59636e" />
+    <rect x="80" y="276" width="170" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="112" cy="330" r="28" fill="#0f6cbd" />
+    <text x="112" y="340" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        AL
+    </text>
+    <rect x="248" y="304" width="140" height="52" rx="26" fill="#eef1f4" />
+    <text x="270" y="341" font-size="32" font-weight="600" fill="#59636e">Nov 18</text>
+    <rect
+        x="56"
+        y="390"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="80" y="420" width="270" height="18" rx="9" fill="#59636e" />
+    <rect x="80" y="452" width="170" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="112" cy="506" r="28" fill="#8764b8" />
+    <text x="112" y="516" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        MK
+    </text>
+    <rect x="242" y="480" width="146" height="52" rx="26" fill="#eef1f4" />
+    <text x="264" y="517" font-size="32" font-weight="600" fill="#59636e">Nov 20</text>
+    <rect
+        x="56"
+        y="566"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="80" y="596" width="270" height="18" rx="9" fill="#59636e" />
+    <rect x="80" y="628" width="170" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="112" cy="682" r="28" fill="#038387" />
+    <text x="112" y="692" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        RD
+    </text>
+    <rect x="446" y="128" width="388" height="640" rx="12" fill="#eef1f4" />
+    <text x="470" y="184" font-size="40" font-weight="700" fill="#1f2328">Doing</text>
+    <rect x="758" y="150" width="52" height="44" rx="22" fill="#fff" />
+    <text x="776" y="182" font-size="28" font-weight="600" fill="#59636e">2</text>
+    <rect
+        x="462"
+        y="214"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#0f6cbd"
+        stroke-width="3" />
+    <rect x="486" y="244" width="270" height="18" rx="9" fill="#59636e" />
+    <rect x="486" y="276" width="170" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="518" cy="330" r="28" fill="#ca5010" />
+    <text x="518" y="340" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        JS
+    </text>
+    <rect x="654" y="304" width="140" height="52" rx="26" fill="#fff4ce" />
+    <text x="676" y="341" font-size="32" font-weight="600" fill="#7a5800">Nov 14</text>
+    <rect
+        x="462"
+        y="390"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="486" y="420" width="270" height="18" rx="9" fill="#59636e" />
+    <rect x="486" y="452" width="170" height="16" rx="8" fill="#c5ced8" />
+    <circle cx="518" cy="506" r="28" fill="#4f6bed" />
+    <text x="518" y="516" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        TP
+    </text>
+    <rect x="852" y="128" width="388" height="640" rx="12" fill="#eef1f4" />
+    <text x="876" y="184" font-size="40" font-weight="700" fill="#1f2328">Done</text>
+    <rect x="1164" y="150" width="52" height="44" rx="22" fill="#fff" />
+    <text x="1182" y="182" font-size="28" font-weight="600" fill="#59636e">2</text>
+    <rect
+        x="868"
+        y="214"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="892" y="244" width="220" height="18" rx="9" fill="#e3e8ed" />
+    <rect x="892" y="276" width="170" height="16" rx="8" fill="#e3e8ed" />
+    <circle cx="924" cy="330" r="28" fill="#0f6cbd" />
+    <text x="924" y="340" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        AL
+    </text>
+    <circle cx="1176" cy="330" r="22" fill="#0e700e" />
+    <g
+        transform="translate(1162 316) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <rect
+        x="868"
+        y="390"
+        width="356"
+        height="158"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="892" y="420" width="220" height="18" rx="9" fill="#e3e8ed" />
+    <rect x="892" y="452" width="170" height="16" rx="8" fill="#e3e8ed" />
+    <circle cx="924" cy="506" r="28" fill="#8764b8" />
+    <text x="924" y="516" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">
+        MK
+    </text>
+    <circle cx="1176" cy="506" r="22" fill="#0e700e" />
+    <g
+        transform="translate(1162 492) scale(1.75)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3.5 8.5 3 3 6-7" />
+    </g>
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

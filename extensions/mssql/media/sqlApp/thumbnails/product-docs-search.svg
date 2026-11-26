@@ -1,0 +1,143 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1280 800"
+    role="img"
+    font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+    <title>
+        Adventure Works search for waterproof jacket for hiking with an AI answer card and numbered
+        citations.
+    </title>
+    <rect width="1280" height="800" rx="12" fill="#f6f8fa" />
+    <path d="M0 96V12Q0 0 12 0H1268Q1280 0 1280 12V96Z" fill="#a4265e" />
+    <rect x="40" y="28" width="40" height="40" rx="10" fill="#fff" opacity=".28" />
+    <text x="100" y="64" font-size="42" font-weight="600" fill="#fff">Adventure Works</text>
+    <rect x="1000" y="41" width="84" height="14" rx="7" fill="rgba(255,255,255,.55)" />
+    <circle cx="1220" cy="48" r="22" fill="rgba(255,255,255,.35)" />
+    <rect
+        x="40"
+        y="128"
+        width="1200"
+        height="96"
+        rx="12"
+        fill="#fff"
+        stroke="#aeb8c3"
+        stroke-width="3" />
+    <g
+        transform="translate(72 154) scale(2.75)"
+        fill="none"
+        stroke="#59636e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="m10.4 10.4 3.6 3.6" />
+    </g>
+    <text x="136" y="190" font-size="38" fill="#1f2328">waterproof jacket for hiking</text>
+    <rect
+        x="40"
+        y="248"
+        width="1200"
+        height="296"
+        rx="12"
+        fill="#faf2f5"
+        stroke="#e4becf"
+        stroke-width="2" />
+    <g transform="translate(72 274) scale(2.5)" fill="#a4265e">
+        <path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" />
+    </g>
+    <text x="128" y="308" font-size="36" font-weight="700" fill="#a4265e">AI answer</text>
+    <rect x="72" y="350" width="620" height="20" rx="10" fill="#59636e" />
+    <circle cx="722" cy="360" r="22" fill="#a4265e" />
+    <text x="722" y="370" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <rect x="72" y="400" width="860" height="20" rx="10" fill="#59636e" />
+    <circle cx="962" cy="410" r="22" fill="#a4265e" />
+    <text x="962" y="420" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <rect x="72" y="450" width="520" height="20" rx="10" fill="#59636e" />
+    <circle cx="622" cy="460" r="22" fill="#a4265e" />
+    <text x="622" y="470" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <rect x="72" y="500" width="380" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="40"
+        y="568"
+        width="384"
+        height="200"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="56" y="584" width="150" height="168" rx="8" fill="#f1f3f5" />
+    <path
+        transform="translate(131 668)"
+        d="M-34 -58L-12 -66Q0 -54 12 -66L34 -58L62 8L44 18L34 -6V62H-34V-6L-44 18L-62 8Z"
+        fill="#3d7a6e" />
+    <path
+        transform="translate(131 668)"
+        d="M0 -60V62"
+        stroke="#fff"
+        stroke-opacity=".5"
+        stroke-width="3" />
+    <circle cx="240" cy="618" r="22" fill="#a4265e" />
+    <text x="240" y="628" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <rect x="230" y="664" width="160" height="18" rx="9" fill="#59636e" />
+    <rect x="230" y="700" width="90" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="448"
+        y="568"
+        width="384"
+        height="200"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="464" y="584" width="150" height="168" rx="8" fill="#f1f3f5" />
+    <path
+        transform="translate(539 668)"
+        d="M-34 -58L-12 -66Q0 -54 12 -66L34 -58L62 8L44 18L34 -6V62H-34V-6L-44 18L-62 8Z"
+        fill="#c4683a" />
+    <path
+        transform="translate(539 668)"
+        d="M0 -60V62"
+        stroke="#fff"
+        stroke-opacity=".5"
+        stroke-width="3" />
+    <circle cx="648" cy="618" r="22" fill="#a4265e" />
+    <text x="648" y="628" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <rect x="638" y="664" width="160" height="18" rx="9" fill="#59636e" />
+    <rect x="638" y="700" width="90" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="856"
+        y="568"
+        width="384"
+        height="200"
+        rx="12"
+        fill="#fff"
+        stroke="#d6dbe1"
+        stroke-width="2" />
+    <rect x="872" y="584" width="150" height="168" rx="8" fill="#f1f3f5" />
+    <path
+        transform="translate(947 668)"
+        d="M-34 -58L-12 -66Q0 -54 12 -66L34 -58L62 8L44 18L34 -6V62H-34V-6L-44 18L-62 8Z"
+        fill="#5b6670" />
+    <path
+        transform="translate(947 668)"
+        d="M0 -60V62"
+        stroke="#fff"
+        stroke-opacity=".5"
+        stroke-width="3" />
+    <circle cx="1056" cy="618" r="22" fill="#a4265e" />
+    <text x="1056" y="628" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">
+        3
+    </text>
+    <rect x="1046" y="664" width="160" height="18" rx="9" fill="#59636e" />
+    <rect x="1046" y="700" width="90" height="18" rx="9" fill="#c5ced8" />
+    <rect
+        x="2"
+        y="2"
+        width="1276"
+        height="796"
+        rx="11"
+        fill="none"
+        stroke="#1f2328"
+        stroke-opacity=".22"
+        stroke-width="4" />
+</svg>

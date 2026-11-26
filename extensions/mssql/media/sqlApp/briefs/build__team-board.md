@@ -1,6 +1,4 @@
 ---
-# Hidden: kept in the repository, not published (see hidden_templates in index.md).
-published: false
 layout: page
 title: Build a team task board
 description: Build a team task-board app on Azure SQL Database with combined filters, due dates, and seed data that survives restarts
@@ -13,7 +11,7 @@ validated: false
 
 Build a team task-board app for a small product team. Users can view projects and members, create and edit tasks, assign a member, set priority and a due date, and move tasks among Todo, In progress, and Done. Support filtering by project, assignee, status, priority, and overdue state, plus title search. Show counts for the current filter, an understandable empty state, and validation errors next to the relevant field. Seed the sample projects, members, and tasks below once. Preserve edits through application and database restarts. Provide a clean desktop layout and a usable narrow-screen layout, tests, migrations, startup instructions, and a running app.
 
-Read the entire instruction set before executing.
+Read the entire instruction set before executing. If the prompt includes an Options block or answers, use them and skip the matching questions.
 
 ---
 
@@ -39,6 +37,14 @@ Seed these once:
 - Connect with Microsoft Entra authentication, never a password in code or config. With the Node `mssql` driver, use `authentication: { type: "azure-active-directory-default" }`. The first connection to a paused free-tier database can fail with error 40613; retry it.
 - Use the project's stack if it has one. Otherwise use TypeScript and Node, and serve the app on localhost:3000.
 - Leave tests, migrations, and startup instructions in the README, and leave the app running when you finish.
+
+## Under the hood
+
+A toggle on every page opens a panel that shows the exact SQL behind what is on screen, with its parameters, duration and row count, captured where the queries run rather than retyped.
+
+## Run record
+
+When the app runs, write how to set it up, start it and check it to `.azuresql/quickstart.json`: `tasks.setup`, `tasks.run`, `tasks.check` and `appUrl`. Create the file if it is missing, and keep every key already in it. Make the check command run the items of Check your work and write one result per item, in the same order, to `.azuresql/checks.json` as `{ "items": [{ "index": 0, "status": "pass", "detail": "" }] }`, where `status` is `pass` or `fail` and `detail` says briefly what failed. Neither file holds a password or a connection string.
 
 ## Safety
 
