@@ -6280,14 +6280,6 @@ export class LocConstants {
             wtCopilotStep1Description: l10n.t(
                 "Delegate multi-step database tasks to Copilot, from connecting to databases and exploring schemas to running queries and making changes.",
             ),
-            wtCopilotStep2Title: l10n.t("Ask mode"),
-            wtCopilotStep2Description: l10n.t(
-                "Ask questions about your connected database, generate queries, and understand schemas or database objects using natural language using the @mssql command.",
-            ),
-            wtCopilotStep3Title: l10n.t("Query quick actions"),
-            wtCopilotStep3Description: l10n.t(
-                "Explain, fix, or analyze query performance directly from the SQL editor with GitHub Copilot.",
-            ),
             wtCopilotStep4Title: l10n.t("Schema designer"),
             wtCopilotStep4Description: l10n.t(
                 "Visualize and design your database with natural language, while GitHub Copilot turns your requests into tables, relationships, and schema changes.",
