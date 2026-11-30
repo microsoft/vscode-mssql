@@ -947,12 +947,6 @@
     <trans-unit id="++CODE++0dfc3f06b7fb664c12d91fc6a7ec665c092f9e79fb8da300d344fc0250348b5d">
       <source xml:lang="en">Ask GitHub Copilot to Fix</source>
     </trans-unit>
-    <trans-unit id="++CODE++ae649982d52fdae78960ce55e5262d333a201cd8a8851127e735419c24e90844">
-      <source xml:lang="en">Ask mode</source>
-    </trans-unit>
-    <trans-unit id="++CODE++aeaf8619fd80cbe0c7ed1d2deb1606ec62fd4033dd8884ef9d72fa34795882fa">
-      <source xml:lang="en">Ask questions about your connected database, generate queries, and understand schemas or database objects using natural language using the @mssql command.</source>
-    </trans-unit>
     <trans-unit id="++CODE++75e12513d00f783f9aaecccd95c59520bca219b3991587d51c43adc8487975b3">
       <source xml:lang="en">Ask questions or propose schema changes in chat, and GitHub Copilot updates the schema instantly in the diagram.</source>
     </trans-unit>
@@ -5071,9 +5065,6 @@
     </trans-unit>
     <trans-unit id="++CODE++f38d6e0e9b0832fa142cfa3a658a948fda6200e465fae470e535154579d5ef98">
       <source xml:lang="en">Expiration</source>
-    </trans-unit>
-    <trans-unit id="++CODE++c267c3668f44bd7f202119c212350b10530ab3f877e5aad213ce8f633dc7b8be">
-      <source xml:lang="en">Explain, fix, or analyze query performance directly from the SQL editor with GitHub Copilot.</source>
     </trans-unit>
     <trans-unit id="++CODE++f8013a053769674d02777e475c4e447d2f80e6025dca218ecb54a599e222c417">
       <source xml:lang="en">Explore AI-assisted SQL development, from queries to schemas and data APIs.</source>
@@ -9805,9 +9796,6 @@
     </trans-unit>
     <trans-unit id="++CODE++9d212ce71f17a606065d7f1fbb256af0617f93492564ec619d058489abb786ab">
       <source xml:lang="en">Query failed.</source>
-    </trans-unit>
-    <trans-unit id="++CODE++14ad88fc2a2fb0b956145de48523cd88f888a882a24322919567d744b8e74e70">
-      <source xml:lang="en">Query quick actions</source>
     </trans-unit>
     <trans-unit id="++CODE++62745e8bb9178b496d2d600dcdeeafcab45047520d527e199a23dd32b552c861">
       <source xml:lang="en">Query result delivery failed ({0}) while processing {1}.</source>

@@ -21,8 +21,6 @@ const dataApiBuilderImage = require("../../../../images/walkthroughs/buildApp/da
 const runAppImage = require("../../../../images/walkthroughs/buildApp/run-app.gif");
 
 const copilotAgentModeImage = require("../../../../images/walkthroughs/copilot/agent-mode.gif");
-const copilotAskModeImage = require("../../../../images/walkthroughs/copilot/ask-mode.gif");
-const copilotExplainImage = require("../../../../images/walkthroughs/copilot/explain.gif");
 const copilotSchemaDesignerImage = require("../../../../images/walkthroughs/copilot/schema-designer.gif");
 const copilotDataApiBuilderImage = require("../../../../images/walkthroughs/copilot/dab.gif");
 
@@ -51,7 +49,6 @@ const mssqlOverviewDocs = `${mssqlDocsBase}/mssql-extension-visual-studio-code`;
  */
 const copilotStepDocumentationUrls = {
     agentMode: "https://aka.ms/vscode-mssql-copilot-agent-mode",
-    askMode: "https://aka.ms/vscode-mssql-copilot-ask-mode",
     schemaDesigner: "https://aka.ms/vscode-mssql-schema-designer-copilot-docs",
     dataApiBuilder: "https://aka.ms/vscode-mssql-data-api-builder",
 };
@@ -365,22 +362,6 @@ export function getWalkthrough(id: WalkthroughId): Walkthrough {
                             url: copilotStepDocumentationUrls.agentMode,
                         },
                         image: copilotAgentModeImage,
-                    },
-                    {
-                        id: "mssqlAskMode",
-                        title: loc.wtCopilotStep2Title,
-                        description: loc.wtCopilotStep2Description,
-                        action: {
-                            label: loc.walkthroughLearnMoreAction,
-                            url: copilotStepDocumentationUrls.askMode,
-                        },
-                        image: copilotAskModeImage,
-                    },
-                    {
-                        id: "fixExplain",
-                        title: loc.wtCopilotStep3Title,
-                        description: loc.wtCopilotStep3Description,
-                        image: copilotExplainImage,
                     },
                     {
                         id: "schemaDesignerCopilot",
