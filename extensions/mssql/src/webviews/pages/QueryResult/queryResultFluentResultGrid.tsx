@@ -43,6 +43,7 @@ import {
 import { QueryResultCommandsContext } from "./queryResultStateProvider";
 import { useQueryResultSelector } from "./queryResultSelector";
 import { getFluentResultGridInitialFrozenColumnIndex } from "../../common/FluentResultGrid/internal/fluentResultGridState";
+import { isFluentResultGridSingleColumnSelection } from "../../common/FluentResultGrid/internal/fluentResultGridSelection";
 
 const DEFAULT_FONT_SIZE = 12;
 const BASE_ROW_PADDING = 12;
@@ -281,6 +282,7 @@ function getQueryResultFluentGridCommandConfiguration(): FluentResultGridCommand
                 placements: [placement.CellContextMenu],
                 groupId: "copyAs",
                 order: 250,
+                isEnabled: (context) => isFluentResultGridSingleColumnSelection(context.selection),
             },
             {
                 id: FluentResultGridCommand.CopyAsInsertInto,
