@@ -1,0 +1,68 @@
+:root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #1f2328;
+    background: #f6f8fa;
+}
+
+body {
+    margin: 0;
+}
+
+.shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.topbar h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+}
+
+.subtitle {
+    margin: 0;
+    color: #57606a;
+}
+
+.badges {
+    display: flex;
+    gap: 8px;
+}
+
+.badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eaeef2;
+    color: #24292f;
+}
+
+.status-online {
+    background: #dafbe1;
+    color: #116329;
+}
+
+.status-waking-up {
+    background: #fff8c5;
+    color: #7d4e00;
+}
+
+.status-offline {
+    background: #ffebe9;
+    color: #cf222e;
+}
+
+.card {
+    background: #fff;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 20px;
+}

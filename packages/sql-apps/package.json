@@ -1,0 +1,46 @@
+{
+    "name": "sql-apps",
+    "version": "0.0.1",
+    "private": true,
+    "description": "VS Code-independent SQL Apps core engine, CLI, MCP server, and boilerplates",
+    "license": "SEE LICENSE IN ../../LICENSE.txt",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "bin": {
+        "sqlapps": "./dist/cli.js"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "require": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./catalog": {
+            "types": "./dist/catalog/index.d.ts",
+            "require": "./dist/catalog/index.js",
+            "default": "./dist/catalog/index.js"
+        }
+    },
+    "files": [
+        "dist",
+        "templates"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "watch": "tsc -watch -p tsconfig.json --preserveWatchOutput",
+        "lint": "eslint --quiet --cache ./src ./test",
+        "pretest": "npm run build",
+        "test": "node --test test/*.test.js"
+    },
+    "devDependencies": {
+        "@types/node": "^22.13.14",
+        "typescript": "^5.8.3"
+    },
+    "typesVersions": {
+        "*": {
+            "catalog": [
+                "dist/catalog/index.d.ts"
+            ]
+        }
+    }
+}

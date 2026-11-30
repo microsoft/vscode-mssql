@@ -1,0 +1,5 @@
+.sqlapps/
+app/node_modules/
+app/dist/
+.env
+.env.local

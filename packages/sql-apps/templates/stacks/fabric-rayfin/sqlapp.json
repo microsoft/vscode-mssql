@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sqlappsVersion": "{{sqlappsVersion}}",
+  "name": "{{appName}}",
+  "databaseName": "{{databaseName}}",
+  "stack": "fabric-rayfin",
+  "uiTemplate": "{{uiTemplate}}",
+  "host": "fabric-rayfin",
+  "ports": {
+    "sql": 1433,
+    "dab": 5000,
+    "ui": {{uiPort}}
+  }
+}

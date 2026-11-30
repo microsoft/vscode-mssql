@@ -1,0 +1,24 @@
+# App Service Builder manifest (dry-run recipe for {{appName}})
+# Reference: https://builder.appservice.azure.com/docs/reference/builder-yaml/
+# Notes:
+# - Builder supports at most one static component and one web compute component.
+# - The /api mount prefix is NOT stripped when forwarded to the web component.
+# - Configure SQL_CONNECTION_STRING and managed identity on the Builder app resource, not in this file.
+name: {{appName}}
+components:
+  - name: ui
+    role: static
+    rootDirectory: app
+    path: /
+  - name: dab
+    role: web
+    platform: dotnet
+    platformVersion: "10"
+    rootDirectory: dab
+    build: >-
+      dotnet tool install Microsoft.DataApiBuilder --tool-path "$DESTINATION_DIR/tools" &&
+      cp dab-config.json "$DESTINATION_DIR/dab-config.json"
+    path: /api
+    run:
+      port: 8080
+      start: ASPNETCORE_URLS=http://0.0.0.0:8080 ./tools/dab start --config ./dab-config.json

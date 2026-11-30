@@ -1,0 +1,5 @@
+# DAB container image for {{appName}} (internal-only ingress on Container Apps)
+FROM mcr.microsoft.com/azure-databases/data-api-builder:latest
+COPY dab/dab-config.json /App/dab-config.json
+ENV ASPNETCORE_URLS=http://+:5000
+EXPOSE 5000

@@ -625,5 +625,19 @@
     "mssql.objectExplorerV2.scriptDrop": "Script as Drop",
     "mssql.objectExplorerV2.scriptExecute": "Script as Execute",
     "mssql.objectExplorerV2.generateScriptSubmenu": "Generate Script",
-    "mssql.sqlDataPlane.tsNative.overrides": "Advanced preview diagnostics for the Native TypeScript provider. Disconnect all native sessions and reconnect, or reload the extension host, to apply changes. Supports lower page/cell limits, a memory budget, explicit lossy previews, capability masks, and deterministic fault injection. Unknown settings are ignored. Leave empty for normal use and performance comparisons."
+    "mssql.sqlDataPlane.tsNative.overrides": "Advanced preview diagnostics for the Native TypeScript provider. Disconnect all native sessions and reconnect, or reload the extension host, to apply changes. Supports lower page/cell limits, a memory budget, explicit lossy previews, capability masks, and deterministic fault injection. Unknown settings are ignored. Leave empty for normal use and performance comparisons.",
+    "mssql.sqlApps.configurationTitle": "SQL Apps (Preview)",
+    "mssql.sqlApps.enabled.description": "Show the **Apps** view in the SQL Server side bar, where you can see and open the database-backed apps you build with SQL Apps. Preview.",
+    "mssql.sqlApps.defaultLocation.description": "Folder that holds your SQL Apps, one subfolder per app. Leave empty to use `SqlApps` in your home folder.",
+    "mssql.sqlApps.viewName": "Apps",
+    "mssql.sqlApps.category": "SQL Apps",
+    "mssql.sqlApps.refresh": "Refresh",
+    "mssql.sqlApps.openHome": "Open Apps Home",
+    "mssql.sqlApps.newApp": "New App",
+    "mssql.sqlApps.addExistingApp": "Add Existing App...",
+    "mssql.sqlApps.openAppFolder": "Open in New Window",
+    "mssql.sqlApps.revealApp": "Reveal in File Explorer",
+    "mssql.sqlApps.removeApp": "Remove from Apps",
+    "mssql.sqlApps.openAppUrl": "Open App",
+    "mssql.sqlApps.welcome": "Apps you build with SQL Apps appear here.\n[Open Apps Home](command:mssql.sqlApps.openHome)\n[Add Existing App](command:mssql.sqlApps.addExistingApp)"
 }

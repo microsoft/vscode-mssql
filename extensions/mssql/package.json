@@ -189,6 +189,7 @@
         "recharts": "^3.10.1",
         "semver": "^7.7.4",
         "shallow-equal": "^3.1.0",
+        "sql-apps": "file:../../packages/sql-apps",
         "sql-core": "file:../../packages/sql-core",
         "strip-json-comments": "^5.0.1",
         "tar": "^7.5.21",
@@ -274,6 +275,12 @@
                     "name": "%extension.queryHistory%",
                     "when": "config.mssql.enableQueryHistoryFeature",
                     "icon": "media/objectTypes/StoredProcedure.svg"
+                },
+                {
+                    "id": "mssql.sqlApps",
+                    "name": "%mssql.sqlApps.viewName%",
+                    "when": "config.mssql.sqlApps.enabled",
+                    "icon": "media/sqlApps.png"
                 },
                 {
                     "id": "backgroundTasks",
@@ -628,6 +635,26 @@
                     "command": "sqlDatabaseProjects.openDocumentation",
                     "when": "view == dataworkspace.views.main",
                     "group": "2_documentation@1"
+                },
+                {
+                    "command": "mssql.sqlApps.newApp",
+                    "when": "view == mssql.sqlApps",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "mssql.sqlApps.refresh",
+                    "when": "view == mssql.sqlApps",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "mssql.sqlApps.openHome",
+                    "when": "view == mssql.sqlApps",
+                    "group": "1_sqlApps@1"
+                },
+                {
+                    "command": "mssql.sqlApps.addExistingApp",
+                    "when": "view == mssql.sqlApps",
+                    "group": "1_sqlApps@2"
                 }
             ],
             "view/item/context": [
@@ -1386,6 +1413,21 @@
                     "command": "mssql.objectExplorerV2.deleteContainer",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:cmd=deleteContainer\\b/",
                     "group": "9_MSSQL_container@3"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppFolder",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b/",
+                    "group": "1_open@1"
+                },
+                {
+                    "command": "mssql.sqlApps.revealApp",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b/",
+                    "group": "1_open@2"
+                },
+                {
+                    "command": "mssql.sqlApps.removeApp",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b.*\badded\b/",
+                    "group": "2_manage@1"
                 }
             ],
             "commandPalette": [
@@ -2105,6 +2147,38 @@
                 },
                 {
                     "command": "mssql.objectExplorerV2.deleteContainer",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.refresh",
+                    "when": "config.mssql.sqlApps.enabled"
+                },
+                {
+                    "command": "mssql.sqlApps.openHome",
+                    "when": "config.mssql.sqlApps.enabled"
+                },
+                {
+                    "command": "mssql.sqlApps.newApp",
+                    "when": "config.mssql.sqlApps.enabled"
+                },
+                {
+                    "command": "mssql.sqlApps.addExistingApp",
+                    "when": "config.mssql.sqlApps.enabled"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppFolder",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.revealApp",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.removeApp",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
                     "when": "false"
                 }
             ],
@@ -3558,6 +3632,58 @@
                 "title": "%mssql.deleteContainer%",
                 "category": "MS SQL",
                 "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.refresh",
+                "title": "%mssql.sqlApps.refresh%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(refresh)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.openHome",
+                "title": "%mssql.sqlApps.openHome%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(home)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.newApp",
+                "title": "%mssql.sqlApps.newApp%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(add)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.addExistingApp",
+                "title": "%mssql.sqlApps.addExistingApp%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(folder-opened)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.openAppFolder",
+                "title": "%mssql.sqlApps.openAppFolder%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.revealApp",
+                "title": "%mssql.sqlApps.revealApp%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.removeApp",
+                "title": "%mssql.sqlApps.removeApp%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.openAppUrl",
+                "title": "%mssql.sqlApps.openAppUrl%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
             }
         ],
         "keybindings": [
@@ -5865,6 +5991,29 @@
                         "default": "peek",
                         "description": "%mssql.sqlLanguage.definition.mode%",
                         "scope": "application"
+                    }
+                }
+            },
+            {
+                "title": "%mssql.sqlApps.configurationTitle%",
+                "properties": {
+                    "mssql.sqlApps.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "%mssql.sqlApps.enabled.description%",
+                        "scope": "application",
+                        "tags": [
+                            "preview"
+                        ]
+                    },
+                    "mssql.sqlApps.defaultLocation": {
+                        "type": "string",
+                        "default": "",
+                        "markdownDescription": "%mssql.sqlApps.defaultLocation.description%",
+                        "scope": "application",
+                        "tags": [
+                            "preview"
+                        ]
                     }
                 }
             }
@@ -8857,6 +9006,11 @@
                 "view": "dataworkspace.views.main",
                 "contents": "%projects-view-no-project-content%",
                 "when": "workbenchState == workspace && isProjectsViewEmpty"
+            },
+            {
+                "view": "mssql.sqlApps",
+                "contents": "%mssql.sqlApps.welcome%",
+                "when": "config.mssql.sqlApps.enabled"
             }
         ],
         "projects": [

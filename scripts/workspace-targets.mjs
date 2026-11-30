@@ -16,6 +16,14 @@ export const workspaceTargets = [
         scripts: ["build", "watch", "test", "lint"],
     },
     {
+        target: "sql-apps",
+        kind: "package",
+        aliases: ["sql-apps", "sqlapps"],
+        packageName: "sql-apps",
+        directory: "packages/sql-apps",
+        scripts: ["build", "watch", "test", "lint"],
+    },
+    {
         target: "mssql",
         kind: "extension",
         aliases: ["mssql"],
@@ -24,13 +32,22 @@ export const workspaceTargets = [
         scripts: ["build", "watch", "test", "smoketest", "lint", "package"],
         supportsProdBuild: true,
         dependencies: {
-            build: ["extension-toolkit", "sql-core"],
-            watch: ["extension-toolkit", "sql-core"],
-            lint: ["extension-toolkit", "sql-core"],
-            // The extension imports sql-core's built output, so these build sql-core first.
-            test: [{ target: "sql-core", action: "build" }],
-            smoketest: [{ target: "sql-core", action: "build" }],
-            package: [{ target: "sql-core", action: "build" }],
+            build: ["extension-toolkit", "sql-core", "sql-apps"],
+            watch: ["extension-toolkit", "sql-core", "sql-apps"],
+            lint: ["extension-toolkit", "sql-core", "sql-apps"],
+            // The extension imports sql-core's and sql-apps' built output, so these build them first.
+            test: [
+                { target: "sql-core", action: "build" },
+                { target: "sql-apps", action: "build" },
+            ],
+            smoketest: [
+                { target: "sql-core", action: "build" },
+                { target: "sql-apps", action: "build" },
+            ],
+            package: [
+                { target: "sql-core", action: "build" },
+                { target: "sql-apps", action: "build" },
+            ],
         },
     },
     {

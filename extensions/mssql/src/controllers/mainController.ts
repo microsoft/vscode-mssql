@@ -52,6 +52,7 @@ import CodeAdapter from "../prompts/adapter";
 import { IPrompter } from "../prompts/question";
 import { QueryHistoryNode } from "../queryHistory/queryHistoryNode";
 import { QueryHistoryProvider } from "../queryHistory/queryHistoryProvider";
+import { registerSqlApps } from "../sqlApps/sqlAppsFeature";
 import { ScriptingService } from "../scripting/scriptingService";
 import { AzureAccountService } from "../services/azureAccountService";
 import { AzureResourceService } from "../services/azureResourceService";
@@ -648,6 +649,7 @@ export default class MainController implements vscode.Disposable {
             this.initializeBackgroundTasks();
             this.initializeRecentSqlFiles();
             this.initializeAgentPlugins();
+            registerSqlApps(this._context);
 
             this.sqlTasksService = new SqlTasksService(
                 SqlToolsServerClient.instance,

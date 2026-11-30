@@ -15,3 +15,6 @@ sqltoolsservice/
 
 # Package lock files
 package-lock.json
+
+# SQL Apps templates: copied as-is into new apps, and some contain {{placeholders}}
+packages/sql-apps/templates/

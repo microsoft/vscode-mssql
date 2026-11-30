@@ -3273,6 +3273,51 @@
     "Native TypeScript (Tedious)": "Native TypeScript (Tedious)",
     "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.": "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.",
     "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.": "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.",
+    "Apps": "Apps",
+    "Creating the app and handing it to your agent is coming next.": "Creating the app and handing it to your agent is coming next.",
+    "React + DAB": "React + DAB",
+    "React + Rayfin": "React + Rayfin",
+    "App Service Builder": "App Service Builder",
+    "Container Apps": "Container Apps",
+    "Fabric": "Fabric",
+    "Can't read app": "Can't read app",
+    "Running at {0}/{0} is the local app URL, e.g. http://localhost:5173": {
+        "message": "Running at {0}",
+        "comment": ["{0} is the local app URL, e.g. http://localhost:5173"]
+    },
+    "Not running": "Not running",
+    "Online": "Online",
+    "Not deployed": "Not deployed",
+    "{0} · {1}/{0} is where the app is hosted, e.g. Fabric; {1} is the app URL": {
+        "message": "{0} · {1}",
+        "comment": ["{0} is where the app is hosted, e.g. Fabric; {1} is the app URL"]
+    },
+    "Stack: {0}/{0} is e.g. Rayfin": {
+        "message": "Stack: {0}",
+        "comment": ["{0} is e.g. Rayfin"]
+    },
+    "Folder: {0}/{0} is a folder path": {
+        "message": "Folder: {0}",
+        "comment": ["{0} is a folder path"]
+    },
+    "Last deployed: {0}/{0} is a localized date and time": {
+        "message": "Last deployed: {0}",
+        "comment": ["{0} is a localized date and time"]
+    },
+    "sqlapp.json could not be read: {0}/{0} is the parser error": {
+        "message": "sqlapp.json could not be read: {0}",
+        "comment": ["{0} is the parser error"]
+    },
+    "Add Existing App": "Add Existing App",
+    "Add App": "Add App",
+    "{0} is not a SQL App: it has no sqlapp.json./{0} is a folder path": {
+        "message": "{0} is not a SQL App: it has no sqlapp.json.",
+        "comment": ["{0} is a folder path"]
+    },
+    "{0} is already in Apps./{0} is the app name": {
+        "message": "{0} is already in Apps.",
+        "comment": ["{0} is the app name"]
+    },
     "Pin this result set to a read-only tab": "Pin this result set to a read-only tab",
     "Pin result set": "Pin result set",
     "PRODUCTION connection — modifications will ask for confirmation": "PRODUCTION connection — modifications will ask for confirmation",
@@ -6788,7 +6833,6 @@
     "Session not running": "Session not running",
     "Pause event collection": "Pause event collection",
     "Paused - click to resume": "Paused - click to resume",
-    "Not running": "Not running",
     "Clear all events (keeps session running)": "Clear all events (keeps session running)",
     "Auto-scroll enabled": "Auto-scroll enabled",
     "Auto-scroll disabled": "Auto-scroll disabled",
@@ -6912,6 +6956,57 @@
     "Could not load restore plan": "Could not load restore plan",
     "Please choose a backup file to load restore plan": "Please choose a backup file to load restore plan",
     "Please choose a blob to load restore plan": "Please choose a blob to load restore plan",
+    "What do you want to build?": "What do you want to build?",
+    "Back to Apps": "Back to Apps",
+    "Describe your app": "Describe your app",
+    "Describe the app: who uses it, what they record, and the rules. Say what to build first.": "Describe the app: who uses it, what they record, and the rules. Say what to build first.",
+    "Create app": "Create app",
+    "Stack": "Stack",
+    "Azure SQL": "Azure SQL",
+    "Fabric SQL database": "Fabric SQL database",
+    "Local SQL container while you build · {0} when deployed/{0} is the product name Azure SQL, shown in bold": {
+        "message": "Local SQL container while you build · {0} when deployed",
+        "comment": ["{0} is the product name Azure SQL, shown in bold"]
+    },
+    "Local SQL container on this machine": "Local SQL container on this machine",
+    "{0}, used while you build and when deployed/{0} is the product name Fabric SQL database, shown in bold": {
+        "message": "{0}, used while you build and when deployed",
+        "comment": ["{0} is the product name Fabric SQL database, shown in bold"]
+    },
+    "Agent": "Agent",
+    "Copilot": "Copilot",
+    "Copilot CLI": "Copilot CLI",
+    "Claude Code": "Claude Code",
+    "Codex": "Codex",
+    "Not installed": "Not installed",
+    "Looking for agents...": "Looking for agents...",
+    "Deploy to": "Deploy to",
+    "Local only": "Local only",
+    "Runs on this machine": "Runs on this machine",
+    "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.": "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.",
+    "Start from an example": "Start from an example",
+    "Stock tracking": "Stock tracking",
+    "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.": "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.",
+    "Equipment reservations": "Equipment reservations",
+    "Shared equipment across our offices: cameras, laptops, and projectors. Staff reserve an item for a time slot; nobody can book an item that is already reserved then. First, build the reservation form and each item's schedule.": "Shared equipment across our offices: cameras, laptops, and projectors. Staff reserve an item for a time slot; nobody can book an item that is already reserved then. First, build the reservation form and each item's schedule.",
+    "Expense approvals": "Expense approvals",
+    "Expense claims for our team. Staff submit a claim with an amount, a category, and a note; their manager approves or rejects it with a comment. Claims over 500 need a second approver. First, build submitting a claim and the manager's approval queue.": "Expense claims for our team. Staff submit a claim with an amount, a category, and a note; their manager approves or rejects it with a comment. Claims over 500 need a second approver. First, build submitting a claim and the manager's approval queue.",
+    "Event sign-up": "Event sign-up",
+    "Sign-ups for our internal events. Organizers create an event with a date and a seat limit; people sign up until it is full, then join a waitlist. First, build the event list and signing up.": "Sign-ups for our internal events. Organizers create an event with a date and a seat limit; people sign up until it is full, then join a waitlist. First, build the event list and signing up.",
+    "Build an app on SQL": "Build an app on SQL",
+    "New app": "New app",
+    "Add existing app": "Add existing app",
+    "Your apps": "Your apps",
+    "Open {0}, {1}, {2}/Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)": {
+        "message": "Open {0}, {1}, {2}",
+        "comment": [
+            "Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)"
+        ]
+    },
+    "New apps are saved in {0}/{0} is a folder path": {
+        "message": "New apps are saved in {0}",
+        "comment": ["{0} is a folder path"]
+    },
     "Connect a database, start from a template, or learn something new.": "Connect a database, start from a template, or learn something new.",
     "v{0}/{0} is the extension version, e.g. 1.46.0": {
         "message": "v{0}",

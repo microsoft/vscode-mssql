@@ -6711,3 +6711,65 @@ export class NativeSqlProvider {
         "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.",
     );
 }
+
+export class SqlApps {
+    public static homeTitle = l10n.t("Apps");
+    public static createAppComingSoon = l10n.t(
+        "Creating the app and handing it to your agent is coming next.",
+    );
+    public static stackReactDab = l10n.t("React + DAB");
+    public static stackRayfin = l10n.t("React + Rayfin");
+    public static hostAppServiceBuilder = l10n.t("App Service Builder");
+    public static hostContainerApps = l10n.t("Container Apps");
+    public static hostFabric = l10n.t("Fabric");
+    public static statusRunning = l10n.t("Running");
+    public static statusLocal = l10n.t("Local");
+    public static statusError = l10n.t("Can't read app");
+    public static localRunning = (url: string) =>
+        l10n.t({
+            message: "Running at {0}",
+            args: [url],
+            comment: ["{0} is the local app URL, e.g. http://localhost:5173"],
+        });
+    public static localNotRunning = l10n.t("Not running");
+    public static localLabel = l10n.t("Local");
+    public static onlineLabel = l10n.t("Online");
+    public static onlineNotDeployed = l10n.t("Not deployed");
+    public static onlineDeployed = (host: string, url: string) =>
+        l10n.t({
+            message: "{0} · {1}",
+            args: [host, url],
+            comment: ["{0} is where the app is hosted, e.g. Fabric; {1} is the app URL"],
+        });
+    public static folderLabel = l10n.t("Folder");
+    public static tooltipStack = (stack: string) =>
+        l10n.t({ message: "Stack: {0}", args: [stack], comment: ["{0} is e.g. Rayfin"] });
+    public static tooltipFolder = (dir: string) =>
+        l10n.t({ message: "Folder: {0}", args: [dir], comment: ["{0} is a folder path"] });
+    public static tooltipLastDeployed = (when: string) =>
+        l10n.t({
+            message: "Last deployed: {0}",
+            args: [when],
+            comment: ["{0} is a localized date and time"],
+        });
+    public static tooltipError = (error: string) =>
+        l10n.t({
+            message: "sqlapp.json could not be read: {0}",
+            args: [error],
+            comment: ["{0} is the parser error"],
+        });
+    public static addExistingAppTitle = l10n.t("Add Existing App");
+    public static addExistingAppButton = l10n.t("Add App");
+    public static notAnApp = (dir: string) =>
+        l10n.t({
+            message: "{0} is not a SQL App: it has no sqlapp.json.",
+            args: [dir],
+            comment: ["{0} is a folder path"],
+        });
+    public static appAlreadyListed = (name: string) =>
+        l10n.t({
+            message: "{0} is already in Apps.",
+            args: [name],
+            comment: ["{0} is the app name"],
+        });
+}

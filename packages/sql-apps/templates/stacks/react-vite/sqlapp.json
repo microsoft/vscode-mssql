@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sqlappsVersion": "{{sqlappsVersion}}",
+  "name": "{{appName}}",
+  "databaseName": "{{databaseName}}",
+  "stack": "{{stack}}",
+  "uiTemplate": "{{uiTemplate}}",
+  "host": "{{host}}",
+  "ports": {
+    "sql": 1433,
+    "dab": 5000,
+    "ui": {{uiPort}}
+  }
+}

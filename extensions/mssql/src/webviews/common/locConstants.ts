@@ -5976,6 +5976,92 @@ export class LocConstants {
         };
     }
 
+    public get sqlAppsNewApp() {
+        return {
+            title: l10n.t("What do you want to build?"),
+            back: l10n.t("Back to Apps"),
+            promptLabel: l10n.t("Describe your app"),
+            promptPlaceholder: l10n.t(
+                "Describe the app: who uses it, what they record, and the rules. Say what to build first.",
+            ),
+            send: l10n.t("Create app"),
+            stackLabel: l10n.t("Stack"),
+            stackReactDab: l10n.t("React + DAB"),
+            stackRayfin: l10n.t("React + Rayfin"),
+            azureSql: l10n.t("Azure SQL"),
+            fabricSqlDatabase: l10n.t("Fabric SQL database"),
+            databaseLocalThenAzureSql: (azureSql: string) =>
+                l10n.t({
+                    message: "Local SQL container while you build · {0} when deployed",
+                    args: [azureSql],
+                    comment: ["{0} is the product name Azure SQL, shown in bold"],
+                }),
+            databaseLocalOnly: l10n.t("Local SQL container on this machine"),
+            databaseFabricSql: (fabricSqlDatabase: string) =>
+                l10n.t({
+                    message: "{0}, used while you build and when deployed",
+                    args: [fabricSqlDatabase],
+                    comment: ["{0} is the product name Fabric SQL database, shown in bold"],
+                }),
+            agentLabel: l10n.t("Agent"),
+            agentCopilot: l10n.t("Copilot"),
+            agentCopilotCli: l10n.t("Copilot CLI"),
+            agentClaudeCode: l10n.t("Claude Code"),
+            agentCodex: l10n.t("Codex"),
+            agentNotInstalled: l10n.t("Not installed"),
+            agentDetecting: l10n.t("Looking for agents..."),
+            deployToLabel: l10n.t("Deploy to"),
+            deployToAppServiceBuilder: l10n.t("App Service Builder"),
+            deployToContainerApps: l10n.t("Container Apps"),
+            deployToLocalOnly: l10n.t("Local only"),
+            deployToFabric: l10n.t("Fabric"),
+            deployToLocalOnlyNote: l10n.t("Runs on this machine"),
+            deployToFabricHint: l10n.t(
+                "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.",
+            ),
+            examplesHeading: l10n.t("Start from an example"),
+            exampleStockTitle: l10n.t("Stock tracking"),
+            exampleStockPrompt: l10n.t(
+                "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.",
+            ),
+            exampleReservationsTitle: l10n.t("Equipment reservations"),
+            exampleReservationsPrompt: l10n.t(
+                "Shared equipment across our offices: cameras, laptops, and projectors. Staff reserve an item for a time slot; nobody can book an item that is already reserved then. First, build the reservation form and each item's schedule.",
+            ),
+            exampleExpensesTitle: l10n.t("Expense approvals"),
+            exampleExpensesPrompt: l10n.t(
+                "Expense claims for our team. Staff submit a claim with an amount, a category, and a note; their manager approves or rejects it with a comment. Claims over 500 need a second approver. First, build submitting a claim and the manager's approval queue.",
+            ),
+            exampleEventsTitle: l10n.t("Event sign-up"),
+            exampleEventsPrompt: l10n.t(
+                "Sign-ups for our internal events. Organizers create an event with a date and a seat limit; people sign up until it is full, then join a waitlist. First, build the event list and signing up.",
+            ),
+        };
+    }
+
+    public get sqlAppsHome() {
+        return {
+            title: l10n.t("Build an app on SQL"),
+            newApp: l10n.t("New app"),
+            addExistingApp: l10n.t("Add existing app"),
+            yourApps: l10n.t("Your apps"),
+            openApp: (name: string, stack: string, status: string) =>
+                l10n.t({
+                    message: "Open {0}, {1}, {2}",
+                    args: [name, stack, status],
+                    comment: [
+                        "Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)",
+                    ],
+                }),
+            appsFolder: (folder: string) =>
+                l10n.t({
+                    message: "New apps are saved in {0}",
+                    args: [folder],
+                    comment: ["{0} is a folder path"],
+                }),
+        };
+    }
+
     public get overview() {
         return {
             title: l10n.t("SQL Server (mssql)"),
