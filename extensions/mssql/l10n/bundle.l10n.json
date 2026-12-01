@@ -4675,6 +4675,13 @@
     "Zoom out": "Zoom out",
     "Spatial features": "Spatial features",
     "Spatial column": "Spatial column",
+    "Result {0} · {1}/{0} is the 1-based number of the result set{1} is the name of the spatial column": {
+        "message": "Result {0} · {1}",
+        "comment": [
+            "{0} is the 1-based number of the result set",
+            "{1} is the name of the spatial column"
+        ]
+    },
     "Label": "Label",
     "Color by": "Color by",
     "Row number": "Row number",

@@ -5734,11 +5734,11 @@
                                     "properties": {
                                         "text": {
                                             "type": "string",
-                                            "description": "Attribution text shown over the map (plain text)."
+                                            "description": "%mssql.queryStudio.spatial.basemap.sources.attribution.text%"
                                         },
                                         "termsUrl": {
                                             "type": "string",
-                                            "description": "Optional HTTPS link to the provider's terms."
+                                            "description": "%mssql.queryStudio.spatial.basemap.sources.attribution.termsUrl%"
                                         }
                                     }
                                 },

@@ -41,7 +41,8 @@ import { createResourceWorker, type DisposableResourceWorker } from "./resourceW
 
 export interface SpatialColumnChoice {
     resultSetId: string;
-    resultSetLabel: string;
+    /** 1-based position among the run's data result sets; localized at render. */
+    resultSetNumber: number;
     columnOrdinal: number;
     columnName: string;
     kind: "geometry" | "geography";
@@ -763,7 +764,10 @@ export function SpatialResultsPane(props: SpatialResultsPaneProps): React.JSX.El
                             <option
                                 key={`${column.resultSetId}:${column.columnOrdinal}`}
                                 value={`${column.resultSetId}:${column.columnOrdinal}`}>
-                                {column.resultSetLabel} · {column.columnName}
+                                {locConstants.spatialResults.columnChoice(
+                                    column.resultSetNumber,
+                                    column.columnName,
+                                )}
                             </option>
                         ))}
                     </select>

@@ -2206,6 +2206,15 @@ export class LocConstants {
             zoomOut: l10n.t("Zoom out"),
             featuresLabel: l10n.t("Spatial features"),
             column: l10n.t("Spatial column"),
+            columnChoice: (resultSetNumber: number, columnName: string) =>
+                l10n.t({
+                    message: "Result {0} · {1}",
+                    args: [resultSetNumber.toLocaleString(), columnName],
+                    comment: [
+                        "{0} is the 1-based number of the result set",
+                        "{1} is the name of the spatial column",
+                    ],
+                }),
             label: l10n.t("Label"),
             colorBy: l10n.t("Color by"),
             group: l10n.t("Group"),

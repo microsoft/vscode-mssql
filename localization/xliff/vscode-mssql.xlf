@@ -10571,6 +10571,11 @@
       <source xml:lang="en">Result sets: {0}</source>
       <note>{0} is the number of result sets the query returned</note>
     </trans-unit>
+    <trans-unit id="++CODE++99638a59c4cb27b6c6c037569813fd1cd25c8bdd91337c529150a3c4f168c0df">
+      <source xml:lang="en">Result {0} · {1}</source>
+      <note>{0} is the 1-based number of the result set
+{1} is the name of the spatial column</note>
+    </trans-unit>
     <trans-unit id="++CODE++219c4a6c86a716e99d5dc9611b61e584deb11b57e972d87d4b773387ebc3cadd">
       <source xml:lang="en">Results</source>
     </trans-unit>
@@ -16028,6 +16033,9 @@
     <trans-unit id="mssql.queryStudio.warnWhenModifyingProduction">
       <source xml:lang="en">Ask for confirmation before running statements that modify data (INSERT/UPDATE/DELETE/DDL/EXEC, …) on a connection whose server group is marked `&quot;production&quot;: true` in `mssql.connectionGroups` (settings JSON only). Production connections also color the Query Studio status bar with the group color (red when the group has none).</source>
     </trans-unit>
+    <trans-unit id="mssql.queryStudio.spatial.basemap.sources.attribution.text">
+      <source xml:lang="en">Attribution text shown over the map (plain text).</source>
+    </trans-unit>
     <trans-unit id="sqlDatabaseProjects.autoCreateFolders">
       <source xml:lang="en">Automatically create folders (e.g., dbo/Tables) when adding SQL objects from any add-item entry point in a project.</source>
     </trans-unit>
@@ -16930,6 +16938,9 @@
     </trans-unit>
     <trans-unit id="mssql.copilot.sdkProviders.anthropic.baseUrl.description">
       <source xml:lang="en">Optional Anthropic API base URL for a proxy or gateway.</source>
+    </trans-unit>
+    <trans-unit id="mssql.queryStudio.spatial.basemap.sources.attribution.termsUrl">
+      <source xml:lang="en">Optional HTTPS link to the provider&apos;s terms.</source>
     </trans-unit>
     <trans-unit id="mssql.copilot.sdkProviders.openai.baseUrl.description">
       <source xml:lang="en">Optional OpenAI-compatible API base URL for a proxy, gateway, or Azure OpenAI endpoint.</source>

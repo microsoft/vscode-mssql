@@ -316,7 +316,7 @@ export function PinnedResultsApp() {
                             ? [
                                   {
                                       resultSetId: summary.resultSetId,
-                                      resultSetLabel: `Result ${resultIndex + 1}`,
+                                      resultSetNumber: resultIndex + 1,
                                       columnOrdinal: ordinal,
                                       columnName: column.displayName || column.name,
                                       kind: column.spatial.kind,
