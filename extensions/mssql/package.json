@@ -1,7 +1,7 @@
 {
     "name": "mssql",
     "displayName": "SQL Server (mssql)",
-    "version": "1.48.0",
+    "version": "1.49.0",
     "description": "Design and optimize schemas for SQL Server, Azure SQL, and SQL Database in Fabric using a modern, lightweight extension built for developers",
     "publisher": "ms-mssql",
     "preview": false,
@@ -95,10 +95,11 @@
         "@fluentui/react-timepicker-compat": "0.4.32",
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@monaco-editor/react": "^4.6.0",
-        "@playwright/test": "1.58.2",
+        "@playwright/test": "1.64.1",
         "@tanstack/react-virtual": "^3.13.12",
         "@types/azdata": "^1.46.6",
         "@types/chai": "^5.2.2",
+        "@types/d3-scale": "^4.0.9",
         "@types/dockerode": "^3.3.44",
         "@types/fs-extra": "^5.0.0",
         "@types/jquery": "^3.3.31",
@@ -126,6 +127,7 @@
         "assert": "^1.4.1",
         "chai": "^5.3.3",
         "cli-color": "^2.0.4",
+        "d3-scale": "^4.0.2",
         "esbuild": "^0.28.1",
         "html-to-image": "1.11.11",
         "istanbul-lib-coverage": "^3.2.2",
@@ -292,88 +294,6 @@
                 }
             ]
         },
-        "chatParticipants": [
-            {
-                "id": "mssql.agent",
-                "name": "mssql",
-                "description": "MSSQL extension GitHub Copilot agent",
-                "isSticky": true,
-                "commands": [
-                    {
-                        "name": "help",
-                        "description": "Provide a list of available commands and their descriptions."
-                    },
-                    {
-                        "name": "runQuery",
-                        "description": "Execute a SQL query in the currently connected database and return results."
-                    },
-                    {
-                        "name": "explain",
-                        "description": "Provide natural language explanations for SQL/ORM code, queries, functions, or stored procedures."
-                    },
-                    {
-                        "name": "fix",
-                        "description": "Detect and correct syntax issues or missing constraints in SQL/ORM code.."
-                    },
-                    {
-                        "name": "optimize",
-                        "description": "Analyze query performance and suggest improvements (e.g., indexing, restructuring)."
-                    },
-                    {
-                        "name": "getConnectionDetails",
-                        "description": "Show a complete breakdown of the active connection: server name, database, version, authentication type."
-                    },
-                    {
-                        "name": "changeDatabase",
-                        "description": "Switch to a different database within the current server."
-                    },
-                    {
-                        "name": "disconnect",
-                        "description": "Disconnect from the currently connected database."
-                    },
-                    {
-                        "name": "connect",
-                        "description": "Connect to a database."
-                    },
-                    {
-                        "name": "showSchema",
-                        "description": "Visualize the structure of the current database schema, including tables, relationships, and keys."
-                    },
-                    {
-                        "name": "showDefinition",
-                        "description": "Display structure of a specific table, view, function, or stored procedure."
-                    },
-                    {
-                        "name": "listServers",
-                        "description": "List all available database servers in OE."
-                    },
-                    {
-                        "name": "listDatabases",
-                        "description": "List all databases on the current server."
-                    },
-                    {
-                        "name": "listSchemas",
-                        "description": "List all schemas in the current database."
-                    },
-                    {
-                        "name": "listTables",
-                        "description": "List all tables in the current database."
-                    },
-                    {
-                        "name": "listViews",
-                        "description": "List all views in the current database."
-                    },
-                    {
-                        "name": "listFunctions",
-                        "description": "List all functions in the current database."
-                    },
-                    {
-                        "name": "listProcedures",
-                        "description": "List all procedures in the current database."
-                    }
-                ]
-            }
-        ],
         "customEditors": [
             {
                 "viewType": "mssql.executionPlanView",
@@ -451,11 +371,6 @@
             }
         },
         "submenus": [
-            {
-                "id": "mssql.copilot.editorSubmenu",
-                "title": "%mssql.copilot.editorSubmenu%",
-                "label": "%mssql.copilot.editorSubmenu%"
-            },
             {
                 "id": "mssql.sqlScriptsSubmenu",
                 "title": "%mssql.sqlScriptsSubmenu%",
@@ -559,31 +474,6 @@
                     "command": "mssql.changeConnection",
                     "when": "editorLangId == sql && !isInDiffEditor && resource in mssql.connections && resourcePath not in mssql.runningQueries && !mssql.hideUIElements",
                     "group": "0_mssql"
-                },
-                {
-                    "submenu": "mssql.copilot.editorSubmenu",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled && !mssql.hideUIElements",
-                    "group": "0_mssql"
-                }
-            ],
-            "mssql.copilot.editorSubmenu": [
-                {
-                    "command": "mssql.copilot.explainQuery",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.explainQuery%",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "mssql.copilot.rewriteQuery",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.rewriteQuery%",
-                    "group": "navigation@2"
-                },
-                {
-                    "command": "mssql.copilot.analyzeQueryPerformance",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.analyzeQueryPerformance%",
-                    "group": "navigation@3"
                 }
             ],
             "mssql.sqlScriptsSubmenu": [
@@ -621,13 +511,13 @@
                     "command": "mssql.addObjectExplorer",
                     "when": "view == objectExplorer",
                     "title": "%mssql.addObjectExplorer%",
-                    "group": "navigation"
+                    "group": "navigation@1"
                 },
                 {
                     "command": "mssql.connectionGroups.create",
                     "when": "view == objectExplorer",
                     "title": "%mssql.connectionGroups.create%",
-                    "group": "navigation"
+                    "group": "navigation@2"
                 },
                 {
                     "command": "mssql.startQueryHistoryCapture",
@@ -657,51 +547,51 @@
                     "command": "mssql.objectExplorer.enableGroupBySchema",
                     "when": "view == objectExplorer && !config.mssql.objectExplorer.groupBySchema",
                     "title": "%mssql.objectExplorer.enableGroupBySchema%",
-                    "group": "navigation"
+                    "group": "navigation@4"
                 },
                 {
                     "command": "mssql.objectExplorer.disableGroupBySchema",
                     "when": "view == objectExplorer && config.mssql.objectExplorer.groupBySchema",
                     "title": "%mssql.objectExplorer.disableGroupBySchema%",
-                    "group": "navigation"
+                    "group": "navigation@4"
                 },
                 {
                     "command": "mssql.deployNewDatabase",
                     "when": "view == objectExplorer",
                     "title": "%mssql.newDeployment%",
-                    "group": "navigation"
+                    "group": "navigation@3"
                 },
                 {
                     "command": "mssql.objectExplorerV2.deployNewDatabase",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2",
                     "title": "%mssql.newDeployment%",
-                    "group": "navigation"
+                    "group": "navigation@3"
                 },
                 {
                     "command": "mssql.shortcutsConfiguration.open",
                     "when": "view == objectExplorer || view == mssql.objectExplorerV2",
                     "title": "%mssql.shortcutsConfiguration.open%",
-                    "group": "navigation"
+                    "group": "navigation@5"
                 },
                 {
                     "command": "mssql.objectExplorerV2.addConnection",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2",
-                    "group": "navigation"
+                    "group": "navigation@1"
                 },
                 {
                     "command": "mssql.objectExplorerV2.connectionGroups.create",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2",
-                    "group": "navigation"
+                    "group": "navigation@2"
                 },
                 {
                     "command": "mssql.objectExplorerV2.enableGroupBySchema",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && !config.mssql.objectExplorer.v2.groupBySchema",
-                    "group": "navigation"
+                    "group": "navigation@4"
                 },
                 {
                     "command": "mssql.objectExplorerV2.disableGroupBySchema",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && config.mssql.objectExplorer.v2.groupBySchema",
-                    "group": "navigation"
+                    "group": "navigation@4"
                 },
                 {
                     "command": "mssql.showOverviewInObjectExplorer",
@@ -901,11 +791,6 @@
                     "group": "2_MSSQL_connection@4"
                 },
                 {
-                    "command": "mssql.objectExplorerV2.chatWithDatabase",
-                    "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:cmd=copilotChat\\b/ && mssql.copilot.isGHCInstalled",
-                    "group": "6_MSSQL_copilot@1"
-                },
-                {
                     "command": "mssql.objectExplorerV2.chatWithDatabaseAgent",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:cmd=copilotAgent\\b/ && mssql.copilot.isGHCInstalled",
                     "group": "6_MSSQL_copilot@2"
@@ -957,9 +842,14 @@
                     "group": "0_MSSQL_connectionGroups@0"
                 },
                 {
-                    "command": "mssql.connectionGroups.edit",
+                    "command": "mssql.connectionGroups.createWithParent",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(ConnectionGroup)\\b/",
                     "group": "0_MSSQL_connectionGroups@1"
+                },
+                {
+                    "command": "mssql.connectionGroups.edit",
+                    "when": "view == objectExplorer && viewItem =~ /\\btype=(ConnectionGroup)\\b/",
+                    "group": "0_MSSQL_connectionGroups@2"
                 },
                 {
                     "command": "mssql.connectionGroups.delete",
@@ -1028,7 +918,7 @@
                 },
                 {
                     "command": "mssql.performance.openDashboard",
-                    "when": "mssql.performanceMonitoringActive && config.mssql.performanceMonitoring.enabled && view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "mssql.performanceMonitoringActive && config.mssql.performanceMonitoring.enabled && view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase|disconnectedDockerContainerDatabase)\\b/)",
                     "group": "3_MSSQL_databaseDiscover@3"
                 },
                 {
@@ -1045,6 +935,11 @@
                     "command": "mssql.dacpacDialog.launch",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "7_MSSQL_compareAndDacpac@2"
+                },
+                {
+                    "command": "mssql.deployDatabaseToAzure",
+                    "when": "view == objectExplorer && viewItem =~ /\\blocalToCloud=true\\b/ && (viewItem =~ /\\btype=Database\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "group": "7_MSSQL_compareAndDacpac@3"
                 },
                 {
                     "command": "mssql.renameDatabase",
@@ -1177,11 +1072,6 @@
                     "group": "1_MSSQL_primary@90"
                 },
                 {
-                    "command": "mssql.objectExplorerChatWithDatabase",
-                    "when": "view == objectExplorer && mssql.copilot.isGHCInstalled && viewItem =~ /\\btype=(disconnectedServer|Server|Database|Table|HistoryTable)\\b/",
-                    "group": "6_MSSQL_copilot@1"
-                },
-                {
                     "command": "mssql.objectExplorerChatWithDatabaseInAgentMode",
                     "when": "view == objectExplorer && mssql.copilot.isGHCInstalled && viewItem =~ /\\btype=(disconnectedServer|Server|Database|Table|HistoryTable)\\b/",
                     "group": "6_MSSQL_copilot@2"
@@ -1193,14 +1083,19 @@
                     "group": "inline@1"
                 },
                 {
+                    "command": "mssql.connectionGroups.createWithParent",
+                    "when": "view == objectExplorer && viewItem =~ /\\btype=(ConnectionGroup)\\b/",
+                    "group": "inline@2"
+                },
+                {
                     "command": "mssql.connectionGroups.edit",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(ConnectionGroup)\\b/",
-                    "group": "inline@1"
+                    "group": "inline@3"
                 },
                 {
                     "command": "mssql.connectionGroups.delete",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(ConnectionGroup)\\b/",
-                    "group": "inline@2"
+                    "group": "inline@4"
                 },
                 {
                     "command": "mssql.filterNode",
@@ -1269,12 +1164,12 @@
                 },
                 {
                     "command": "mssql.deleteContainer",
-                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(DockerContainer|disconnectedDockerContainer|DockerContainerDatabase)\\b/",
+                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(DockerContainer|disconnectedDockerContainer|DockerContainerDatabase|disconnectedDockerContainerDatabase)\\b/",
                     "group": "9_MSSQL_container@2"
                 },
                 {
                     "command": "mssql.startContainer",
-                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(disconnectedDockerContainer|DockerContainerDatabase)\\b/",
+                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(disconnectedDockerContainer|disconnectedDockerContainerDatabase)\\b/",
                     "group": "9_MSSQL_container@3"
                 },
                 {
@@ -1499,6 +1394,14 @@
             ],
             "commandPalette": [
                 {
+                    "command": "mssql.deployDatabaseToAzure",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.connectionGroups.createWithParent",
+                    "when": "false"
+                },
+                {
                     "command": "mssql.queryResults.enableFollowActiveEditor",
                     "when": "mssql.multiResults.active && !config.mssql.queryResults.followActiveEditor"
                 },
@@ -1632,10 +1535,6 @@
                 },
                 {
                     "command": "mssql.objectExplorerV2.copyConnectionString",
-                    "when": "false"
-                },
-                {
-                    "command": "mssql.objectExplorerV2.chatWithDatabase",
                     "when": "false"
                 },
                 {
@@ -2485,12 +2384,6 @@
                 "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
             },
             {
-                "command": "mssql.objectExplorerV2.chatWithDatabase",
-                "title": "%mssql.objectExplorerV2.chatWithDatabase%",
-                "category": "MS SQL",
-                "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
-            },
-            {
                 "command": "mssql.objectExplorerV2.chatWithDatabaseAgent",
                 "title": "%mssql.objectExplorerV2.chatWithDatabaseAgent%",
                 "category": "MS SQL",
@@ -2867,11 +2760,6 @@
                 "category": "MS SQL"
             },
             {
-                "command": "mssql.objectExplorerChatWithDatabase",
-                "title": "%mssql.objectExplorerChatWithDatabase%",
-                "category": "MS SQL"
-            },
-            {
                 "command": "mssql.objectExplorerChatWithDatabaseInAgentMode",
                 "title": "%mssql.objectExplorerChatWithDatabaseInAgentMode%",
                 "category": "MS SQL"
@@ -3185,26 +3073,6 @@
                 "icon": "$(stop-circle)"
             },
             {
-                "command": "mssql.copilot.explainQuery",
-                "title": "%mssql.copilot.explainQuery%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.analyzeQueryPerformance",
-                "title": "%mssql.copilot.analyzeQueryPerformance%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.rewriteQuery",
-                "title": "%mssql.copilot.rewriteQuery%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.newQueryWithConnection",
-                "title": "%mssql.copilot.newQueryWithConnection%",
-                "category": "MS SQL"
-            },
-            {
                 "command": "mssql.connectionSharing.editConnectionSharingPermissions",
                 "title": "%mssql.connectionSharing.editConnectionSharingPermissions%",
                 "category": "MSSQL"
@@ -3216,6 +3084,12 @@
             },
             {
                 "command": "mssql.connectionGroups.create",
+                "title": "%mssql.connectionGroups.create%",
+                "category": "MS SQL",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "mssql.connectionGroups.createWithParent",
                 "title": "%mssql.connectionGroups.create%",
                 "category": "MS SQL",
                 "icon": "$(new-folder)"
@@ -3240,6 +3114,11 @@
                     "dark": "media/newContainer_dark.svg",
                     "light": "media/newContainer_light.svg"
                 }
+            },
+            {
+                "command": "mssql.deployDatabaseToAzure",
+                "title": "%mssql.deployDatabaseToAzure%",
+                "category": "MS SQL"
             },
             {
                 "command": "mssql.stopContainer",
@@ -4189,7 +4068,7 @@
                             "boolean",
                             "null"
                         ],
-                        "default": null,
+                        "default": true,
                         "description": "%mssql.preview.liveQueryStatistics.description%",
                         "scope": "application"
                     },
@@ -4210,6 +4089,20 @@
                         "default": false,
                         "description": "%mssql.openQueryResultsInTabByDefault.description%",
                         "scope": "application"
+                    },
+                    "mssql.query.defaultSqlCmdMode": {
+                        "type": "string",
+                        "default": "disabled",
+                        "enum": [
+                            "disabled",
+                            "enabled"
+                        ],
+                        "enumDescriptions": [
+                            "%mssql.query.defaultSqlCmdMode.disabled.description%",
+                            "%mssql.query.defaultSqlCmdMode.enabled.description%"
+                        ],
+                        "description": "%mssql.query.defaultSqlCmdMode.description%",
+                        "scope": "resource"
                     },
                     "mssql.query.playCompletionSound": {
                         "type": "boolean",
@@ -5923,13 +5816,18 @@
                     },
                     "sqlDatabaseProjects.microsoftBuildSqlVersion": {
                         "type": "string",
-                        "default": "2.2.0",
+                        "default": "2.3.0",
                         "description": "%sqlDatabaseProjects.microsoftBuildSqlVersion%"
                     },
                     "sqlDatabaseProjects.autoCreateFolders": {
                         "type": "boolean",
                         "default": true,
                         "description": "%sqlDatabaseProjects.autoCreateFolders%"
+                    },
+                    "sqlDatabaseProjects.promptForMissingProjectGuid": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "%sqlDatabaseProjects.promptForMissingProjectGuid%"
                     },
                     "sqlDatabaseProjects.findFileBehavior": {
                         "type": "string",
@@ -9135,5 +9033,8 @@
                 }
             }
         ]
+    },
+    "overrides": {
+        "qs": "6.16.1"
     }
 }

@@ -6,6 +6,7 @@
 import { l10n } from "vscode";
 import * as os from "os";
 import { getErrorMessage } from "../utils/utils";
+import { Dab } from "../sharedInterfaces/dab";
 
 // Warning: Only update these strings if you are sure you want to affect _all_ locations they're shared between.
 export class Common {
@@ -41,6 +42,99 @@ export class Common {
 
 export class SqlToolsMcp {
     public static serverLabel = l10n.t("SQL Tools (MSSQL)");
+}
+
+export class LocalToCloud {
+    public static localDatabaseRequired = l10n.t(
+        "Select a database on a local SQL Server connection to deploy to Azure SQL.",
+    );
+    public static sourceConnectionFailed = l10n.t(
+        "Unable to connect to the selected local connection.",
+    );
+    public static sourceUnavailable = l10n.t(
+        "The selected local database is no longer connected. Return to Source and reconnect.",
+    );
+    public static sourceVersionFailed = l10n.t(
+        "Unable to determine the selected SQL Server release year.",
+    );
+    public static extractionFailed = l10n.t("The local database schema could not be extracted.");
+    public static buildFailed = l10n.t(
+        "The Azure SQL compatibility build failed. See the validation details for diagnostics.",
+    );
+    public static packageMissing = l10n.t(
+        "The compatibility build did not produce a valid schema package.",
+    );
+    public static validationTimedOut = l10n.t(
+        "Azure SQL compatibility validation timed out. Retry the check.",
+    );
+    public static invalidRequest = l10n.t(
+        "The compatibility request is invalid or the wizard has been closed.",
+    );
+    public static validationExpired = l10n.t(
+        "The validated schema package is no longer available. Run compatibility validation again.",
+    );
+    public static invalidDeployment = l10n.t(
+        "The deployment request is invalid, another deployment is running, or the wizard has been closed.",
+    );
+    public static invalidAzureSettings = l10n.t(
+        "Review the Azure settings, credentials, and tags before deploying. A sample database cannot be used as a migration target.",
+    );
+    public static deploymentAuthenticationFailed = l10n.t(
+        "Unable to authenticate to the selected Azure subscription.",
+    );
+    public static targetDatabaseExists = l10n.t(
+        "The target database already exists. Choose a new database name; existing databases will not be overwritten.",
+    );
+    public static sourceChanged = l10n.t(
+        "The source changed since validation or during export. Pause writes and schema changes, then run compatibility validation again.",
+    );
+    public static sourceTooLarge = l10n.t(
+        "The source uses more than the Azure SQL free offer's 32 GB data capacity.",
+    );
+    public static deploymentConnectionFailed = l10n.t(
+        "Unable to connect to the Azure SQL database. Review the credentials, server networking, and firewall settings.",
+    );
+    public static deploymentPortalFailed = l10n.t("Unable to open the Azure portal.");
+    public static deploymentOperationFailed = l10n.t(
+        "The SQL package operation failed. See the MSSQL output for details.",
+    );
+    public static deploymentVerificationFailed = l10n.t(
+        "Deployment verification failed: the expected schema objects or table row counts do not match.",
+    );
+    public static deploymentProfileFailed = l10n.t(
+        "The database was deployed, but its connection could not be saved and connected in Object Explorer.",
+    );
+    public static deploymentQueryFailed = l10n.t(
+        "Unable to read the database metadata required for deployment verification.",
+    );
+    public static deploymentCancelled = l10n.t("Deployment cancelled.");
+    public static deploymentSucceeded = l10n.t("Azure SQL database deployment completed.");
+    public static deployingDatabase = (database: string) =>
+        l10n.t({
+            message: "Deploying {0} to Azure",
+            args: [database],
+            comment: ["{0} is the database being deployed"],
+        });
+    public static deploymentCleanupFailed = l10n.t(
+        "Unable to remove temporary deployment packages. They may contain source data. See the MSSQL output.",
+    );
+    public static deploymentStages = {
+        authenticating: l10n.t("Authenticating to Azure"),
+        validatingSettings: l10n.t("Validating Azure resources and the schema package"),
+        exportingData: l10n.t("Exporting source schema and data to a BACPAC"),
+        creatingDatabase: l10n.t("Creating the Azure SQL database"),
+        connecting: l10n.t("Connecting to Azure SQL"),
+        publishingSchema: l10n.t("Publishing the validated schema"),
+        importingData: l10n.t("Importing schema and data"),
+        verifying: l10n.t("Verifying the deployed database"),
+        savingConnection: l10n.t("Connecting to Azure SQL"),
+    };
+    public static modelMissing = l10n.t(
+        "The schema package does not contain a valid database model.",
+    );
+    public static buildOutputTooLarge = l10n.t(
+        "The compatibility build produced too much output. See the Azure SQL compatibility output channel.",
+    );
 }
 
 export class LegacyProjectExtensionWarning {
@@ -2378,9 +2472,6 @@ export class LocalContainers {
     public static portPlaceholder = l10n.t("Enter port");
     public static hostnamePlaceholder = l10n.t("Enter hostname");
     // DAB (Data API builder) deployment strings
-    public static dabContainerNameInvalidOrInUse = l10n.t(
-        "Container name is invalid or already in use",
-    );
     public static dabPortAlreadyInUse = (port: number) =>
         l10n.t({
             message: "Port {0} is already in use",
@@ -2419,14 +2510,57 @@ export class LocalContainers {
     public static dabStartExistingContainerError = l10n.t("Failed to start the DAB container.");
     public static dabStopExistingContainerError = l10n.t("Failed to stop the DAB container.");
     public static dabDeploymentNotFound = l10n.t(
-        "This deployment is no longer tracked. Refresh the deployments list and try again.",
+        "This deployment is no longer tracked. Close the dialog and open it again.",
     );
-    public static dabRedeployPortUnavailable = (port: number, containerName: string) =>
+    public static dabDeployTaskTitle = l10n.t("Deploy Data API builder");
+    public static dabDeployTaskStarting = l10n.t("Starting");
+    public static dabDeployTaskWaiting = l10n.t(
+        "Waiting for you to sign in. Open Data API builder in the schema designer to continue.",
+    );
+    public static dabDeployTaskSucceeded = (url: string) =>
+        l10n.t({
+            message: "Running at {0}",
+            args: [url],
+            comment: ["{0} is the URL the API is published on"],
+        });
+    public static dabDeployTaskStep = (step: Dab.DabDeploymentStepOrder): string => {
+        switch (step) {
+            case Dab.DabDeploymentStepOrder.dockerInstallation:
+                return l10n.t("Checking Docker");
+            case Dab.DabDeploymentStepOrder.startDockerDesktop:
+                return l10n.t("Starting Docker");
+            case Dab.DabDeploymentStepOrder.checkDockerEngine:
+                return l10n.t("Waiting for the Docker engine");
+            case Dab.DabDeploymentStepOrder.pullImage:
+                return l10n.t("Getting the Data API builder image");
+            case Dab.DabDeploymentStepOrder.acquireDabCli:
+            case Dab.DabDeploymentStepOrder.checkDotnetRuntime:
+                return l10n.t("Preparing Data API builder");
+            case Dab.DabDeploymentStepOrder.acquireAzureCli:
+                return l10n.t("Getting Azure CLI");
+            case Dab.DabDeploymentStepOrder.signInEntra:
+                return l10n.t("Signing in to Microsoft Entra");
+            case Dab.DabDeploymentStepOrder.startContainer:
+            case Dab.DabDeploymentStepOrder.startCliEngine:
+            case Dab.DabDeploymentStepOrder.validateCliConfig:
+                return l10n.t("Starting the API");
+            case Dab.DabDeploymentStepOrder.checkContainer:
+            case Dab.DabDeploymentStepOrder.checkCliEngine:
+                return l10n.t("Waiting for the API to start");
+        }
+    };
+    public static dabPortOwnedByDeployment = (port: number) =>
+        l10n.t({
+            message: "Port {0} belongs to another Data API builder deployment",
+            args: [port],
+            comment: ["{0} is the port number"],
+        });
+    public static dabNoAvailablePort = (startPort: number) =>
         l10n.t({
             message:
-                "Port {0} is no longer available, so {1} cannot be redeployed on it. Free the port, or create a new deployment on a different port.",
-            args: [port, containerName],
-            comment: ["{0} is the port number", "{1} is the Docker container name"],
+                "No free port was found from port {0}. Free a port for Data API builder and try again.",
+            args: [startPort],
+            comment: ["{0} is the port number the search started from"],
         });
     public static dabDeploymentStoreUnavailable = l10n.t(
         "Deployments cannot be tracked because the extension's storage location is unavailable.",
@@ -2436,6 +2570,9 @@ export class LocalContainers {
         "Failed to download the Data API builder CLI. Please check your network connection.",
     );
     public static dabCliPrepareFailed = l10n.t("Failed to prepare the Data API builder CLI.");
+    public static dabCliVerificationFailed = l10n.t(
+        "The Data API builder CLI that was downloaded is not the official release, so it was not used. If you use a NuGet mirror, check that it serves the official package.",
+    );
     public static dabCliArchitectureUnsupported = (runtimeIdentifier: string) =>
         l10n.t({
             message:
@@ -2456,14 +2593,44 @@ export class LocalContainers {
     public static dabCliConfigWriteFailed = l10n.t(
         "Failed to write the Data API builder configuration file.",
     );
-    public static dabCliConfigInvalid = l10n.t("The Data API builder configuration is not valid.");
     public static dabCliDatabaseConnectionFailed = l10n.t(
         "Data API builder could not reach the database. Check that the server is running and the connection still works, then run this step again.",
     );
     public static dabCliEntraConnectionFailed = l10n.t(
-        "Data API builder could not sign in to the database. It signs in separately from this extension, using the Azure CLI. Run 'az login', then run this step again.",
+        "Data API builder signed in with Microsoft Entra but could not connect to the database. Check that the signed-in account can access this database, then try again.",
     );
-    public static dabCliInstallAzureCli = l10n.t("Install the Azure CLI");
+    public static dabCliReady = (version: string) =>
+        l10n.t({
+            message: "Data API builder {0} ready",
+            args: [version],
+            comment: ["{0} is the Data API builder version"],
+        });
+    public static dabAzureCliPrivateReady = l10n.t("Azure CLI ready");
+    public static dabAzureCliNotReady = l10n.t(
+        "The Azure CLI is not set up yet. Run the deployment again from the start.",
+    );
+    public static dabAzureCliDownloadFailed = l10n.t(
+        "The Azure CLI could not be downloaded. Check your network connection, then try again.",
+    );
+    public static dabAzureCliInstallFailed = l10n.t("The Azure CLI could not be set up.");
+    public static dabAzureCliVerificationFailed = l10n.t(
+        "The Azure CLI that was downloaded is not the official release, so it was not used.",
+    );
+    public static dabAzureCliPythonMissing = l10n.t(
+        "A private Azure CLI on macOS and Linux needs Python 3.10 or later. Install Python, then try again.",
+    );
+    public static dabAzureCliInstallPython = l10n.t("Install Python");
+    public static dabEntraSignedInAs = (account: string) =>
+        l10n.t({
+            message: "Signed in as {0}",
+            args: [account],
+            comment: ["{0} is the Microsoft Entra account name"],
+        });
+    public static dabEntraSignedIn = l10n.t("Signed in");
+    public static dabEntraSignInFailed = l10n.t("Sign-in did not finish. Try again.");
+    public static dabEntraSignInCodeUnavailable = l10n.t(
+        "The Azure CLI did not provide a sign-in code. Sign in with the browser instead.",
+    );
     public static dabCliStartFailed = l10n.t("Failed to start the Data API builder engine.");
     public static dabCliEngineNotReady = l10n.t(
         "The Data API builder engine did not become ready within the timeout period.",
@@ -2472,15 +2639,12 @@ export class LocalContainers {
         "Deployment name, port, and configuration are required to start the engine.",
     );
     public static dabCliEngineDidNotStart = l10n.t("The Data API builder engine did not start.");
+    public static dabCliEngineExited = l10n.t(
+        "Data API builder stopped while it was starting. The engine logs show why.",
+    );
     public static dabCliEngineReadyTimeout = l10n.t(
         "The Data API builder engine did not answer in time.",
     );
-    public static dabCliExitedWithCode = (code: number | null) =>
-        l10n.t({
-            message: "The Data API builder CLI exited with code {0}.",
-            args: [code ?? -1],
-            comment: ["{0} is the process exit code"],
-        });
     public static dabDockerWindowsAuthNotSupported = l10n.t(
         "A container cannot use Windows Authentication, because it runs outside your Windows session. Deploy with the Data API builder CLI instead, which runs as you.",
     );
@@ -2812,6 +2976,8 @@ export class StatusBar {
     public static notConnectedTooltip = l10n.t("Click to connect to a database");
     public static connectingLabel = l10n.t("Connecting");
     public static connectErrorLabel = l10n.t("Connection error"); // {0} is the server name
+    public static sqlCmdModeOnLabel = l10n.t("SQLCMD: On");
+    public static sqlCmdModeOffLabel = l10n.t("SQLCMD: Off");
     public static serverProcessIdLabel = (serverProcessId: string) => {
         return l10n.t({
             message: "SPID: {0}",
@@ -2994,105 +3160,6 @@ export class Connection {
 }
 
 export class MssqlChatAgent {
-    public static noModelFound = l10n.t("No model found.");
-    public static noToolsToProcess = l10n.t("No tools to process.");
-    public static notConnected = l10n.t("You are not connected to any database.");
-    public static connectedTo = l10n.t("Connected to:");
-    public static server = (serverName: string) => {
-        return l10n.t({
-            message: "Server - {0}",
-            args: [serverName],
-            comment: ["{0} is the server name"],
-        });
-    };
-    public static database = (databaseName: string) => {
-        return l10n.t({
-            message: "Database - {0}",
-            args: [databaseName],
-            comment: ["{0} is the database name"],
-        });
-    };
-    public static usingModel = (modelName: string, canSendRequest: boolean | undefined) => {
-        return l10n.t({
-            message: "Using {0} ({1})...",
-            args: [modelName, canSendRequest],
-            comment: ["{0} is the model name", "{1} is whether the model can send requests"],
-        });
-    };
-    public static toolLookupFor = (partName: string, partInput: string) => {
-        return l10n.t({
-            message: "Tool lookup for: {0} - {1}.",
-            args: [partName, partInput],
-            comment: ["{0} is the part name", "{1} is the part input"],
-        });
-    };
-    public static gotInvalidToolUseParameters = (partInput: string, errorMessage: string) => {
-        return l10n.t({
-            message: 'Got invalid tool use parameters: "{0}". ({1})',
-            args: [partInput, errorMessage],
-            comment: ["{0} is the part input", "{1} is the error message"],
-        });
-    };
-    public static callingTool = (toolFunctionName: string, sqlToolParameters: string) => {
-        return l10n.t({
-            message: "Calling tool: {0} with {1}.",
-            args: [toolFunctionName, sqlToolParameters],
-            comment: ["{0} is the tool function name", "{1} is the SQL tool parameters"],
-        });
-    };
-    public static modelNotFoundError = l10n.t(
-        "The requested model could not be found. Please check model availability or try a different model.",
-    );
-    public static noPermissionError = l10n.t(
-        "Access denied. Please ensure you have the necessary permissions to use this tool or model.",
-    );
-    public static quoteLimitExceededError = l10n.t(
-        "Usage limits exceeded. Try again later, or consider optimizing your requests.",
-    );
-    public static offTopicError = l10n.t(
-        "I'm sorry, I can only assist with SQL-related questions.",
-    );
-    public static unexpectedError = l10n.t(
-        "An unexpected error occurred with the language model. Please try again.",
-    );
-    public static usingModelToProcessRequest = (modelName: string) => {
-        return l10n.t({
-            message: "Using {0} to process your request...",
-            args: [modelName],
-            comment: ["{0} is the model name that will be processing the request"],
-        });
-    };
-    public static languageModelDidNotReturnAnyOutput = l10n.t(
-        "The language model did not return any output.",
-    );
-    public static errorOccurredWhileProcessingRequest = l10n.t(
-        "An error occurred while processing your request.",
-    );
-    public static errorOccurredWith = (errorMessage: string) => {
-        return l10n.t({
-            message: "An error occurred: {0}",
-            args: [errorMessage],
-            comment: ["{0} is the error message"],
-        });
-    };
-    public static unknownErrorOccurred = l10n.t("An unknown error occurred. Please try again.");
-    public static messageCouldNotBeProcessed = l10n.t(
-        "This message couldn't be processed. If this issue persists, please check the logs and open an issue on GitHub.",
-    );
-    public static connect = l10n.t("Connect");
-    public static openSqlEditorAndConnect = l10n.t("Open SQL editor and connect");
-    public static connectionRequiredMessage = (buttonText: string) => {
-        return l10n.t({
-            message:
-                'An active connection is required for GitHub Copilot to understand your database schema and proceed.\nSelect "{0}" to establish a connection.',
-            args: [buttonText],
-            comment: ["{0} is the button text (e.g., 'Connect' or 'Open SQL editor and connect')"],
-        });
-    };
-    // Follow-up questions
-    public static followUpConnectToDatabase = l10n.t("Connect to a database");
-    public static followUpShowRandomTableDefinition = l10n.t("Show a random table definition");
-    public static followUpCountTables = l10n.t("How many tables are in this database?");
     public static listServersToolConfirmationTitle = l10n.t("List Connections");
     public static listServersToolConfirmationMessage = l10n.t(
         "List all connections registered with the mssql extension?",
@@ -3516,98 +3583,8 @@ export class MssqlChatAgent {
         });
     };
 
-    // Chat Commands localization strings
-    public static connectedSuccessfully = l10n.t("Connected successfully");
-    public static failedToConnect = l10n.t("Failed to connect");
-    public static disconnectedSuccessfully = l10n.t("Disconnected successfully");
-    public static databaseChangedSuccessfully = l10n.t("Database changed successfully");
-    public static failedToChangeDatabase = l10n.t("Failed to change database");
-    public static noActiveConnectionForDatabaseChange = l10n.t(
-        "No active connection for database change",
-    );
-    public static connectionDetails = l10n.t("Connection Details");
-    public static serverLabel = l10n.t("Server");
-    public static databaseLabel = l10n.t("Database");
-    public static authentication = l10n.t("Authentication");
-    public static sqlLogin = l10n.t("SQL Login");
-    public static serverVersion = l10n.t("Server Version");
-    public static serverEdition = l10n.t("Server Edition");
-    public static cloud = l10n.t("Cloud");
-    public static yes = l10n.t("Yes");
-    public static no = l10n.t("No");
-    public static user = l10n.t("User");
-    public static noConnectionInformationFound = l10n.t("No connection information found");
-    public static noActiveConnection = l10n.t("No active connection");
-    public static openingSchemaDesigner = l10n.t("Opening schema designer...");
-    public static noConnectionCredentialsFound = l10n.t("No connection credentials found");
-    public static noActiveConnectionForSchemaView = l10n.t("No active connection for schema view");
-    public static availableServers = l10n.t("Available Servers");
-    public static noSavedConnectionProfilesFound = l10n.t("No saved connection profiles found.");
-    public static useConnectToCreateNewConnection = (connectCommand: string) => {
-        return l10n.t({
-            message: "Use {0} to create a new connection.",
-            args: [connectCommand],
-            comment: ["{0} is the connect command"],
-        });
-    };
-    public static unnamedProfile = l10n.t("Unnamed Profile");
-    public static default = l10n.t("Default");
-    public static foundSavedConnectionProfiles = (count: number) => {
-        return l10n.t({
-            message: "Found {0} saved connection profile(s).",
-            args: [count],
-            comment: ["{0} is the number of connection profiles"],
-        });
-    };
-    public static errorRetrievingServerList = (errorMessage: string) => {
-        return l10n.t({
-            message: "Error retrieving server list: {0}",
-            args: [errorMessage],
-            comment: ["{0} is the error message"],
-        });
-    };
-    public static unknownError = l10n.t("Unknown error");
-    public static noActiveDatabaseConnection = l10n.t(
-        "No active database connection in the current editor. Please establish a connection to continue.",
-    );
     public static chatCommandNotAvailable = l10n.t(
         "Chat command not available in this VS Code version",
-    );
-
-    // Help command strings
-    public static helpWelcome = l10n.t(
-        "👋 I'm GitHub Copilot for MSSQL extension, your intelligent SQL development assistant in Visual Studio Code. I help you connect, explore, design, and evolve your SQL databases directly from VS Code.",
-    );
-    public static helpWhatICanDo = l10n.t("What I can do for you:");
-    public static helpCapabilityExploreDesign = l10n.t(
-        "Explore, design, and evolve database schemas using intelligent, code-first or data-first guidance",
-    );
-    public static helpCapabilityContextualSuggestions = l10n.t(
-        "Apply contextual suggestions for SQL syntax, relationships, and constraints",
-    );
-    public static helpCapabilityWriteOptimize = l10n.t(
-        "Write, optimize, and troubleshoot SQL queries with AI-recommended improvements",
-    );
-    public static helpCapabilityGenerateMockData = l10n.t(
-        "Generate mock data and seed scripts to support testing and development environments",
-    );
-    public static helpCapabilityAccelerateSchema = l10n.t(
-        "Accelerate schema evolution by autogenerating ORM migrations or T-SQL change scripts",
-    );
-    public static helpCapabilityUnderstandDocument = l10n.t(
-        "Understand and document business logic embedded in stored procedures, views, and functions",
-    );
-    public static helpCapabilitySecurityRecommendations = l10n.t(
-        "Get security-related recommendations, such as avoiding SQL injection or excessive permissions",
-    );
-    public static helpCapabilityNaturalLanguage = l10n.t(
-        "Receive natural language explanations to help developers unfamiliar with T-SQL understand code",
-    );
-    public static helpCapabilityReverseEngineer = l10n.t(
-        "Reverse-engineer existing databases by explaining SQL schemas and relationships",
-    );
-    public static helpCapabilityScaffoldComponents = l10n.t(
-        "Scaffold backend components (e.g., data-access layers) based on your current database context",
     );
 }
 
@@ -3727,6 +3704,78 @@ export class ConnectionGroup {
             comment: ["{0} is the connection group name"],
         });
     };
+}
+
+export class ConnectionConfig {
+    public static itemNotFound = (id: string) =>
+        l10n.t({
+            message: "The connection or connection group with ID '{0}' no longer exists.",
+            args: [id],
+            comment: ["{0} is the ID of the connection or connection group being updated"],
+        });
+    public static settingsWriteFailed = (location: string, error: string) =>
+        l10n.t({
+            message:
+                "Failed to write connection settings to {0}: {1}. Any copies saved before the failure have been kept. Review the saved settings before retrying.",
+            args: [location, error],
+            comment: ["{0} is the configuration location", "{1} is the write error"],
+        });
+    public static parentGroupNotFound = (parentId: string) =>
+        l10n.t({
+            message: "Parent connection group with ID '{0}' was not found.",
+            args: [parentId],
+            comment: ["{0} is the missing parent connection group ID"],
+        });
+    public static groupMoveCreatesCycle = (groupName: string, parentGroupName: string) =>
+        l10n.t({
+            message:
+                "Connection group '{0}' cannot be moved under '{1}' because that would create a cycle.",
+            args: [groupName, parentGroupName],
+            comment: [
+                "{0} is the connection group being moved",
+                "{1} is the selected parent connection group",
+            ],
+        });
+    public static groupHierarchyContainsCycle = l10n.t(
+        "Connection groups cannot be added because their parent hierarchy contains a cycle.",
+    );
+    public static moveToDifferentSaveLocation = (
+        itemName: string,
+        currentLocation: string,
+        parentGroupName: string,
+        parentLocation: string,
+    ) =>
+        l10n.t({
+            message:
+                "'{0}' is saved to {1}, but '{2}' is saved to {3}. Would you like to update the save location for {0}?",
+            args: [itemName, currentLocation, parentGroupName, parentLocation],
+            comment: [
+                "{0} is the connection profile or group name",
+                "{1} is the item's current configuration location",
+                "{2} is the new parent group name",
+                "{3} is the new parent group's configuration location",
+            ],
+        });
+    public static updateSaveLocation = (location: string) =>
+        l10n.t({
+            message: "Update to {0}",
+            args: [location],
+            comment: ["{0} is a configuration location"],
+        });
+    public static leaveSaveLocation = (location: string) =>
+        l10n.t({
+            message: "Leave in {0}",
+            args: [location],
+            comment: ["{0} is a configuration location"],
+        });
+    public static globalConfig = l10n.t("global config");
+    public static workspaceConfig = l10n.t("workspace config");
+    public static workspaceFolderConfig = (folderName: string) =>
+        l10n.t({
+            message: "workspace folder config ({0})",
+            args: [folderName],
+            comment: ["{0} is the workspace folder name"],
+        });
 }
 
 export class DacpacDialog {
@@ -4216,6 +4265,18 @@ export class Changelog {
 
     // Main content
     public static mainContentTitle = l10n.t("Highlights");
+    public static azureSqlContainerTitle = l10n.t("Local Azure SQL Database containers");
+    public static azureSqlContainerDescription = l10n.t(
+        "Create and manage local Azure SQL Database containers in just a few clicks, so you can develop and test locally using the Azure SQL Database engine—no credit card or Azure subscription required.",
+    );
+    public static localToCloudTitle = l10n.t("Deploy database to Azure SQL");
+    public static localToCloudDescription = l10n.t(
+        "Move a database from a local SQL container to Azure SQL Database with a guided wizard that validates compatibility, then deploys the schema, or schema and data.",
+    );
+    public static queryPerformanceDashboardTitle = l10n.t("Query Performance Dashboard");
+    public static queryPerformanceDashboardDescription = l10n.t(
+        "Explore performance insights, analyze trends, investigate execution plans, and optimize queries with GitHub Copilot using the new Query Performance Dashboard, powered by Query Store.",
+    );
     public static schemaDesignerCopilotTitle = l10n.t("Schema Designer with GitHub Copilot");
     public static schemaDesignerCopilotDescription = l10n.t(
         "Use natural language to design database schemas directly within the visual Schema Designer. Create schemas from scratch, evolve existing designs, review changes through a diff view, and import external artifacts - all reflected live in the visual diagram and T-SQL script.",
@@ -4297,13 +4358,23 @@ export class Changelog {
     public static copilotWalkthrough = l10n.t("GitHub Copilot - VS Code walkthrough");
 
     // Event banner
-    public static sqlconEuDescription1 = l10n.t(
+    public static sqlconSecondaryTitle = l10n.t({
+        message: "Microsoft SQL\nCOMMUNITY CONFERENCE",
+        comment: [
+            "Subtitle under the SQLCON event name. Keep the line break; Microsoft SQL is a product name",
+        ],
+    });
+    public static sqlconLocation = l10n.t({
+        message: "ATLANTA",
+        comment: ["City where the SQLCON conference takes place, shown in capital letters"],
+    });
+    public static sqlconDescription1 = l10n.t(
         "Discover how SQL Database in Fabric, Azure SQL, and SQL Server are redefining modern app development. Join engineers and peers pushing the limits of performance, AI integration, and developer productivity.",
     );
-    public static sqlconEuDescription2 = l10n.t(
-        "Use discount code {0} to save €200 on registration.",
+    public static sqlconDescription2 = l10n.t(
+        "Use discount code {0} to save $200 on registration.",
     );
-    public static sqlconEuRegister = l10n.t("Register");
+    public static sqlconRegister = l10n.t("Register");
     public static gettingStartedPageTitle = l10n.t("MSSQL Getting Started Page");
     public static gettingStartedPageDescription = l10n.t(
         "Easily start using the extension with one-click Microsoft SQL Agent skills installation, dev container templates, walkthrough, and learning resources.",
@@ -6082,12 +6153,22 @@ export class SqlProjects {
     public static tasksJsonFriendlyName = l10n.t("Tasks.json");
 
     public static DotnetInstallationConfirmation: string = l10n.t(
-        "The .NET SDK cannot be located. Project build will not work. Please install .NET 8 SDK or higher or update the .NET SDK location in settings if already installed.",
+        "The .NET SDK cannot be located. Project build will not work. Please install .NET 10 SDK or higher or update the .NET SDK location in settings if already installed.",
+    );
+
+    public static AcquiringDotnetSdk = l10n.t("Acquiring the .NET SDK for SQL project builds...");
+
+    public static DotnetSdkAcquisitionFailed = l10n.t(
+        "The .NET SDK could not be acquired. Check the .NET Install Tool output and try again.",
+    );
+
+    public static DotnetSdkAcquisitionUnavailable = l10n.t(
+        "A supported .NET SDK was not found. Install or enable the .NET Install Tool extension to acquire it automatically.",
     );
 
     public static NetCoreSupportedVersionInstallationConfirmation(installedVersion: string) {
         return l10n.t(
-            "Currently installed .NET SDK version is {0}, which is not supported. Project build will not work. Please install .NET 8 SDK or higher or update the .NET SDK supported version location in settings if already installed.",
+            "Currently installed .NET SDK version is {0}, which is not supported. Project build will not work. Please install .NET 10 SDK or higher or update the .NET SDK supported version location in settings if already installed.",
             installedVersion,
         );
     }

@@ -21,8 +21,6 @@ const dataApiBuilderImage = require("../../../../images/walkthroughs/buildApp/da
 const runAppImage = require("../../../../images/walkthroughs/buildApp/run-app.gif");
 
 const copilotAgentModeImage = require("../../../../images/walkthroughs/copilot/agent-mode.gif");
-const copilotAskModeImage = require("../../../../images/walkthroughs/copilot/ask-mode.gif");
-const copilotExplainImage = require("../../../../images/walkthroughs/copilot/explain.gif");
 const copilotSchemaDesignerImage = require("../../../../images/walkthroughs/copilot/schema-designer.gif");
 const copilotDataApiBuilderImage = require("../../../../images/walkthroughs/copilot/dab.gif");
 
@@ -32,6 +30,7 @@ const featureImages: Partial<Record<string, string>> = {
     editData: require("../../../../images/walkthroughs/features/edit-data.gif"),
     importFlatFile: require("../../../../images/walkthroughs/features/import-data.gif"),
     queryEditor: require("../../../../images/walkthroughs/features/query-editor.gif"),
+    queryPerformanceDashboard: require("../../../../images/walkthroughs/features/query-performance-dashboard.gif"),
     queryPlans: require("../../../../images/walkthroughs/features/query-plan.gif"),
     queryProfiler: require("../../../../images/walkthroughs/features/query-profiler.gif"),
     notebooks: require("../../../../images/walkthroughs/features/notebook.gif"),
@@ -50,7 +49,6 @@ const mssqlOverviewDocs = `${mssqlDocsBase}/mssql-extension-visual-studio-code`;
  */
 const copilotStepDocumentationUrls = {
     agentMode: "https://aka.ms/vscode-mssql-copilot-agent-mode",
-    askMode: "https://aka.ms/vscode-mssql-copilot-ask-mode",
     schemaDesigner: "https://aka.ms/vscode-mssql-schema-designer-copilot-docs",
     dataApiBuilder: "https://aka.ms/vscode-mssql-data-api-builder",
 };
@@ -66,6 +64,7 @@ const featureDocumentationUrls: Record<string, string> = {
     editData: `${mssqlOverviewDocs}#view-and-edit-data`,
     importFlatFile: "https://aka.ms/vscode-mssql-import-flat-file",
     queryEditor: "https://aka.ms/vscode-mssql-query-editor",
+    queryPerformanceDashboard: "https://aka.ms/vscode-mssql-querystore-docs",
     queryPlans: "https://aka.ms/vscode-mssql-query-plans",
     queryProfiler: "https://aka.ms/vscode-mssql-query-profiler-docs",
     notebooks: "https://aka.ms/vscode-mssql-notebooks",
@@ -97,6 +96,10 @@ export interface WalkthroughStepAction {
 export interface WalkthroughStep {
     id: string;
     title: string;
+    /**
+     * Shown above the description in place of the title, which stays short for the nav.
+     */
+    heading?: string;
     description: string;
     action?: WalkthroughStepAction;
     image?: string;
@@ -117,7 +120,10 @@ export interface Walkthrough {
 
 function getFeatureGallery(): WalkthroughStep[] {
     const loc = locConstants.overview;
-    const groups: { category: string; items: [string, string, string][] }[] = [
+    const groups: {
+        category: string;
+        items: [id: string, title: string, description: string, heading?: string][];
+    }[] = [
         {
             category: loc.featureGroupDesignSchema,
             items: [
@@ -148,6 +154,12 @@ function getFeatureGallery(): WalkthroughStep[] {
             category: loc.featureGroupQueryAnalyze,
             items: [
                 ["queryEditor", loc.featureQueryEditorTitle, loc.featureQueryEditorDescription],
+                [
+                    "queryPerformanceDashboard",
+                    loc.featureQueryPerformanceDashboardTitle,
+                    loc.featureQueryPerformanceDashboardDescription,
+                    loc.featureQueryPerformanceDashboardHeading,
+                ],
                 ["queryPlans", loc.featureQueryPlansTitle, loc.featureQueryPlansDescription],
                 [
                     "queryProfiler",
@@ -187,9 +199,10 @@ function getFeatureGallery(): WalkthroughStep[] {
     ];
 
     return groups.flatMap((group) =>
-        group.items.map(([id, title, description]) => ({
+        group.items.map(([id, title, description, heading]) => ({
             id,
             title,
+            heading,
             description,
             category: group.category,
             image: featureImages[id],
@@ -349,22 +362,6 @@ export function getWalkthrough(id: WalkthroughId): Walkthrough {
                             url: copilotStepDocumentationUrls.agentMode,
                         },
                         image: copilotAgentModeImage,
-                    },
-                    {
-                        id: "mssqlAskMode",
-                        title: loc.wtCopilotStep2Title,
-                        description: loc.wtCopilotStep2Description,
-                        action: {
-                            label: loc.walkthroughLearnMoreAction,
-                            url: copilotStepDocumentationUrls.askMode,
-                        },
-                        image: copilotAskModeImage,
-                    },
-                    {
-                        id: "fixExplain",
-                        title: loc.wtCopilotStep3Title,
-                        description: loc.wtCopilotStep3Description,
-                        image: copilotExplainImage,
                     },
                     {
                         id: "schemaDesignerCopilot",

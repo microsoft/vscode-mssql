@@ -1851,6 +1851,18 @@ export class LocConstants {
 
     public get userFeedback() {
         return {
+            primaryJobRole: l10n.t("Which of the following best describes your primary job role?"),
+            selectJobRole: l10n.t("Select a role (optional)"),
+            applicationDeveloper: l10n.t("Application Developer"),
+            databaseDeveloper: l10n.t("Database Developer"),
+            databaseAdministrator: l10n.t("Database Administrator"),
+            dataEngineer: l10n.t("Data Engineer"),
+            dataAnalyst: l10n.t("Data Analyst / BI Professional"),
+            dataScientist: l10n.t("Data Scientist"),
+            dataArchitect: l10n.t("Data Architect"),
+            itDevOpsProfessional: l10n.t("IT / DevOps Professional"),
+            otherJobRole: l10n.t("Other (Please specify)"),
+            specifyJobRole: l10n.t("Please specify your job role (optional)"),
             microsoftWouldLikeYourFeedback: l10n.t("Microsoft would like your feedback"),
             overallHowSatisfiedAreYouWithMSSQLExtension: l10n.t(
                 "Overall, how satisfied are you with the MSSQL extension?",
@@ -2418,7 +2430,7 @@ export class LocConstants {
             ),
             dabCopilotDiscoveryTitle: l10n.t("Build APIs with GitHub Copilot"),
             dabCopilotDiscoveryBody: l10n.t(
-                "Review or propose API configuration changes in chat, and GitHub Copilot updates your configuration instantly in the Data API builder.",
+                "Use GitHub Copilot chat to review or change the API configuration. Changes apply here immediately.",
             ),
             editTable: l10n.t("Edit Table"),
             openInEditor: l10n.t("Open in Editor"),
@@ -2901,7 +2913,7 @@ export class LocConstants {
             ),
             enableMcpForEntity: l10n.t("Expose this entity through MCP"),
             enableMcpForEntityHelp: l10n.t(
-                "Enable MCP in API Type to expose this entity through MCP.",
+                "To expose this entity through MCP, enable MCP in API type.",
             ),
             storedProcedureRestMethods: l10n.t("Stored procedure REST methods"),
             storedProcedureRestMethodsHelp: l10n.t(
@@ -2944,7 +2956,7 @@ export class LocConstants {
                 }),
             enableApiTypeForEntity: (apiType: string) =>
                 l10n.t({
-                    message: "Enable {0} in API Type to expose this entity.",
+                    message: "To expose this entity, enable {0} in API type.",
                     args: [apiType],
                     comment: ["{0} is the API type, e.g. REST, GraphQL, or MCP"],
                 }),
@@ -3042,20 +3054,9 @@ export class LocConstants {
             entityNameDescription: l10n.t("Entity name used in API routes"),
             viewConfig: l10n.t("View Config"),
             deploy: l10n.t("Deploy"),
-            dabDeploymentNotSupported: l10n.t(
-                "Local container deployment is currently only supported with SQL Authentication connections.",
-            ),
             atLeastOneApiTypeRequired: l10n.t("At least one API type must be selected."),
             missingLogicalKeyRequired: l10n.t(
-                "Select at least one logical key column before applying or deploying this exposed table or view.",
-            ),
-            authenticationNotSupported: l10n.t("Authentication not supported"),
-            dabDeploymentNotSupportedBanner: l10n.t(
-                "In the Data API builder experience, local container deployment is only available for connections using SQL Authentication. Your current connection type is not supported.",
-            ),
-            unsupportedDataTypesDetected: l10n.t("Unsupported data types detected"),
-            dabUnsupportedDataTypesBanner: l10n.t(
-                "One or more of your entities contain column types that are not currently supported by Data API builder. These entities cannot be selected for deployment.",
+                "Select at least one logical key column to expose this table or view.",
             ),
             backToSchema: l10n.t("Back to Schema"),
             designApi: l10n.t("Design API"),
@@ -3090,12 +3091,10 @@ export class LocConstants {
             required: l10n.t("Required"),
             requiredParameter: l10n.t("Required parameter"),
             optional: l10n.t("Optional"),
-            noColumnsDiscovered: l10n.t("No columns were discovered for this entity."),
+            noColumnsDiscovered: l10n.t("No columns found for this entity."),
             filterColumns: l10n.t("Filter columns..."),
             noColumnsMatchFilter: l10n.t("No columns match the current filter."),
-            noParametersDiscovered: l10n.t(
-                "No parameters were discovered for this stored procedure.",
-            ),
+            noParametersDiscovered: l10n.t("No parameters found for this stored procedure."),
             customRestPath: l10n.t("Custom REST Path"),
             customRestPathHelp: l10n.t("Optional - Override default api/entityName path"),
             customGraphQLType: l10n.t("Custom GraphQL Type"),
@@ -3163,7 +3162,7 @@ export class LocConstants {
                 }),
             logicalKeyColumnExposureLocked: (columnName: string) =>
                 l10n.t({
-                    message: "{0} is a logical key column and can't be hidden.",
+                    message: "{0} is a logical key column. It cannot be hidden.",
                     args: [columnName],
                     comment: ["{0} is the backing database column name"],
                 }),
@@ -3189,35 +3188,13 @@ export class LocConstants {
                     comment: ["{0} is the action name (Create, Read, etc.)"],
                 }),
 
-            // DAB Deployment Dialog
-            deployDabContainer: l10n.t("Deploy DAB Container"),
-            localContainerDeployment: l10n.t("Local Container Deployment"),
-            deployDabContainerDescription: (apiTypes: string) =>
-                l10n.t({
-                    message:
-                        "This will deploy a Data API builder container locally using Docker. The container will expose {0} APIs based on your configuration.",
-                    args: [apiTypes],
-                    comment: ["{0} is a list of API types, e.g. 'REST and GraphQL'"],
-                }),
-            requirements: l10n.t("Requirements:"),
             dockerDesktopRequirement: l10n.t(
-                "Docker Desktop must be installed and running on your machine.",
+                "Requires Docker Desktop to be installed and running.",
             ),
-            containerSettings: l10n.t("Container Settings"),
             containerName: l10n.t("Container Name"),
-            containerNameRequired: l10n.t("Container name is required"),
-            containerNameInvalid: l10n.t(
-                "Must start with an alphanumeric character and contain only alphanumeric characters, underscores, periods, or hyphens",
-            ),
-            containerNameHint: l10n.t("Name for the Docker container running DAB"),
             port: l10n.t("Port"),
             portInvalid: l10n.t("Port must be between 1 and 65535"),
-            portHint: l10n.t("Port to expose the API on (default: 5000)"),
-            deploymentComplete: l10n.t("Deployment Complete"),
             deploymentFailed: l10n.t("Deployment Failed"),
-            dabContainerRunning: l10n.t("DAB container is running!"),
-            dabEngineRunning: l10n.t("Data API builder is running!"),
-            apisAvailableAt: l10n.t("Your APIs are available at the following endpoints:"),
             copyUrl: (apiType: string) =>
                 l10n.t({
                     message: "Copy {0} URL",
@@ -3231,21 +3208,120 @@ export class LocConstants {
             openNitro: l10n.t("Open Nitro"),
 
             // DAB Deployments dialog
-            deployments: l10n.t("Deployments"),
-            createNewDeployment: l10n.t("Create new"),
-            noDeployments: l10n.t("No deployments yet"),
-            loadingDeployments: l10n.t("Loading deployments"),
-            refreshDeployments: l10n.t("Refresh"),
+            deployDataApiBuilder: l10n.t("Deploy Data API builder"),
+            deploymentTarget: l10n.t("Deployment target"),
+            dabDeploymentWaiting: l10n.t("Complete the step below to start the API."),
+            dabDeploymentFailed: l10n.t("A step failed. Fix the issue and retry."),
+            showDeploymentLog: l10n.t("Show log"),
+            dabStepDone: l10n.t("Done"),
+            dabStepWaitingForYou: l10n.t("Waiting for you"),
+            dabStepCheckDocker: l10n.t("Check Docker"),
+            dabStepCheckDockerRunning: l10n.t("Checking for Docker"),
+            dabStepStartDocker: l10n.t("Start Docker"),
+            dabStepStartDockerRunning: l10n.t("Starting Docker Desktop"),
+            dabStepDockerEngine: l10n.t("Wait for Docker engine"),
+            dabStepDockerEngineRunning: l10n.t("Waiting for Docker to start"),
+            dabStepPullImage: l10n.t("Get Data API builder image"),
+            dabStepPullImageRunning: l10n.t("Downloading the container image"),
+            dabStepStartContainerRunning: l10n.t("Creating and starting the container"),
+            dabStepPrepareCli: l10n.t("Prepare Data API builder"),
+            dabStepPrepareCliRunning: l10n.t("Downloading the CLI and .NET runtime"),
+            dabStepCheckDotnet: l10n.t("Check .NET runtime"),
+            dabStepCheckDotnetRunning: l10n.t("Finding a .NET runtime"),
+            dabStepGetAzureCli: l10n.t("Get Azure CLI"),
+            dabStepGetAzureCliRunning: l10n.t("Checking for the Azure CLI"),
+            dabStepSignInEntra: l10n.t("Sign in to Microsoft Entra"),
+            dabStepSignInEntraRunning: l10n.t("Checking for an existing sign-in"),
+            dabStepSigningInBrowser: l10n.t("Complete sign-in in your browser"),
+            dabStepSigningInCode: l10n.t("Enter the code on the sign-in page"),
+            dabStepValidateConfig: l10n.t("Validate configuration"),
+            dabStepValidateConfigRunning: l10n.t(
+                "Validating the configuration against the database",
+            ),
+            dabStepStartApi: l10n.t("Start API"),
+            dabStepStartApiRunning: l10n.t("Launching the engine"),
+            dabStepWaitForApi: l10n.t("Wait for API to start"),
+            dabStepWaitForApiRunning: l10n.t("Waiting for the API to respond"),
+            dabProgressDownloading: (completedMegabytes: number, totalMegabytes: number) =>
+                l10n.t({
+                    message: "Downloading Azure CLI · {0} of {1} MB",
+                    args: [completedMegabytes, totalMegabytes],
+                    comment: ["{0} is megabytes downloaded so far", "{1} is the total megabytes"],
+                }),
+            dabProgressDownloadingUnknownSize: (completedMegabytes: number) =>
+                l10n.t({
+                    message: "Downloading Azure CLI · {0} MB",
+                    args: [completedMegabytes],
+                    comment: ["{0} is megabytes downloaded so far"],
+                }),
+            dabProgressUnpacking: (completedFiles: number, totalFiles: number) =>
+                l10n.t({
+                    message: "Unpacking · {0} of {1} files",
+                    args: [completedFiles, totalFiles],
+                    comment: ["{0} is files unpacked so far", "{1} is the total number of files"],
+                }),
+            dabProgressInstalling: (percent: number) =>
+                l10n.t({
+                    message: "Installing with pip ({0}%). This can take a few minutes.",
+                    args: [percent],
+                    comment: ["{0} is the percentage of the install done so far"],
+                }),
+            dabProgressLoadingEntities: (entityCount: number, elapsed: string) =>
+                l10n.t({
+                    message: "Loading {0} entities from the database · {1}",
+                    args: [entityCount, elapsed],
+                    comment: [
+                        "{0} is the number of entities",
+                        "{1} is the time spent so far, such as 2:05",
+                    ],
+                }),
+            viewChanges: l10n.t("View changes"),
+            deploymentConfigChangedBanner: l10n.t(
+                "The configuration changed since the last deployment.",
+            ),
+            deploymentNotRunningBanner: l10n.t("This deployment is not running."),
+            deploymentMissingBanner: l10n.t("This deployment no longer exists."),
+            deploymentStatusPillMissing: l10n.t("Missing"),
+            deploymentTargetShortCli: l10n.t("DAB CLI"),
+            deploymentTargetShortDocker: l10n.t("Docker"),
+            deploymentMeta: (target: string, port: number, deployed: string) =>
+                l10n.t({
+                    message: "{0} · Port {1} · {2}",
+                    args: [target, port, deployed],
+                    comment: [
+                        "{0} is where the deployment runs, such as DAB CLI",
+                        "{1} is the port number",
+                        "{2} is when it was deployed, such as 'Deployed 6 hours ago'",
+                    ],
+                }),
+            deployedToCurrent: l10n.t("Deployed → current"),
+            loadingChanges: l10n.t("Loading changes"),
+            noConfigChanges: l10n.t("No changes since the last deployment."),
+            runInBackground: l10n.t("Run in background"),
+            cancelDeployment: l10n.t("Cancel deployment"),
+            deployingDataApiBuilder: l10n.t("Deploying Data API builder"),
+            updatingDataApiBuilder: l10n.t("Updating Data API builder"),
+            dabDeploymentSubtitle: (databaseName: string, status: string) =>
+                l10n.t({
+                    message: "{0} · {1}",
+                    args: [databaseName, status],
+                    comment: ["{0} is the database name", "{1} is what the deployment is doing"],
+                }),
+            dabDeploymentCanceled: l10n.t("The deployment was canceled."),
+            browserDidNotOpen: l10n.t("Browser did not open?"),
+            entraAccountCaption: l10n.t("Microsoft Entra account for this connection"),
+            signIn: l10n.t("Sign in"),
+            useCodeInstead: l10n.t("Use a code instead"),
+            deviceCodeInstructions: l10n.t("Go to the sign-in page and enter this code:"),
+            openSignInPage: l10n.t("Open sign-in page"),
+            copyCode: l10n.t("Copy code"),
+            showErrorDetails: l10n.t("Show details"),
+            hideErrorDetails: l10n.t("Hide details"),
+            engineLogs: l10n.t("Engine logs"),
+            loadingDeployment: l10n.t("Loading deployment"),
             deploymentStatusRunning: l10n.t("Running"),
             deploymentStatusStopped: l10n.t("Stopped"),
-            deploymentStatusMissing: l10n.t("Container no longer exists"),
-            deploymentStatusMissingCli: l10n.t("Configuration no longer exists"),
             deploymentStatusUnknown: l10n.t("Status unavailable"),
-            deploymentConfigUpToDate: l10n.t("Up to date"),
-            deploymentConfigOutdated: l10n.t("Config changed"),
-            deploymentConfigOutdatedTooltip: l10n.t(
-                "Your configuration has changed since this container was deployed. Redeploy to apply the changes.",
-            ),
             deployedOn: (relativeTime: string) =>
                 l10n.t({
                     message: "Deployed {0}",
@@ -3259,144 +3335,89 @@ export class LocConstants {
                     comment: ["{0} is a localized absolute date and time"],
                 }),
             justNow: l10n.t("just now"),
-            deploymentPort: (port: number) =>
+            applyDeploymentChanges: l10n.t("Apply changes"),
+            restartDeployment: l10n.t("Restart"),
+            dabStatusLive: l10n.t("Live"),
+            dabStatusStopped: l10n.t("Stopped"),
+            dabStatusUnavailable: l10n.t("Unavailable"),
+            dabStatusLiveTooltip: (port: number) =>
                 l10n.t({
-                    message: "Port {0}",
+                    message: "Running on port {0}",
                     args: [port],
-                    comment: ["{0} is the host port number"],
+                    comment: ["{0} is the port number"],
                 }),
-            redeploy: l10n.t("Redeploy"),
-            redeployTooltip: l10n.t(
-                "Replace this container with a new one on the same name and port, running your current configuration.",
+            dabStatusNotLiveTooltip: (port: number) =>
+                l10n.t({
+                    message: "Not running (port {0})",
+                    args: [port],
+                    comment: ["{0} is the port number"],
+                }),
+            dabDeploymentActions: l10n.t("Deployment actions"),
+            dabStatusDeploying: l10n.t("Deploying…"),
+            dabStatusUpdating: l10n.t("Updating…"),
+            dabStatusSignInNeeded: l10n.t("Sign in needed"),
+            dabStatusDeployFailed: l10n.t("Deploy failed"),
+            dabStatusChangesTooltip: l10n.t(
+                "Configuration changed. Apply the changes to update the API.",
             ),
-            startContainer: l10n.t("Start"),
-            stopContainer: l10n.t("Stop"),
+            copyApiUrl: l10n.t("Copy API URL"),
+            stopDeployment: l10n.t("Stop"),
             deleteDeployment: l10n.t("Delete"),
             deleteDeploymentConfirmTitle: l10n.t("Delete deployment?"),
             deleteDeploymentConfirmMessage: (containerName: string) =>
                 l10n.t({
                     message:
-                        "The container {0} will be stopped and removed, and its endpoints will stop responding.",
+                        "This stops and removes the container {0}. Its endpoints stop responding.",
                     args: [containerName],
                     comment: ["{0} is the Docker container name"],
                 }),
-            deploymentActions: l10n.t("More actions"),
-            deploymentConfigOutdatedTitle: l10n.t("Configuration has changed"),
-            deploymentNotRunningTitle: l10n.t("Not running"),
-            deploymentNotRunningBody: l10n.t(
-                "This deployment is not serving requests. Start it to bring its endpoints back.",
-            ),
-            deploymentNotRunningOutdatedBody: l10n.t(
-                "This deployment is not serving requests, and it is running an earlier version of your configuration.",
-            ),
-            updateAndStart: l10n.t("Update and start"),
-            deploymentMissingTitle: l10n.t("This deployment no longer exists"),
-            deploymentMissingBodyDocker: l10n.t(
-                "Its container has been removed. Redeploy to create it again.",
-            ),
-            deploymentMissingBodyCli: l10n.t(
-                "Its generated configuration has been removed. Redeploy to create it again.",
-            ),
-            deploymentConfigOutdatedBody: l10n.t(
-                "This deployment is running an earlier version of your configuration. Redeploy it to serve the current one.",
-            ),
             deleteCliDeploymentConfirmMessage: (name: string) =>
                 l10n.t({
                     message:
-                        "The engine for {0} will be stopped and its generated configuration removed, and its endpoints will stop responding.",
+                        "This stops the engine for {0} and removes its generated configuration. Its endpoints stop responding.",
                     args: [name],
                     comment: ["{0} is the deployment name"],
                 }),
-            showEndpoints: l10n.t("Show endpoints"),
-            hideEndpoints: l10n.t("Hide endpoints"),
-            endpointsUnavailableWhenStopped: l10n.t("Start the container to use these endpoints."),
-            selectDeploymentTarget: l10n.t("Select a deployment target"),
-            selectDeploymentTargetDescription: l10n.t(
-                "Choose where to run Data API builder for this database.",
+            endpointsUnavailableWhenStopped: l10n.t(
+                "Restart the deployment to use these endpoints.",
             ),
             deploymentTargetDocker: l10n.t("Local Docker container"),
             deploymentTargetDockerDescription: l10n.t(
-                "Runs Data API builder in a container on this machine, published on a local port.",
+                "Run the API in a Docker container on this machine.",
             ),
-            backToDeployments: l10n.t("Back to deployments"),
-            redeployingContainer: (containerName: string) =>
-                l10n.t({
-                    message: "Redeploying {0}",
-                    args: [containerName],
-                    comment: ["{0} is the Docker container name"],
-                }),
 
             // DAB CLI deployment
             deploymentTargetDabCli: l10n.t("Data API builder CLI"),
-            deploymentTargetDabCliDescription: l10n.t(
-                "Runs Data API builder as a local process on this machine. No Docker required.",
-            ),
-            deployDabCli: l10n.t("Run with the Data API builder CLI"),
-            deployDabCliDescription: (apiTypes: string) =>
-                l10n.t({
-                    message:
-                        "This will run Data API builder as a local process, exposing {0} APIs based on your configuration.",
-                    args: [apiTypes],
-                    comment: ["{0} is a list of API types, e.g. 'REST and GraphQL'"],
-                }),
-            dotnetRequirement: l10n.t(
-                "A .NET runtime is required. The extension downloads the Data API builder CLI and resolves a runtime for it.",
-            ),
-            gettingDabCliReady: l10n.t("Getting Data API builder ready"),
-            gettingDabCli: l10n.t("Getting Data API builder CLI"),
-            downloadingDabCli: l10n.t("Downloading and unpacking the CLI package"),
-            checkingDotnetRuntime: l10n.t("Checking .NET runtime"),
-            resolvingDotnetRuntime: l10n.t("Resolving a runtime that can run the CLI"),
-            validatingDabConfig: l10n.t("Validating configuration"),
-            checkingGeneratedConfig: l10n.t("Checking the generated configuration"),
-            startingDabEngine: l10n.t("Starting Data API builder"),
-            launchingDabEngine: l10n.t("Launching the engine process"),
-            checkingEngineReadiness: l10n.t("Checking engine readiness"),
-            deploymentSettings: l10n.t("Deployment settings"),
-            preparingDeploymentSettings: l10n.t("Preparing deployment settings"),
-            preparingContainerSettings: l10n.t("Preparing container settings"),
+            deploymentTargetDabCliDescription: l10n.t("Run the API as a local process."),
             deploymentName: l10n.t("Name"),
-            deploymentNameHint: l10n.t("A name for this deployment"),
-
             // DAB reset configuration
             resetConfig: l10n.t("Reset"),
-            resetConfigTooltip: l10n.t("Reset the configuration to the defaults for this schema"),
+            resetConfigTooltip: l10n.t("Reset the configuration to the schema defaults"),
             resetConfigConfirmTitle: l10n.t("Reset DAB configuration?"),
             resetConfigConfirmMessage: l10n.t(
-                "This discards all entity, action, column, and advanced settings for this database, including changes made by Copilot, and rebuilds them from the current schema.",
+                "This discards all entity, action, column, and advanced settings, including changes from Copilot, and rebuilds the configuration from the current schema.",
             ),
 
             // DAB Unsupported Reasons
             unsupportedNoPrimaryKey: (sourceType: string = "Table") =>
                 l10n.t({
-                    message:
-                        "{0} must define one or more key fields to be used with Data API builder",
+                    message: "{0} has no key fields. Data API builder requires at least one.",
                     args: [sourceType],
                     comment: ["{0} is the DAB source type, e.g. Table or View"],
                 }),
             unsupportedDataTypes: (columns: string, sourceType: string = "Table") =>
                 l10n.t({
-                    message: "{0} contains column types not supported by Data API builder: {1}",
+                    message: "{0} has column types that Data API builder does not support: {1}",
                     args: [sourceType, columns],
                     comment: [
                         "{0} is the DAB source type, e.g. Table or View",
                         "{1} is a comma-separated list of column names and their data types",
                     ],
                 }),
+            unsupportedUnnamedResultColumns: l10n.t(
+                "A result column has no name. Add an alias to each expression in the result set.",
+            ),
 
-            // DAB Deployment Steps
-            checkingDockerInstallation: l10n.t("Checking Docker installation"),
-            verifyingDockerInstalled: l10n.t("Verifying Docker is installed on your system"),
-            startingDockerDesktop: l10n.t("Starting Docker Desktop"),
-            ensuringDockerDesktopRunning: l10n.t("Ensuring Docker Desktop is running"),
-            checkingDockerEngine: l10n.t("Checking Docker engine"),
-            verifyingDockerEngineReady: l10n.t("Verifying Docker engine is ready"),
-            pullingDabImage: l10n.t("Pulling DAB container image"),
-            downloadingDabImage: l10n.t("Downloading the Data API builder container image"),
-            startingDabContainer: l10n.t("Starting DAB container"),
-            creatingAndStartingContainer: l10n.t("Creating and starting the container"),
-            checkingContainerReadiness: l10n.t("Checking container readiness"),
-            verifyingApiReady: l10n.t("Verifying the API is ready to accept requests"),
             containerLogs: l10n.t("Container logs"),
             showFullErrorMessage: l10n.t("Show full error message"),
             hideFullErrorMessage: l10n.t("Hide full error message"),
@@ -3426,6 +3447,9 @@ export class LocConstants {
             ),
             connection: l10n.t("Connection"),
             database: l10n.t("Database"),
+            selectConnection: l10n.t("Select a connection"),
+            noConnectionsFound: l10n.t("No connections found"),
+            noDatabasesFound: l10n.t("No databases found"),
             defaultUserName: l10n.t("default"),
             folderStructure: l10n.t("Folder Structure"),
             file: l10n.t("File"),
@@ -3737,6 +3761,9 @@ export class LocConstants {
                 }),
             name: l10n.t("Name"),
             enterConnectionGroupName: l10n.t("Enter connection group name"),
+            parentGroup: l10n.t("Parent group"),
+            root: l10n.t("Root"),
+            searchConnectionGroups: l10n.t("Search connection groups"),
             description: l10n.t("Description"),
             enterDescription: l10n.t("Enter description (optional)"),
             color: l10n.t("Color"),
@@ -3745,6 +3772,9 @@ export class LocConstants {
             hue: l10n.t("Hue"),
             saturation: l10n.t("Saturation"),
             brightness: l10n.t("Brightness"),
+            organizationNote: l10n.t(
+                "Connection profiles and groups can also be reorganized into different connection groups by dragging and dropping them in the Connections view.",
+            ),
         };
     }
 
@@ -3755,6 +3785,7 @@ export class LocConstants {
             deploymentDescription: l10n.t("Choose an option to provision a database"),
             localProvisioning: l10n.t("Run locally"),
             remoteProvisioning: l10n.t("Run in the cloud"),
+            deployToCloud: l10n.t("Deploy to the cloud"),
             sqlServerContainerHeader: l10n.t("Local SQL Server database container"),
             dockerSqlServerHeader: l10n.t("Create a Local Docker SQL Server"),
             dockerSqlServerCardHeader: l10n.t("SQL Server container"),
@@ -3950,6 +3981,256 @@ export class LocConstants {
             azureSqlDatabaseDescription: l10n.t(
                 "Start free with the free offer for a fully managed database in Azure. Best for apps you host in Azure.",
             ),
+            deployLocalDatabase: l10n.t("Local database to Azure SQL Database (Preview)"),
+            deployLocalDatabaseDescription: l10n.t(
+                "Checks your local database for Azure compatibility, then deploys its schema, or schema and data, to a new free tier Azure SQL Database.",
+            ),
+            deployToAzureSql: l10n.t("Deploy a database to Azure SQL (Preview)"),
+            deployToAzureSqlDescription: l10n.t(
+                "Create a free tier Azure SQL Database and deploy the schema from your local development database. Your local database and container will not be changed or removed.",
+            ),
+            sourceStep: l10n.t("Choose source database"),
+            compatibilityStep: l10n.t("Verify Azure SQL compatibility"),
+            compatibilityLabel: l10n.t("Compatibility"),
+            azureStep: l10n.t("Configure your Azure SQL database"),
+            reviewStep: l10n.t("Review deployment specifications"),
+            deployStep: l10n.t("Deploying to Azure"),
+            selectLocalDatabase: l10n.t("Select a local database"),
+            localDatabase: l10n.t("Local database"),
+            changeLocalDatabase: l10n.t("Change"),
+            sourceConnection: l10n.t("Connection"),
+            sourceServer: l10n.t("Server"),
+            sourceDatabase: l10n.t("Database"),
+            sourceSqlServer: l10n.t("SQL Server"),
+            sourceSqlAzure: l10n.t("SQL Azure"),
+            sourceStatus: l10n.t("Status"),
+            sourceConnected: l10n.t("Connected"),
+            sourceConnecting: l10n.t("Connecting..."),
+            sourceNotConnected: l10n.t("Not connected"),
+            sourceVersionUnavailable: l10n.t("Not available"),
+            deployDatabaseToAzure: (database: string) =>
+                l10n.t({
+                    message: "Deploy {0} to Azure SQL (Preview)",
+                    args: [database],
+                    comment: ["{0} is the selected database name"],
+                }),
+            compatibilityDescription: (database: string) =>
+                l10n.t({
+                    message: "We'll validate the {0} schema before creating cloud resources.",
+                    args: [database],
+                    comment: ["{0} is the selected database name"],
+                }),
+            compatibilityChecking: l10n.t("Validating database schema"),
+            compatibilityExtractingSchema: l10n.t("Capturing current schema"),
+            compatibilityValidatingSchema: l10n.t("Building and checking Azure SQL support"),
+            compatibilityCheckingPackage: l10n.t("Verifying deployment package"),
+            compatibilityPrerequisites: l10n.t(
+                "This check runs locally and requires the .NET SDK. Restoring SQL build dependencies may require internet access.",
+            ),
+            compatibilityResult: l10n.t("Azure SQL compatibility result"),
+            compatibilityDiagnostics: l10n.t("Compatibility diagnostics"),
+            compatibilityPassed: l10n.t("Compatible with Azure SQL"),
+            compatibilityWarnings: (count: number) =>
+                count === 1
+                    ? l10n.t("Compatible with 1 warning")
+                    : l10n.t("Compatible with {0} warnings", count),
+            compatibilityWarningDescription: (database: string, count: number) =>
+                count === 1
+                    ? l10n.t({
+                          message:
+                              "{0} schema can be deployed to Azure SQL, but we found one item you may want to review.",
+                          args: [database],
+                          comment: ["{0} is the database name"],
+                      })
+                    : l10n.t({
+                          message:
+                              "{0} schema can be deployed to Azure SQL, but we found {1} items you may want to review.",
+                          args: [database, count],
+                          comment: ["{0} is the database name; {1} is the number of warnings"],
+                      }),
+            compatibilityBlocked: l10n.t("Schema isn't compatible with Azure SQL"),
+            compatibilityBlockedDescription: (database: string) =>
+                l10n.t({
+                    message:
+                        "These constructs aren't supported by your Azure SQL Database target. Update {0} schema, then run the check again.",
+                    args: [database],
+                    comment: ["{0} is the selected database name"],
+                }),
+            compatibilityUpdateSource: l10n.t(
+                "Update the source database schema, then run the check again. No Azure resources have been created.",
+            ),
+            openCompatibilityOutput: l10n.t("Open output"),
+            compatibilityFailed: l10n.t("Could not validate compatibility"),
+            compatibilityCancelled: l10n.t("Compatibility check cancelled"),
+            compatibilitySuccessDescription: (database: string) =>
+                l10n.t({
+                    message: "{0} schema packaged and validated successfully.",
+                    args: [database],
+                    comment: ["{0} is the selected database name"],
+                }),
+            compatibilityRetryDescription: l10n.t(
+                "Review the validation details and retry the compatibility check.",
+            ),
+            compatibilitySchemaPackage: l10n.t("Schema package"),
+            compatibilityPackagePassed: l10n.t("Passed"),
+            compatibilityTarget: l10n.t("Azure SQL target"),
+            compatibilitySupported: l10n.t("Supported"),
+            compatibilityValidationDetails: l10n.t("Validation details"),
+            compatibilitySource: l10n.t("Source"),
+            compatibilityCurrentSchema: l10n.t("Current database schema"),
+            compatibilityPackage: l10n.t("Package"),
+            compatibilityPackageSucceeded: l10n.t("Succeeded"),
+            compatibilityTargetPlatform: l10n.t("Target platform"),
+            compatibilityAzureSqlDatabase: l10n.t("Azure SQL Database"),
+            compatibilityDacpac: l10n.t("DACPAC"),
+            compatibilityReferences: l10n.t("Database references"),
+            compatibilityReferencesResolved: l10n.t("Resolved"),
+            compatibilityReferencesUnresolved: l10n.t("Unresolved references reported"),
+            compatibilityObjects: l10n.t("Objects validated"),
+            compatibilitySqlCodeAnalysis: l10n.t("SQL Code Analysis"),
+            compatibilityCodeCompatible: l10n.t("Compatible"),
+            compatibilityWarningCount: (count: number) =>
+                count === 1 ? l10n.t("1 warning") : l10n.t("{0} warnings", count),
+            viewCompatibilityDetails: l10n.t("Show validation details"),
+            hideCompatibilityDetails: l10n.t("Hide validation details"),
+            retryCompatibility: l10n.t("Run check again"),
+            compatibilityErrorCode: l10n.t("Error code"),
+            compatibilityErrorText: l10n.t("Error text"),
+            compatibilityWarningCode: l10n.t("Warning code"),
+            compatibilityWarningText: l10n.t("Warning text"),
+            compatibilityIssueColumn: l10n.t("Issue"),
+            compatibilityLineColumn: l10n.t("Line"),
+            compatibilityDependency: l10n.t("Unresolved schema dependency"),
+            compatibilityTooling: l10n.t("Build or tooling issue"),
+            compatibilityIssue: l10n.t("Schema compatibility issue"),
+            compatibilityLocation: (file: string, line: number) =>
+                l10n.t({
+                    message: "{0}, line {1}",
+                    args: [file, line],
+                    comment: ["{0} is the source file; {1} is its line number"],
+                }),
+            compatibilityContinueBlocked: l10n.t(
+                "Resolve blocking issues and complete compatibility validation before continuing.",
+            ),
+            continueToAzure: l10n.t("Continue to Azure"),
+            reviewAndDeploy: l10n.t("Review and deploy"),
+            reviewDescription: l10n.t("Confirm what will be created, then deploy."),
+            reviewSourceDescription: (engine: string, version: string) =>
+                l10n.t("Local database · {0} {1}", engine, version),
+            reviewTargetDescription: l10n.t("Azure SQL Database · Free tier"),
+            reviewIncludes: l10n.t("Includes"),
+            reviewIncludesObjects: (content: string, count: number) =>
+                count === 1
+                    ? l10n.t("{0} · 1 object", content)
+                    : l10n.t("{0} · {1} objects", content, count.toLocaleString()),
+            reviewViewObjects: l10n.t("View object list"),
+            reviewSchemaObjects: l10n.t("Schema objects"),
+            reviewSearchObjects: l10n.t("Search schema objects"),
+            reviewNoMatchingObjects: l10n.t("No schema objects match your search."),
+            reviewNoObjects: l10n.t("No schema objects were included in the validated package."),
+            reviewCompatibilityPassed: l10n.t("Ready for Azure SQL · 0 blocking"),
+            reviewCompatibilityWarnings: (count: number) =>
+                count === 1
+                    ? l10n.t("Ready for Azure SQL · 1 warning · 0 blocking")
+                    : l10n.t(
+                          "Ready for Azure SQL · {0} warnings · 0 blocking",
+                          count.toLocaleString(),
+                      ),
+            reviewAzureLocation: l10n.t("Azure location"),
+            reviewAzureDestination: (subscription: string, resourceGroup: string, server: string) =>
+                l10n.t({
+                    message: "{0} · {1} · {2}",
+                    args: [subscription, resourceGroup, server],
+                    comment: [
+                        "{0} is the Azure subscription; {1} is the resource group; {2} is the SQL server",
+                    ],
+                }),
+            reviewSchemaNotice: l10n.t(
+                "Database schema will be copied to Azure SQL. Your local database and container will stay unchanged.",
+            ),
+            reviewDataNotice: l10n.t(
+                "Schema and table rows will be copied to Azure SQL. Your local database and container will stay unchanged.",
+            ),
+            createAndDeploy: l10n.t("Create and Deploy"),
+            compatibilityCopyValue: l10n.t("Copy Value"),
+            compatibilityTableActionFailed: (error: string) =>
+                l10n.t({
+                    message: "Unable to complete the diagnostics table action: {0}",
+                    args: [error],
+                    comment: ["{0} is the error returned by a diagnostics table action"],
+                }),
+            deploymentProgress: l10n.t("Deployment progress"),
+            deployingDatabase: (database: string) =>
+                l10n.t({
+                    message: "Deploying {0} to Azure SQL",
+                    args: [database],
+                    comment: ["{0} is the database being deployed"],
+                }),
+            deploymentStageLabels: {
+                authenticating: l10n.t("Authenticate to Azure"),
+                validatingSettings: l10n.t("Validate Azure resources and schema package"),
+                exportingData: l10n.t("Export source schema and data"),
+                creatingDatabase: l10n.t("Create Azure SQL database"),
+                connecting: l10n.t("Connect to Azure SQL"),
+                publishingSchema: l10n.t("Publish validated schema"),
+                importingData: l10n.t("Import schema and data"),
+                verifying: l10n.t("Verify deployment"),
+                savingConnection: l10n.t("Connecting to Azure SQL"),
+            },
+            deploymentReady: l10n.t("Your Azure SQL Database is ready"),
+            deploymentCancelled: l10n.t("Deployment cancelled"),
+            deploymentResourcesRemain: l10n.t(
+                "Any Azure resources created have been left in place. Check the target before retrying and choose a new database name.",
+            ),
+            deploymentLog: l10n.t("View deployment log"),
+            openInAzurePortal: l10n.t("Open in Azure portal"),
+            deploymentScriptsDescription: l10n.t(
+                "Save Infrastructure-as-Code templates to your workspace to recreate this database later. Templates provision infrastructure only; schema and data are not included.",
+            ),
+            deploymentCancelling: l10n.t("Cancelling deployment..."),
+            deploymentSchema: l10n.t("Schema"),
+            deploymentConnection: l10n.t("Connection"),
+            deploymentSource: l10n.t("Source"),
+            deploymentObjects: (count: number) =>
+                count === 1
+                    ? l10n.t("1 object deployed")
+                    : l10n.t({
+                          message: "{0} objects deployed",
+                          args: [count],
+                          comment: ["{0} is the number of verified schema objects"],
+                      }),
+            deploymentConnected: l10n.t("Saved and connected"),
+            whatToDeploy: l10n.t("What to deploy"),
+            schemaAndData: l10n.t("Schema and data"),
+            schemaAndDataDescription: (database: string) =>
+                l10n.t({
+                    message:
+                        "Copy the structure of {0} and the rows in its tables - a working copy of your database, ready to run in Azure SQL.",
+                    args: [database],
+                    comment: ["{0} is the selected local database name"],
+                }),
+            schemaOnly: l10n.t("Schema only"),
+            schemaOnlyDescription: l10n.t(
+                "Deploy tables, views, and procedures without copying any rows. You can move data later.",
+            ),
+            loadingLocalConnections: l10n.t("Loading local connections..."),
+            noLocalServerDatabases: l10n.t("No user databases found on this server."),
+            localServerDatabasesLoadFailed: (error: string) =>
+                l10n.t({
+                    message: "Unable to load databases: {0}. Select Refresh to retry.",
+                    args: [error],
+                    comment: ["{0} is the error returned while loading databases"],
+                }),
+            noLocalConnections: l10n.t(
+                "No saved local connections found. Add a localhost server or database connection in the Connections view, then refresh this list.",
+            ),
+            localConnectionsLoadFailed: (error: string) =>
+                l10n.t({
+                    message: "Unable to load local connections: {0}",
+                    args: [error],
+                    comment: ["{0} is the error returned while loading connections"],
+                }),
+            continueDeployment: l10n.t("Continue"),
             developerContainerPreview: l10n.t("Azure SQL Database container (Preview)"),
             localContainerDescription: l10n.t(
                 "Recommended for new apps or any app deploying to Azure SQL Database. Runs the same engine as Azure SQL Database, so moving to the cloud is usually just a connection string change.",
@@ -3989,6 +4270,9 @@ export class LocConstants {
             engineNotDetected: l10n.t("Engine not detected"),
             selectContainerEngine: l10n.t("Select a container engine"),
             containerEngineDetectionFailed: l10n.t("Container engine detection failed."),
+            containerEngineDetectionRetryHint: l10n.t(
+                "After installing a container engine, select Retry. If it is still not detected, restart VS Code to pick up PATH changes.",
+            ),
             containerEngineNotRunning: (engine: string) =>
                 l10n.t({
                     message: "Unable to connect to {0}. Make sure it is running and retry.",
@@ -5828,11 +6112,13 @@ export class LocConstants {
                 }),
             showReleaseNotesAfterUpdates: l10n.t("Show release notes after updates"),
             addConnection: l10n.t("Add connection"),
-            deploy: l10n.t("Deploy"),
-            moreDeployOptions: l10n.t("More deploy options"),
+            create: l10n.t("Create"),
+            moreCreateOptions: l10n.t("More create options"),
+            newAzureSqlContainer: l10n.t("Local Azure SQL Database container (Preview)"),
             newLocalContainer: l10n.t("Local SQL Server container"),
             newFabricDatabase: l10n.t("SQL database in Fabric"),
             newAzureSqlDatabase: l10n.t("Azure SQL Database"),
+            deployLocalDatabase: l10n.t("Deploy local database to Azure SQL (Preview)"),
             freeTag: l10n.t("Free"),
             moreNewOptions: l10n.t("More new options"),
             newQuery: l10n.t("New query"),
@@ -6018,6 +6304,13 @@ export class LocConstants {
             ),
             featureQueryEditorTitle: l10n.t("Query Editor"),
             featureQueryEditorDescription: l10n.t("Write T-SQL with IntelliSense."),
+            featureQueryPerformanceDashboardTitle: l10n.t("Query Performance Dashboard"),
+            featureQueryPerformanceDashboardHeading: l10n.t(
+                "Query Performance Dashboard (Preview)",
+            ),
+            featureQueryPerformanceDashboardDescription: l10n.t(
+                "Use the Query Performance Dashboard to find query store insights, analyze performance trends, investigate execution plans, and optimize queries with GitHub Copilot.",
+            ),
             featureQueryPlansTitle: l10n.t("Query Plans"),
             featureQueryPlansDescription: l10n.t(
                 "Analyze execution plans with interactive node navigation",
@@ -6111,14 +6404,6 @@ export class LocConstants {
             wtCopilotStep1Description: l10n.t(
                 "Delegate multi-step database tasks to Copilot, from connecting to databases and exploring schemas to running queries and making changes.",
             ),
-            wtCopilotStep2Title: l10n.t("Ask mode"),
-            wtCopilotStep2Description: l10n.t(
-                "Ask questions about your connected database, generate queries, and understand schemas or database objects using natural language using the @mssql command.",
-            ),
-            wtCopilotStep3Title: l10n.t("Query quick actions"),
-            wtCopilotStep3Description: l10n.t(
-                "Explain, fix, or analyze query performance directly from the SQL editor with GitHub Copilot.",
-            ),
             wtCopilotStep4Title: l10n.t("Schema designer"),
             wtCopilotStep4Description: l10n.t(
                 "Visualize and design your database with natural language, while GitHub Copilot turns your requests into tables, relationships, and schema changes.",
@@ -6203,8 +6488,10 @@ export class LocConstants {
             learnMoreAboutTemplate: l10n.t("Learn more about this template"),
 
             videos: l10n.t("Videos"),
-            videoWhatsNewTitle: l10n.t("Explore what's new in the MSSQL extension"),
-            videoWhatsNewSubtitle: l10n.t("Agent skills, SQL formatter, and landing page"),
+            videoWhatsNewTitle: l10n.t("Explore what's new in the MSSQL extension (v1.48)"),
+            videoWhatsNewSubtitle: l10n.t(
+                "Local Azure SQL Database container, query performance dashboard, and more",
+            ),
             videoGettingStartedTitle: l10n.t(
                 "Getting started with the MSSQL extension in 5 minutes",
             ),
@@ -6270,6 +6557,16 @@ export class LocConstants {
             reportBug: l10n.t("Report a bug"),
             requestFeature: l10n.t("Request a feature"),
             joinDiscussions: l10n.t("Join the discussions"),
+
+            eventDates: l10n.t("Event dates"),
+            eventLocation: l10n.t("Event location"),
+            copyDiscountCode: (code: string) =>
+                l10n.t({
+                    message: "Copy discount code {0}",
+                    args: [code],
+                    comment: ["{0} is a registration discount code, e.g. VSCODE200"],
+                }),
+            discountCodeCopied: l10n.t("Discount code copied"),
         };
     }
 }

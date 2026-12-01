@@ -11,7 +11,6 @@ export const extensionConfigSectionName = "mssql";
 export const telemetryConfigSectionName = "telemetry";
 export const configProfilerEventBufferSize = "profiler.eventBufferSize";
 export const mssqlProviderName = "MSSQL";
-export const mssqlChatParticipantName = "mssql"; // must be the same as the one in package.json
 export const noneProviderName = "None";
 export const objectExplorerId = "objectExplorer";
 export const objectExplorerFilterEncryptionKeySecretStorageKey =
@@ -30,6 +29,7 @@ export const disconnectedServerNodeType = "disconnectedServer";
 export const disconnected = "disconnected";
 export const serverLabel = "Server";
 export const disconnectedDockerContainer = "disconnectedDockerContainer";
+export const disconnectedDockerContainerDatabase = "disconnectedDockerContainerDatabase";
 export const dockerContainer = "DockerContainer";
 export const dockerContainerDatabase = "DockerContainerDatabase";
 export const databasesSubNodeType = "Databases";
@@ -73,7 +73,6 @@ export const cmdCancelBackgroundTask = "mssql.cancelBackgroundTask";
 export const cmdBackgroundTaskAction = "mssql.backgroundTaskAction";
 export const backgroundTaskLogUriScheme = "mssql-background-task-log";
 export const cmdNewQuery = "mssql.newQuery";
-export const cmdCopilotNewQueryWithConnection = "mssql.copilot.newQueryWithConnection";
 export const cmdSchemaCompare = "mssql.schemaCompare";
 export const cmdTableExplorer = "mssql.tableExplorer";
 export const cmdSearchDatabase = "mssql.searchDatabase";
@@ -94,17 +93,14 @@ export const cmdClearPooledConnections = "mssql.clearPooledConnections";
 export const cmdRebuildIntelliSenseCache = "mssql.rebuildIntelliSenseCache";
 export const cmdAddObjectExplorer = "mssql.addObjectExplorer";
 export const cmdConnectionGroupCreate = "mssql.connectionGroups.create";
+export const cmdConnectionGroupCreateWithParent = "mssql.connectionGroups.createWithParent";
 export const cmdConnectionGroupEdit = "mssql.connectionGroups.edit";
 export const cmdConnectionGroupDelete = "mssql.connectionGroups.delete";
 export const cmdObjectExplorerNewQuery = "mssql.objectExplorerNewQuery";
 export const cmdCreateDatabase = "mssql.createDatabase";
 export const cmdDropDatabase = "mssql.dropDatabase";
 export const cmdRenameDatabase = "mssql.renameDatabase";
-export const cmdChatWithDatabase = "mssql.objectExplorerChatWithDatabase";
 export const cmdChatWithDatabaseInAgentMode = "mssql.objectExplorerChatWithDatabaseInAgentMode";
-export const cmdExplainQuery = "mssql.copilot.explainQuery";
-export const cmdRewriteQuery = "mssql.copilot.rewriteQuery";
-export const cmdAnalyzeQueryPerformance = "mssql.copilot.analyzeQueryPerformance";
 export const cmdRemoveObjectExplorerNode = "mssql.removeObjectExplorerNode";
 export const cmdRefreshObjectExplorerNode = "mssql.refreshObjectExplorerNode";
 export const cmdDisconnectObjectExplorerNode = "mssql.disconnectObjectExplorerNode";
@@ -156,6 +152,7 @@ export const cmdDesignSchema = "mssql.schemaDesigner";
 export const cmdDesignSchemaForTable = "mssql.schemaDesignerForTable";
 export const cmdBuildDataApi = "mssql.buildDataApi";
 export const cmdDeployNewDatabase = "mssql.deployNewDatabase";
+export const cmdDeployDatabaseToAzure = "mssql.deployDatabaseToAzure";
 export const cmdStopContainer = "mssql.stopContainer";
 export const cmdDeleteContainer = "mssql.deleteContainer";
 export const cmdStartContainer = "mssql.startContainer";
@@ -359,6 +356,7 @@ export const configPersistQueryResultTabs = "persistQueryResultTabs";
 export const configQueryHistoryLimit = "queryHistoryLimit";
 export const configEnableQueryHistoryCapture = "enableQueryHistoryCapture";
 export const configEnableQueryHistoryFeature = "enableQueryHistoryFeature";
+export const configDefaultSqlCmdMode = "query.defaultSqlCmdMode";
 export const configQueryCompletionSoundEnabled = "query.playCompletionSound";
 export const configQueryCompletionSoundFile = "query.completionSoundFile";
 export const configEnableExperimentalFeatures = "mssql.enableExperimentalFeatures";
@@ -375,7 +373,6 @@ export const configResultsGridShowGridLines = "resultsGrid.showGridLines";
 export const configResultsGridRowPadding = "resultsGrid.rowPadding";
 export const configResultsGridRightAlignNumbers = "resultsGrid.rightAlignNumbers";
 export const configAutoDisableNonTSqlLanguageService = "mssql.autoDisableNonTSqlLanguageService";
-export const copilotDebugLogging = "mssql.copilotDebugLogging";
 export const configSelectedAzureSubscriptions = "mssql.selectedAzureSubscriptions";
 export const configSelectedFabricWorkspaces = "mssql.selectedFabricWorkspaces";
 export const configShowActiveConnectionAsCodeLensSuggestion =
@@ -384,11 +381,8 @@ export const configStatusBarConnectionInfoMaxLength = "statusBar.connectionInfoM
 export const configStatusBarEnableConnectionColor = "mssql.statusBar.enableConnectionColor";
 export const configStatusBarShowQueryExecutionStatus = "statusBar.showQueryExecutionStatus";
 export const configStatusBarShowServerProcessId = "statusBar.showServerProcessId";
-export const configDabCliPackageFeedUrl = "mssql.dab.cliPackageFeedUrl";
 export const configSchemaDesignerEnableExpandCollapseButtons =
     "mssql.schemaDesigner.enableExpandCollapseButtons";
-export const configSchemaDesignerEnableDeploymentsView =
-    "mssql.schemaDesigner.enableDeploymentsView";
 export const configSavePasswordsUntilRestart =
     "mssql.connectionManagement.rememberPasswordsUntilRestart";
 export const configAutoRevealResultsPanel = "mssql.autoRevealResultsPanel";
@@ -414,6 +408,17 @@ export enum NewEditorConnectionBehavior {
     TransferActive = "transferActive",
     /** Connect using the profile identified by mssql.defaultConnectionId. */
     DefaultConnection = "defaultConnection",
+}
+
+/**
+ * Values for the mssql.query.defaultSqlCmdMode setting, which controls the initial
+ * SQLCMD mode of newly opened SQL editors.
+ */
+export enum DefaultSqlCmdMode {
+    /** Editors open with SQLCMD mode disabled. */
+    Disabled = "disabled",
+    /** Editors open with SQLCMD mode enabled. */
+    Enabled = "enabled",
 }
 
 // Built into VS Code

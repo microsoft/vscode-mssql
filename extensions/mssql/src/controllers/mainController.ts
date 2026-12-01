@@ -7,6 +7,7 @@ import * as events from "events";
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
+import { getConnectionTelemetryInfo } from "../utils/telemetryUtils";
 import { QueryStudioCompletionMetadataResolver } from "../queryStudio/queryStudioCompletionMetadataResolver";
 import { setSharedInlineCompletionProvider } from "../copilot/inlineCompletionShared";
 import type { IConnectionInfo, SchemaCompareEndpointInfo } from "vscode-mssql";
@@ -16,6 +17,7 @@ import * as Constants from "../constants/constants";
 import * as LocalizedConstants from "../constants/locConstants";
 import { CloudDeployService } from "../cloudDeploy/cloudDeployService";
 import SqlToolsServerClient from "../languageservice/serviceclient";
+import { changeSqlCmdModeForFile } from "../languageservice/utils";
 import { Perf } from "../perf/perfTelemetry";
 import * as ConnInfo from "../models/connectionInfo";
 import {
@@ -101,7 +103,6 @@ import { SchemaDesignerWebviewManager } from "../schemaDesigner/schemaDesignerWe
 import { PublishProjectWebViewController } from "../publishProject/publishProjectWebViewController";
 import { CodeAnalysisWebViewController } from "../codeAnalysis/codeAnalysisWebViewController";
 import { ConnectionNode } from "../objectExplorer/nodes/connectionNode";
-import { CopilotService } from "../services/copilotService";
 import * as Prompts from "../copilot/prompts";
 import {
     CancelableLoadingNode,
@@ -189,6 +190,8 @@ import {
 import { RecentSqlFilesStore } from "../models/recentSqlFilesStore";
 import { AgentPluginsInstaller, AgentSkillsDownloads } from "../agentPlugins/agentPluginsInstaller";
 import { DeploymentType, isDeploymentType } from "../sharedInterfaces/deployment";
+import type { LocalDatabaseSource } from "../sharedInterfaces/azureSqlDatabase";
+import { getLocalDatabaseSources } from "../deployment/localToCloudHelpers";
 import { AzureDataStudioMigrationWebviewController } from "./azureDataStudioMigrationWebviewController";
 import { ShortcutsConfigurationWebviewController } from "./shortcutsConfigurationWebviewController";
 import { ILogger } from "../sharedInterfaces/logger";
@@ -253,7 +256,6 @@ export default class MainController implements vscode.Disposable {
     public azureResourceService: AzureResourceService;
     public azureBlobService: AzureBlobService;
     public tableDesignerService: TableDesignerService;
-    public copilotService: CopilotService;
     public configuration: vscode.WorkspaceConfiguration;
     public objectExplorerTree: vscode.TreeView<TreeNodeInfo>;
     public executionPlanService: ExecutionPlanService;
@@ -412,6 +414,10 @@ export default class MainController implements vscode.Disposable {
                 await this.onClearPooledConnections();
             });
             this.registerCommandWithArgs(Constants.cmdDeployNewDatabase);
+            this.registerCommandWithArgs(Constants.cmdDeployDatabaseToAzure);
+            this._event.on(Constants.cmdDeployDatabaseToAzure, (node?: TreeNodeInfo) => {
+                this.onDeployDatabaseToAzure(node);
+            });
             this._event.on(Constants.cmdDeployNewDatabase, (args?: any) => {
                 let initialConnectionGroup: string | undefined;
                 let initialDeploymentType: DeploymentType | undefined;
@@ -474,8 +480,8 @@ export default class MainController implements vscode.Disposable {
                 },
             );
             this.registerCommand(Constants.cmdToggleSqlCmd);
-            this._event.on(Constants.cmdToggleSqlCmd, async () => {
-                await this.onToggleSqlCmd();
+            this._event.on(Constants.cmdToggleSqlCmd, () => {
+                this.onToggleSqlCmd();
             });
             this.registerCommand(Constants.cmdAadRemoveAccount);
             this._event.on(Constants.cmdAadRemoveAccount, () =>
@@ -567,110 +573,24 @@ export default class MainController implements vscode.Disposable {
                     .update(Constants.cmdObjectExplorerGroupBySchemaFlagName, false, true);
             });
 
-            const launchEditorChatWithPrompt = async (
-                prompt: string,
-                selectionPrompt: string | undefined = undefined,
-            ) => {
-                const activeEditor = vscode.window.activeTextEditor;
-                const uri = activeEditor?.document.uri.toString();
-                const promptToUse =
-                    activeEditor?.selection.isEmpty || !selectionPrompt ? prompt : selectionPrompt;
-                if (!uri) {
-                    // No active editor, so don't open chat
-                    // TODO: Show a message to the user
-                    return;
-                }
-                // create new connection
-                if (!this.connectionManager.isConnected(uri)) {
-                    await this.promptToConnect();
-                    sendActionEvent(TelemetryViews.QueryEditor, TelemetryActions.CreateConnection);
-                }
-
-                // Open chat window
-                vscode.commands.executeCommand("workbench.action.chat.open", promptToUse);
-            };
-
-            this.registerCommandWithArgs(Constants.cmdChatWithDatabase);
-            this._event.on(Constants.cmdChatWithDatabase, async (treeNodeInfo: TreeNodeInfo) => {
-                sendActionEvent(TelemetryViews.MssqlCopilot, TelemetryActions.ChatWithDatabase);
-
-                const connectionCredentials = Object.assign({}, treeNodeInfo.connectionProfile);
-                const databaseName = ObjectExplorerUtils.getDatabaseName(treeNodeInfo);
-                if (
-                    databaseName !== connectionCredentials.database &&
-                    databaseName !== LocalizedConstants.defaultDatabaseLabel
-                ) {
-                    connectionCredentials.database = databaseName;
-                } else if (databaseName === LocalizedConstants.defaultDatabaseLabel) {
-                    connectionCredentials.database = "";
-                }
-
-                // Check if the active document already has this database as a connection.
-                var alreadyActive = false;
-                let activeEditor = vscode.window.activeTextEditor;
-                if (activeEditor) {
-                    const uri = activeEditor.document.uri.toString();
-                    const connection = this._connectionMgr.getConnectionInfo(uri);
-                    if (connection) {
-                        if (
-                            connection.credentials.user === connectionCredentials.user &&
-                            connection.credentials.database === connectionCredentials.database
-                        ) {
-                            alreadyActive = true;
-                        }
-                    }
-                }
-
-                if (!alreadyActive) {
-                    treeNodeInfo.updateConnectionProfile(connectionCredentials);
-                    await this.sqlDocumentService.newQuery({
-                        connectionStrategy: ConnectionStrategy.CopyConnectionFromInfo,
-                        connectionInfo: connectionCredentials,
-                    });
-
-                    // Check if the new editor was created
-                    activeEditor = vscode.window.activeTextEditor;
-                    if (activeEditor) {
-                        const documentText = activeEditor.document.getText();
-                        if (documentText.length === 0) {
-                            // The editor is empty; safe to insert text
-                            const server = connectionCredentials.server;
-                            await activeEditor.edit((editBuilder) => {
-                                editBuilder.insert(
-                                    new vscode.Position(0, 0),
-                                    `-- @${Constants.mssqlChatParticipantName} Chat Query Editor (${server}:${connectionCredentials.database}:${connectionCredentials.user})\n`,
-                                );
-                            });
-                        } else {
-                            // The editor already contains text
-                            this._logger.error("Chat with database: unable to open editor");
-                        }
-                    } else {
-                        // The editor was somehow not created
-                        vscode.window.showErrorMessage("Chat with database: unable to open editor");
-                    }
-                }
-
-                if (activeEditor) {
-                    // Open chat window
-                    vscode.commands.executeCommand(
-                        "workbench.action.chat.open",
-                        `@${Constants.mssqlChatParticipantName} Hello!`,
-                    );
-                }
-            });
-
             this.registerCommandWithArgs(Constants.cmdChatWithDatabaseInAgentMode);
             this._event.on(
                 Constants.cmdChatWithDatabaseInAgentMode,
                 async (treeNodeInfo: TreeNodeInfo) => {
+                    const databaseName = ObjectExplorerUtils.getDatabaseName(treeNodeInfo);
                     sendActionEvent(
                         TelemetryViews.MssqlCopilot,
                         TelemetryActions.ChatWithDatabaseInAgentMode,
+                        getConnectionTelemetryInfo(
+                            this._connectionMgr,
+                            treeNodeInfo.connectionProfile,
+                            databaseName === LocalizedConstants.defaultDatabaseLabel
+                                ? ""
+                                : (databaseName ?? ""),
+                        ),
                     );
 
                     const connectionCredentials = Object.assign({}, treeNodeInfo.connectionProfile);
-                    const databaseName = ObjectExplorerUtils.getDatabaseName(treeNodeInfo);
                     if (
                         databaseName &&
                         databaseName !== connectionCredentials.database &&
@@ -705,17 +625,6 @@ export default class MainController implements vscode.Disposable {
                 },
             );
 
-            // -- NEW QUERY WITH CONNECTION (Copilot) --
-            this.registerCommandWithArgs(Constants.cmdCopilotNewQueryWithConnection);
-            this._event.on(
-                Constants.cmdCopilotNewQueryWithConnection,
-                (args?: { forceNewEditor?: boolean; forceConnect?: boolean }) => {
-                    void this.runAndLogErrors(
-                        this.onNewQueryWithConnection(args?.forceNewEditor, args?.forceConnect),
-                    );
-                },
-            );
-
             // -- PUBLISH PROJECT --
             this._context.subscriptions.push(
                 vscode.commands.registerCommand(
@@ -734,42 +643,6 @@ export default class MainController implements vscode.Disposable {
                         await this.onConfigureCodeAnalysisSettings(projectFilePath);
                     },
                 ),
-            );
-
-            // -- EXPLAIN QUERY --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdExplainQuery, async () => {
-                    sendActionEvent(TelemetryViews.MssqlCopilot, TelemetryActions.ExplainQuery);
-
-                    await launchEditorChatWithPrompt(
-                        Prompts.explainQueryPrompt,
-                        Prompts.explainQuerySelectionPrompt,
-                    );
-                }),
-            );
-
-            // -- REWRITE QUERY --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdRewriteQuery, async () => {
-                    sendActionEvent(TelemetryViews.MssqlCopilot, TelemetryActions.RewriteQuery);
-
-                    await launchEditorChatWithPrompt(
-                        Prompts.rewriteQueryPrompt,
-                        Prompts.rewriteQuerySelectionPrompt,
-                    );
-                }),
-            );
-
-            // -- ANALYZE QUERY PERFORMANCE --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdAnalyzeQueryPerformance, async () => {
-                    sendActionEvent(
-                        TelemetryViews.MssqlCopilot,
-                        TelemetryActions.AnalyzeQueryPerformance,
-                    );
-
-                    await launchEditorChatWithPrompt(Prompts.analyzeQueryPerformancePrompt);
-                }),
             );
 
             this.initializeQueryHistory();
@@ -807,12 +680,13 @@ export default class MainController implements vscode.Disposable {
             this.azureBlobService = new AzureBlobService(SqlToolsServerClient.instance);
 
             this.tableDesignerService = new TableDesignerService(SqlToolsServerClient.instance);
-            this.copilotService = new CopilotService(SqlToolsServerClient.instance);
             this.schemaDesignerService = new SchemaDesignerService(SqlToolsServerClient.instance);
 
             // Initialize profiler service and session manager
             const profilerService = new ProfilerService(this._connectionMgr.client);
-            const profilerSessionManager = new ProfilerSessionManager(profilerService);
+            const profilerSessionManager = new ProfilerSessionManager(profilerService, (uri) =>
+                getConnectionTelemetryInfo(this._connectionMgr, uri),
+            );
 
             // Initialize profiler controller
             this.profilerController = new ProfilerController(
@@ -1114,6 +988,7 @@ export default class MainController implements vscode.Disposable {
     }
 
     private async openCopilotChatFromUi(args?: CopilotChat.OpenFromUiArgs): Promise<void> {
+        const designer = SchemaDesignerWebviewManager.getInstance().getActiveDesigner();
         const scenario = args?.scenario ?? "schemaDesigner";
         const entryPoint = args?.entryPoint ?? "schemaDesignerToolbar";
         const promptOverride = args?.prompt?.trim();
@@ -1122,6 +997,7 @@ export default class MainController implements vscode.Disposable {
             reason?: "noActiveDesigner" | "chatCommandMissing",
         ) => {
             sendActionEvent(TelemetryViews.SchemaDesigner, TelemetryActions.Open, {
+                ...designer?.telemetryContext,
                 additionalProps: {
                     entryPoint,
                     scenario,
@@ -1132,7 +1008,7 @@ export default class MainController implements vscode.Disposable {
             });
         };
 
-        if (!SchemaDesignerWebviewManager.getInstance().getActiveDesigner()) {
+        if (!designer) {
             sendCopilotChatEntryTelemetry(false, "noActiveDesigner");
             vscode.window.showErrorMessage(
                 LocalizedConstants.MssqlChatAgent.schemaDesignerNoActiveDesigner,
@@ -1186,6 +1062,8 @@ export default class MainController implements vscode.Disposable {
             this._context,
             this._statusview,
             this.executionPlanService,
+            undefined,
+            (uri) => getConnectionTelemetryInfo(this._connectionMgr, uri),
         );
 
         // Init connection manager and connection MRU
@@ -2346,20 +2224,36 @@ export default class MainController implements vscode.Disposable {
             ),
         );
 
-        this.registerCommand(Constants.cmdConnectionGroupCreate);
-        this._event.on(Constants.cmdConnectionGroupCreate, () => {
+        const openCreateConnectionGroupDialog = (parentGroupId?: string) => {
             const connGroupDialog = this._instantiationService.createInstance(
                 ConnectionGroupWebviewController,
                 undefined,
+                parentGroupId,
             );
             connGroupDialog.revealToForeground();
+        };
+
+        this.registerCommand(Constants.cmdConnectionGroupCreate);
+        this._event.on(Constants.cmdConnectionGroupCreate, () => {
+            openCreateConnectionGroupDialog();
         });
+
+        this.registerCommandWithArgs(Constants.cmdConnectionGroupCreateWithParent);
+        this._event.on(
+            Constants.cmdConnectionGroupCreateWithParent,
+            (node: ConnectionGroupNode) => {
+                if (node instanceof ConnectionGroupNode) {
+                    openCreateConnectionGroupDialog(node.connectionGroup.id);
+                }
+            },
+        );
 
         this.registerCommandWithArgs(Constants.cmdConnectionGroupEdit);
         this._event.on(Constants.cmdConnectionGroupEdit, (node: ConnectionGroupNode) => {
             const connGroupDialog = this._instantiationService.createInstance(
                 ConnectionGroupWebviewController,
                 node.connectionGroup,
+                undefined,
             );
             connGroupDialog.revealToForeground();
         });
@@ -3146,27 +3040,16 @@ export default class MainController implements vscode.Disposable {
     /**
      * Handles the command to toggle SQLCMD mode
      */
-    private async onToggleSqlCmd(): Promise<void> {
-        let isSqlCmd: boolean;
+    private onToggleSqlCmd(): void {
         const uri = Utils.getActiveTextEditorUri();
-        if (!uri) {
+        if (!uri || !Utils.isEditingSqlFile()) {
             vscode.window.showWarningMessage(LocalizedConstants.msgOpenSqlFile);
             return;
         }
-        const queryRunner = this._outputContentProvider.getQueryRunner(uri);
-        // if a query runner exists, use it
-        if (queryRunner) {
-            isSqlCmd = queryRunner.isSqlCmd;
-        } else {
-            // otherwise create a new query runner
-            isSqlCmd = false;
-            const editor = vscode.window.activeTextEditor;
-            const title = path.basename(editor?.document.fileName ?? uri);
-            await this._outputContentProvider.createQueryRunner(this._statusview, uri, title);
-        }
-        await this._outputContentProvider.toggleSqlCmd(uri);
-        await this._connectionMgr.onChooseLanguageFlavor(true, !isSqlCmd);
-        this._statusview.sqlCmdModeChanged(uri, !isSqlCmd);
+        const isSqlCmd = !this._statusview.getSqlCmdMode(uri);
+        this._outputContentProvider.setSqlCmdMode(uri, isSqlCmd);
+        this._statusview.sqlCmdModeChanged(uri, isSqlCmd);
+        changeSqlCmdModeForFile(SqlToolsServerClient.instance, uri, isSqlCmd);
     }
 
     /**
@@ -3297,65 +3180,11 @@ export default class MainController implements vscode.Disposable {
         return false;
     }
 
-    /**
-     * Opens a new SQL editor and/or prompts for a connection based on current state and parameters
-     * @param forceNewEditor If true, always creates a new editor. If false, uses current editor if it's a SQL file
-     * @param forceConnect If true, always prompts for connection even if already connected
-     */
-    public async onNewQueryWithConnection(
-        forceNewEditor?: boolean,
-        forceConnect?: boolean,
-    ): Promise<boolean> {
-        const activeEditor = vscode.window.activeTextEditor;
-        const activeUri = activeEditor?.document.uri.toString();
-        const isSqlEditor = activeEditor?.document.languageId === Constants.languageId;
-        const isConnected = activeUri ? this.connectionManager.isConnected(activeUri) : false;
-
-        sendActionEvent(
-            TelemetryViews.MssqlCopilot,
-            TelemetryActions.CopilotNewQueryWithConnection,
-            {
-                additionalProps: {
-                    forceNewEditor: forceNewEditor?.toString() ?? "false",
-                    forceConnect: forceConnect?.toString() ?? "false",
-                    isSqlEditor: isSqlEditor.toString(),
-                    isConnected: isConnected.toString(),
-                },
-            },
-        );
-
-        // Determine if we need to open a new editor
-        const shouldOpenNewEditor = forceNewEditor || !isSqlEditor;
-
-        // Determine if we need to connect
-        const shouldConnect = forceConnect || !isConnected;
-
-        // If already connected to a SQL editor and not forcing changes, do nothing
-        if (isSqlEditor && isConnected && !forceNewEditor && !forceConnect) {
-            return true;
-        }
-
-        // Open new editor if needed
-        if (shouldOpenNewEditor) {
-            const document = await vscode.workspace.openTextDocument({
-                language: "sql",
-                content: "",
-            });
-            await vscode.window.showTextDocument(document);
-        }
-
-        // Connect if needed
-        if (shouldConnect) {
-            return await this.promptToConnect();
-        }
-
-        return true;
-    }
-
     public onDeployNewDatabase(
         initialConnectionGroup?: string,
         initialDeploymentType?: DeploymentType,
         containerConnect?: ContainerConnectAdapter,
+        initialLocalDatabaseSource?: LocalDatabaseSource,
     ): void {
         sendActionEvent(TelemetryViews.Deployment, TelemetryActions.OpenDeployment);
 
@@ -3365,8 +3194,32 @@ export default class MainController implements vscode.Disposable {
             initialConnectionGroup,
             initialDeploymentType,
             containerConnect,
+            initialLocalDatabaseSource,
         );
         reactPanel.revealToForeground();
+    }
+
+    public onDeployDatabaseToAzure(node?: TreeNodeInfo): void {
+        const isDatabase =
+            node instanceof TreeNodeInfo &&
+            (node.nodeType === "Database" ||
+                node.context.subType === "Database" ||
+                node.context.subType === "DockerContainerDatabase");
+        const source = isDatabase
+            ? getLocalDatabaseSources([
+                  {
+                      ...node.connectionProfile,
+                      database: ObjectExplorerUtils.getDatabaseName(node),
+                  },
+              ])[0]
+            : undefined;
+        if (!source?.database) {
+            void vscode.window.showErrorMessage(
+                LocalizedConstants.LocalToCloud.localDatabaseRequired,
+            );
+            return;
+        }
+        this.onDeployNewDatabase(node.connectionProfile.groupId, undefined, undefined, source);
     }
 
     /**
@@ -3698,7 +3551,11 @@ export default class MainController implements vscode.Disposable {
 
         const result = await this.promptToConnect();
         if (result) {
-            sendActionEvent(TelemetryViews.QueryEditor, TelemetryActions.CreateConnection);
+            sendActionEvent(
+                TelemetryViews.QueryEditor,
+                TelemetryActions.CreateConnection,
+                getConnectionTelemetryInfo(this._connectionMgr, uri),
+            );
         }
         return result;
     }
