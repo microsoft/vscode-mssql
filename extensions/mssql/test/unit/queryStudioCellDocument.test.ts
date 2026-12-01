@@ -91,6 +91,12 @@ suite("Query Studio cell document", () => {
             );
         });
 
+        test("JSON formatting preserves decimal trailing zeros (#23339)", () => {
+            expect(prettyPrintCellText('{"MyDecimal":9.00}', "json")).to.equal(
+                '{\n  "MyDecimal": 9.00\n}',
+            );
+        });
+
         test("JSON pretty-prints with 2-space indentation", () => {
             expect(prettyPrintCellText('{"a":1,"b":[1,2]}', "json")).to.equal(
                 '{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}',
