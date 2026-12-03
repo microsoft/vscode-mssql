@@ -45,8 +45,16 @@ export class ReactViteStackProvider implements StackProvider {
     public readonly kind = "static" as const;
     public readonly defaultPort = 5173;
     public readonly buildOutputDir = "app/dist";
-    public readonly supportedTemplates: UiTemplateId[] = ["list-form", "dashboard", "admin-table"];
+    public readonly supportedTemplates: UiTemplateId[] = [
+        "auto",
+        "workspace",
+        "dashboard",
+        "board",
+        "calendar",
+        "grid",
+    ];
     public readonly templateRootDir: string;
+    public readonly uiSourceDir = "app/src";
 
     constructor(templatesBaseDir?: string) {
         const baseDir = templatesBaseDir ?? path.resolve(__dirname, "..", "..", "..", "templates");

@@ -152,6 +152,11 @@ export interface MssqlWebviewPanelOptions {
      * As it can be frustrating for users to see the restore prompt for every webview panel.
      */
     showRestorePromptAfterClose?: boolean;
+    /**
+     * A panel to take over instead of creating one: another controller let go of it, so the
+     * same editor tab shows this webview next. Its title becomes `title`.
+     */
+    panel?: vscode.WebviewPanel;
 }
 
 export enum ColorThemeKind {

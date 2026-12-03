@@ -50,19 +50,27 @@ export class WebviewPanelController<State, Reducers, Result = void> extends Webv
     }
 
     protected createWebviewPanel() {
-        this._panel = vscode.window.createWebviewPanel(
-            "mssql-react-webview",
-            this._options.title,
-            {
-                viewColumn: this._options.viewColumn,
-                preserveFocus: this._options.preserveFocus,
-            },
-            {
-                enableScripts: true,
-                retainContextWhenHidden: true,
-                localResourceRoots: [vscode.Uri.file(this._context.extensionPath)],
-            },
-        );
+        // A panel handed over by another controller is used once; a restore creates a new one.
+        const handedOver = this._options.panel;
+        this._options = { ...this._options, panel: undefined };
+        if (handedOver) {
+            this._panel = handedOver;
+            this._panel.title = this._options.title;
+        } else {
+            this._panel = vscode.window.createWebviewPanel(
+                "mssql-react-webview",
+                this._options.title,
+                {
+                    viewColumn: this._options.viewColumn,
+                    preserveFocus: this._options.preserveFocus,
+                },
+                {
+                    enableScripts: true,
+                    retainContextWhenHidden: true,
+                    localResourceRoots: [vscode.Uri.file(this._context.extensionPath)],
+                },
+            );
+        }
 
         this._panel.webview.html = this._getHtmlTemplate();
         this._panel.iconPath = this._options.iconPath;
@@ -134,6 +142,16 @@ export class WebviewPanelController<State, Reducers, Result = void> extends Webv
 
     public set showRestorePromptAfterClose(value: boolean) {
         this._options.showRestorePromptAfterClose = value;
+    }
+
+    /**
+     * Disposes this controller but leaves its panel open. Pass the panel to another controller
+     * (the `panel` option) to show that webview in the same editor tab.
+     */
+    public releasePanel(): vscode.WebviewPanel {
+        const panel = this._panel;
+        this.dispose();
+        return panel;
     }
 
     public override dispose(): void {

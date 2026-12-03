@@ -40,6 +40,7 @@
         "onNotebook:jupyter-notebook",
         "onView:dataworkspace.views.main",
         "workspaceContains:**/*.sqlproj",
+        "workspaceContains:sqlapp.json",
         "onCustomEditor:mssql.queryStudio"
     ],
     "main": "./dist/extension",
@@ -225,6 +226,11 @@
                 "id": "mssql-sqltools-mcp",
                 "when": "config.mssql.copilot.enableSqlToolsMcp",
                 "label": "%mssql.sqlToolsMcp.serverLabel%"
+            },
+            {
+                "id": "mssql-sqlapps",
+                "when": "config.mssql.sqlApps.enabled",
+                "label": "%mssql.sqlApps.mcpServerLabel%"
             }
         ],
         "viewsContainers": {
@@ -647,14 +653,9 @@
                     "group": "navigation@2"
                 },
                 {
-                    "command": "mssql.sqlApps.openHome",
-                    "when": "view == mssql.sqlApps",
-                    "group": "1_sqlApps@1"
-                },
-                {
                     "command": "mssql.sqlApps.addExistingApp",
                     "when": "view == mssql.sqlApps",
-                    "group": "1_sqlApps@2"
+                    "group": "1_sqlApps@1"
                 }
             ],
             "view/item/context": [
@@ -881,7 +882,7 @@
                 },
                 {
                     "command": "mssql.objectExplorerNewQuery",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "1_MSSQL_primary@1"
                 },
                 {
@@ -896,7 +897,7 @@
                 },
                 {
                     "command": "mssql.disconnectObjectExplorerNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Server)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Server)\\b/",
                     "group": "2_MSSQL_connection@2"
                 },
                 {
@@ -911,22 +912,22 @@
                 },
                 {
                     "command": "mssql.profiler.launchFromDatabase",
-                    "when": "view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "3_MSSQL_databaseDiscover@2"
                 },
                 {
                     "command": "mssql.schemaDesigner",
-                    "when": "view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "2a_MSSQL_databaseDesign@1"
                 },
                 {
                     "command": "mssql.buildDataApi",
-                    "when": "view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "2a_MSSQL_databaseDesign@2"
                 },
                 {
                     "command": "mssql.schemaCompare",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "7_MSSQL_compareAndDacpac@1"
                 },
                 {
@@ -936,27 +937,27 @@
                 },
                 {
                     "command": "mssql.searchDatabase",
-                    "when": "view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "3_MSSQL_databaseDiscover@1"
                 },
                 {
                     "command": "mssql.performance.openDashboard",
-                    "when": "mssql.performanceMonitoringActive && config.mssql.performanceMonitoring.enabled && view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase|disconnectedDockerContainerDatabase)\\b/)",
+                    "when": "mssql.performanceMonitoringActive && config.mssql.performanceMonitoring.enabled && (view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase|disconnectedDockerContainerDatabase)\\b/)",
                     "group": "3_MSSQL_databaseDiscover@3"
                 },
                 {
                     "command": "mssql.openInFabricDatabaseHub",
-                    "when": "view == objectExplorer && viewItem =~ /\\bdatabaseHub=(yes|maybe)\\b/ && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bdatabaseHub=(yes|maybe)\\b/ && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "3_MSSQL_databaseDiscover@4"
                 },
                 {
                     "command": "mssql.openInFabricDatabaseHub",
-                    "when": "view == objectExplorer && viewItem =~ /\\bdatabaseHub=(yes|maybe)\\b/ && viewItem =~ /\\btype=(Server|disconnectedServer)\\b/ && !(viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bdatabaseHub=(yes|maybe)\\b/ && viewItem =~ /\\btype=(Server|disconnectedServer)\\b/ && !(viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "4_MSSQL_discoverAndProfile@3"
                 },
                 {
                     "command": "mssql.dacpacDialog.launch",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "7_MSSQL_compareAndDacpac@2"
                 },
                 {
@@ -976,7 +977,7 @@
                 },
                 {
                     "command": "mssql.backupDatabase",
-                    "when": "view == objectExplorer && viewItem =~ /\\b(type|subType)=(Database|DockerContainerDatabase)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\b(type|subType)=(Database|DockerContainerDatabase)\\b/",
                     "group": "4_MSSQL_databaseMaintenance@2"
                 },
                 {
@@ -1001,102 +1002,102 @@
                 },
                 {
                     "command": "mssql.flatFileImport",
-                    "when": "view == objectExplorer && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && (viewItem =~ /\\btype=(Database)\\b/ || viewItem =~ /\\bsubType=(Database|DockerContainerDatabase)\\b/)",
                     "group": "4_MSSQL_databaseMaintenance@4"
                 },
                 {
                     "command": "mssql.notebooks.createNotebook",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "8_MSSQL_sqlProjectsAndNotebooks@2"
                 },
                 {
                     "command": "mssql.objectExplorerNewQuery",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
                     "group": "1_MSSQL_primary@1"
                 },
                 {
                     "command": "mssql.scriptSelect",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
                     "group": "1_MSSQL_primary@2"
                 },
                 {
                     "command": "mssql.tableExplorer",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table)\\b/",
                     "group": "2b_MSSQL_tableActions@1"
                 },
                 {
                     "command": "mssql.editTable",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table)\\b/",
                     "group": "2b_MSSQL_tableActions@2"
                 },
                 {
                     "submenu": "mssql.sqlScriptsSubmenu",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
                     "group": "3a_MSSQL_tableScripts@1"
                 },
                 {
                     "command": "mssql.scriptSelect",
-                    "when": "view == objectExplorer && viewItem =~  /\\btype=(View)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~  /\\btype=(View)\\b/",
                     "group": "3_MSSQL_script@1"
                 },
                 {
                     "command": "mssql.scriptCreate",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
                     "group": "3_MSSQL_script@2"
                 },
                 {
                     "command": "mssql.scriptDelete",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
                     "group": "3_MSSQL_script@3"
                 },
                 {
                     "command": "mssql.scriptAlter",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(AggregateFunction|PartitionFunction|ScalarValuedFunction|StoredProcedure|TableValuedFunction|View)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(AggregateFunction|PartitionFunction|ScalarValuedFunction|StoredProcedure|TableValuedFunction|View)\\b/",
                     "group": "3_MSSQL_script@4"
                 },
                 {
                     "command": "mssql.scriptExecute",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(StoredProcedure)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(StoredProcedure)\\b/",
                     "group": "3_MSSQL_script@5"
                 },
                 {
                     "command": "mssql.newTable",
-                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(Tables)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bsubType=(Tables)\\b/",
                     "group": "4_MSSQL_object@1"
                 },
                 {
                     "command": "mssql.filterNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=false\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=false\\b/",
                     "group": "5_MSSQL_tree@1"
                 },
                 {
                     "command": "mssql.filterNodeWithExistingFilters",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
                     "group": "5_MSSQL_tree@2"
                 },
                 {
                     "command": "mssql.clearFilters",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
                     "group": "5_MSSQL_tree@3"
                 },
                 {
                     "command": "mssql.copyObjectName",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(?!(Folder|Server|disconnectedServer)\\b)[^,]+/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(?!(Folder|Server|disconnectedServer)\\b)[^,]+/",
                     "group": "1_MSSQL_primary@95"
                 },
                 {
                     "command": "mssql.copyConnectionString",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Server|disconnectedServer)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Server|disconnectedServer)\\b/",
                     "group": "2_MSSQL_connection@4"
                 },
                 {
                     "command": "mssql.refreshObjectExplorerNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(?!(disconnectedServer|ConnectionGroup)\\b)[^,]+/ ",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(?!(disconnectedServer|ConnectionGroup)\\b)[^,]+/ ",
                     "group": "1_MSSQL_primary@90"
                 },
                 {
                     "command": "mssql.objectExplorerChatWithDatabaseInAgentMode",
-                    "when": "view == objectExplorer && mssql.copilot.isGHCInstalled && viewItem =~ /\\btype=(disconnectedServer|Server|Database|Table|HistoryTable)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && mssql.copilot.isGHCInstalled && viewItem =~ /\\btype=(disconnectedServer|Server|Database|Table|HistoryTable)\\b/",
                     "group": "6_MSSQL_copilot@2"
                 },
                 {
@@ -1122,17 +1123,17 @@
                 },
                 {
                     "command": "mssql.filterNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=false\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=false\\b/",
                     "group": "inline@1"
                 },
                 {
                     "command": "mssql.filterNodeWithExistingFilters",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
                     "group": "inline@1"
                 },
                 {
                     "command": "mssql.newTable",
-                    "when": "view == objectExplorer && viewItem =~ /\\bsubType=(Tables)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bsubType=(Tables)\\b/",
                     "group": "inline@1"
                 },
                 {
@@ -1142,7 +1143,7 @@
                 },
                 {
                     "command": "mssql.editTable",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Table)\\b/",
                     "group": "inline@1"
                 },
                 {
@@ -1152,17 +1153,17 @@
                 },
                 {
                     "command": "mssql.disconnectObjectExplorerNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Server)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(Server)\\b/",
                     "group": "inline@2"
                 },
                 {
                     "command": "mssql.clearFilters",
-                    "when": "view == objectExplorer && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\bfilterable=true\\b.*\\bhasFilters=true\\b/",
                     "group": "inline@3"
                 },
                 {
                     "command": "mssql.refreshObjectExplorerNode",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(?!(disconnectedServer|ConnectionGroup)\\b)[^,]+/ ",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(?!(disconnectedServer|ConnectionGroup)\\b)[^,]+/ ",
                     "group": "inline@9999"
                 },
                 {
@@ -1367,7 +1368,7 @@
                 },
                 {
                     "submenu": "sqlDatabaseProjects.objectExplorerSubmenu",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
+                    "when": "(view == objectExplorer || view == mssql.sqlApps) && viewItem =~ /\\btype=(disconnectedServer|Server|Database)\\b/",
                     "group": "8_MSSQL_sqlProjectsAndNotebooks@1"
                 },
                 {
@@ -1416,18 +1417,163 @@
                 },
                 {
                     "command": "mssql.sqlApps.openAppFolder",
-                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b/",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b/",
                     "group": "1_open@1"
                 },
                 {
                     "command": "mssql.sqlApps.revealApp",
-                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b/",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b/",
                     "group": "1_open@2"
                 },
                 {
                     "command": "mssql.sqlApps.removeApp",
-                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\b.*\badded\b/",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b.*\\badded\\b/",
                     "group": "2_manage@1"
+                },
+                {
+                    "command": "mssql.sqlApps.deleteApp",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b/",
+                    "group": "9_delete@1"
+                },
+                {
+                    "command": "mssql.sqlApps.showAppPage",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.showAppPage",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlApp\\b/",
+                    "group": "1_open@0"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppFolder",
+                    "when": "view == mssql.sqlApps && viewItem == sqlAppFolder",
+                    "group": "1_open@1"
+                },
+                {
+                    "command": "mssql.sqlApps.revealApp",
+                    "when": "view == mssql.sqlApps && viewItem == sqlAppFolder",
+                    "group": "1_open@2"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\burl\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.startLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\bstopped\\b/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mssql.sqlApps.stopLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\brunning\\b/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\burl\\b/",
+                    "group": "1_run@0"
+                },
+                {
+                    "command": "mssql.sqlApps.startLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\bstopped\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.stopLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocalApp\\b.*\\brunning\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\burl\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.stopOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\bstoppable\\b/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mssql.sqlApps.startOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\bstartable\\b/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\burl\\b/",
+                    "group": "1_run@0"
+                },
+                {
+                    "command": "mssql.sqlApps.stopOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\bstoppable\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.startOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\bstartable\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.deleteOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloudApp\\b.*\\bdeletable\\b/",
+                    "group": "9_delete@1"
+                },
+                {
+                    "command": "mssql.sqlApps.startLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocal\\b.*\\bstopped\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.stopLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocal\\b.*\\brunning\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.startLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocal\\b.*\\bstopped\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.stopLocal",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppLocal\\b.*\\brunning\\b/",
+                    "group": "1_run@1"
+                },
+                {
+                    "command": "mssql.sqlApps.deployChanges",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\bbehind\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.deploy",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\bnotDeployed\\b/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\burl\\b/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mssql.sqlApps.deployChanges",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\bbehind\\b/",
+                    "group": "1_deploy@1"
+                },
+                {
+                    "command": "mssql.sqlApps.deploy",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\bnotDeployed\\b/",
+                    "group": "1_deploy@1"
+                },
+                {
+                    "command": "mssql.sqlApps.openAppUrl",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\burl\\b/",
+                    "group": "1_deploy@2"
+                },
+                {
+                    "command": "mssql.sqlApps.deleteOnline",
+                    "when": "view == mssql.sqlApps && viewItem =~ /^sqlAppCloud\\b.*\\bdeletable\\b/",
+                    "group": "9_delete@1"
                 }
             ],
             "commandPalette": [
@@ -2154,12 +2300,12 @@
                     "when": "config.mssql.sqlApps.enabled"
                 },
                 {
-                    "command": "mssql.sqlApps.openHome",
+                    "command": "mssql.sqlApps.newApp",
                     "when": "config.mssql.sqlApps.enabled"
                 },
                 {
-                    "command": "mssql.sqlApps.newApp",
-                    "when": "config.mssql.sqlApps.enabled"
+                    "command": "mssql.sqlApps.showAppPage",
+                    "when": "config.mssql.sqlApps.enabled && mssql.sqlApps.workspaceIsApp"
                 },
                 {
                     "command": "mssql.sqlApps.addExistingApp",
@@ -2178,7 +2324,39 @@
                     "when": "false"
                 },
                 {
+                    "command": "mssql.sqlApps.deleteApp",
+                    "when": "false"
+                },
+                {
                     "command": "mssql.sqlApps.openAppUrl",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.startLocal",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.stopLocal",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.deploy",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.deployChanges",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.deleteOnline",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.stopOnline",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.sqlApps.startOnline",
                     "when": "false"
                 }
             ],
@@ -3641,18 +3819,18 @@
                 "enablement": "config.mssql.sqlApps.enabled"
             },
             {
-                "command": "mssql.sqlApps.openHome",
-                "title": "%mssql.sqlApps.openHome%",
-                "category": "%mssql.sqlApps.category%",
-                "icon": "$(home)",
-                "enablement": "config.mssql.sqlApps.enabled"
-            },
-            {
                 "command": "mssql.sqlApps.newApp",
                 "title": "%mssql.sqlApps.newApp%",
                 "category": "%mssql.sqlApps.category%",
                 "icon": "$(add)",
                 "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.showAppPage",
+                "title": "%mssql.sqlApps.showAppPage%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled",
+                "icon": "$(preview)"
             },
             {
                 "command": "mssql.sqlApps.addExistingApp",
@@ -3680,9 +3858,64 @@
                 "enablement": "config.mssql.sqlApps.enabled"
             },
             {
+                "command": "mssql.sqlApps.deleteApp",
+                "title": "%mssql.sqlApps.deleteApp%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
                 "command": "mssql.sqlApps.openAppUrl",
                 "title": "%mssql.sqlApps.openAppUrl%",
                 "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled",
+                "icon": "$(link-external)"
+            },
+            {
+                "command": "mssql.sqlApps.startLocal",
+                "title": "%mssql.sqlApps.startLocal%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(play)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.stopLocal",
+                "title": "%mssql.sqlApps.stopLocal%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(debug-stop)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.deploy",
+                "title": "%mssql.sqlApps.deploy%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(cloud-upload)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.deployChanges",
+                "title": "%mssql.sqlApps.deployChanges%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(cloud-upload)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.deleteOnline",
+                "title": "%mssql.sqlApps.deleteOnline%",
+                "category": "%mssql.sqlApps.category%",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.stopOnline",
+                "title": "%mssql.sqlApps.stopOnline%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(debug-stop)",
+                "enablement": "config.mssql.sqlApps.enabled"
+            },
+            {
+                "command": "mssql.sqlApps.startOnline",
+                "title": "%mssql.sqlApps.startOnline%",
+                "category": "%mssql.sqlApps.category%",
+                "icon": "$(play)",
                 "enablement": "config.mssql.sqlApps.enabled"
             }
         ],

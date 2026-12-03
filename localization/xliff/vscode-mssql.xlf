@@ -199,6 +199,9 @@
     <trans-unit id="++CODE++41966414bb7dcf966a79335f288d9615934480c6315e27c1f05204051a130187">
       <source xml:lang="en">.NET + Azure SQL</source>
     </trans-unit>
+    <trans-unit id="++CODE++11f64d8463738eb7f1653194a5499a3ef4df56df3b28a5ffb837cf7f6dc1e99d">
+      <source xml:lang="en">.NET SDK</source>
+    </trans-unit>
     <trans-unit id="++CODE++14b36d7e04c3dc59133b74857a6bc90ca1805b3090ae3509207bcc78db9ecc1a">
       <source xml:lang="en">0 rows</source>
     </trans-unit>
@@ -211,11 +214,21 @@
     <trans-unit id="++CODE++27b0f312f4c87c2942cd98a69eca10b7537b956dd8e64af684a8cc73ec002cbe">
       <source xml:lang="en">1 change</source>
     </trans-unit>
+    <trans-unit id="++CODE++0cc29594825d8706740dc09271b9a5dcacdeb3c31a9b5edfbd3308e783b635ca">
+      <source xml:lang="en">1 change not online</source>
+    </trans-unit>
     <trans-unit id="++CODE++fa665d95d29e83bc8dc7afc598bc4d3329e56628d5304eb7ca7502fe4a4f03c0">
       <source xml:lang="en">1 day</source>
     </trans-unit>
     <trans-unit id="++CODE++f3715b57be27000462959853dd6e8195e067db349e0e9cdf56820c8e9afa26f8">
       <source xml:lang="en">1 engine detected</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9ad6142be4fb322360c99dc93a506dde402f76819599023c58f894b095d5aaea">
+      <source xml:lang="en">1 file</source>
+      <note>{0} is a number of files the agent changed</note>
+    </trans-unit>
+    <trans-unit id="++CODE++32b6d320ba926ece99e22278be1a1a3aca6eb2e9d7e7db2b3ab5e634326fb164">
+      <source xml:lang="en">1 file on this machine changed since the last deploy. Deploy Changes updates the app online.</source>
     </trans-unit>
     <trans-unit id="++CODE++f8b8883f0c9d8d823a8df096ebde57ec04abe9f9cbc4eea1cbc3454c5025c484">
       <source xml:lang="en">1 hour</source>
@@ -234,6 +247,10 @@
     </trans-unit>
     <trans-unit id="++CODE++623e78b5bca41393286d3b34ba12d740b3dfc69c0d7c8af4db2229b7c3bc67de">
       <source xml:lang="en">1 skill</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d13897ad0f88b4849619907e1b0fff9a49370f5eab43e6e2efe6307c37c3a57c">
+      <source xml:lang="en">1 step</source>
+      <note>{0} is a number of steps the agent took</note>
     </trans-unit>
     <trans-unit id="++CODE++b0a4d8a2401239ab045539ceaf4c647e96e5b143d5ec1cbb3892241805590732">
       <source xml:lang="en">1 warning</source>
@@ -261,6 +278,12 @@
     </trans-unit>
     <trans-unit id="++CODE++380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3">
       <source xml:lang="en">=</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6b163823b72b35997c588eecb6a8d4aa202d8411c0028921b638cd0b3e0ea730">
+      <source xml:lang="en">A Fabric data app (Rayfin) with a SQL database in Fabric, while you build and when deployed.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++be903a07fa0c1cd218d0033dfe6b033ba420471053bc912a6d1e8e8a409ef32c">
+      <source xml:lang="en">A React web app with an API, on Azure SQL. A local SQL container while you build.</source>
     </trans-unit>
     <trans-unit id="++CODE++646d218b74cf8fcc4644195bd9dae9ef4615c9d33d9afc5a4ff24e492ce3fb1f">
       <source xml:lang="en">A SQL Projects build task has been added to the existing tasks.json file.</source>
@@ -311,6 +334,9 @@
     <trans-unit id="++CODE++9a3f4dcb8d00d77d27a03c716032f15e1dedc065981e6efc522136594f99cfa3">
       <source xml:lang="en">A longer flush interval loses more data if the server stops unexpectedly.</source>
     </trans-unit>
+    <trans-unit id="++CODE++765ca4012d3a1db6e2ef2e24548baf9dfa0631c09b1fd28684e593d4ce8ae380">
+      <source xml:lang="en">A month calendar by date. For reservations, schedules, and events.</source>
+    </trans-unit>
     <trans-unit id="++CODE++880a0618dd92395efe1446e54fe5d50854c148586fdc14f5da8aecda61c827ae">
       <source xml:lang="en">A predefined global default value for the column or binding.</source>
     </trans-unit>
@@ -341,6 +367,9 @@
     <trans-unit id="++CODE++4dcf05a44cbb1db82f1cd8739832e3965536559c31f7a883bcf0af045fc96f2f">
       <source xml:lang="en">A shorter interval gives more detail but uses more storage.</source>
     </trans-unit>
+    <trans-unit id="++CODE++3efaa86940dd42804e2b6d181a56ff64c1486085169caf6cb66e4f536ec89ce9">
+      <source xml:lang="en">A sidebar, and each table as a searchable list with a detail panel. For records you look up and edit.</source>
+    </trans-unit>
     <trans-unit id="++CODE++812a9ce8d1759b69b581186de75aa9a2e87c4f58f259dec9c4b637c9508e755c">
       <source xml:lang="en">A step failed. Fix the issue and retry.</source>
     </trans-unit>
@@ -368,12 +397,19 @@
     <trans-unit id="++CODE++72e7cc4c4f1c083b8607c0e8d0e5093cb5756df15336523ee5d00f194829168b">
       <source xml:lang="en">API Type</source>
     </trans-unit>
+    <trans-unit id="++CODE++8fa94db93c5a5856456f790d1c5e2bad2aaa8ad042e5f86e4fbc5966c8a207e1">
+      <source xml:lang="en">API for {0}</source>
+      <note>{0} is a list of table names</note>
+    </trans-unit>
     <trans-unit id="++CODE++810a308ea3cf5aa3f49ed6152899a6baa212e12f047653d5523bf0190a1ade5f">
       <source xml:lang="en">ARM template</source>
     </trans-unit>
     <trans-unit id="++CODE++a0c25586444158c2cb90273ba82e525d66b2c3e57c4fa4717c0a9063919c556f">
       <source xml:lang="en">ATLANTA</source>
       <note>City where the SQLCON conference takes place, shown in capital letters</note>
+    </trans-unit>
+    <trans-unit id="++CODE++a5c6fb18c9af89b22a791ba484c9cbc622ffa2af4267d0067883cf6a78d685ac">
+      <source xml:lang="en">Accent</source>
     </trans-unit>
     <trans-unit id="++CODE++89713b9c9c1b8f659c9f49db25e4a47886dd673fee248c3f650391f09a759cef">
       <source xml:lang="en">Accept</source>
@@ -433,6 +469,9 @@
     </trans-unit>
     <trans-unit id="++CODE++2c599b85806c57eccd08af9ac2bfb4a6f1f81b2ea125bdca3fdb22dc902695e3">
       <source xml:lang="en">Active filters:</source>
+    </trans-unit>
+    <trans-unit id="++CODE++38da1505ca8373288489495101b14f24ac95078f520ad64df18272aa6054f750">
+      <source xml:lang="en">Activity</source>
     </trans-unit>
     <trans-unit id="++CODE++0fee17081211a1d4460499aa376fa2a12beb83c33a43e14f1832a72901f3ed1c">
       <source xml:lang="en">Actual Elapsed CPU Time</source>
@@ -531,9 +570,6 @@
     <trans-unit id="++CODE++0c02a7d1f1f267168d68e04073cb3bb0c9dc97c900ec6bb7b536cc50a1d5e28a">
       <source xml:lang="en">Add execution plan</source>
     </trans-unit>
-    <trans-unit id="++CODE++551e196c74e63a8b4c5804ce73adcde5f0ad560ef1adfce5df0bfb6b74ef1238">
-      <source xml:lang="en">Add existing app</source>
-    </trans-unit>
     <trans-unit id="++CODE++2c83c00f0e83b39c456f29fba21070cb968056429046300b97673e0fed68c639">
       <source xml:lang="en">Add file</source>
     </trans-unit>
@@ -607,6 +643,18 @@
     <trans-unit id="++CODE++5d8cde3035bbe2c8bbbf5881dfc0a0a2c6439a21267726716a7d61663511e18b">
       <source xml:lang="en">Added plan</source>
     </trans-unit>
+    <trans-unit id="++CODE++9bcb1a6a5055b4de4938fbf9f774cbbfc3f381c47e1500b4cefc555ce9597db6">
+      <source xml:lang="en">Added table {0}</source>
+      <note>{0} is a table name, shown in bold</note>
+    </trans-unit>
+    <trans-unit id="++CODE++17db01a567e90ff115a2d84bdcf37ab59e2595082ca75932325903c08e381330">
+      <source xml:lang="en">Added tables {0}</source>
+      <note>{0} is a list of table names, shown in bold</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9e14a0f641eeea13bbc092893b46c286eda7600bfa18cb3fa9f45605f0b233fb">
+      <source xml:lang="en">Added tables: {0}</source>
+      <note>{0} is a list of table names</note>
+    </trans-unit>
     <trans-unit id="++CODE++46efec0674c4aa930094f51059adc699aec7f58ebc402c1fdcc6757f679fa29b">
       <source xml:lang="en">Added {0}</source>
       <note>{0} is a measure, for example duration. What a query&apos;s slowdown added: the increase in its average times its recent executions</note>
@@ -673,6 +721,9 @@
     </trans-unit>
     <trans-unit id="++CODE++7cb0154423f4e208531c0ab32537384bffd7b92ace440743085f715a3a9042b7">
       <source xml:lang="en">Agent mode</source>
+    </trans-unit>
+    <trans-unit id="++CODE++615f22302fb4dd82b6f089808f1d6ad7c41bfe73d550ade49bc168aaae6b8152">
+      <source xml:lang="en">Agent picks</source>
     </trans-unit>
     <trans-unit id="++CODE++d3bea48abd243765e73062febb24ad5221ba090ac07af99f914fdd554b03fa95">
       <source xml:lang="en">Agent skills</source>
@@ -783,6 +834,9 @@
     <trans-unit id="++CODE++d40e138ed4448c750e0a7ff0fe5fd71033b28ad55e182ca27fa2a4aaba8c1795">
       <source xml:lang="en">An optional name for the database container.</source>
     </trans-unit>
+    <trans-unit id="++CODE++52ff1cbf238f2b2a252f048f5bcbcf032fc2559d8b9b5699f54d5e87c52ff550">
+      <source xml:lang="en">An overview first: totals, a breakdown, activity, and what needs attention. For tracking and monitoring.</source>
+    </trans-unit>
     <trans-unit id="++CODE++6615bf1c8fddf2fbb0970f969c21c5d919d912608bd1cceb93855780bec3123d">
       <source xml:lang="en">An unexpected error occurred</source>
     </trans-unit>
@@ -816,8 +870,27 @@
     <trans-unit id="++CODE++cd49d6cc64ed982f76900e24f39621c175be85e18b284e1a8aa0fcc616747da5">
       <source xml:lang="en">Any Azure resources created have been left in place. Check the target before retrying and choose a new database name.</source>
     </trans-unit>
+    <trans-unit id="++CODE++0d04bfeb7d64b71c74fc925cca93d683154e8cc7e6e5838faced498e34c9984d">
+      <source xml:lang="en">App</source>
+    </trans-unit>
     <trans-unit id="++CODE++bf7dab99c5ee7de05fea4c0bbdbad4b346933ad610a9446121e7d31332c8606e">
       <source xml:lang="en">App Service Builder</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f8fd076b2e64a9b8a7b5a8fb94f53b491f06b65d0dea91c46bc0f642e6bfab44">
+      <source xml:lang="en">App options</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6ff730b6560401d9afd0f9d1d94966a95597f287acacd2fe9f0b5058f3c5a224">
+      <source xml:lang="en">App responds</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fd7dbe80ef1dd36ed63eb3fc69668205834f585f0a33ea5a2df4f86e957354df">
+      <source xml:lang="en">App responds at {0}</source>
+      <note>{0} is a local address, e.g. localhost:5173</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9f2bc8fd4f084726af84c4deee7bc2b71d4421f947753b19dba831e8ad0a0cbe">
+      <source xml:lang="en">App, Azure SQL database and its data</source>
+    </trans-unit>
+    <trans-unit id="++CODE++77bdd65c8fd04d135a39e151ad3cf4ade2b7a2ca2b53dd5593f16d7fd754fe61">
+      <source xml:lang="en">App, SQL database in Fabric and its data</source>
     </trans-unit>
     <trans-unit id="++CODE++a6f31505cd1943fe9695363ab1c0a08e79c015c0747830d411a24e29689f4899">
       <source xml:lang="en">Append to the existing backup set</source>
@@ -896,9 +969,6 @@
     <trans-unit id="++CODE++6007acbe30b2cd98703e83350ea665c06009fcd51f26dd73b309294235f45f21">
       <source xml:lang="en">Approve</source>
     </trans-unit>
-    <trans-unit id="++CODE++89dd748442c194857825848e1500abbbc5f52fb067ad27fb05dc9fb23eebba3b">
-      <source xml:lang="en">Apps</source>
-    </trans-unit>
     <trans-unit id="++CODE++5a0515f60bd3693347830f37a0e69fa8477aa11b9fb3b0fef1a52e898ce46a76">
       <source xml:lang="en">Are you sure you want to cancel this background task?</source>
     </trans-unit>
@@ -973,6 +1043,10 @@
     </trans-unit>
     <trans-unit id="++CODE++75e12513d00f783f9aaecccd95c59520bca219b3991587d51c43adc8487975b3">
       <source xml:lang="en">Ask questions or propose schema changes in chat, and GitHub Copilot updates the schema instantly in the diagram.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9790f2987e7735233fc2958b8e13445a0ce447377fc5ee139b8cee2943ad7357">
+      <source xml:lang="en">Ask {0} to run the app again, then select Try again.</source>
+      <note>{0} is a coding agent, e.g. Copilot</note>
     </trans-unit>
     <trans-unit id="++CODE++8029d4a7871f10c42ee941b8d1fe0beff6540d9f7c5c11834b8d7809be65adaf">
       <source xml:lang="en">Aspire + Azure SQL</source>
@@ -1111,6 +1185,9 @@
     <trans-unit id="++CODE++41835ff14ac6b8c789e93c4f3af5fdda54d093c45144a3cce1bb907e9c222162">
       <source xml:lang="en">Avg</source>
     </trans-unit>
+    <trans-unit id="++CODE++3140d22d8cb307e2e7ffbae4a07225e09537ce90c32033582f01d979c0ad8f26">
+      <source xml:lang="en">Azure</source>
+    </trans-unit>
     <trans-unit id="++CODE++994c049faf0fd65f191759cacf91508d01743fda1b2f06cfc7f779fc49ae4991">
       <source xml:lang="en">Azure (China)</source>
     </trans-unit>
@@ -1125,6 +1202,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9caca4621a4e79e9eba8871a8b0772c87fe7af38b1e5ce6518083abfd676c241">
       <source xml:lang="en">Azure Account is required</source>
+    </trans-unit>
+    <trans-unit id="++CODE++24cc69d481f9c042bbf436c9f7879248cb97e96841272bd75c22f5dd2f90fe7e">
+      <source xml:lang="en">Azure CLI</source>
     </trans-unit>
     <trans-unit id="++CODE++98725cade800173739e9f016ffa103d4e115a45802225eb8b42d5ea9ad651f30">
       <source xml:lang="en">Azure CLI ready</source>
@@ -1149,9 +1229,6 @@
     </trans-unit>
     <trans-unit id="++CODE++aa3e45296e9592fa302b1adc67d9b4467e467a4ffa11fee0c0430063a3372707">
       <source xml:lang="en">Azure MFA</source>
-    </trans-unit>
-    <trans-unit id="++CODE++974ec4acd9eb5c2f9ab22c78b991131ffb3039d020ad0beab89f97d93da06618">
-      <source xml:lang="en">Azure SQL</source>
     </trans-unit>
     <trans-unit id="++CODE++bbe331f8e32243066afbce22f5a989fac4ccc48b7f8902da20c35b50117276af">
       <source xml:lang="en">Azure SQL Database</source>
@@ -1206,6 +1283,9 @@
     <trans-unit id="++CODE++30589904fe40cc5cf062e9a15ff419200e9fb4c82a3c44e4873d78aa1b0eb751">
       <source xml:lang="en">Azure SQL target</source>
     </trans-unit>
+    <trans-unit id="++CODE++147528447d4be99103b1db46f2bb08e43ffe8cae49a4d00498c0835efce21971">
+      <source xml:lang="en">Azure SQL, free</source>
+    </trans-unit>
     <trans-unit id="++CODE++6d457cc1e5982858c386c637bec86a3c2615e648054d4d5472a261e0b5004b2d">
       <source xml:lang="en">Azure Subscriptions</source>
     </trans-unit>
@@ -1250,9 +1330,6 @@
     </trans-unit>
     <trans-unit id="++CODE++76900f1bfd16c8d4dd3d25e6f46638d7165aee23883ccea6bfe071c514421769">
       <source xml:lang="en">Back</source>
-    </trans-unit>
-    <trans-unit id="++CODE++bac125489c7eaa0e3a2af922175f2159302c3772b24d3213f9ca8dc12429b718">
-      <source xml:lang="en">Back to Apps</source>
     </trans-unit>
     <trans-unit id="++CODE++760bb46db5b9f7594d6a52062c3f044fac1a2dc55ec95bfd659eb345bd1425fa">
       <source xml:lang="en">Back to Schema</source>
@@ -1329,6 +1406,10 @@
     <trans-unit id="++CODE++9bb725005055412c75a8e8d1fb5a0780595174ac8bbe5a24f768647bd4e4debe">
       <source xml:lang="en">Before</source>
     </trans-unit>
+    <trans-unit id="++CODE++72d2a936431bd647ebbd5e1dd625590fa8e1163222aae12eb1adad9af58f3bf1">
+      <source xml:lang="en">Before you start, read {0}: it says how to build this app with the SQL Apps tools and how to report progress.</source>
+      <note>Sent to Copilot after the user&apos;s description. {0} is a file path</note>
+    </trans-unit>
     <trans-unit id="++CODE++2f4966d9ecc53fdbcbdd356cde9196675fb786f919bcf538b96a00891e8a97e9">
       <source xml:lang="en">Behavior when free tier limit is reached</source>
     </trans-unit>
@@ -1358,6 +1439,12 @@
     </trans-unit>
     <trans-unit id="++CODE++886089b371ee3596c742b0c91467d1b7239b1d7f8f3eb86b88c1304644266abc">
       <source xml:lang="en">Block this extension from accessing your connections</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ec7d56a01607001e6401366417c5e2eb00ffa0df17ca1a9a831e0b32c8f11bf7">
+      <source xml:lang="en">Blue</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4816cbfd74aa8297b9c9cdaae89e2f0d2ced6041e952dfcd114e01b4c82e9c6d">
+      <source xml:lang="en">Board</source>
     </trans-unit>
     <trans-unit id="++CODE++b6c1d862f9f75ec31eb9829b6a5968eb291dc8785e7fb59d4bc6ef00f292d3f7">
       <source xml:lang="en">Both</source>
@@ -1453,11 +1540,11 @@
     <trans-unit id="++CODE++04280a4be30504353c032cabeb7df69e957da11bbe79acf8f88dd3441e715940">
       <source xml:lang="en">Build an Azure Function app that reacts whenever a row in one of my tables is inserted or updated, plus an HTTP endpoint that adds rows to that table. Run it locally against my database and prove both work: show the reaction firing for a change you make, and show what happens when a new row&apos;s key already exists.</source>
     </trans-unit>
-    <trans-unit id="++CODE++468ed218b77dbd2cfbdf3420a935f7ce1db92e9aad3d0a193ad415b7c280cf2f">
-      <source xml:lang="en">Build an app on SQL</source>
-    </trans-unit>
     <trans-unit id="++CODE++35b54742b4b8ebf6a0e70dbfa5982c36cd963c32bcf380111fa113b6bf41609a">
       <source xml:lang="en">Build and test against the Azure SQL Database developer container so what runs locally matches what runs in Azure—no surprises at deploy time.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++feb204cab9d5aafa4fdefd8e6d0882a925c0dda1088dd5d76936f99edccc6e1c">
+      <source xml:lang="en">Build app</source>
     </trans-unit>
     <trans-unit id="++CODE++00ea757097babdd3471ed3dbcef6f4a33b46658dfb023aa009b53fa1dd0ae30c">
       <source xml:lang="en">Build failed with exit code {0}</source>
@@ -1467,6 +1554,9 @@
     </trans-unit>
     <trans-unit id="++CODE++e6cb9e0e853fd4aa07ae0bfe1b3928c0dd224e8d592e8af73d092705ce56a706">
       <source xml:lang="en">Build or tooling issue</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9d37483e6217ff15a88862b54b94856156cca0fa3c0e9f85b32b4c8ae7dd2f8b">
+      <source xml:lang="en">Build steps</source>
     </trans-unit>
     <trans-unit id="++CODE++bb58800ec91d1ccd8fc4f138bc7f5d65dc2dab9fd3a00222f1fb478036140092">
       <source xml:lang="en">Build the persistence layer for this app: tables for its entities, ordered migrations that are safe to re-run, and the data access code it calls. Keep the app&apos;s tables, migration history and locks in their own schema, and run migrations only against the app&apos;s database. Make sure a migration can never report success while leaving something that fails later.</source>
@@ -1482,6 +1572,9 @@
     </trans-unit>
     <trans-unit id="++CODE++b3fe0b5ce7a20241890435d5ce1a96ce37143bd71bcb1f855995388e00b559e0">
       <source xml:lang="en">Build, publish with the visual Publish Dialog, and analyze SQL projects with Code Analysis</source>
+    </trans-unit>
+    <trans-unit id="++CODE++87c5912f2cefdf9d7d1913611187fa8ab653a89a8d4b65f574812f899834e8b1">
+      <source xml:lang="en">Building</source>
     </trans-unit>
     <trans-unit id="++CODE++0858ea10700a4d39530b2d54f88b290bc6d74404a384e148adef6ef52982f2d4">
       <source xml:lang="en">Building and checking Azure SQL support</source>
@@ -1527,8 +1620,14 @@
     <trans-unit id="++CODE++a76ce82a974999d815b24e30286466c727c9bdbe92c88e676362ce22878ad12d">
       <source xml:lang="en">Cache</source>
     </trans-unit>
+    <trans-unit id="++CODE++d5d0a30b517e3beab07609d7e54c378db5e15066f22280af453f587f7eec7474">
+      <source xml:lang="en">Calendar</source>
+    </trans-unit>
     <trans-unit id="++CODE++739b6bebd7997cb992da9f4603c83cf630ce1d7984b08faaaa112d2dafed3793">
       <source xml:lang="en">Can&apos;t read app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2aeda07fced0a382f63fb984e9abe06ad00c6e7beae0a9f9296b787b30e114df">
+      <source xml:lang="en">Can&apos;t show the database</source>
     </trans-unit>
     <trans-unit id="++CODE++19766ed6ccb2f4a32778eed80d1928d2c87a18d7c275ccb163ec6709d3eb2e27">
       <source xml:lang="en">Cancel</source>
@@ -1687,6 +1786,9 @@
     <trans-unit id="++CODE++595ebee89159139286b386f0829d82f4fa2f1d76f26fb95e8d6c3a6be2c1668b">
       <source xml:lang="en">Capturing secondary replicas</source>
     </trans-unit>
+    <trans-unit id="++CODE++5c8d549a6c4f2873ae69cb2532e41804ca81446c0dd16673c0241a6e9e2f8da8">
+      <source xml:lang="en">Cards in columns by status; drag a card to move it on. For approvals, requests, and tickets.</source>
+    </trans-unit>
     <trans-unit id="++CODE++9527fb2b3d5ccb62606c88f7604ddb16febed19faead67b1edf263f6e0c8fe0b">
       <source xml:lang="en">Cascade</source>
     </trans-unit>
@@ -1754,6 +1856,9 @@
       <note>{0} is the current change number
 {1} is the total number of changes</note>
     </trans-unit>
+    <trans-unit id="++CODE++2a6141e43be0c2125e3b5d9f74b4ff1261a0b320ff927c83d4d9b1b65585bad7">
+      <source xml:lang="en">Changed</source>
+    </trans-unit>
     <trans-unit id="++CODE++aa115b472e9ca1287d8404ed9c69fb8612db771dfcb9ec5f560662fd0a7d653b">
       <source xml:lang="en">Changed Tables</source>
     </trans-unit>
@@ -1808,6 +1913,9 @@
     <trans-unit id="++CODE++6822b8489308b650f2e36cb439297b0c4a43859fe39e164aea3ad453f4bd14d7">
       <source xml:lang="en">Chat command not available in this VS Code version</source>
     </trans-unit>
+    <trans-unit id="++CODE++9d60841e0a7891df0fd55b24d5c883a5d92ae544808675c2ec84537c12589c49">
+      <source xml:lang="en">Check</source>
+    </trans-unit>
     <trans-unit id="++CODE++15658fa23e41c7eeed8ae68e0a909adc85dfb478763b6a131d51197a2021fb69">
       <source xml:lang="en">Check .NET runtime</source>
     </trans-unit>
@@ -1822,6 +1930,9 @@
     </trans-unit>
     <trans-unit id="++CODE++c4152381e591eb56f29211e9e1041f2db298ba2a28040a4bff7894f1602bb4ca">
       <source xml:lang="en">Check output pane for more details</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0dfe1d63c9d868967e5de8777847eeb8e53b08533f1736ddf596d37e9df1737c">
+      <source xml:lang="en">Checking</source>
     </trans-unit>
     <trans-unit id="++CODE++49642942f7d4c80ba07961e658a4514aa19b474b6154b0716d674fa23dfcaf52">
       <source xml:lang="en">Checking Docker</source>
@@ -1870,12 +1981,22 @@
     <trans-unit id="++CODE++bed2352ff59159c73b59736906b22bdd3d00395b9ab6fe9854a94e0b0ec3707c">
       <source xml:lang="en">Checking prerequisites</source>
     </trans-unit>
+    <trans-unit id="++CODE++7fb78597b298c319a410e70e5d40887a707496d4a0676dffb2c210cde10d1e16">
+      <source xml:lang="en">Checking the {0} sign-in...</source>
+      <note>{0} is a command-line tool, e.g. Azure CLI</note>
+    </trans-unit>
+    <trans-unit id="++CODE++fae54b6a5c902805d3fef7808edfa7097ea8e162c78042523c5def40e5aa32d3">
+      <source xml:lang="en">Checking your sign-in...</source>
+    </trans-unit>
     <trans-unit id="++CODE++009a217216e315d46a059b610c8a45ecd78e10f1fe79e6edb0fc303515c8f831">
       <source xml:lang="en">Checking {0} configuration</source>
       <note>{0} is the name of a container engine</note>
     </trans-unit>
     <trans-unit id="++CODE++2e5f79bb94a8c40b3a103600323d7faee672abfb51f3c38679aab02fd4075a8d">
       <source xml:lang="en">Checking...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++de07d07209556c79b9ebb275d801fb2074d1460474841a5d9d8b0475d01dc826">
+      <source xml:lang="en">Checks</source>
     </trans-unit>
     <trans-unit id="++CODE++a1fb02a00cfacc8f4e60be92e03ecba3eedba5a49fb2911abaf3e4e7dff72373">
       <source xml:lang="en">Checks your local database for Azure compatibility, then deploys its schema, or schema and data, to a new free tier Azure SQL Database.</source>
@@ -1925,6 +2046,15 @@
     <trans-unit id="++CODE++2191d6b3f382356ffd46db277fcd0896e4b5f73a62989e0af8754832ed84c319">
       <source xml:lang="en">Choose a port to host the SQL Server Docker Container</source>
     </trans-unit>
+    <trans-unit id="++CODE++78ba732430fee099426773a7298afc48023a053805860de23e3efa85ccece04f">
+      <source xml:lang="en">Choose a subscription</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f9724065e3b4bda308df087e0a85ccd12909b33b3b6bceeb9171e45116ca681c">
+      <source xml:lang="en">Choose a tenant</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0e4dbf48c2e075e25b6f9a4de61e83216f669d81cdd327385d26e3ad965ac32f">
+      <source xml:lang="en">Choose an account</source>
+    </trans-unit>
     <trans-unit id="++CODE++0e5a270df8b544ad79ba4ec8c1900744376eccf4ac1a2d19a091dab2a4e09782">
       <source xml:lang="en">Choose an execution plan to compare.</source>
     </trans-unit>
@@ -1946,8 +2076,20 @@
     <trans-unit id="++CODE++4ccc2e9603461fb60e8f8e5a5b8dbddd023bb4a1423c348bc99e0714f6c3812e">
       <source xml:lang="en">Choose the behavior for new editors</source>
     </trans-unit>
+    <trans-unit id="++CODE++e81a896a235bb3a5c68cdcfb5fbda0711d6ef8714842e1fd8fb810f41762a452">
+      <source xml:lang="en">Choose what to remove. This can&apos;t be undone.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fd8d80075bf2e70942729dc5bde4e72dcc8f3d87dcd981c625659f00cb2c24fa">
+      <source xml:lang="en">Choose where the new app goes</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b2f2f6234ebcc1218a0444b844949bbf96291fd3a90cc316104f142bf7d26c25">
+      <source xml:lang="en">Choose where to deploy the app.</source>
+    </trans-unit>
     <trans-unit id="++CODE++988c00d268f2867e2e35f7c7de12ddee2e7c5516193dc246ff16186208f335d2">
       <source xml:lang="en">Choose whether this stored procedure appears as a GraphQL mutation or query. DAB defaults to mutation.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++895ba517a993c95a933624b2689aa1b46335872a3a024a402924b51e6cdfa527">
+      <source xml:lang="en">Choose...</source>
     </trans-unit>
     <trans-unit id="++CODE++be798452e0ca7a38f6487ecb9115f26ba148e2d4475608bdc4277d34d41be0a7">
       <source xml:lang="en">Circular reference detected: &apos;{0}&apos; → &apos;{1}&apos; creates a cycle</source>
@@ -2271,6 +2413,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9504ef48c5eab40c3e3a086cbbdc3d70b44e607552db6adfbdd7c278ddabe357">
       <source xml:lang="en">Columns in the primary key.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4f7d64017689437e6d93f5724f3f797054f3935d98a13148025b616b8db8fb2c">
+      <source xml:lang="en">Coming soon</source>
     </trans-unit>
     <trans-unit id="++CODE++713166971d730f81fcf8b757f2ea239d1a0360d9f74e8f5afe60fba97105879c">
       <source xml:lang="en">Command</source>
@@ -3107,6 +3252,15 @@
     <trans-unit id="++CODE++204a5eb2cd28bcfdf3be9f8c765948e9e831609e3c57048cdbd6b8a94cf49126">
       <source xml:lang="en">Cost</source>
     </trans-unit>
+    <trans-unit id="++CODE++3ec88e7899478024e0d3fd4350ffaf6c7979ed594d19906a1308f57d91ef4e2d">
+      <source xml:lang="en">Cost: the app and its SQL database use the workspace&apos;s Fabric capacity.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8cbff16adc7e066d196cab357598a746d5c32c6b84d3ed94ad1c6e780f2ea3d6">
+      <source xml:lang="en">Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). App Service Builder charges, if any, go to the subscription.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c5b70408ed32a325a4ad9c580e602f1b8d1b56e45098166c06b8b4e9bcb2bab4">
+      <source xml:lang="en">Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). Container Apps has a free monthly grant; use beyond it, and the container registry (Basic), are charged to the subscription.</source>
+    </trans-unit>
     <trans-unit id="++CODE++ca12a489ee27330e29481a6063c5aca387cf6eca3843f7731f588826b61b0d85">
       <source xml:lang="en">Could not build project. Error retrieving files needed to build.</source>
     </trans-unit>
@@ -3295,9 +3449,6 @@
     <trans-unit id="++CODE++9fc87f0fbf5eabd421ad4e4774e1c249b6d1b299b30eee856842672298146168">
       <source xml:lang="en">Create and manage tables with a visual interface</source>
     </trans-unit>
-    <trans-unit id="++CODE++814eb4f688992a4efdd5c239ea90cac0df6f32cfb310f58a55fbc221fdd502a2">
-      <source xml:lang="en">Create app</source>
-    </trans-unit>
     <trans-unit id="++CODE++920a110919d9017fb66218139efb71c5907532cbe6292a1db645f05d06a171ae">
       <source xml:lang="en">Create as Script</source>
     </trans-unit>
@@ -3327,6 +3478,10 @@
     <trans-unit id="++CODE++28b1fabfaa559d20e2654f3f6e126257916ec09e5923c77149138a2baa3b823a">
       <source xml:lang="en">Created table {0}</source>
       <note>{0} is the qualified table name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++327f7369150e73d787db7663ccdf81f336f8f90b696e504f25764979eb9e3fb9">
+      <source xml:lang="en">Created the app from the {0} template</source>
+      <note>{0} is the stack, e.g. React + DAB</note>
     </trans-unit>
     <trans-unit id="++CODE++40321f05833c7d2deaaff609703bfef087fba72af02bb6f918d24bb50a53f955">
       <source xml:lang="en">Creates a dedicated MCP tool for this stored procedure. When disabled, the procedure can still be available through generic MCP execute tools if MCP is enabled.</source>
@@ -3368,8 +3523,8 @@
     <trans-unit id="++CODE++9d53a6934e313cb60a72d492c57818580258a2ddd35da316ce3f5a8c833b3ba2">
       <source xml:lang="en">Creating the Azure SQL database</source>
     </trans-unit>
-    <trans-unit id="++CODE++c990966b1ecaeef0213acfdd87bdc021739f178cb04cf97f4179c1b056aa0c0c">
-      <source xml:lang="en">Creating the app and handing it to your agent is coming next.</source>
+    <trans-unit id="++CODE++7b0312d69b4945e10047f0a464f43133742f3fac441200a33b8026c7d0af95a1">
+      <source xml:lang="en">Creating the app...</source>
     </trans-unit>
     <trans-unit id="++CODE++dbfe0a6c5a4cae79965c542e317484c3b53346daa195d3ec31d91c55c92181a3">
       <source xml:lang="en">Creating workspace with capacity {0}</source>
@@ -3517,6 +3672,9 @@
     <trans-unit id="++CODE++7d120da6b2603d99a15d9a1c24e83a447c8dde3855ad567879b75953a0665f66">
       <source xml:lang="en">Dacpac references need to be located on the same drive as the project file. The project file is located at {0}</source>
     </trans-unit>
+    <trans-unit id="++CODE++67b696468610b879ed7f224dbf6b0861f27e39d20454cb9d7af1ec52d3e5eeaa">
+      <source xml:lang="en">Dashboard</source>
+    </trans-unit>
     <trans-unit id="++CODE++2d127345d6650ed5e100c9e26b92bd7b88796b692ed78bde3352b9b328dcc8b4">
       <source xml:lang="en">Data API Builder</source>
     </trans-unit>
@@ -3541,6 +3699,9 @@
       <note>{0} is the command identifier &apos;mssql_dab&apos; and must not be translated
 {1} is the operation name &apos;get_state&apos; and must not be translated
 {2} is the operation name &apos;apply_changes&apos; and must not be translated</note>
+    </trans-unit>
+    <trans-unit id="++CODE++490f99172f5c4543b6784215fadcac6b996a3a214fa852486f829afae1aef68b">
+      <source xml:lang="en">Data API builder responds</source>
     </trans-unit>
     <trans-unit id="++CODE++3a409e5092de1eb5922c0bf087fa10ac5fccbd9b2c9c2767e6f955eb190cc58d">
       <source xml:lang="en">Data API builder signed in with Microsoft Entra but could not connect to the database. Check that the signed-in account can access this database, then try again.</source>
@@ -3584,6 +3745,12 @@
     </trans-unit>
     <trans-unit id="++CODE++b5521e491246f30be2e361bccb99dc09eea4223717ce7a282e5f541ad69ed84e">
       <source xml:lang="en">Data flush interval</source>
+    </trans-unit>
+    <trans-unit id="++CODE++15aad452b37b95bf0ee7c232fe8752109d5c63db6ad8475d175b7f4ae179a490">
+      <source xml:lang="en">Data grid</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e8f8eeb839405010e7f5d1fc8d0d6131a7282300210193eab48c23f70ef8b002">
+      <source xml:lang="en">Data is kept, except where marked</source>
     </trans-unit>
     <trans-unit id="++CODE++548c5b4d99727c76519438c8f3ae4cdd9fce1c53f1e12fdc4705bfedc47a7a8b">
       <source xml:lang="en">Data source</source>
@@ -3785,8 +3952,15 @@
     <trans-unit id="++CODE++e2d0a54968ead24efc0dffa6ac78fc606dceec34a0f586177a74a54cc2272cf8">
       <source xml:lang="en">Delete</source>
     </trans-unit>
+    <trans-unit id="++CODE++be9c09d7a7bc7572f6eeafed57c80a1014db76913a28d10153ad0fe90ae77998">
+      <source xml:lang="en">Delete 1 item</source>
+      <note>{0} is a number of parts of the app to delete</note>
+    </trans-unit>
     <trans-unit id="++CODE++271b246dd5c8c0147565430dfae32c60cd66bb5821bf414c7a99698c26e9a476">
       <source xml:lang="en">Delete 1 row</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3f1d20e6d0372608b82b8a514fb7c6cc8f89af24393468f0397bc01ee3a0f3a1">
+      <source xml:lang="en">Delete App...</source>
     </trans-unit>
     <trans-unit id="++CODE++2860bf10bd8d01c604f713ea3f60ccea6ef028fd2e7074a400fac50c569aa45c">
       <source xml:lang="en">Delete Confirmation</source>
@@ -3822,12 +3996,20 @@
     <trans-unit id="++CODE++ce719226a83119822d8c5e6c1981ecfe801b8324890fce617664184849c24491">
       <source xml:lang="en">Delete saved connection</source>
     </trans-unit>
+    <trans-unit id="++CODE++f550033bb934da3fa5c877c20d329bc097c75ff66617ffb8c72c25496aae17e7">
+      <source xml:lang="en">Delete {0} items</source>
+      <note>{0} is a number of parts of the app to delete</note>
+    </trans-unit>
     <trans-unit id="++CODE++3630c5437c97610ad5f2ad06b6e0063ac44aeeb7c9b140f5faca4adf2c60ddbd">
       <source xml:lang="en">Delete {0} locally stored diagnostic session(s)? The current session keeps recording if capture is on.</source>
       <note>{0} is the number of locally stored diagnostic sessions</note>
     </trans-unit>
     <trans-unit id="++CODE++bd14bb5ac76069fd6986a3c7ddfae7081104904eef01f76793939696ec76917e">
       <source xml:lang="en">Delete {0} rows</source>
+    </trans-unit>
+    <trans-unit id="++CODE++07afdbb9bfcf0bb5f4fa8d59cf145822e00ac98f4be0e475be79f46c72a10413">
+      <source xml:lang="en">Delete {0}?</source>
+      <note>{0} is the app name</note>
     </trans-unit>
     <trans-unit id="++CODE++b48ff39c2e0f5451b9b29b09c2a74d2760db230749ffd48a6e901cc91fef9a8d">
       <source xml:lang="en">Deleted</source>
@@ -3844,8 +4026,26 @@
       <source xml:lang="en">Deleted table {0}</source>
       <note>{0} is the qualified table name</note>
     </trans-unit>
+    <trans-unit id="++CODE++ef0ee85a2213f38ff00785406fcffbfad271169770981c64be613d3832997ff0">
+      <source xml:lang="en">Deleted {0}</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b628912accdafcce6787a1a3a589bb4051be5fda0c710dff3f96efbfe9a75d96">
+      <source xml:lang="en">Deleted {0}.</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++afa4153aab974b3cf24c2906ff923ef6bc6772dd37543bfb184733f1522f1cdd">
+      <source xml:lang="en">Deletes data</source>
+    </trans-unit>
     <trans-unit id="++CODE++a58008628a726d4f8798f9f92347d47f8f5c1c1aece67f8128600de9311a65e1">
       <source xml:lang="en">Deleting Container...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d0e220002b77a1fee8979fb792b83dbc6a502d2950e3d824a52a721d81702150">
+      <source xml:lang="en">Deleting {0}</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++5bbf8a1e87e5260b2d82a9df90bd9bf65ad29aca6130f4543e601a7c9d63e0fc">
+      <source xml:lang="en">Dense tables with sorting, search, and paging; rows edit in a side panel. For admins and bulk work.</source>
     </trans-unit>
     <trans-unit id="++CODE++05a2d7332eb9d8bf164487c743a2e93c21b16bb2061a93e3ee2ceb508eadb753">
       <source xml:lang="en">Deny</source>
@@ -3862,11 +4062,17 @@
     <trans-unit id="++CODE++d4c423ac306ab671b42953d5a861d029273ac1582f96fc6070a4ffdfb02999c8">
       <source xml:lang="en">Deploy a database to Azure SQL (Preview)</source>
     </trans-unit>
+    <trans-unit id="++CODE++23232b03ec61ef2a6ba9285ddb4b321e7636a6bb1fac342db850751c7851c616">
+      <source xml:lang="en">Deploy again</source>
+    </trans-unit>
     <trans-unit id="++CODE++592bd375fa7c9d7ab616ecb3debb297c018a80c6a903167afbd6f1c4d68b0d0b">
       <source xml:lang="en">Deploy and extract .dacpac files or import/export .bacpac packages using an integrated, streamlined workflow in the MSSQL extension.</source>
     </trans-unit>
     <trans-unit id="++CODE++aa7246b0f888c02cb0019ee700f60b4eb5692d23b9f74520dd0dce2dec59e363">
       <source xml:lang="en">Deploy database to Azure SQL</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7d39d0c53e09e78ae2a5a0d3978be7eabdd4f5dec320e9440f624904039834df">
+      <source xml:lang="en">Deploy did not finish</source>
     </trans-unit>
     <trans-unit id="++CODE++4a1fec6bb23f4b53b3e6810ec85014caf866f6779f8c28a733fc034c63640a72">
       <source xml:lang="en">Deploy failed</source>
@@ -3885,6 +4091,10 @@
     </trans-unit>
     <trans-unit id="++CODE++5d63e2de49f8522a5acdf1acbb47d159037bce2b5688702f87648fd8c0cf6df2">
       <source xml:lang="en">Deploy to the cloud</source>
+    </trans-unit>
+    <trans-unit id="++CODE++64234b7d60317a1aafe402076aa1628e4765448c92e8a96657912dcae18c5987">
+      <source xml:lang="en">Deploy to {0}</source>
+      <note>{0} is a host, e.g. App Service Builder</note>
     </trans-unit>
     <trans-unit id="++CODE++a8e1e8a478ead6ede6e50ec03a5ea14a351518e300ebeb149b2a306d55950e10">
       <source xml:lang="en">Deploy {0} to Azure SQL (Preview)</source>
@@ -3907,6 +4117,9 @@
     <trans-unit id="++CODE++5d72cb61fd75de55dbc47066e4972ed103cb7e388b0b78aeb2631ab8f1b77b75">
       <source xml:lang="en">Deployed → current</source>
     </trans-unit>
+    <trans-unit id="++CODE++4338bdb0808bff1b27e25686556fe98b645c49386392ac76a0859c73ffa5c008">
+      <source xml:lang="en">Deploying</source>
+    </trans-unit>
     <trans-unit id="++CODE++77073cfc37f467e01ede7dd225bc91824e5fcb320f5723a633d43bd93b8a070b">
       <source xml:lang="en">Deploying DACPAC...</source>
     </trans-unit>
@@ -3916,6 +4129,10 @@
     <trans-unit id="++CODE++42212b1440198bcd8c0117e73b4ce122c6f210eab5cf9a6c09517f42ab8074cf">
       <source xml:lang="en">Deploying to Azure</source>
     </trans-unit>
+    <trans-unit id="++CODE++efbcb1cea6e13de6893417f89c29eea09cd1b80fa4e44284972cc343125370d7">
+      <source xml:lang="en">Deploying {0} drops tables or columns online. Their data is lost.</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
     <trans-unit id="++CODE++7ab90b40f3a545cf4563d7482ee129208418d69ef4830fd3db6616f2ab32c662">
       <source xml:lang="en">Deploying {0} to Azure</source>
       <note>{0} is the database being deployed</note>
@@ -3923,6 +4140,9 @@
     <trans-unit id="++CODE++77a769482a602bbce92c6c2c5a8b379695023bf39724db58a1c28135c04ae14c">
       <source xml:lang="en">Deploying {0} to Azure SQL</source>
       <note>{0} is the database being deployed</note>
+    </trans-unit>
+    <trans-unit id="++CODE++80113aa5faa090ceb017aa9d19761517e45f4ae8477f865323dbfca43318d778">
+      <source xml:lang="en">Deploying...</source>
     </trans-unit>
     <trans-unit id="++CODE++d12eeed2e4651e3bd162f1a0eb6561819b8ed2ccef51b072eb67320b42d9b84d">
       <source xml:lang="en">Deploying…</source>
@@ -3965,6 +4185,12 @@
     </trans-unit>
     <trans-unit id="++CODE++e2d63f5e06d035a1e421efa44a7f1f92ec06b908d7ef82cb6ca89c2b8ee192ec">
       <source xml:lang="en">Deployments cannot be tracked because the extension&apos;s storage location is unavailable.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++29676c68e39d5a4909d04cef55f0e810edca7ec7d2a9271adee641c8e0993100">
+      <source xml:lang="en">Deploys after build</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7b4e2702aba1f0be3ca45801fc9fccf0fcfbac35e23b16afcc5e51cd30d94fda">
+      <source xml:lang="en">Describe the app you want to build.</source>
     </trans-unit>
     <trans-unit id="++CODE++a4b36073b60a30a1f3e019e8cfa3c0912a497c43ef7115752bf629b4508a48c4">
       <source xml:lang="en">Describe the app: who uses it, what they record, and the rules. Say what to build first.</source>
@@ -4020,6 +4246,9 @@
     </trans-unit>
     <trans-unit id="++CODE++071f21588670838182cef27feaf5f3b7c5b5f7cba62b6829713d036637016453">
       <source xml:lang="en">Dev Containers extension</source>
+    </trans-unit>
+    <trans-unit id="++CODE++65beb05b7ca06fb604955997a4208a6277392046728829ad4ee4f340182f00de">
+      <source xml:lang="en">Dev container</source>
     </trans-unit>
     <trans-unit id="++CODE++2ea12f3fcf63e9e8e4e48a974676e5ead25997ac94da7e3a58371153814b4029">
       <source xml:lang="en">Dev container  C#  .NET</source>
@@ -4318,6 +4547,10 @@
     </trans-unit>
     <trans-unit id="++CODE++db84152b4d56525295a2bea6a152c3e37b1b03db45413a20c2f78b75f16f9d24">
       <source xml:lang="en">Dropped Ledger Views</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c6380e79156064547fbccc15061c61d4a6350e475931d9465650cf9ee7c53dea">
+      <source xml:lang="en">Dropped: {0}</source>
+      <note>{0} is a list of tables and Table.Column names</note>
     </trans-unit>
     <trans-unit id="++CODE++b5fb1a311c627a052d69179f4fb37cc4d9b0d9aa8b4db5a16458c97563420413">
       <source xml:lang="en">Dropping database</source>
@@ -4950,6 +5183,9 @@
     <trans-unit id="++CODE++aad82ec9aeee8788f3c99966d6740dd77f11cc21b4afad0744e359b7e3224de2">
       <source xml:lang="en">Events hidden by the current cohort selection</source>
     </trans-unit>
+    <trans-unit id="++CODE++359d263900382653eedaf40efadfe2d6c02a4a35163d13c3fd9fdaa332f621e8">
+      <source xml:lang="en">Everything listed below is gone. The folder is in the Recycle Bin or Trash.</source>
+    </trans-unit>
     <trans-unit id="++CODE++c1790bf42184d8cda0a6ac3894681870256c1b29f23fbe95ff39b2d84de7490a">
       <source xml:lang="en">Example Usage</source>
     </trans-unit>
@@ -5326,6 +5562,9 @@
     <trans-unit id="++CODE++0556bfb755c73e8c60da1230c38f26ce0eaf79dc7bd5f5368371d561e5eab52f">
       <source xml:lang="en">Extremely likely</source>
     </trans-unit>
+    <trans-unit id="++CODE++dc7563b8bbed2c929ed42f724094a5a2dace3fc84fa674093a2d0f2fa9dea294">
+      <source xml:lang="en">FK</source>
+    </trans-unit>
     <trans-unit id="++CODE++d0e630682672f2b6b56c63df15456611545c8e883d6d670e3133647fd6a6994d">
       <source xml:lang="en">FKs/object</source>
     </trans-unit>
@@ -5346,15 +5585,15 @@
     <trans-unit id="++CODE++7a77e8a8f80ab358ff1261e8047b81ffa298288509fc45ae56d2760997839dda">
       <source xml:lang="en">Fabric Databases</source>
     </trans-unit>
-    <trans-unit id="++CODE++15b476fc2a494cafc0558b2483d11b37253ce712e7adb45ed29b7cf6fcc3d573">
-      <source xml:lang="en">Fabric SQL database</source>
-    </trans-unit>
     <trans-unit id="++CODE++1c7cb4f75443e75ebc87e93e015e29bdf680a2f851b09a1bb5c761639ed092fa">
       <source xml:lang="en">Fabric SQL database &apos;{0}&apos; was provisioned successfully.</source>
       <note>{0} is the database name</note>
     </trans-unit>
     <trans-unit id="++CODE++3070527056fcbd2ba823f6ed6ec72a556b5d82695b4490bc28c86d210c696bad">
       <source xml:lang="en">Fabric Workspaces</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4b99b067cf269e944dd683cf0a4ad4e575315fb08f1c810af1378adce09f7749">
+      <source xml:lang="en">Fabric app</source>
     </trans-unit>
     <trans-unit id="++CODE++d7cd0dd0ca57b9a1b087c6af78aaedaec67c6c7c792c96b6d2e90ebf8e0a5c5f">
       <source xml:lang="en">Fabric databases in Query Profiler</source>
@@ -6003,6 +6242,13 @@
     <trans-unit id="++CODE++a6c7a84baa6750fce33f7512acd6793e53def1d228b5f2efb8074b42648424fc">
       <source xml:lang="en">Finish</source>
     </trans-unit>
+    <trans-unit id="++CODE++a4181af1d52dd3da4add8c69f1d265c41b476d603715b5cb51419754ade64f3a">
+      <source xml:lang="en">Finish signing in in your browser.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6b7bb619c2f576678d9950c0eb79ce5c02cf3ad97da32e1e0b8cf3a57d9be82e">
+      <source xml:lang="en">Finish the {0} sign-in in your browser.</source>
+      <note>{0} is a command-line tool, e.g. Azure CLI</note>
+    </trans-unit>
     <trans-unit id="++CODE++1b301aefb6d539ae0f9ad9d0a548549459322b5271d33f2b041df5c096e996b6">
       <source xml:lang="en">Finished Deployment</source>
     </trans-unit>
@@ -6152,6 +6398,9 @@
     <trans-unit id="++CODE++734fe7596bed714a9902c100524bdcd5e92d18970daa3d1f7776394185b7e211">
       <source xml:lang="en">Foreign keys</source>
     </trans-unit>
+    <trans-unit id="++CODE++64ebc940221bd1378dabe3a347445a3bbeebd53adeeeacb361cb502c2b2c5775">
+      <source xml:lang="en">Forget the parts left. You delete them yourself.</source>
+    </trans-unit>
     <trans-unit id="++CODE++6ac3a5dde58a68f029c5950c2516f4cd048d4c110da072784bce3d4665681431">
       <source xml:lang="en">Format T-SQL with expanded configuration options and greater control over query style and layout using the new SQL Formatter.</source>
     </trans-unit>
@@ -6168,6 +6417,9 @@
     </trans-unit>
     <trans-unit id="++CODE++f411a1fb62758b4c54690d0a702b4955b54dd22115416fa7b1ce51b4a084818d">
       <source xml:lang="en">Free</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ba098406ab0b091c00fc0811a205f1d31dc826c14b17d74e1908df6e398b99fe">
+      <source xml:lang="en">Free allowance</source>
     </trans-unit>
     <trans-unit id="++CODE++101e791740d73043fdbe1492a661f8c4194d1881957dc2ba8f08d2739474ae53">
       <source xml:lang="en">Free compute &amp; storage</source>
@@ -6385,6 +6637,9 @@
     <trans-unit id="++CODE++ee27322554e46143c3c56f419fc28b71a445380e4e5af7332aabdb87c7d0ec26">
       <source xml:lang="en">GraphQL</source>
     </trans-unit>
+    <trans-unit id="++CODE++0d5adda3cdccf937bd9c9e66c8000f98d9d0a91e7c3a166e2dfdc91386911cd2">
+      <source xml:lang="en">Gray</source>
+    </trans-unit>
     <trans-unit id="++CODE++774b3dff4a0e941fad0742c915bd93885c9cb15f769f2c92c2ea384b69780f51">
       <source xml:lang="en">Greater Than</source>
     </trans-unit>
@@ -6408,6 +6663,10 @@
     </trans-unit>
     <trans-unit id="++CODE++e7a0f5d984721771397ee01588da1bac07c6f45150113d1ba8c4c3de194cfdb0">
       <source xml:lang="en">Group differences by</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ac15036d75262d6181a6c14c2d0ea2f1daa8c3dfff846a09a4d301627baf7604">
+      <source xml:lang="en">Handing your description to {0}</source>
+      <note>{0} is a coding agent, e.g. Copilot</note>
     </trans-unit>
     <trans-unit id="++CODE++1e91df29a258656892131271997fb30c0164413a6a5b91d922eb2bf3589ce964">
       <source xml:lang="en">Hard character budget for formatted schema context before degradation.</source>
@@ -6629,6 +6888,9 @@
     <trans-unit id="++CODE++8bc1d53cc57c24b79bf7c260b1f3b29973caab7b8f501c33016b321ebfc274f1">
       <source xml:lang="en">In</source>
     </trans-unit>
+    <trans-unit id="++CODE++0e551cb65fbd911de006e3a7f80c9e67db602c14b2b5a400b26f7a614cda3f7e">
+      <source xml:lang="en">In Fabric</source>
+    </trans-unit>
     <trans-unit id="++CODE++edc1807b28e26d830c47aea48d193d0a4a8d3f07dfc4cb3b11f43eabe698f01e">
       <source xml:lang="en">In case you missed it</source>
     </trans-unit>
@@ -6736,12 +6998,26 @@
     <trans-unit id="++CODE++b637f48231c287ed10c7c8f2dc3078f0eb4535efd992d75b15b940b06ecebcc5">
       <source xml:lang="en">Install a container engine to continue</source>
     </trans-unit>
+    <trans-unit id="++CODE++33b4717bdc2f2510e66d9981e0af2f22bfcad2eedde192bf1a1b7ebc9d849929">
+      <source xml:lang="en">Install failed</source>
+    </trans-unit>
     <trans-unit id="++CODE++bacb967a562a0c1059bd81be06c024c01789e81d12dd3fe6e3d74ae2641c9566">
       <source xml:lang="en">Install the MSSQL Database Management Keymap extension</source>
+    </trans-unit>
+    <trans-unit id="++CODE++23d9bfbab98cf6cfbb8aa6e5b5f84a626c3ddbc685ceb3510834220f088f225e">
+      <source xml:lang="en">Install {0}, restart VS Code, then select Try again.</source>
+      <note>{0} is a tool, e.g. Node.js</note>
+    </trans-unit>
+    <trans-unit id="++CODE++5b1ba058799500012b684606ec4ac0edff174d8ee43b2e29b5ca25fd35d60e70">
+      <source xml:lang="en">Installing packages</source>
     </trans-unit>
     <trans-unit id="++CODE++304cf94ca84882ceab9045322f13885d78294bb80ffbbf862f6acac7bff7c07c">
       <source xml:lang="en">Installing with pip ({0}%). This can take a few minutes.</source>
       <note>{0} is the percentage of the install done so far</note>
+    </trans-unit>
+    <trans-unit id="++CODE++db7fdc42080e45f313858c412a13cd28b6937ea66070ee3b8dc1f892d3e580cf">
+      <source xml:lang="en">Installing {0} failed: {1}</source>
+      <note>{0} is a tool, e.g. Data API builder CLI; {1} the error</note>
     </trans-unit>
     <trans-unit id="++CODE++07ae7fd684564e68cac0181cc95916cb616319dfe87d79129cfcef36ea83a328">
       <source xml:lang="en">Installing...</source>
@@ -6900,6 +7176,10 @@
     </trans-unit>
     <trans-unit id="++CODE++2811672ca987387959573ed7b135124248cbd71cf9e8f86333f171ff50afc34b">
       <source xml:lang="en">Keep the newest event visible as rows arrive</source>
+    </trans-unit>
+    <trans-unit id="++CODE++89790d23554181f3bccccd740c965d4200d64e7acc82c5a4ed9cdd5137492b35">
+      <source xml:lang="en">Kept: only this folder records the app online, and the record could not be saved elsewhere ({0}). Try again after the app online is deleted.</source>
+      <note>{0} is the error message</note>
     </trans-unit>
     <trans-unit id="++CODE++17372face64ed2506cefca636024341e0d6f25d3f75847b5d276c0d5cc4569c4">
       <source xml:lang="en">Kerberos must be configured to use Windows Authentication on macOS and Linux. Click the info icon to learn more.</source>
@@ -7382,18 +7662,14 @@
     <trans-unit id="++CODE++3354da6f24cc9e0b4acf2080b9856a0ee5c185787090822b133a1c34effcd3dd">
       <source xml:lang="en">Local Docker container</source>
     </trans-unit>
+    <trans-unit id="++CODE++825dc27bf11022f14fe61de4db29387deb0406dce8fd2d0317ed53d3f112f4a1">
+      <source xml:lang="en">Local SQL</source>
+    </trans-unit>
     <trans-unit id="++CODE++adca48abd543243b27df9da5f5c1306e70dd139e25532bc4ee569b2b41f893e3">
       <source xml:lang="en">Local SQL Server container</source>
     </trans-unit>
     <trans-unit id="++CODE++2c91c2c68950d956381637d4e22e626dbf560a93aa4fc8126d755251a70230ea">
       <source xml:lang="en">Local SQL Server database container</source>
-    </trans-unit>
-    <trans-unit id="++CODE++cb4bc4f9a5e98838765e144ec03e8880abd1c4e88db2d6bff5fad83886827b2b">
-      <source xml:lang="en">Local SQL container on this machine</source>
-    </trans-unit>
-    <trans-unit id="++CODE++8410de91e00f6bf537571e08378f70e6c785d7a91e7e116bcfcd4dbe93a8a443">
-      <source xml:lang="en">Local SQL container while you build · {0} when deployed</source>
-      <note>{0} is the product name Azure SQL, shown in bold</note>
     </trans-unit>
     <trans-unit id="++CODE++44fe2df974d8b80786309f264819c59c4f54ef54e4c1ae57b1dd7983d08b6ba5">
       <source xml:lang="en">Local clone path</source>
@@ -7401,8 +7677,17 @@
     <trans-unit id="++CODE++b64b39db74a66e751069b0400f71efd0fb9a78f49fe418b7f73f9c96b173c105">
       <source xml:lang="en">Local container deployment is currently only supported with SQL Authentication connections.</source>
     </trans-unit>
+    <trans-unit id="++CODE++1ad28474296bea865f3adc19fbf0154bbff838c884c70d3485f972a81120380a">
+      <source xml:lang="en">Local data is deleted for good.</source>
+    </trans-unit>
     <trans-unit id="++CODE++ab5735441fe242acbe69df689cb29657e30d741a1d5c13f05e22ab92392f6f17">
       <source xml:lang="en">Local database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f3a18eb49789278f52caa43ac4dc8787770e3cdcf871d9fc1da1e533f95d1335">
+      <source xml:lang="en">Local database and its data</source>
+    </trans-unit>
+    <trans-unit id="++CODE++69603094c9d0f7046244fa7aff1537e32433323a0802e092c03a201adaf48af6">
+      <source xml:lang="en">Local database is running</source>
     </trans-unit>
     <trans-unit id="++CODE++cf74210019475f82305ecbe84b12e51986734eb52cd08547b6e239f0dc45c720">
       <source xml:lang="en">Local database to Azure SQL Database (Preview)</source>
@@ -7935,6 +8220,9 @@
     <trans-unit id="++CODE++0149b409a73e8498a5256e13dbf70225738e9e1fed0d976e20ad8ef338cc2d22">
       <source xml:lang="en">More Query Actions</source>
     </trans-unit>
+    <trans-unit id="++CODE++f8d46c2570e70736d62beb6e2e8df321d7cb4842a2b894f2025c47b31871d9f1">
+      <source xml:lang="en">More actions</source>
+    </trans-unit>
     <trans-unit id="++CODE++0c94b5f19becc4862e3862d599e2d386c40079841aba3ab70d05241df1ff6802">
       <source xml:lang="en">More actions for {0}</source>
       <note>{0} is the name or summary of a reusable filter</note>
@@ -8084,6 +8372,9 @@
     <trans-unit id="++CODE++c1ebc7817870e5be78fceae559ba5fcac2b68d5c5498d8080298004f3f79d62d">
       <source xml:lang="en">Needs attention</source>
     </trans-unit>
+    <trans-unit id="++CODE++ac180639aacef503e15c002aeb465504a6f8c1cad57a250b425e0bc9cb64810b">
+      <source xml:lang="en">Needs the .NET SDK</source>
+    </trans-unit>
     <trans-unit id="++CODE++18fdd549b2ed367ac0c74cbec1214644728515b30edbcb78e7d322757a7c8359">
       <source xml:lang="en">New</source>
     </trans-unit>
@@ -8150,9 +8441,8 @@
     <trans-unit id="++CODE++747f1473fa17780836134deef18e25c1bdee4b30a3cbf0edca8a340f6bbf6c7d">
       <source xml:lang="en">New app</source>
     </trans-unit>
-    <trans-unit id="++CODE++45189c5f4e21bbd72adb5b95dd7e822c2541da62fcae51f4ec4425524f2cf7d9">
-      <source xml:lang="en">New apps are saved in {0}</source>
-      <note>{0} is a folder path</note>
+    <trans-unit id="++CODE++a2c75fac54a6f88e07f5722682243338222b8c129ea4fb079c6e4520197dc007">
+      <source xml:lang="en">New column</source>
     </trans-unit>
     <trans-unit id="++CODE++d9c78424d66905fdeabfc255d8900ff5c10df41268f883660b400d4dad09cfbd">
       <source xml:lang="en">New column mapping</source>
@@ -8175,6 +8465,12 @@
     </trans-unit>
     <trans-unit id="++CODE++19266c62f80623721599e09db254321ee085c2f4f10fafd28dbd3f89863202b9">
       <source xml:lang="en">New query</source>
+    </trans-unit>
+    <trans-unit id="++CODE++802716f11a7c5dd1fead85be8f1c135738a335cb46040e286377f7d5050359ae">
+      <source xml:lang="en">New screen</source>
+    </trans-unit>
+    <trans-unit id="++CODE++55159b3215f09b6a87a7cb9ea673cb0a7516e8616d3074c179b4a76266f2efec">
+      <source xml:lang="en">New table</source>
     </trans-unit>
     <trans-unit id="++CODE++0850ea0cc273586f20d521ce50115a6fc5e53ed6fc2e0b9bd698bd7631d6e2e3">
       <source xml:lang="en">New to MSSQL extension? Check out our quick-start guide.</source>
@@ -8620,6 +8916,9 @@
     <trans-unit id="++CODE++b9594558be6542faa968aced22d890827c17bb8f852db18c8642093756b72da2">
       <source xml:lang="en">No {0} found</source>
     </trans-unit>
+    <trans-unit id="++CODE++1fc0c785332e80fb931c7a11323f27abb47a0a7f8bbdf23ffca3cac46497b21c">
+      <source xml:lang="en">Node.js</source>
+    </trans-unit>
     <trans-unit id="++CODE++0da0656638e17430351cde1153fc9a160facce8b82f68d9c6022691607214432">
       <source xml:lang="en">Node.js + Azure SQL</source>
     </trans-unit>
@@ -8659,6 +8958,9 @@
     <trans-unit id="++CODE++6b63db09b404fbb32d9a1c00b76e17be0b11b81dac474a8aa6dc39fb0304cee6">
       <source xml:lang="en">Not available for read-only file sessions</source>
     </trans-unit>
+    <trans-unit id="++CODE++2f7b5f0c9376a854430753ee1893981628a0d8a5888b8bd77eb1fcb4cb6b7d70">
+      <source xml:lang="en">Not chosen</source>
+    </trans-unit>
     <trans-unit id="++CODE++0303e182467081801f8b614862519a3b174c0ae84ff08b70e7d126080c3f4b95">
       <source xml:lang="en">Not connected</source>
     </trans-unit>
@@ -8670,6 +8972,9 @@
     </trans-unit>
     <trans-unit id="++CODE++a5b634627aea24b14fcd3b33054a4dcf3c0385853fe5a22235b84f3c42eb17ac">
       <source xml:lang="en">Not currently signed in. Select to sign in to tenant.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8363f450729709ada2bb7dee4a3018ba435831a6ecdc8539bf56d7951320dc1b">
+      <source xml:lang="en">Not deleted</source>
     </trans-unit>
     <trans-unit id="++CODE++1815ae76cdc7bf9bf915a00929fcd133766f6035c16e9e8c21f4ec7b380248bf">
       <source xml:lang="en">Not deployed</source>
@@ -8692,6 +8997,9 @@
     <trans-unit id="++CODE++d177cdc09a4ea3f377e5b336e9ff52184be0dc032f29af2e5d346bc7390340a6">
       <source xml:lang="en">Not installed</source>
     </trans-unit>
+    <trans-unit id="++CODE++efa755f333666ef5bbd02a757d8804f2313a6902f64212621039331ec36c9d75">
+      <source xml:lang="en">Not installed. Needed to deploy.</source>
+    </trans-unit>
     <trans-unit id="++CODE++972711d90594be0ec9340bc56950dc455b2764187dcad7093ae641df2cbc10c5">
       <source xml:lang="en">Not likely at all</source>
     </trans-unit>
@@ -8704,6 +9012,9 @@
     <trans-unit id="++CODE++290971092562a1c438e4a94437017eeb630d3a04e60dff837b60d0d50c0d375f">
       <source xml:lang="en">Not running (port {0})</source>
       <note>{0} is the port number</note>
+    </trans-unit>
+    <trans-unit id="++CODE++94b768af74236a6780055999a95a6db3486c2252347f643bf057d2a746a8163e">
+      <source xml:lang="en">Not set up</source>
     </trans-unit>
     <trans-unit id="++CODE++491fc91cd76e51571a745d780f0fc91f8ae62622e790cb113828988bba2e3c2c">
       <source xml:lang="en">Not signed in</source>
@@ -8718,11 +9029,24 @@
     <trans-unit id="++CODE++326a5993a3b8a8cc018f72efba4bb30039df814c25455368285ee8ab27d815cf">
       <source xml:lang="en">Not supported for this connection.</source>
     </trans-unit>
+    <trans-unit id="++CODE++89c110262089069563dd04f894cadfa40b2a6b1eb220b1f4e06dfd0c08f02696">
+      <source xml:lang="en">Not up to date</source>
+    </trans-unit>
     <trans-unit id="++CODE++07b555a4dd9446c56aae7bbe326905f8aabc205d5eee96191a71e15510fbb53f">
       <source xml:lang="en">Note: A self-signed certificate offers only limited protection and is not a recommended practice for production environments. Do you want to enable &apos;Trust server certificate&apos; on this connection and retry?</source>
     </trans-unit>
     <trans-unit id="++CODE++7e48f3f2744ab660f3eda01dabc0db97d8d48308f14725692b54992ecb493d4e">
       <source xml:lang="en">Nothing to execute.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++453d63a0abcd0987f12f60983361c588311b1f64f3ee94c370fc1bfa380b3ed0">
+      <source xml:lang="en">Now optional</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fcdf0ddfd95b3598214fd9670255963f70864db5b8d3de0e155d4b9e83a8737b">
+      <source xml:lang="en">Now required</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b4d5a6148b9c6d2ee9722b87b0eea888d49d92590bb1644cad56b71f127aa433">
+      <source xml:lang="en">Now {0}</source>
+      <note>A column&apos;s new SQL type, e.g. nvarchar(200)</note>
     </trans-unit>
     <trans-unit id="++CODE++0189979f9ff2ab168a6384edc3999c64d4d39ede61b323ca66de7fc2157a610a">
       <source xml:lang="en">NuGet package name</source>
@@ -8812,6 +9136,9 @@
     <trans-unit id="++CODE++53dbddd7bcdf5a51afae1447f034e76d78722d20c1d6d62002c00e19f68ea9b2">
       <source xml:lang="en">On Update Action</source>
     </trans-unit>
+    <trans-unit id="++CODE++e36317c3e8f02ea4358ac79b90d928b6aa640c65304504cf719d4665a85359f6">
+      <source xml:lang="en">On this machine</source>
+    </trans-unit>
     <trans-unit id="++CODE++77f4b6cbb91f6e89511bceef7c078a47075e4ad04a2a4c903cbf2b6f2a1c90c3">
       <source xml:lang="en">One of my app&apos;s endpoints got slow. Find the database queries behind it, work out why they&apos;re slow, and show the evidence. Tell me what the database didn&apos;t record that you&apos;d need. Don&apos;t change anything yet.</source>
     </trans-unit>
@@ -8826,6 +9153,13 @@
     <trans-unit id="++CODE++0d21bd52022ca7f7e97109d28d327da1e68cc0bedd9713b2dc2b49d3aa104392">
       <source xml:lang="en">Online</source>
     </trans-unit>
+    <trans-unit id="++CODE++3075e7d6ec30507e7685a59fefdff35c1dd634cfcdad5ee71ff84bef51afa240">
+      <source xml:lang="en">Online data is deleted for good.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7aed6f0d161e40a3dd14e11a04ee6e9ca48d26263ae358da1b0e0c6533e7ab5a">
+      <source xml:lang="en">Online on {0}</source>
+      <note>{0} is where the app is deployed, e.g. App Service Builder or Fabric</note>
+    </trans-unit>
     <trans-unit id="++CODE++46c0e2d94b6989f19eb6cc2ae1d2418d69dc81cfb7d9b9e35c5e5f13345be8ee">
       <source xml:lang="en">Only moving files and folders are supported</source>
     </trans-unit>
@@ -8837,6 +9171,9 @@
     </trans-unit>
     <trans-unit id="++CODE++afe20ac8b79880f255ada45b4113ce2356e2e96da5a833a6262b495ef67c7c33">
       <source xml:lang="en">Open .scmp file</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9aee154aac897976a1e4cc33021582934074702e1c963682759b87632fd5d17e">
+      <source xml:lang="en">Open App Page</source>
     </trans-unit>
     <trans-unit id="++CODE++4e9ed877274d932876f2dd53a433559bc0a9f8c388ab4ab0683fedf546ed68ec">
       <source xml:lang="en">Open Connection dialog</source>
@@ -8913,6 +9250,9 @@
     <trans-unit id="++CODE++2b1004d060800d1c4dacdeb9f86c00b83db5b48e88f9b6a09a9a15fbca714f86">
       <source xml:lang="en">Open a perf-runs directory</source>
     </trans-unit>
+    <trans-unit id="++CODE++e51c6b48fb9e73e340a2804fd209dd67b2fe22952170a846a939fe3ba18b1e5e">
+      <source xml:lang="en">Open app</source>
+    </trans-unit>
     <trans-unit id="++CODE++0ff35606d4c615fdb3160459aad9f61192a9321945983e2559c2175dd96b3f8f">
       <source xml:lang="en">Open column menu</source>
     </trans-unit>
@@ -8946,6 +9286,9 @@
     <trans-unit id="++CODE++f0ee00f28c5dbe68c0c0dd2a5ebab46d19dda4d81627953d3f8e32be33904842">
       <source xml:lang="en">Open in SQL Editor</source>
     </trans-unit>
+    <trans-unit id="++CODE++0d86ddf7c02763effed339bbc88db0265e7396af87939356d177eb4b1fb31a0c">
+      <source xml:lang="en">Open in VS Code</source>
+    </trans-unit>
     <trans-unit id="++CODE++8569d1572875c3e0b4160ea9851f4e7dd2b1591a31e33b0810cc23fa90634b93">
       <source xml:lang="en">Open in classic editor</source>
     </trans-unit>
@@ -8957,6 +9300,12 @@
     </trans-unit>
     <trans-unit id="++CODE++2459090e2f5b55ad3e76eb8a0c8dc4c969e4285aefa4f5279d62885e8e0c4bfa">
       <source xml:lang="en">Open in the execution plan viewer</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f85a5cdeeab884756da36cffbf562fa9198b6d5d5bfb583193263abe0b56d3f8">
+      <source xml:lang="en">Open in this window. Close the folder to delete it.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0f605767904698a4d118c940b982f76322fe69207286b8a352e5aa258709787c">
+      <source xml:lang="en">Open online</source>
     </trans-unit>
     <trans-unit id="++CODE++98d03db7b37aae7f194c1969557b119e09a712fd4b8cbdb79f8f637f5b0658da">
       <source xml:lang="en">Open output</source>
@@ -9011,10 +9360,6 @@
     <trans-unit id="++CODE++ea2809208b46df3c0692dba5c3998fcaa43f395b56144d5dc1426de6c1ec9076">
       <source xml:lang="en">Open {0}</source>
       <note>{0} is the label of the link destination</note>
-    </trans-unit>
-    <trans-unit id="++CODE++03350627e90c0412eb9fd12c7787d57378df91918acb941adf12aa4350d07261">
-      <source xml:lang="en">Open {0}, {1}, {2}</source>
-      <note>Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)</note>
     </trans-unit>
     <trans-unit id="++CODE++f019e0add1fccf57f3aafbd4e20ea0b7806b423d468bfa8c358092adfeaafe3f">
       <source xml:lang="en">Open-source container engine, often used as a Docker alternative. · Windows, macOS, Linux</source>
@@ -9080,6 +9425,9 @@
     </trans-unit>
     <trans-unit id="++CODE++d9dc37f9d4ee3a539c86cca6c0cc6ee29ea31f27f19c6a49f62b5f410a167b22">
       <source xml:lang="en">Or that uses at least this much CPU to run</source>
+    </trans-unit>
+    <trans-unit id="++CODE++78e7771b8b46e11ddb34ba48887e1330525215f96d94778980d1186e6f09f6b4">
+      <source xml:lang="en">Orange</source>
     </trans-unit>
     <trans-unit id="++CODE++fe67056347dc51e46560e6ebbb3515e734993bbd450e78a8f6cfec81e79b0c96">
       <source xml:lang="en">Orders the rules and data messages sent to the language model.</source>
@@ -9615,6 +9963,9 @@
     <trans-unit id="++CODE++b62ade37fba9f194301c45be7fad8d96fb4c6ca233390a8f23d6bfa3a30d0dd6">
       <source xml:lang="en">Project file</source>
     </trans-unit>
+    <trans-unit id="++CODE++59923a31cb78d4b61e3cd66e1b8a9358ad48654145884fa31c1d6ce407efced2">
+      <source xml:lang="en">Project folder</source>
+    </trans-unit>
     <trans-unit id="++CODE++5f602181909669feb4167d88e524dca92f44ff64cc3cd8f1594f9d7fb2e77949">
       <source xml:lang="en">Project name is null</source>
     </trans-unit>
@@ -9726,6 +10077,15 @@
     </trans-unit>
     <trans-unit id="++CODE++0e1d9858f1e51bd313981a0d8da504fb12e0405fc869634ad52babe02eff9e3d">
       <source xml:lang="en">Pulling the SQL Server container image. This might take a few minutes depending on your internet connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++7d465fb9b9314846b72698017691e756af05e0a548e347a3b7c54ca5b85270de">
+      <source xml:lang="en">Purple</source>
+    </trans-unit>
+    <trans-unit id="++CODE++26a628aef58c7060ec4a6ed14d51523446641b4aef220890a4a4414e755c2395">
+      <source xml:lang="en">Put it on</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ad7a6eb6c55b37c65608be83ac50adf2d9c2df2e829aa8e9704577e47e9415c9">
+      <source xml:lang="en">Put the App Here</source>
     </trans-unit>
     <trans-unit id="++CODE++1ccde94ff3f5c16749c8ae57866958f186e6ce12fa0cfac86bf4b9250cc4af75">
       <source xml:lang="en">Python + Azure SQL</source>
@@ -10013,14 +10373,29 @@
     <trans-unit id="++CODE++9a6d0aced8d18633810a99dd716adb681d2fc727b42b6a66ff9a39c674ad430d">
       <source xml:lang="en">Raw Response</source>
     </trans-unit>
-    <trans-unit id="++CODE++92d6a57bfc6d29914120ffd82cc84f9260b2ef09b2e3140f29e24098e125aaa3">
-      <source xml:lang="en">Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.</source>
+    <trans-unit id="++CODE++3a31b28b0f6b17c18943d3ce9a496a3e1ca0ee94d6f3f0ae9dd4442cb09edcab">
+      <source xml:lang="en">Rayfin</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3f1384bb301bb4e1f764c7f644622feb32602f781349efdc6893dfc12ffb309e">
+      <source xml:lang="en">Rayfin CLI</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c3dcd49408fb15b448a1dbeee4f94560b1b1cdfc125e34b7caee3bbfa76c6773">
+      <source xml:lang="en">Rayfin app</source>
     </trans-unit>
     <trans-unit id="++CODE++42f0215c21e570051b7076e979dd13f3d783e6b718fbb1ef8fc47ce9bc476f46">
       <source xml:lang="en">React + DAB</source>
     </trans-unit>
     <trans-unit id="++CODE++c0f1b85ccaf5a34b866eac71dc7cc665033364505cd9ce67e61dbbe8817650cd">
       <source xml:lang="en">React + Rayfin</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e6d96d714aba7f8834cdfb46f3623e8cedea27a0f6a4cdff3b39cc792e778612">
+      <source xml:lang="en">React + Vite</source>
+    </trans-unit>
+    <trans-unit id="++CODE++bef854de4c8b428a512c984c41a85b707e5b8c02cad94390b3839192ca318808">
+      <source xml:lang="en">React and Vite with Data API builder. A local SQL container while you build, Azure SQL when deployed.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b4dcf62c616b3f55fdc7c935cf099df51e8529f6f6f2904acc22f180c3ee1ad3">
+      <source xml:lang="en">React with a Fabric data app. A SQL database in Fabric while you build and when deployed.</source>
     </trans-unit>
     <trans-unit id="++CODE++9b9a8d05a7ec353bda84f9c1bb3178c299de3001b5e970508ddc889c487f92ca">
       <source xml:lang="en">Read</source>
@@ -10078,6 +10453,10 @@
     </trans-unit>
     <trans-unit id="++CODE++26bbc19674f13d589450ded585fd3285cb51dc7409d3f00eb1f265936de06b3d">
       <source xml:lang="en">Ready for import</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f4bc6063efc64425d937819ad127220f22651a6c9ca10a26fb05ea29ce473019">
+      <source xml:lang="en">Ready in {0}</source>
+      <note>How long the build took. {0} is e.g. 9 minutes</note>
     </trans-unit>
     <trans-unit id="++CODE++f318a9efd2f20257532e0173574bb557b3bd6520c5e2937c9e4bbec9bfeac240">
       <source xml:lang="en">Ready — not connected</source>
@@ -10183,6 +10562,10 @@
       <source xml:lang="en">Referenced table &apos;{0}&apos; not found</source>
       <note>{0} is the table name</note>
     </trans-unit>
+    <trans-unit id="++CODE++a459ed9d58a91ec8bb17c5aa2a13c98891ed6e3762c2916ceeabf3f97b2a9953">
+      <source xml:lang="en">Refers to {0}</source>
+      <note>Tooltip of a foreign key column. {0} is a table name</note>
+    </trans-unit>
     <trans-unit id="++CODE++0e91610117029a62a478b7fa7df0b8598bebe3ab1e192d4b1882e310719c9671">
       <source xml:lang="en">Refresh</source>
     </trans-unit>
@@ -10273,6 +10656,9 @@
     <trans-unit id="++CODE++4f98318295cf61965501b5ff934574dfd3efea58641100c01dfa70131a732b31">
       <source xml:lang="en">Remove {0}</source>
       <note>{0} is the object type</note>
+    </trans-unit>
+    <trans-unit id="++CODE++4118fb4fed0ecec996876cae9dc97177e50fb5f8702ddd8a26eff63813cfd6aa">
+      <source xml:lang="en">Removed</source>
     </trans-unit>
     <trans-unit id="++CODE++b12c68bdd1c3d15918f555ba5951f083a38bf5182cceee2b20a33a5790dd0797">
       <source xml:lang="en">Removed {0} diagnostic session(s).</source>
@@ -10445,6 +10831,9 @@
     <trans-unit id="++CODE++2f15b48a0d26c41fdc8a6d366cfc1ab170dc26794f40856a804b062614c02d9b">
       <source xml:lang="en">Resource Group is required</source>
     </trans-unit>
+    <trans-unit id="++CODE++11b0ae8e2634e65c2bb62781cfdb9a384c55e85a0f5ed17a56cf1af11d340cc4">
+      <source xml:lang="en">Resource group</source>
+    </trans-unit>
     <trans-unit id="++CODE++575874d7f7e259d7f9b8c15418105d5f0bac4a56e628837e68b5513a504b6a93">
       <source xml:lang="en">Resource group name is required</source>
     </trans-unit>
@@ -10606,11 +10995,17 @@
     <trans-unit id="++CODE++29185835a277f43007e12333c37a5bca92231e5bf3f9de29afc41a0497e2f8f3">
       <source xml:lang="en">Revert values to project defaults</source>
     </trans-unit>
+    <trans-unit id="++CODE++aff0766a5290e117b8433c351bae7b7b23bed682b2369bd822d88a647cc58512">
+      <source xml:lang="en">Review</source>
+    </trans-unit>
     <trans-unit id="++CODE++54136fcaeb2d350b27d64b14d3a90e0bb7016c547a9be4dcd80aeeda0d82319a">
       <source xml:lang="en">Review and deploy</source>
     </trans-unit>
     <trans-unit id="++CODE++da59c55382da6161c8f7ce12f775a7d6dc1427daf065a0a53ea2ba1372b162ad">
       <source xml:lang="en">Review change</source>
+    </trans-unit>
+    <trans-unit id="++CODE++6a47708f4e14c12230a0aa14cce9e85066d7597940401ca3a62bc3d746f21630">
+      <source xml:lang="en">Review changes</source>
     </trans-unit>
     <trans-unit id="++CODE++d540a16ea358c5e012807c9d319749ff160ee859c1a1b0d881a56aaa08b57772">
       <source xml:lang="en">Review deployment specifications</source>
@@ -10804,8 +11199,8 @@
     <trans-unit id="++CODE++76086ca76a113f441793f5f388b976f1b83690e0fd9fa4bb54d1000b9107cb58">
       <source xml:lang="en">Runs containers through Windows Subsystem for Linux (WSL). · Windows</source>
     </trans-unit>
-    <trans-unit id="++CODE++6368d863467d0d78482c3a05fabb214388c382f5026e2ac04b81ee9f83f597f0">
-      <source xml:lang="en">Runs on this machine</source>
+    <trans-unit id="++CODE++617579d5e7578130fcb7aaeeccc3d7f0d2597bd10b7f007bff5e563e255fdec2">
+      <source xml:lang="en">Runs in</source>
     </trans-unit>
     <trans-unit id="++CODE++4870950395d377ccb78a99509d402224e9dde215522464fe53d7423a5e6ac8b2">
       <source xml:lang="en">SDK-style project</source>
@@ -10822,6 +11217,16 @@
     </trans-unit>
     <trans-unit id="++CODE++59b151f69d83edf3eb174ff38c0f77aebf28c9195c785f2003a1cd708de0dc77">
       <source xml:lang="en">SQL Analytics Endpoint</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ce0dac06e990947fadc2d5ada4585119e73bd506b442c494fa983e46e0ca614c">
+      <source xml:lang="en">SQL Apps</source>
+    </trans-unit>
+    <trans-unit id="++CODE++32e26ed52da637b57edb4058c488db149c61397d7d244e6130583a8e8024b78b">
+      <source xml:lang="en">SQL Apps uses its own Azure CLI sign-in for {0}. Sign in? Your browser opens to finish.</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++fbfc97dee51518d37b3f9560a675b59dffbc311d8fd981d28111126984f4deae">
+      <source xml:lang="en">SQL Apps&apos; Azure CLI is not signed in to the app&apos;s subscription.</source>
     </trans-unit>
     <trans-unit id="++CODE++062e564e29f0e723196471058d927f3259686301de0e59f8f13938ec71d7994c">
       <source xml:lang="en">SQL Authentication</source>
@@ -11177,6 +11582,10 @@
     </trans-unit>
     <trans-unit id="++CODE++969f1d0d27840a4c016fb378b62df17b2c09c7c0bdd18837a18fdb1f7f025107">
       <source xml:lang="en">Schema budget</source>
+    </trans-unit>
+    <trans-unit id="++CODE++4f7d33cc7bafc4f333774680c12ef8b8c3cf433794a5d6f16a01cf6f292cc4a5">
+      <source xml:lang="en">Schema change failed: {0}</source>
+      <note>{0} is the error message</note>
     </trans-unit>
     <trans-unit id="++CODE++100bd4f28bd15a369a22963f2d7568ae807c20d19557a0db2d26602fa996bd54">
       <source xml:lang="en">Schema channel</source>
@@ -11945,6 +12354,9 @@
     <trans-unit id="++CODE++bf913efbcc381cf124165f3786831debf4e1caf3e8b775f07ba3b65e58534ac6">
       <source xml:lang="en">Shortcuts configuration page</source>
     </trans-unit>
+    <trans-unit id="++CODE++0df6f1cad36c49da768a6efdcc2c4be102f5729f7381cb53e4ff8061d17eaeb6">
+      <source xml:lang="en">Show</source>
+    </trans-unit>
     <trans-unit id="++CODE++e1c32645f2f85a25ae64e38f306ded9b82771ab8ac4595e769f9410e632584f4">
       <source xml:lang="en">Show All</source>
     </trans-unit>
@@ -11993,6 +12405,9 @@
     <trans-unit id="++CODE++7f642b55cbf51cf21e5b6a0861e2a93abf8fbe5a8b5d04a9ed9d7a97040549d1">
       <source xml:lang="en">Show full error message</source>
     </trans-unit>
+    <trans-unit id="++CODE++53797266c3e23b9b9f7f4003724e85095c3a7de422f4b940141ae7758680c917">
+      <source xml:lang="en">Show in file explorer</source>
+    </trans-unit>
     <trans-unit id="++CODE++94ea9b1d33a02975ea6b71d6cf87d461a48de07869c047b5daeb1654e9d539f8">
       <source xml:lang="en">Show less</source>
     </trans-unit>
@@ -12031,6 +12446,10 @@
     <trans-unit id="++CODE++382c73140b197cb90394957aa594c6b56b2942f3acd68a70b98ea14d82a43607">
       <source xml:lang="en">Show validation details</source>
     </trans-unit>
+    <trans-unit id="++CODE++d9ca48f4cf821b3c0600ae39869768be6fea505a12a97e2f3ee51be3581eae63">
+      <source xml:lang="en">Show {0}</source>
+      <note>{0} is the agent, e.g. GitHub Copilot</note>
+    </trans-unit>
     <trans-unit id="++CODE++4ff3ea0e75d3a3da8e4fa737a7fce0eab8b7622e0cd027dd575c297724032694">
       <source xml:lang="en">Showing schema for connection &apos;{0}&apos; (ID: {1})</source>
       <note>{0} is the connection display name
@@ -12058,11 +12477,23 @@
     <trans-unit id="++CODE++ead5a0c8624a871dced6af60aa1e5b9582cd58bd77d27278d800ca21fddf03a2">
       <source xml:lang="en">Sign in needed</source>
     </trans-unit>
+    <trans-unit id="++CODE++2773732deec7d2ca3a7a227dff107824973a855eeb42ae3c402c47ca3fa8b808">
+      <source xml:lang="en">Sign in now and it deploys as soon as the build is done.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++111dcff0a2cefbe5e717d52057449a7ee61c91623b856df533f29a773851aea0">
+      <source xml:lang="en">Sign in to Azure</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e51831a783e6e7be97bf7019f72442324a9b7b4a9ea15dfc87f83cdc3171a421">
+      <source xml:lang="en">Sign in to Fabric</source>
+    </trans-unit>
     <trans-unit id="++CODE++a046370b364e49c04af35c8d204df4cc0bb51c6952dca1a74184a4e600bbf84d">
       <source xml:lang="en">Sign in to Microsoft Entra</source>
     </trans-unit>
     <trans-unit id="++CODE++83c5252b7cdf6235f1857a1dc56a0ae42ef7d912e938a31e31710c5847884b7c">
       <source xml:lang="en">Sign in to a new account</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c54ecec99359afb0ed98e2a17fdfd8b9a27bad2aa96f797384e001464b49e8c3">
+      <source xml:lang="en">Sign in to deploy the app.</source>
     </trans-unit>
     <trans-unit id="++CODE++09a0ee357e3b34ac30c4ae61fcfbcfde87c6941a213e8e60d146e7942c0d76bc">
       <source xml:lang="en">Sign in to your Azure subscription</source>
@@ -12115,6 +12546,9 @@
     <trans-unit id="++CODE++d64d2a76f4de096fb84f42ed7b39af0da9bc6acb9ed6560b82e2a043d9a3d918">
       <source xml:lang="en">Signing in to Microsoft Entra</source>
     </trans-unit>
+    <trans-unit id="++CODE++fd8966abc15de2188e19f93918968cf32ceccf224cb7fab54f615d52b459c141">
+      <source xml:lang="en">Signing in to the Azure CLI. Finish in your browser.</source>
+    </trans-unit>
     <trans-unit id="++CODE++3fee95da5ab69ebfdc16ec892b754105a11c20203054a6c6bcc0a60176891043">
       <source xml:lang="en">Simple</source>
     </trans-unit>
@@ -12162,6 +12596,10 @@
     </trans-unit>
     <trans-unit id="++CODE++8aca858dbe398e65ee8b6b4113ed04b71c3343ebec0271e26d7507cec06cd8d0">
       <source xml:lang="en">Some new executions use another plan. The last force failure can say why.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++48365926f4c929c7f57a8a4bf8a66abb13e6df57b0322270b42d784b0a1c92f2">
+      <source xml:lang="en">Something still has files open in the folder: a terminal, an editor, or a running program. Close it, then try again. ({0})</source>
+      <note>{0} is the system error message</note>
     </trans-unit>
     <trans-unit id="++CODE++bec69036aa27e7fab7d44cad3909477b76631c39ba46fd7841ea71aae7e5a735">
       <source xml:lang="en">Sort</source>
@@ -12219,9 +12657,6 @@
     <trans-unit id="++CODE++750a67f87ba0f31ee32659e1f32e6c6dfba4ca3ceb0a303c7242aff561a7d7e4">
       <source xml:lang="en">SqlPackage Command</source>
     </trans-unit>
-    <trans-unit id="++CODE++e551641242ce7246ae460270ed60105e4c8370fd38b7144debd8688931c703f6">
-      <source xml:lang="en">Stack</source>
-    </trans-unit>
     <trans-unit id="++CODE++62fb323ef6471b0cdb5062dad7ac0e239bf97ffe80f7ece1435a3953195de922">
       <source xml:lang="en">Stack: {0}</source>
       <note>{0} is e.g. Rayfin</note>
@@ -12244,6 +12679,9 @@
     <trans-unit id="++CODE++7fd6642c6c7058ce12b65457118c18ba9e256e973925e1ec4b0753c9ce670782">
       <source xml:lang="en">Start Docker</source>
     </trans-unit>
+    <trans-unit id="++CODE++9cc7f028e6ec2b87582ce347f85a58ede7f59475dc81daf38b891e9fd31c9338">
+      <source xml:lang="en">Start Docker Desktop (or Podman), then select Try again.</source>
+    </trans-unit>
     <trans-unit id="++CODE++a49eb416daf711062abb036ea09b46cbe49f513082db1ef699e94ddcf35adc42">
       <source xml:lang="en">Start IP Address</source>
     </trans-unit>
@@ -12259,6 +12697,10 @@
     <trans-unit id="++CODE++eed6e395e428d83ad67425e872acaa97d469ee325288035ea1958e63995916f1">
       <source xml:lang="en">Start from an example</source>
     </trans-unit>
+    <trans-unit id="++CODE++48554c9ebeea4011eb8fd855f082d294cb6890e60160261f9f67546abaf302d4">
+      <source xml:lang="en">Start from the {0} template</source>
+      <note>Git commit message. {0} is the stack, e.g. React + DAB</note>
+    </trans-unit>
     <trans-unit id="++CODE++0224c763e5d0c066c2560725e331c4e0833a545774a52355fb8b2849b473dd0d">
       <source xml:lang="en">Start matrix run · {0}</source>
     </trans-unit>
@@ -12267,6 +12709,10 @@
     </trans-unit>
     <trans-unit id="++CODE++f98d8beeeedee01c720a55b91742e6560515ae435c07a7fbfb8151f445e428ec">
       <source xml:lang="en">Start with the core pieces to develop and publish schemas for Azure SQL Edge Database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++9dbf868714e371d6c3835503355d92355ead73ce4b96627952d69e4154ab94e1">
+      <source xml:lang="en">Start {0}, then select Try again.</source>
+      <note>{0} is a tool, e.g. Docker</note>
     </trans-unit>
     <trans-unit id="++CODE++bdc02a6178825493234ef2190acba2fe15e3fb76a37fb9a740ea4e5b7b843961">
       <source xml:lang="en">Start, stop, and remove containers directly from the extension.</source>
@@ -12284,6 +12730,9 @@
     <trans-unit id="++CODE++b10574f779b09047bedf3228566923bf6ba89edd4f6f08ff15e9a9c0314cfbdb">
       <source xml:lang="en">Started saving results to {0}</source>
       <note>{0} is the file path</note>
+    </trans-unit>
+    <trans-unit id="++CODE++448f6a21babf8e412718bdfaa06b1c258b0411445d25fcdb8acfaabacab5d567">
+      <source xml:lang="en">Started the app on this machine</source>
     </trans-unit>
     <trans-unit id="++CODE++aeed4d26bb5f0c312bc8a9ee9ce362899252110089263414690ae7b5d6625427">
       <source xml:lang="en">Starting</source>
@@ -12304,12 +12753,32 @@
     <trans-unit id="++CODE++5c9b0e680f0f34168c5e442d010c91fdc75bc18b0de177476b144c47a032b66e">
       <source xml:lang="en">Starting Docker...</source>
     </trans-unit>
+    <trans-unit id="++CODE++196ec94aaa0c42dd8fc7074a8731c488773397adb96326a2acc4297adddf1f31">
+      <source xml:lang="en">Starting or stopping</source>
+    </trans-unit>
     <trans-unit id="++CODE++b12a45c403025f29f967009916f052c898381648bc046529f6aa7d0ff03300ea">
       <source xml:lang="en">Starting the API</source>
+    </trans-unit>
+    <trans-unit id="++CODE++fd120011f2c897027ea5180d080a890ba7ca3361a7fb10053b6e4e731dc444ae">
+      <source xml:lang="en">Starting the deploy</source>
+    </trans-unit>
+    <trans-unit id="++CODE++171b96c1c4f3da9369cc82310b50ee121cda421ab8a1af90466614bc794c1c4c">
+      <source xml:lang="en">Starting the local database (SQL container)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8a05764ee59f9c9c309e7ef9347caf71ff1c1c44fe44d98ddee22d0aa228b407">
+      <source xml:lang="en">Starting {0}</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++108000475d381f180b9fa64765b77fc1942b914426928eef82b601c2077669b3">
+      <source xml:lang="en">Starting {0} online</source>
+      <note>{0} is the app name</note>
     </trans-unit>
     <trans-unit id="++CODE++3bd451a10a86c5f3b6edebcde31b6a0e51c4fbcf0b42752066f7496a1ed6077b">
       <source xml:lang="en">Starting {0}...</source>
       <note>{0} is the container name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++82b93630a921dddf9537234a46a389a16a25711d2def80b8c41cc53489f4513a">
+      <source xml:lang="en">Starting...</source>
     </trans-unit>
     <trans-unit id="++CODE++72927b6fdb5388115d478bb5e0e69c203231f35ad2e0721d77750626ea4fe4db">
       <source xml:lang="en">Starts With</source>
@@ -12368,12 +12837,29 @@
     <trans-unit id="++CODE++3c6ee3a43ae75945b1de5e1d6e98fbff2ca1bb60e3526255961261e530cca35c">
       <source xml:lang="en">Stopped because local result storage reached its configured limit. The result set was truncated and the query was canceled. Adjust the Query Studio tuning storage limits to allow more.</source>
     </trans-unit>
+    <trans-unit id="++CODE++b1abb552d961706ee7a7e53b19775725767789b19dfd99a098dc1e956e7343d3">
+      <source xml:lang="en">Stopped the app</source>
+    </trans-unit>
+    <trans-unit id="++CODE++99a91c2473147318d844460d6891b36fe0098b8bd9f672888aff8537183f7ddb">
+      <source xml:lang="en">Stopped when VS Code closed.</source>
+    </trans-unit>
     <trans-unit id="++CODE++22ca65e3703408eaba50f90cab80da663692eb6331d25d7552e03cea2fb432a9">
       <source xml:lang="en">Stopping Container...</source>
     </trans-unit>
     <trans-unit id="++CODE++2ee872ecd1c6074e5ce040609b1ba3ec2a9d987d039fd9e913cafeeba666d1e7">
       <source xml:lang="en">Stopping profiler session &quot;{0}&quot;...</source>
       <note>{0} is the session name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++2e016231bc842b5ea4dcefdb28eac8970a070e3022636a72cf1c10cec0fa29fe">
+      <source xml:lang="en">Stopping {0}</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++d5a10b35b68f503e49bb45e7f387ca49d285e65dd54290520b0fe717dd084f53">
+      <source xml:lang="en">Stopping {0} online</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++6f68db105f37fff11ee9a12477fcbade5093d58dc03a4e9ff025f1e5be12a287">
+      <source xml:lang="en">Stopping...</source>
     </trans-unit>
     <trans-unit id="++CODE++a69c4dece144a46e40d430726395533d8f335a7d601d8ca292220b3a4a7faca4">
       <source xml:lang="en">Storage</source>
@@ -12639,6 +13125,9 @@
     <trans-unit id="++CODE++e3fe2a3fe52c9c35874478d22328281ebf754f1b35747152c13e441a9eed92df">
       <source xml:lang="en">Tables</source>
     </trans-unit>
+    <trans-unit id="++CODE++09362422f3ebb1cf88b136bb14ddb22ec3b5d34f1a7eadcdc990675633365d18">
+      <source xml:lang="en">Tables appear here as they are added.</source>
+    </trans-unit>
     <trans-unit id="++CODE++ab25773875891beef60edb4b69226e94a44e347625f2188a767af0552f50f33f">
       <source xml:lang="en">Tag keys must be unique.</source>
     </trans-unit>
@@ -12701,6 +13190,9 @@
     <trans-unit id="++CODE++c4a94738ed855d32205cf5b98d8a302c2f3a82b35b8d0ff2003c2595bde8c557">
       <source xml:lang="en">Tasks.json</source>
     </trans-unit>
+    <trans-unit id="++CODE++fa15a5c1d61010553974997a19c7baef52cedd7f7ba0042d9cdf03aec5105c3d">
+      <source xml:lang="en">Teal</source>
+    </trans-unit>
     <trans-unit id="++CODE++e87c57f595420aa9027e059cf6e0052e578c1af6eba2d1cf341517c9e9389145">
       <source xml:lang="en">Telemetry</source>
     </trans-unit>
@@ -12715,6 +13207,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4b016ef3b6c88a82c40b3db4426827509ba4dd87ad83462cecd2989f050f6eb7">
       <source xml:lang="en">Tenant is required</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e0926fdac700b09497b5f0218ea3dd54fa13c0bdeaee6caa7b85e50b852aa05f">
+      <source xml:lang="en">Terminal</source>
     </trans-unit>
     <trans-unit id="++CODE++2af9bc0ac247853b98b854b657784c881cc649d3f1a660aafecd1b8b1a26d535">
       <source xml:lang="en">Terms &amp; Conditions</source>
@@ -12866,6 +13361,49 @@
     <trans-unit id="++CODE++937f464ef0aeec05ccd346845932275ed958c6a2703921f0ef89d5095e189f82">
       <source xml:lang="en">The affected extensions could not be opened. Open the Extensions view and uninstall older Data Workspace and SQL Database Projects extensions.</source>
     </trans-unit>
+    <trans-unit id="++CODE++696e4f213c08d48cd44841560173cc3ec3085c115f39d54edc071e8a7057ae85">
+      <source xml:lang="en">The agent picks the layout that fits your description.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++531dda475790ab7d4159da540fbd375df2e24316fce18ed5a8ac567a3537ad82">
+      <source xml:lang="en">The app could not be created: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++3f45b5054eb01401af2ac45b77a3da698fa7f0fec7689396c2602c5116895c5b">
+      <source xml:lang="en">The app did not start: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++4b5d47d414f6536abfb0371ff1d80e19c1b3d8f9556f7c377b1f5f5c69531426">
+      <source xml:lang="en">The app did not start: {0} {1}</source>
+      <note>{0} is the error message; {1} is how to fix it</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f56cb406454412e515a8710b13eba40461bc769f1c19879164927cce8e9c8fc8">
+      <source xml:lang="en">The app did not stop: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++06b475bf116a562fd2d961e68637a0554d843222f80ba87c69194531dee71255">
+      <source xml:lang="en">The app online: its Fabric items, with its SQL database and data</source>
+    </trans-unit>
+    <trans-unit id="++CODE++532ddfb1f852a4241930dadbaa96754b6ac70d342bf6b2f30adcf279cde0edf8">
+      <source xml:lang="en">The app online: the Azure resource group {0}, with its database and data</source>
+      <note>{0} is an Azure resource group name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++272127c23b3d3e553b4d8b7b9642f275a6533a51f8e67533de8e4f899b141b7b">
+      <source xml:lang="en">The app running on this machine (stopped)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8491aac439f0b774cee4b385851ddfeb82b752c7ba6a5ac28082265434c44361">
+      <source xml:lang="en">The app runs. Waiting for {0} to finish.</source>
+      <note>{0} is a coding agent, e.g. Copilot</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b068675a113b7ed1a47b5347995b7986b66d34311f11805bd4a68202cdbd3fda">
+      <source xml:lang="en">The app&apos;s Fabric workspace has no SQL database named {0}.</source>
+      <note>{0} is the app&apos;s name in Fabric</note>
+    </trans-unit>
+    <trans-unit id="++CODE++4a14b78409de83235f6782c712333dd3fc9c0147524f2103582453b21c381faa">
+      <source xml:lang="en">The app&apos;s development backend in Fabric, with its SQL database and data</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d0a86a59c742a8dc1cfa0709ad390df3f6f43fe11255071f4262c0b484a2c215">
+      <source xml:lang="en">The app&apos;s own workspace (new)</source>
+    </trans-unit>
     <trans-unit id="++CODE++da2282046faea4f8b041fcbd9df14a0a986cd8cfd5c29974e415064e706ec87e">
       <source xml:lang="en">The baseline must end before the recent period starts. Choose another baseline.</source>
     </trans-unit>
@@ -12950,6 +13488,14 @@
     <trans-unit id="++CODE++5aebe0480826914abc12ecbec39e159f28fd2411e0fea157044d914a1855c341">
       <source xml:lang="en">The database was deployed, but its connection could not be saved and connected in Object Explorer.</source>
     </trans-unit>
+    <trans-unit id="++CODE++3a227508327c0f112402660c4fcda2577a1a3640965261d5082c68772437eec4">
+      <source xml:lang="en">The deploy did not finish: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++dac32b394f09ac0b587c8e23eb34b506b51690553643f9826598dae96cc0527d">
+      <source xml:lang="en">The deploy uses the {0}. Sign it in to this tenant.</source>
+      <note>{0} is a command-line tool, e.g. Azure CLI</note>
+    </trans-unit>
     <trans-unit id="++CODE++07847e37260a2df980be8468518645ac18f9a15feafc98835f4d0f217280bfb2">
       <source xml:lang="en">The deployment request is invalid, another deployment is running, or the wizard has been closed.</source>
     </trans-unit>
@@ -12967,6 +13513,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4ed30ce390b4a87aa521240a8313735faff4c4cb4df0c01292ffdaf5b9a44c58">
       <source xml:lang="en">The description of the primary key.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e40620a4b8e4cee1ef6a54029bcac0dcd32de876b2addf99ef29e2a17b612020">
+      <source xml:lang="en">The development database in Fabric and its data</source>
     </trans-unit>
     <trans-unit id="++CODE++ee3b2c978f3d423b040d97d7b48e445431bf81ad403553962e605c08cbbee3f4">
       <source xml:lang="en">The editor for these results is closed. The results stay until you close them.</source>
@@ -12991,6 +13540,13 @@
       <note>{0} is the operator for the filter
 {1} is the name of the filter</note>
     </trans-unit>
+    <trans-unit id="++CODE++2dcc9844b42c2b81952bc25cff299943d9472a54ad159c8bc519624314f14f3b">
+      <source xml:lang="en">The folder holds the record of the app online and on this machine, so they are deleted with it.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++10d0ef56135bd31cdff03e72ecbc4a180b9ae580c6958f80fb1dfb5501d52323">
+      <source xml:lang="en">The folder {0} (moved to the Recycle Bin or Trash)</source>
+      <note>{0} is a folder path</note>
+    </trans-unit>
     <trans-unit id="++CODE++9f0bbf0f3fc1ec45ca02debcaf080ecd6f40e8a11bae6e0189136badee4946a7">
       <source xml:lang="en">The following workspace or workspace folder connections are missing the &apos;id&apos; property and are being ignored.  Please manually add the &apos;id&apos; property to the connection in order to use it. &#10;&#10; {0}</source>
       <note>{0} is the list of display names for the connections that have been ignored</note>
@@ -12998,14 +13554,28 @@
     <trans-unit id="++CODE++165859562845402828987200e5aa14c44dffb25584ee962b984d30418a65f9b5">
       <source xml:lang="en">The host port used to connect to the database. The default is 1433.</source>
     </trans-unit>
+    <trans-unit id="++CODE++a1a4b21d4af755615f61a71f25e3abf6b9121c24d7b56a833ef8b360cc4a0ee9">
+      <source xml:lang="en">The last deploy did not finish.</source>
+    </trans-unit>
     <trans-unit id="++CODE++933c7bc449ab4dc6cbbcb7f53054f8f75138f85f5dfca7e30fa14b2ff87f7223">
       <source xml:lang="en">The legacy feature could not run with a Connections (Private Preview) node ({0}). Use Classic Object Explorer for this command.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++401c35bcae9a16db4e3a399e589e0f39ab98109f3b0fda46aa163fca286b87ed">
+      <source xml:lang="en">The local database did not start: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++8217f04fb4ebcaba86996099cdb0e8c695a2ed038eca41973f85975915b841d1">
+      <source xml:lang="en">The local database is not set up yet. Start the app to create it.</source>
     </trans-unit>
     <trans-unit id="++CODE++56b03896b84cffa8cabcfcbee375fe8ac177fff10b9a9712425fcc9edd65b112">
       <source xml:lang="en">The local database runs inside a container, so you&apos;ll need a container engine. Docker is pre-selected as a common default; any of the options below will work. Install one to continue.</source>
     </trans-unit>
     <trans-unit id="++CODE++69be05b7bcdaef4fbf586e30bf73eeaa6af1592cc297b184012aa6310bcd29a7">
       <source xml:lang="en">The local database schema could not be extracted.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++60be93481ba4a5e08fcf73eed5fcacf2ae0c353c4945694a660d7dd3fcac4f4a">
+      <source xml:lang="en">The local database {0}, with its data</source>
+      <note>{0} is a database name</note>
     </trans-unit>
     <trans-unit id="++CODE++fcd9241097659a9ae58a06bd9b762b5aded99a3f82d97e73e75279b098e00c6d">
       <source xml:lang="en">The mapping between foreign key columns and primary key columns.</source>
@@ -13039,6 +13609,16 @@
     </trans-unit>
     <trans-unit id="++CODE++2e2b9350a12655559d49203101d8a906bbbbd67ec948049cfa50d538b5c05144">
       <source xml:lang="en">The new maximum size is less than the current size, so Query Store becomes read-only.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a26b9d4162044ae7bc83ae8b6a4ca359fb316c7af867b9b8c5bf898cd064ab48">
+      <source xml:lang="en">The online app did not change: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b8cb5e2d3558cb6da257ef7793e7105310ab48ed0369db873b0c4932ada5c895">
+      <source xml:lang="en">The online database can&apos;t be shown in the Apps view. Check the Apps view for the reason.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++07f4a29cfa2acf0daf7940b6873606ea6d20fcd97ecedff7f89f5e2b3f9d7c8c">
+      <source xml:lang="en">The parts listed below are deleted.</source>
     </trans-unit>
     <trans-unit id="++CODE++272506f9c62042553eaf9c72b757e5be6cfceeb0cc13c88115850578f6483bb9">
       <source xml:lang="en">The password must be 8–128 characters long.</source>
@@ -13172,6 +13752,10 @@
     <trans-unit id="++CODE++4f69c6c2bd47b2ba0fb456d94ef85afd900d674c7dc7b7a20076ea2fdd1c0bdd">
       <source xml:lang="en">The settings changed after you prepared the change. Prepare it again.</source>
     </trans-unit>
+    <trans-unit id="++CODE++90ed75c51c13979552506a2c559d228a4419b5af6ed433043be43fef4012249a">
+      <source xml:lang="en">The sign-in did not finish: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
     <trans-unit id="++CODE++ccf13c4e33fc0204cb223ea33f27de0018976f1459b4835ba0b8f74a13ce8f71">
       <source xml:lang="en">The skills list couldn&apos;t be loaded from GitHub. Check your connection and try again.</source>
     </trans-unit>
@@ -13211,6 +13795,10 @@
     </trans-unit>
     <trans-unit id="++CODE++ffddd09d152fe9f3cba52295dbe9d9d805bebbd5f293342539031ed1be27b70e">
       <source xml:lang="en">The workspace already has a dev container configuration.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++38172b7cf21e7cefc30915cb0646210d15b63f41bf31cb89c832a4f76b37f6b0">
+      <source xml:lang="en">The {0} did not sign in: {1}</source>
+      <note>{0} is a command-line tool, e.g. Azure CLI; {1} is the error</note>
     </trans-unit>
     <trans-unit id="++CODE++b9742c3b5b5914f9ac72f6be945f6f52a6ce05ffcd743f8cf4373e9fa4400a25">
       <source xml:lang="en">The {0} service has crashed. Details: {1}</source>
@@ -13259,8 +13847,15 @@
     <trans-unit id="++CODE++7f3b508c5df6af5c73b74af4fa1b87ddac20dfc3d6592207e9ecd25162e112d4">
       <source xml:lang="en">This action needs a database. Use a database node.</source>
     </trans-unit>
+    <trans-unit id="++CODE++f9385132e83daba5b23946156f50fb20465604ff6c73fba764b26596cafccae1">
+      <source xml:lang="en">This app runs on this machine only.</source>
+    </trans-unit>
     <trans-unit id="++CODE++1d5a0e4294af7ff4294cc0d40a35ceda4da4b6a0db8514de857fe9658520e19b">
       <source xml:lang="en">This change turns Query Store on.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++778f20dc6a10f84f786fa31c633198d1826bb49cafa64a6e1b9beb7f98c4cbf4">
+      <source xml:lang="en">This check did not pass: {0}</source>
+      <note>{0} is a check, e.g. App responds at localhost:5173</note>
     </trans-unit>
     <trans-unit id="++CODE++4bda9012e26c7aa81f4fd0d092c03cac871b93fdbe8090778885a3c1a60cdc29">
       <source xml:lang="en">This check runs locally and requires the .NET SDK. Restoring SQL build dependencies may require internet access.</source>
@@ -13329,6 +13924,9 @@
     </trans-unit>
     <trans-unit id="++CODE++3929da5455186bd09164638d3a49a87201800f45060f9529df8f8c3de00bd23e">
       <source xml:lang="en">This is a variant plan of parameter sensitive plan optimization.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1b8548de762ce01574692a7efe3128f60ce97feca5ab5f1c35673d96a88bd00d">
+      <source xml:lang="en">This machine</source>
     </trans-unit>
     <trans-unit id="++CODE++461401ab1ef5eb94c409a7d6de3ad223b3733f4a8823944fc070fcfdf5ebed6b">
       <source xml:lang="en">This operation analyzed the input file structure to generate the preview below for up to the first 50 rows.</source>
@@ -13586,6 +14184,9 @@
     <trans-unit id="++CODE++54f7b4c24a0e08663b5d9d1cf65cdbb9e6e5e94413398f2480b1f2b717ab8ec4">
       <source xml:lang="en">Try adjusting your search or filters</source>
     </trans-unit>
+    <trans-unit id="++CODE++d8b8392e2c542950ca64867168e4ef87d4ad606882d5898f826b51c6d553988f">
+      <source xml:lang="en">Try again</source>
+    </trans-unit>
     <trans-unit id="++CODE++fe69511137842f6fddcfcc1e96e39bf6920b5ed00251ec6549d79463928b2e0c">
       <source xml:lang="en">Try it</source>
     </trans-unit>
@@ -13594,6 +14195,9 @@
     </trans-unit>
     <trans-unit id="++CODE++afca09a8409008c96ae284a9907ab46092f88096cfbb89b9635809fd2a005fa4">
       <source xml:lang="en">Try these prompts</source>
+    </trans-unit>
+    <trans-unit id="++CODE++02895382125f0c0cc9c96f8a74819cf2ea30eb650ce64f30cf7b053621269a30">
+      <source xml:lang="en">Try:</source>
     </trans-unit>
     <trans-unit id="++CODE++1ae28ccb95a9e8a208a88da08177dd26341fcd71294e1a5b620c47f7c710c80c">
       <source xml:lang="en">Turn assessment findings into an actionable, safe migration plan.</source>
@@ -13606,6 +14210,10 @@
     </trans-unit>
     <trans-unit id="++CODE++baaddf70fb5d432b8bd948ef91d6f910124a6d138edae4d5f000c4610ddc8eae">
       <source xml:lang="en">Type</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e28a0693308b6a6ec5459110e812b047541585463e636421dfb36e921e1bbe75">
+      <source xml:lang="en">Type {0} to confirm.</source>
+      <note>{0} is the app name, which the user types</note>
     </trans-unit>
     <trans-unit id="++CODE++eab9bd4ed6506f418e00977a0a7bcc445774cac844a2f6debffeff1efc0b75f2">
       <source xml:lang="en">TypeORM</source>
@@ -13869,6 +14477,9 @@
     <trans-unit id="++CODE++31ab92c035a309794019f563cf5059e4ecc3e8ce19afc665de2b384d99e0fb61">
       <source xml:lang="en">Up to 10 databases with 100K vCore seconds, 32 GB storage, and backups renewed monthly.</source>
     </trans-unit>
+    <trans-unit id="++CODE++ce29b7f85b9eaf7dac52e625accb4b0cb56a856ebe9a9de9a09b613b6d978dca">
+      <source xml:lang="en">Up to date</source>
+    </trans-unit>
     <trans-unit id="++CODE++c1c1009d3f37ec058070a62e22caf9ac9dae2169d452487c5c271a8bcf57a291">
       <source xml:lang="en">Update</source>
     </trans-unit>
@@ -13884,6 +14495,9 @@
     <trans-unit id="++CODE++da0eda30c429c4292ccde4655c4d2fb2e64d66753cd153cf81585d27a634a19d">
       <source xml:lang="en">Update action</source>
     </trans-unit>
+    <trans-unit id="++CODE++3e4268feef13cab20ae07346e564d154fe4b02dc4eeb90b5579930f8988986d1">
+      <source xml:lang="en">Update online</source>
+    </trans-unit>
     <trans-unit id="++CODE++81b0538c480bf2f63a2346db5fa0618f5aa96be47c6039c1fc7d877c1c2dd120">
       <source xml:lang="en">Update project from database</source>
     </trans-unit>
@@ -13896,6 +14510,9 @@
     </trans-unit>
     <trans-unit id="++CODE++8671756ce1f486e98ffd9b8be6825b3f751e4bd700c84b0585a449f494aff99f">
       <source xml:lang="en">Update {0} for cross-platform support?</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d538af1eab643dd0639721888a5b09d73eaf68d99fbb14e91ec81749d7201823">
+      <source xml:lang="en">Updated the schema</source>
     </trans-unit>
     <trans-unit id="++CODE++e6d2fcaf21c97e8f5cc81880e9dd7611ee7d73094c21baf32e11fd6f0e49a6e1">
       <source xml:lang="en">Updated {0}</source>
@@ -13912,6 +14529,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9a6565ec4e8fda62572630799ef7a2581b04afa9e96adf8cc413237611337e62">
       <source xml:lang="en">Updating {0} from {1}...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0a4e0b71b7f3583747a2885b292087c9c6f78873bdd7b3b84cb70c1d0a9a7bc4">
+      <source xml:lang="en">Updating...</source>
     </trans-unit>
     <trans-unit id="++CODE++d5045120a474c47f2f8aaabb6c66b06253ed59e1dde5c79c0e7c94be4a2457a8">
       <source xml:lang="en">Updating…</source>
@@ -14142,6 +14762,10 @@
     <trans-unit id="++CODE++e509726379509070e45ef82e21ca793ccbf057370bfda716fc16727246a30094">
       <source xml:lang="en">Version must not be empty</source>
     </trans-unit>
+    <trans-unit id="++CODE++6295d31a17e817c9f1e594e14fd50f3b9f584bb44e5c1b204a4bcd462d0bdf83">
+      <source xml:lang="en">Version {0} is too old</source>
+      <note>{0} is a version number</note>
+    </trans-unit>
     <trans-unit id="++CODE++7ef8939f723e18dae31afe6a66699cdd093848ce10e84fcb5d34e15950cc2a06">
       <source xml:lang="en">Very Dissatisfied</source>
     </trans-unit>
@@ -14267,6 +14891,9 @@
     <trans-unit id="++CODE++652039dbaa0fa1d2c1eaf5d8c62ded730c0ec4565708c15fbf639d95f3e5ead9">
       <source xml:lang="en">Wait time (ms)</source>
     </trans-unit>
+    <trans-unit id="++CODE++6e293a8c009e001103199768f7bcbea1729c59f9fc1ef2748958757f47ab99ed">
+      <source xml:lang="en">Waiting</source>
+    </trans-unit>
     <trans-unit id="++CODE++e908d0179394b946333bc7bdaed76f9f6bd3c89c92d8377626f9087817394b2a">
       <source xml:lang="en">Waiting</source>
       <note>The part of the query&apos;s duration that it spent waiting</note>
@@ -14286,8 +14913,15 @@
     <trans-unit id="++CODE++9f760ab207394414e76655e20267a56573691f5c5df523dd663ae13420656378">
       <source xml:lang="en">Waiting for you</source>
     </trans-unit>
+    <trans-unit id="++CODE++d6bef07adcc27ec90a4987b24ac2a7ed6b23cc84d7fa6de90d3fd03774fb1ddd">
+      <source xml:lang="en">Waiting for you to choose where to deploy</source>
+    </trans-unit>
     <trans-unit id="++CODE++65754e938cbd96b1124abbd73b84f20c429ae6b44ef3bf7a9020de8b403dcd11">
       <source xml:lang="en">Waiting for you to sign in. Open Data API builder in the schema designer to continue.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++517dc3cf48227923480222874a6aae4783bd6765e2a90315721c87e569cdd1f8">
+      <source xml:lang="en">Waiting for {0} to start</source>
+      <note>{0} is a coding agent, e.g. Copilot</note>
     </trans-unit>
     <trans-unit id="++CODE++c7509c760c1421c054e612ee8305e0f4fd1653956e0105d5457b53e26461f782">
       <source xml:lang="en">Waits</source>
@@ -14340,6 +14974,9 @@
     </trans-unit>
     <trans-unit id="++CODE++15e1287518c34c5331e35214b9b9874f3e180cd06304170418dcf8e18009f67d">
       <source xml:lang="en">We&apos;re glad you&apos;re enjoying MSSQL for VS Code!  Please consider leaving a quick review on the VS Code Marketplace.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ce9457a20e9739d5f238bbd525906f33544d668829e26e399ce6d02fe805cf87">
+      <source xml:lang="en">Web app + API</source>
     </trans-unit>
     <trans-unit id="++CODE++54d8eabdb1e806a10a7f7185c095b13404226eb5ffa574a62914d06a8e2beee0">
       <source xml:lang="en">Webview &apos;{0}&apos; did not become ready within {1}ms</source>
@@ -14485,9 +15122,6 @@
       <source xml:lang="en">Your account needs re-authentication to access {0} resources. Press Open to start the authentication process.</source>
       <note>{0} is the resource</note>
     </trans-unit>
-    <trans-unit id="++CODE++13b17cc7974bbdff63396d68c2fd892bced5dbb24b5a789dcdbf82afb7202118">
-      <source xml:lang="en">Your apps</source>
-    </trans-unit>
     <trans-unit id="++CODE++cae61ae576cc3d82cec2579b9ac71b72196f7ff3f543408342b416c4877cce4e">
       <source xml:lang="en">Your client IP Address &apos;{0}&apos; does not have access to the server &apos;{1}&apos; you&apos;re attempting to connect to. Would you like to create new firewall rule?</source>
       <note>{0} is the client IP address
@@ -14587,6 +15221,9 @@
     <trans-unit id="++CODE++da8fa952c0ba0580afaaf8bad5710416806dc44514de31d0486cabf0b930f6c7">
       <source xml:lang="en">cell {0}/{1} · {2} x {3} · </source>
     </trans-unit>
+    <trans-unit id="++CODE++d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed">
+      <source xml:lang="en">changed</source>
+    </trans-unit>
     <trans-unit id="++CODE++4aa58e1d69dd17233abc1be2776df5578d8fd0e33527e93e194393070e62d1ea">
       <source xml:lang="en">chars | last saved</source>
     </trans-unit>
@@ -14629,6 +15266,9 @@
     <trans-unit id="++CODE++214b36cd09c2821975fc7bf53f4ea7a24b67cb8e73a7cff89dd2d193657dbc0c">
       <source xml:lang="en">counting trimmed input tokens</source>
     </trans-unit>
+    <trans-unit id="++CODE++20bfa763f64d1fcd0c07638c9b278ff1eb461dff5c9e85cd7fe7febaa0f17a34">
+      <source xml:lang="en">created on deploy</source>
+    </trans-unit>
     <trans-unit id="++CODE++d47e636a4b383a2f7c545dc630a55ae2ba8ff9a849d71b09aae2ec437e5550e5">
       <source xml:lang="en">dacpac Files</source>
     </trans-unit>
@@ -14648,6 +15288,9 @@
     <trans-unit id="++CODE++43daebc3c05a210cb50000c5c10686b90656dcdf1cae4ebd4914b1f0c98f9b03">
       <source xml:lang="en">delete the saved connection: {0}?</source>
       <note>{0} is the connection name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++430895907c1c54070187fda0b4487636c73b5bfabaa562cc76ac93c58649686e">
+      <source xml:lang="en">deploying</source>
     </trans-unit>
     <trans-unit id="++CODE++17eb3c0168d0d7b21ede5481150f17233427d89833ec121b4dbc4fb96cfab71e">
       <source xml:lang="en">disabled</source>
@@ -14765,6 +15408,9 @@
     <trans-unit id="++CODE++47bb8fce457824650a59df9b1bad1399919759ca1b7dc1096976d8e812ae773a">
       <source xml:lang="en">is null</source>
     </trans-unit>
+    <trans-unit id="++CODE++d3f507b5bfb9e19f9d12998f9e512befb6157da8fa34f6f53495f7995382de34">
+      <source xml:lang="en">it was installed, but VS Code can&apos;t find it yet.</source>
+    </trans-unit>
     <trans-unit id="++CODE++5f3c4f8580d392e422e7c2f6802674ac27966c98d95c39696e4b2490168e5488">
       <source xml:lang="en">items</source>
     </trans-unit>
@@ -14785,6 +15431,9 @@
     </trans-unit>
     <trans-unit id="++CODE++59238e4f67ce8670dfec068a47b8042ccb8025a41dcafaf97e332f7593422008">
       <source xml:lang="en">less than</source>
+    </trans-unit>
+    <trans-unit id="++CODE++95d4cd2a778c4fc51c6446b0a1c85bd761a86d83de2a53d90d14c8337c3131c5">
+      <source xml:lang="en">less than a minute</source>
     </trans-unit>
     <trans-unit id="++CODE++083a229f8631ed7038678ebc571f008551874e6f277ea8a1cecb4b10f96504d2">
       <source xml:lang="en">loading debug tools…</source>
@@ -14838,6 +15487,9 @@
     <trans-unit id="++CODE++b2c1822878838eb52770e9845b4582d503d975b484897b83048ea841e0c5c6b6">
       <source xml:lang="en">msec</source>
     </trans-unit>
+    <trans-unit id="++CODE++11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437">
+      <source xml:lang="en">new</source>
+    </trans-unit>
     <trans-unit id="++CODE++e7a76c84d135f4588986388b7db2e5d6382e0a92af6078bdf04483890e935a23">
       <source xml:lang="en">no access</source>
     </trans-unit>
@@ -14880,6 +15532,13 @@
     </trans-unit>
     <trans-unit id="++CODE++6278f2938cf838a93e4b4f92d404921601e7444081ba6b1b5604dbbfa121a994">
       <source xml:lang="en">older event</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ef8f2af8fc9e93f5b000f865e5187fb7599c12c619e72bc8d421de10f2a4e7b6">
+      <source xml:lang="en">on {0}</source>
+      <note>{0} is a database server name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f6fc84c9f21c24907d6bee6eec38cabab5fa9a7be8c4a7827fe9e56f245bd2d5">
+      <source xml:lang="en">online</source>
     </trans-unit>
     <trans-unit id="++CODE++7175517a370b5cd2e664e3fd29c4ea9db5ce17058eb9772fe090a5485e49dad6">
       <source xml:lang="en">or</source>
@@ -14924,6 +15583,9 @@
     <trans-unit id="++CODE++977bfd12e6b880f9b0fe909559eb6ae3f029d09996e8c8aee485c37f6e489917">
       <source xml:lang="en">recovery pending</source>
     </trans-unit>
+    <trans-unit id="++CODE++e1f79758cc42e6fe6037941205d1fbc37f5780f13aa077d0ba8287fd93cecd52">
+      <source xml:lang="en">removed</source>
+    </trans-unit>
     <trans-unit id="++CODE++361cd44dee0f72f69248ebc7c263e019cb55283270898bb6a6a78a1b613bf1f9">
       <source xml:lang="en">removed echoed line prefix</source>
     </trans-unit>
@@ -14941,6 +15603,9 @@
     </trans-unit>
     <trans-unit id="++CODE++176ebc886413918b1d20afcb6b3e15c7463da0d5f697dc03279381fafd484ef7">
       <source xml:lang="en">result set</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c071cf5f5ed6f884cc70155b6f05f755fd46a302d05e4261b7e92ce878bbfed8">
+      <source xml:lang="en">running</source>
     </trans-unit>
     <trans-unit id="++CODE++add93534eeb463800fe0ed0946048d33636dd2a014fab92e8a37f77ce98c740b">
       <source xml:lang="en">sec</source>
@@ -14970,11 +15635,17 @@
     <trans-unit id="++CODE++6c92352ba402f7d151172ccf8602586e104c52a60206c1d405f6c40b49f17d23">
       <source xml:lang="en">src {0}</source>
     </trans-unit>
+    <trans-unit id="++CODE++59dbf36d9930a99bfc1e13a10518cd5cf42d29ef9b21993c424b4146a81aa30e">
+      <source xml:lang="en">starting</source>
+    </trans-unit>
     <trans-unit id="++CODE++97862730c3a13cd957b766b03489cdf46b415e9d465b67812974158d631d6107">
       <source xml:lang="en">starts with</source>
     </trans-unit>
     <trans-unit id="++CODE++073c1634c496cdb649d1afe0a312bbb4b7e1741b271542e4a436c3b8824b1761">
       <source xml:lang="en">status</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8322e87d24582952e5c996da182de0eca66dd2bf58fba5ec56a325c656f21b38">
+      <source xml:lang="en">stopped</source>
     </trans-unit>
     <trans-unit id="++CODE++6567b390834a3994367075a138ccf458c324767b0e69de0d76cd1e750e251758">
       <source xml:lang="en">streaming…</source>
@@ -15084,11 +15755,19 @@
     <trans-unit id="++CODE++d4781f8681d947d6d8eb589d9a93c7bd093110ab1b826da373b7e1e6b6cf080f">
       <source xml:lang="en">{0} (filtered)</source>
     </trans-unit>
+    <trans-unit id="++CODE++9b991aa229904b789724f49218e4e12d9aa632ad341ec581d58d3a57a9a62e39">
+      <source xml:lang="en">{0} (no Fabric capacity)</source>
+      <note>{0} is a Fabric workspace name</note>
+    </trans-unit>
     <trans-unit id="++CODE++b081d756fffc687bdc9e812f3d1d3d293eb1c0c214f1cbdd8cb990eb2d361032">
       <source xml:lang="en">{0} (profile continuation)</source>
     </trans-unit>
     <trans-unit id="++CODE++7b4cbb5d5ddbcc5a5cbef886a96d5239dd774a111eb911fbede6a32b5b81ff87">
       <source xml:lang="en">{0} (right-click to add to replay trace)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++12722734779d53734e69bcaf3a67deec27a86256e4455a7e6e0a960c0bb1bfad">
+      <source xml:lang="en">{0} (you can&apos;t create resource groups here)</source>
+      <note>{0} is an Azure subscription name</note>
     </trans-unit>
     <trans-unit id="++CODE++9b2a5e2aa6a3b183e78c7853f8d2e4ad4581726e1352110bd2e0d5f215d2f492">
       <source xml:lang="en">{0} ({1}%)</source>
@@ -15198,6 +15877,10 @@
       <source xml:lang="en">{0} change</source>
       <note>{0} is the number of objects that will be changed</note>
     </trans-unit>
+    <trans-unit id="++CODE++99de81ec5e797484998ed5c4067718e8767ece1f07bfd3040fa2611f6fddff20">
+      <source xml:lang="en">{0} change not online</source>
+      <note>{0} is a number of changes</note>
+    </trans-unit>
     <trans-unit id="++CODE++4f044358b3c661463f0d081556f19d4015b61fa2a493069920dcddeca01a410c">
       <source xml:lang="en">{0} change(s)</source>
       <note>{0} is the number of changes</note>
@@ -15216,6 +15899,14 @@
       <source xml:lang="en">{0} changes</source>
       <note>{0} is the number of property changes</note>
     </trans-unit>
+    <trans-unit id="++CODE++026cbf5c1510dd27a79a0f2be8938e3cdef353991e42a22e44d32ff14906b0eb">
+      <source xml:lang="en">{0} changes not online</source>
+      <note>{0} is a number of changes</note>
+    </trans-unit>
+    <trans-unit id="++CODE++5b004a8d40a7d0dd4e38685ba962d01b354aaa19dfd2e9d993d23a53e31ca0a5">
+      <source xml:lang="en">{0} changes not online</source>
+      <note>{0} is a number of changed files, more than 1</note>
+    </trans-unit>
     <trans-unit id="++CODE++8887985831fb848ca521c8d789f91e3040f1528fbc97d1f20b199bf9dcd2d555">
       <source xml:lang="en">{0} color swatch ({1})</source>
       <note>{0} is the connection group name
@@ -15224,6 +15915,10 @@
     <trans-unit id="++CODE++682728640d4b8510d70b847b61ea921db8626fc0e0682e33d1f72e59a9d52315">
       <source xml:lang="en">{0} column data</source>
       <note>{0} is the number of columns</note>
+    </trans-unit>
+    <trans-unit id="++CODE++462a76a41c3de605f931ac1576916396beafd8ade3b14397a47378d7eb0e2b1a">
+      <source xml:lang="en">{0} commit(s)</source>
+      <note>{0} is a number of Git commits not online yet</note>
     </trans-unit>
     <trans-unit id="++CODE++f5b9a5e5e605057aa53be69b163fecc2183dcc3350e0366142ead290ae058b81">
       <source xml:lang="en">{0} connection group imported</source>
@@ -15244,6 +15939,14 @@
     <trans-unit id="++CODE++b850bcc16df9842efb77a1c7ecc3bd8b4ecf299ee29505b01203484441e72679">
       <source xml:lang="en">{0} could not be rendered.</source>
     </trans-unit>
+    <trans-unit id="++CODE++c2672b8bd18f08400d486b88df31785739edecc87b9c024dc5d2f82ed7107377">
+      <source xml:lang="en">{0} could not be started from VS Code. The prompt is copied: open {0} in the app folder and paste it.</source>
+      <note>{0} is a coding agent, e.g. Codex</note>
+    </trans-unit>
+    <trans-unit id="++CODE++de81cd58aaab3e302b6969a8b6606174e06bf72eb4e00bf55004365f3fa90fe5">
+      <source xml:lang="en">{0} could not be started: {1}</source>
+      <note>{0} is a coding agent, e.g. Copilot; {1} is the error message</note>
+    </trans-unit>
     <trans-unit id="++CODE++dd55b947c629ac26f99513d6b841cd021d8036028c9f1494a2232a0e46130485">
       <source xml:lang="en">{0} default</source>
     </trans-unit>
@@ -15263,6 +15966,10 @@
       <source xml:lang="en">{0} docs</source>
       <note>{0} is the name of a database migration tool</note>
     </trans-unit>
+    <trans-unit id="++CODE++355bf82aaa1c833140d73ce82cfa9f886bb272c5a8fc7405ef8cf1562e87bfac">
+      <source xml:lang="en">{0} elapsed</source>
+      <note>Accessible text for a timer. {0} is e.g. 4:12</note>
+    </trans-unit>
     <trans-unit id="++CODE++5aff5a62ed9e3e45cb7a46b55c22276f68648422c23b19a12c5be7cdc46bf9da">
       <source xml:lang="en">{0} engines detected</source>
       <note>{0} is the number of detected container engines</note>
@@ -15280,6 +15987,14 @@
     </trans-unit>
     <trans-unit id="++CODE++069927c1b46a050774fd9f367dd00e8c8552df17fd722ce7996256bee31eaa1c">
       <source xml:lang="en">{0} events · est. {1} sequential at avg {2}/event</source>
+    </trans-unit>
+    <trans-unit id="++CODE++edecd4588b570f2a56464479b1f568786ea372bc5bd542cc6f4d98d560d04f25">
+      <source xml:lang="en">{0} files</source>
+      <note>{0} is a number of files the agent changed</note>
+    </trans-unit>
+    <trans-unit id="++CODE++189ed459e10a9e2bd65e918dace036af943dbec8168aa7b5719eb555469049e0">
+      <source xml:lang="en">{0} files on this machine changed since the last deploy. Deploy Changes updates the app online.</source>
+      <note>{0} is a number of files, more than 1</note>
     </trans-unit>
     <trans-unit id="++CODE++73a3b5564a6f6d4a90ee66b091f6e9326921f7465dd5a35abe9112ae716ec35c">
       <source xml:lang="en">{0} filter operator</source>
@@ -15301,6 +16016,14 @@
     <trans-unit id="++CODE++ec99fed6d13f137ca304b1951a44793fb37929f8cb9b2ce0d8230911e4f501cb">
       <source xml:lang="en">{0} has no key fields. Data API builder requires at least one.</source>
       <note>{0} is the DAB source type, e.g. Table or View</note>
+    </trans-unit>
+    <trans-unit id="++CODE++8db7adf0db151650d1ca9421f45583045e123fdbd22e8c72bb24d207d927c10c">
+      <source xml:lang="en">{0} has not changed the app for 5 minutes. It may be waiting for you in its chat, or it stopped.</source>
+      <note>{0} is the agent, e.g. GitHub Copilot</note>
+    </trans-unit>
+    <trans-unit id="++CODE++97af0168299ea2a48ed15891eb5682c81354bfb9382cefd92a93601148c576a0">
+      <source xml:lang="en">{0} has the error and is trying again. You don&apos;t need to do anything.</source>
+      <note>{0} is a coding agent, e.g. Copilot</note>
     </trans-unit>
     <trans-unit id="++CODE++ebbe9b87a489ba1d93c1d28e404806351782810745a3555c03dbd9008ea36f14">
       <source xml:lang="en">{0} included trace files, {1} included events</source>
@@ -15329,6 +16052,22 @@
       <source xml:lang="en">{0} is not enabled globally</source>
       <note>{0} is the API type, e.g. REST, GraphQL, or MCP</note>
     </trans-unit>
+    <trans-unit id="++CODE++dae6fd917cb2f4fb065058cbded225edde1b7a011b135fe06b505d62e18cfefb">
+      <source xml:lang="en">{0} is not installed.</source>
+      <note>{0} is a tool, e.g. Node.js or Docker</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b9241ae723f2c2a1dc9cb18b701bdacf83d1aa7291e3c2feab29c59989afb91e">
+      <source xml:lang="en">{0} is not running.</source>
+      <note>{0} is a tool, e.g. Docker</note>
+    </trans-unit>
+    <trans-unit id="++CODE++dca6d426bade7120bce6b941f6671945e063b495f08ddec68db05e7c83254d86">
+      <source xml:lang="en">{0} is signed in as {1}.</source>
+      <note>{0} is a command-line tool, e.g. Azure CLI; {1} is an account</note>
+    </trans-unit>
+    <trans-unit id="++CODE++862c3c6465b511373b50befcca726f4df63c23761a8bab709ad456f3f83706bb">
+      <source xml:lang="en">{0} is signed in.</source>
+      <note>{0} is a command-line tool, e.g. Rayfin CLI</note>
+    </trans-unit>
     <trans-unit id="++CODE++e3620e8a37371c6057d768faed05a7608c6e5ee783372a58b137b047300e8b7a">
       <source xml:lang="en">{0} issue</source>
       <note>{0} is the number of issues</note>
@@ -15340,6 +16079,14 @@
     <trans-unit id="++CODE++73afd2cf9e611fa484ed41a837c246f7ced8b96bfa508814d3066138e7a26b07">
       <source xml:lang="en">{0} min</source>
       <note>{0} is a number of minutes</note>
+    </trans-unit>
+    <trans-unit id="++CODE++2980b22f44172aedf1c9ebe6b6368f009bffd1e570f8134b7d66df14e37eb6e1">
+      <source xml:lang="en">{0} minute</source>
+      <note>{0} is a number</note>
+    </trans-unit>
+    <trans-unit id="++CODE++28fc7f92595709f2af0690f6d33c98db996f212b64bd98b54f23f434a2ec308f">
+      <source xml:lang="en">{0} minutes</source>
+      <note>{0} is a number</note>
     </trans-unit>
     <trans-unit id="++CODE++2e39ee748df53ec4f2cfc15f5579d4fe23c8b379a219e1988778380c09c6b38e">
       <source xml:lang="en">{0} minutes</source>
@@ -15371,6 +16118,10 @@
       <note>{0} is a percentage, for example 91.3%
 {1} is the exact value, for example 34,630 ms</note>
     </trans-unit>
+    <trans-unit id="++CODE++8898dfcebd8110bd49d13fb2c5eefd4aebeea52339a8f23cca357dab084359dc">
+      <source xml:lang="en">{0} of {1}</source>
+      <note>Deletion progress: {0} is the part being deleted, {1} the number of parts</note>
+    </trans-unit>
     <trans-unit id="++CODE++48f8bded11e525503381f9350e33b4f291585451934e4dfff2baed0e7a8959a3">
       <source xml:lang="en">{0} of {1}</source>
       <note>{0} is the number of active elements
@@ -15390,6 +16141,10 @@
       <source xml:lang="en">{0} of {1} enabled</source>
       <note>{0} is the number of enabled entities
 {1} is the total number of entities</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9faaa8185204d2339fd878749a77635063c09639cf17a5e0f0dab4806fff08b1">
+      <source xml:lang="en">{0} of {1} parts are left. The other parts were deleted.</source>
+      <note>{0} and {1} are numbers of parts, e.g. 1 of 4</note>
     </trans-unit>
     <trans-unit id="++CODE++0a5386056b438f9a10684f843b73fdbfb59ebd88cfb1f936900d1528da2844ea">
       <source xml:lang="en">{0} of {1} rules</source>
@@ -15499,9 +16254,21 @@
       <source xml:lang="en">{0} started successfully.</source>
       <note>{0} started successfully.</note>
     </trans-unit>
+    <trans-unit id="++CODE++7308076a2bd9afe64b1fb03f28829e99751100066b764f4c331400e36c8a25b5">
+      <source xml:lang="en">{0} steps</source>
+      <note>{0} is a number of steps the agent took</note>
+    </trans-unit>
     <trans-unit id="++CODE++1bc61380dfa94d79a64b67b2a483332c51a6263dcf5379519cd36b691f6469e3">
       <source xml:lang="en">{0} stopped successfully.</source>
       <note>{0} stopped successfully.</note>
+    </trans-unit>
+    <trans-unit id="++CODE++1bf4c5dbaf87ca3149117dfdb811a3e96732841d62a2abfcf6e35ec266a805bc">
+      <source xml:lang="en">{0} table</source>
+      <note>{0} is a number of database tables</note>
+    </trans-unit>
+    <trans-unit id="++CODE++6ee4578ee6a024c56547731b1a38ffa43f94a56d72ab6f049d4563c23a98529b">
+      <source xml:lang="en">{0} tables</source>
+      <note>{0} is a number of database tables</note>
     </trans-unit>
     <trans-unit id="++CODE++e2e727788da888573309a9b16c048dfbf6a1fcf52d90b32362b49652aad67e09">
       <source xml:lang="en">{0} traces</source>
@@ -15519,6 +16286,15 @@
       <source xml:lang="en">{0} warnings</source>
       <note>{0} is the number of warnings</note>
     </trans-unit>
+    <trans-unit id="++CODE++280e91846ddc01a17bc14054957e6910abe42cebca34da7e217526130d71fc6e">
+      <source xml:lang="en">{0} was not fully deleted</source>
+      <note>{0} is the app name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f66cc801b894365823c862a9c6b383fb22385625700aaeca1be06e48ef1a215f">
+      <source xml:lang="en">{0} was not fully deleted: {1} part(s) are left. Try them again from the app&apos;s page.</source>
+      <note>{0} is the app name
+{1} is a number of parts, e.g. 1</note>
+    </trans-unit>
     <trans-unit id="++CODE++cae2c3d90c47b81d0cc503a5ce7809d61e2358ec2f097074d940fa0e52a4a254">
       <source xml:lang="en">{0} x {1}</source>
     </trans-unit>
@@ -15526,6 +16302,10 @@
       <source xml:lang="en">{0} {1}</source>
       <note>{0} is a statistic, for example Total or Average
 {1} is a metric with its unit, for example CPU (ms)</note>
+    </trans-unit>
+    <trans-unit id="++CODE++7fc883cdba9cf8193267c19b59771030cb50a5f6aab5d6b9a2ae06090d451999">
+      <source xml:lang="en">{0} {1} is too old. SQL Apps needs version {2} or newer.</source>
+      <note>{0} is a tool, e.g. Node.js; {1} its version; {2} the oldest version that works</note>
     </trans-unit>
     <trans-unit id="++CODE++e29f55f346b08b76ddf9633f8d991e9cc16f8f201f837052b3e59e681ba2dbda">
       <source xml:lang="en">{0} {1} issue</source>
@@ -15563,10 +16343,6 @@
       <note>{0} is the database name
 {1} is what the deployment is doing</note>
     </trans-unit>
-    <trans-unit id="++CODE++2a8b1c1c032e9968e3cd8cb8937751a6514c259d1c3266300df6062eeac01edc">
-      <source xml:lang="en">{0} · {1}</source>
-      <note>{0} is where the app is hosted, e.g. Fabric; {1} is the app URL</note>
-    </trans-unit>
     <trans-unit id="++CODE++e96dfb9bf00a3ce3782c995eebccb9e0dceadefd5a41382b899f36745984eb37">
       <source xml:lang="en">{0} · {1} objects</source>
     </trans-unit>
@@ -15583,9 +16359,13 @@
       <source xml:lang="en">{0}, line {1}</source>
       <note>{0} is the source file; {1} is its line number</note>
     </trans-unit>
-    <trans-unit id="++CODE++b39f00c90e4571de44f73a3445c2bf0ff9683bd31d8df8d96f742310d00dfd15">
-      <source xml:lang="en">{0}, used while you build and when deployed</source>
-      <note>{0} is the product name Fabric SQL database, shown in bold</note>
+    <trans-unit id="++CODE++73d1e0ac2c57b7aa69cc646fc47ab598bceac8c24b4dd0a210e9e1eb98f108e4">
+      <source xml:lang="en">{0}, to the Recycle Bin</source>
+      <note>{0} is a folder, e.g. SqlApps/my-app</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f099e9131c9d3c3753187e3756cf129b93e82784889278d2f9cd3e6489c77878">
+      <source xml:lang="en">{0}, to the Trash</source>
+      <note>{0} is a folder, e.g. SqlApps/my-app</note>
     </trans-unit>
     <trans-unit id="++CODE++cb0ea8066d092cc06095c116bd7b79ac93cc34d4c899ce19e465ac677f75bb27">
       <source xml:lang="en">{0}, {1} differences</source>
@@ -15919,7 +16699,7 @@
       <source xml:lang="en">Apps</source>
     </trans-unit>
     <trans-unit id="mssql.sqlApps.welcome">
-      <source xml:lang="en">Apps you build with SQL Apps appear here.&#10;[Open Apps Home](command:mssql.sqlApps.openHome)&#10;[Add Existing App](command:mssql.sqlApps.addExistingApp)</source>
+      <source xml:lang="en">Apps you build with SQL Apps appear here.&#10;[New App](command:mssql.sqlApps.newApp)&#10;[Add Existing App](command:mssql.sqlApps.addExistingApp)</source>
     </trans-unit>
     <trans-unit id="mssql.queryStudio.warnWhenModifyingProduction">
       <source xml:lang="en">Ask for confirmation before running statements that modify data (INSERT/UPDATE/DELETE/DDL/EXEC, …) on a connection whose server group is marked `&quot;production&quot;: true` in `mssql.connectionGroups` (settings JSON only). Production connections also color the Query Studio status bar with the group color (red when the group has none).</source>
@@ -16188,6 +16968,9 @@
     <trans-unit id="mssql.deleteQueryHistory">
       <source xml:lang="en">Delete</source>
     </trans-unit>
+    <trans-unit id="mssql.sqlApps.deleteApp">
+      <source xml:lang="en">Delete App...</source>
+    </trans-unit>
     <trans-unit id="mssql.objectExplorerV2.connectionGroups.delete">
       <source xml:lang="en">Delete Connection Group</source>
     </trans-unit>
@@ -16196,6 +16979,15 @@
     </trans-unit>
     <trans-unit id="mssql.deleteContainer">
       <source xml:lang="en">Delete SQL Container</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApps.deleteOnline">
+      <source xml:lang="en">Delete...</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApps.deploy">
+      <source xml:lang="en">Deploy</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApps.deployChanges">
+      <source xml:lang="en">Deploy Changes</source>
     </trans-unit>
     <trans-unit id="mssql.dacpacDialog.deploy">
       <source xml:lang="en">Deploy DACPAC</source>
@@ -16746,8 +17538,8 @@
     <trans-unit id="mssql.sqlApps.openAppUrl">
       <source xml:lang="en">Open App</source>
     </trans-unit>
-    <trans-unit id="mssql.sqlApps.openHome">
-      <source xml:lang="en">Open Apps Home</source>
+    <trans-unit id="mssql.sqlApps.showAppPage">
+      <source xml:lang="en">Open App Page</source>
     </trans-unit>
     <trans-unit id="mssql.openChangelog">
       <source xml:lang="en">Open Changelog</source>
@@ -17106,6 +17898,9 @@
     <trans-unit id="sqlDatabaseProjects.task.runCodeAnalysis">
       <source xml:lang="en">Run code analysis on the SQLProj file. Optional, default is true.</source>
     </trans-unit>
+    <trans-unit id="mssql.sqlApps.mcpServerLabel">
+      <source xml:lang="en">SQL Apps</source>
+    </trans-unit>
     <trans-unit id="mssql.sqlApps.category">
       <source xml:lang="en">SQL Apps</source>
     </trans-unit>
@@ -17373,14 +18168,26 @@
     <trans-unit id="mssql.customEnvironment.keyVaultEndpoint">
       <source xml:lang="en">Sovereign cloud equivalent for `https://vault.azure.net/`</source>
     </trans-unit>
+    <trans-unit id="mssql.sqlApps.startLocal">
+      <source xml:lang="en">Start</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApps.startOnline">
+      <source xml:lang="en">Start Online App</source>
+    </trans-unit>
     <trans-unit id="mssql.startQueryHistoryCapture">
       <source xml:lang="en">Start Query History Capture</source>
     </trans-unit>
     <trans-unit id="mssql.startContainer">
       <source xml:lang="en">Start SQL Container</source>
     </trans-unit>
+    <trans-unit id="mssql.sqlApps.stopLocal">
+      <source xml:lang="en">Stop</source>
+    </trans-unit>
     <trans-unit id="mssql.queryResults.disableFollowActiveEditor">
       <source xml:lang="en">Stop Following Active Editor in Query Results</source>
+    </trans-unit>
+    <trans-unit id="mssql.sqlApps.stopOnline">
+      <source xml:lang="en">Stop Online App</source>
     </trans-unit>
     <trans-unit id="mssql.stopContainer">
       <source xml:lang="en">Stop SQL Container</source>

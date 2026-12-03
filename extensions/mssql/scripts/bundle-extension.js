@@ -23,6 +23,8 @@ void run(
                 // Loaded only when the Native TypeScript provider is selected.
                 tsNativeProvider: "src/services/tsNative/providerEntry.ts",
                 serviceInstallerUtil: "src/languageservice/serviceInstallerUtil.ts",
+                // The sqlapps CLI and MCP server that agents use in SQL Apps folders.
+                sqlAppsCli: "src/sqlApps/sqlAppsCliMain.ts",
             },
             external: ["vscode-mssql"],
             loader: {

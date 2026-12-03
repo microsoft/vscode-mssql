@@ -14,6 +14,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ColumnSpec, DabAction, EntitySpec } from "../types";
+import type { SchemaSnapshotColumn, SchemaSnapshotEntity } from "./schemaSnapshot";
 
 export const RAYFIN_DATA_REL_DIR = path.join("rayfin", "data");
 
@@ -344,4 +345,57 @@ export function listRayfinEntities(appDir: string): RayfinEntityFile[] {
         }
         return { name, file, roles: [...roles], modifiedAt: fs.statSync(file).mtime };
     });
+}
+
+/** Decorators on an entity class that are not columns. */
+const NOT_COLUMNS = new Set(["one", "many", "entity", "authenticated", "anonymous", "role"]);
+
+/**
+ * The tables Rayfin makes from the entity classes in rayfin/data, read from the files (which the
+ * agent or the user can edit), for comparing with what is online.
+ */
+export function readRayfinSchema(appDir: string): SchemaSnapshotEntity[] {
+    const dir = path.join(appDir, RAYFIN_DATA_REL_DIR);
+    return existingEntityNames(appDir).map((name) => {
+        const file = path.join(dir, `${name}.ts`);
+        const source = fs.readFileSync(file, "utf8");
+        const columns: SchemaSnapshotColumn[] = [];
+        // `@text({ max: 200, optional: true }) title?: string;`, on one line or several.
+        for (const m of source.matchAll(/@(\w+)\(([^)]*)\)\s*(\w+)\s*([?!])\s*:/g)) {
+            const [, decorator, args, field, mark] = m;
+            if (NOT_COLUMNS.has(decorator)) {
+                continue;
+            }
+            const max = /\bmax\s*:\s*(\d+)/.exec(args)?.[1];
+            columns.push({
+                name: field,
+                type: max ? `${decorator}(${max})` : decorator,
+                ...(field === "id" ? { primaryKey: true } : {}),
+                ...(mark === "?" ? { nullable: true } : {}),
+                ...(/\bdefault\s*:/.test(args) ? { hasDefault: true } : {}),
+            });
+        }
+        return { name, columns, updatedAt: fs.statSync(file).mtime.toISOString() };
+    });
+}
+
+/** Deletes entity classes and rewrites the schema index without them. */
+export function removeRayfinEntities(appDir: string, names: string[]): string[] {
+    const dir = path.join(appDir, RAYFIN_DATA_REL_DIR);
+    const existing = existingEntityNames(appDir);
+    const removed: string[] = [];
+    for (const name of names) {
+        const match = existing.find((n) => n.toLowerCase() === name.toLowerCase());
+        if (!match) {
+            throw new Error(`The app has no entity named "${name}" to drop.`);
+        }
+        fs.unlinkSync(path.join(dir, `${match}.ts`));
+        removed.push(match);
+    }
+    fs.writeFileSync(
+        path.join(dir, "schema.ts"),
+        renderSchemaIndex(existing.filter((n) => !removed.includes(n))),
+        "utf8",
+    );
+    return removed;
 }

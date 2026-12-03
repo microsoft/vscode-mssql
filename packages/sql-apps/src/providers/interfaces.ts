@@ -25,6 +25,11 @@ export interface StackProvider {
     readonly buildOutputDir: string;
     readonly supportedTemplates: UiTemplateId[];
     readonly templateRootDir: string;
+    /**
+     * The folder (in the app) that holds the UI source: the layout kit and the shared generated
+     * components are copied into it. Undefined when the stack has no shared UI.
+     */
+    readonly uiSourceDir?: string;
     getInstallCommand(): { command: string; args: string[]; cwdSubdir: string };
     getDevCommand(
         port: number,

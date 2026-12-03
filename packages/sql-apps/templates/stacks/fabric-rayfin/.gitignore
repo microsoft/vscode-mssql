@@ -1,3 +1,6 @@
+# SQL Apps run state (build record, run logs, schema snapshot)
+.sqlapps/
+
 # Logs
 logs
 *.log

@@ -56,6 +56,7 @@ export enum TelemetryViews {
     ServiceClient = "ServiceClient",
     SqlToolsMcp = "SqlToolsMcp",
     ProtocolHandler = "ProtocolHandler",
+    SqlApps = "SqlApps",
 }
 
 export enum TelemetryActions {
@@ -366,6 +367,9 @@ export enum TelemetryActions {
     PeekDefinitionRequested = "PeekDefinitionRequested",
     IntellisenseQuantile = "IntellisenseQuantile",
     // ------------------------------- </ SQL Tools Service > -----------------------------------
+    // ------------------------------- < SQL Apps > ---------------------------------------------
+    SqlAppBuildFinished = "SqlAppBuildFinished",
+    // ------------------------------- </ SQL Apps > --------------------------------------------
 }
 
 /**

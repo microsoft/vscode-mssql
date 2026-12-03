@@ -19,6 +19,11 @@
             "types": "./dist/catalog/index.d.ts",
             "require": "./dist/catalog/index.js",
             "default": "./dist/catalog/index.js"
+        },
+        "./cli": {
+            "types": "./dist/cli.d.ts",
+            "require": "./dist/cli.js",
+            "default": "./dist/cli.js"
         }
     },
     "files": [
@@ -40,6 +45,9 @@
         "*": {
             "catalog": [
                 "dist/catalog/index.d.ts"
+            ],
+            "cli": [
+                "dist/cli.d.ts"
             ]
         }
     }

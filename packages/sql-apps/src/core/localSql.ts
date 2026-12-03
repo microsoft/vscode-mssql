@@ -37,7 +37,7 @@ async function pickFreeSqlPort(preferred: number): Promise<number> {
     return preferred;
 }
 
-interface LocalSqlCredentials {
+export interface LocalSqlCredentials {
     saPassword: string;
     port: number;
     image: string;
@@ -45,6 +45,18 @@ interface LocalSqlCredentials {
 
 function getLocalSqlCredPath(): string {
     return path.join(os.homedir(), ".sqlapps", "local-sql.json");
+}
+
+/** The local SQL container's credentials, or undefined before the container was ever set up. */
+export function readLocalSqlCredentials(): LocalSqlCredentials | undefined {
+    try {
+        const parsed = JSON.parse(
+            fs.readFileSync(getLocalSqlCredPath(), "utf8"),
+        ) as LocalSqlCredentials;
+        return parsed.saPassword && parsed.port ? parsed : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 function generateStrongPassword(): string {
@@ -101,6 +113,16 @@ export async function isLocalSqlContainerRunning(): Promise<boolean> {
             10000,
         );
         return stdout === "true";
+    } catch {
+        return false;
+    }
+}
+
+/** True when the local SQL container was created before (running or not). */
+export async function localSqlContainerExists(): Promise<boolean> {
+    try {
+        await runDocker(["inspect", "-f", "{{.Id}}", LOCAL_SQL_CONTAINER_NAME], 10000);
+        return true;
     } catch {
         return false;
     }
@@ -317,4 +339,116 @@ export async function applyPendingLocalMigrations(
     }
 
     return { applied, skipped };
+}
+
+/** A column of a table in the app's local database. */
+export interface LocalDatabaseColumn {
+    schema: string;
+    table: string;
+    column: string;
+    typeName: string;
+    maxLength: number;
+    precision: number;
+    scale: number;
+    nullable: boolean;
+    identity: boolean;
+    hasDefault: boolean;
+    primaryKey: boolean;
+    referencesTable?: string;
+    referencesColumn?: string;
+}
+
+/**
+ * The columns of the app's tables in the local database (the container must run). Includes
+ * tables made with SQL outside apply_schema; leaves out SQL Apps' own migrations table.
+ */
+export async function readLocalDatabaseColumns(
+    databaseName: string,
+    creds: LocalSqlCredentials,
+): Promise<LocalDatabaseColumn[]> {
+    const query = [
+        "SET NOCOUNT ON;",
+        "SELECT CONCAT(s.name, CHAR(9), t.name, CHAR(9), c.name, CHAR(9), ty.name, CHAR(9), c.max_length, CHAR(9), c.precision, CHAR(9), c.scale, CHAR(9),",
+        "    CAST(c.is_nullable AS int), CHAR(9), CAST(c.is_identity AS int), CHAR(9), IIF(c.default_object_id <> 0, 1, 0), CHAR(9), IIF(pk.column_id IS NULL, 0, 1), CHAR(9),",
+        // The "." ends the row: trimming the output then keeps the empty fields before it.
+        "    ISNULL(rt.name, N''), CHAR(9), ISNULL(rc.name, N''), CHAR(9), N'.')",
+        "FROM sys.tables t",
+        "JOIN sys.schemas s ON s.schema_id = t.schema_id",
+        "JOIN sys.columns c ON c.object_id = t.object_id",
+        "JOIN sys.types ty ON ty.user_type_id = c.user_type_id",
+        "LEFT JOIN (SELECT ic.object_id, ic.column_id FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id WHERE i.is_primary_key = 1) pk",
+        "    ON pk.object_id = c.object_id AND pk.column_id = c.column_id",
+        "OUTER APPLY (SELECT TOP 1 fc.referenced_object_id, fc.referenced_column_id FROM sys.foreign_key_columns fc WHERE fc.parent_object_id = c.object_id AND fc.parent_column_id = c.column_id) fk",
+        "LEFT JOIN sys.tables rt ON rt.object_id = fk.referenced_object_id",
+        "LEFT JOIN sys.columns rc ON rc.object_id = fk.referenced_object_id AND rc.column_id = fk.referenced_column_id",
+        "WHERE t.is_ms_shipped = 0 AND t.name <> N'__sqlapps_migrations'",
+        "ORDER BY s.name, t.name, c.column_id;",
+        "GO",
+        "",
+    ].join("\n");
+    const output = await execSqlInContainer(creds, databaseName, query);
+    const columns: LocalDatabaseColumn[] = [];
+    for (const line of output.split(/\r?\n/)) {
+        const parts = line.split("\t");
+        if (parts.length !== 14 || parts[13].trim() !== ".") {
+            continue;
+        }
+        const [schema, table, column, typeName, maxLength, precision, scale, ...flags] = parts;
+        const [nullable, identity, hasDefault, primaryKey, referencesTable, referencesColumn] =
+            flags;
+        columns.push({
+            schema,
+            table,
+            column,
+            typeName,
+            maxLength: Number(maxLength),
+            precision: Number(precision),
+            scale: Number(scale),
+            nullable: nullable === "1",
+            identity: identity === "1",
+            hasDefault: hasDefault === "1",
+            primaryKey: primaryKey === "1",
+            ...(referencesTable ? { referencesTable, referencesColumn } : {}),
+        });
+    }
+    return columns;
+}
+
+/**
+ * Drops the app's database from the local SQL container, for deleting the app. Starts the
+ * container if it is stopped, and stops it again after. Returns false when there is no
+ * container (so no database).
+ */
+export async function dropLocalAppDatabase(databaseName: string): Promise<boolean> {
+    const creds = readLocalSqlCredentials();
+    if (!creds || !(await localSqlContainerExists())) {
+        return false;
+    }
+    const wasRunning = await isLocalSqlContainerRunning();
+    if (!wasRunning) {
+        await runDocker(["start", LOCAL_SQL_CONTAINER_NAME]);
+    }
+    try {
+        await waitForLocalSqlReady(creds);
+        const name = databaseName.replace(/'/g, "''");
+        const quoted = `[${databaseName.replace(/\]/g, "]]")}]`;
+        await execSqlInContainer(
+            creds,
+            "master",
+            [
+                `IF DB_ID(N'${name}') IS NOT NULL`,
+                "BEGIN",
+                `    ALTER DATABASE ${quoted} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;`,
+                `    DROP DATABASE ${quoted};`,
+                "END;",
+                "GO",
+                "",
+            ].join("\n"),
+        );
+    } finally {
+        if (!wasRunning) {
+            await runDocker(["stop", LOCAL_SQL_CONTAINER_NAME]).catch(() => undefined);
+        }
+    }
+    return true;
 }

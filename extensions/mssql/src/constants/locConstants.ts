@@ -6713,10 +6713,133 @@ export class NativeSqlProvider {
 }
 
 export class SqlApps {
-    public static homeTitle = l10n.t("Apps");
-    public static createAppComingSoon = l10n.t(
-        "Creating the app and handing it to your agent is coming next.",
+    public static newAppTitle = l10n.t("New app");
+    public static newAppFolderTitle = l10n.t("Choose where the new app goes");
+    public static newAppFolderButton = l10n.t("Put the App Here");
+    public static mcpServerLabel = l10n.t("SQL Apps");
+    public static createNeedsDescription = l10n.t("Describe the app you want to build.");
+    public static createFailed = (error: string) =>
+        l10n.t({
+            message: "The app could not be created: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static initialCommitMessage = (stack: string) =>
+        l10n.t({
+            message: "Start from the {0} template",
+            args: [stack],
+            comment: ["Git commit message. {0} is the stack, e.g. React + DAB"],
+        });
+    public static showAppPage = l10n.t("Open App Page");
+    public static agentCopilot = l10n.t("Copilot");
+    public static agentCopilotCli = l10n.t("Copilot CLI");
+    public static agentClaudeCode = l10n.t("Claude Code");
+    public static agentCodex = l10n.t("Codex");
+    public static copilotQuerySuffix = (instructionsPath: string) =>
+        l10n.t({
+            message:
+                "Before you start, read {0}: it says how to build this app with the SQL Apps tools and how to report progress.",
+            args: [instructionsPath],
+            comment: ["Sent to Copilot after the user's description. {0} is a file path"],
+        });
+    public static agentPromptCopied = (agent: string) =>
+        l10n.t({
+            message:
+                "{0} could not be started from VS Code. The prompt is copied: open {0} in the app folder and paste it.",
+            args: [agent],
+            comment: ["{0} is a coding agent, e.g. Codex"],
+        });
+    public static setupTemplate = (stack: string) =>
+        l10n.t({
+            message: "Created the app from the {0} template",
+            args: [stack],
+            comment: ["{0} is the stack, e.g. React + DAB"],
+        });
+    public static setupPackages = l10n.t("Installing packages");
+    public static setupDatabase = l10n.t("Starting the local database (SQL container)");
+    public static setupDatabaseFailed = (error: string) =>
+        l10n.t({
+            message: "The local database did not start: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static setupDatabaseFix = l10n.t(
+        "Start Docker Desktop (or Podman), then select Try again.",
     );
+    public static setupAgent = (agent: string) =>
+        l10n.t({
+            message: "Handing your description to {0}",
+            args: [agent],
+            comment: ["{0} is a coding agent, e.g. Copilot"],
+        });
+    public static setupAgentFailed = (agent: string, error: string) =>
+        l10n.t({
+            message: "{0} could not be started: {1}",
+            args: [agent, error],
+            comment: ["{0} is a coding agent, e.g. Copilot; {1} is the error message"],
+        });
+    public static activityAddedTables = (names: string) =>
+        l10n.t({
+            message: "Added tables: {0}",
+            args: [names],
+            comment: ["{0} is a list of table names"],
+        });
+    public static activityUpdatedSchema = l10n.t("Updated the schema");
+    public static activitySchemaChangeFailed = (error: string) =>
+        l10n.t({
+            message: "Schema change failed: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static activityAppStarted = l10n.t("Started the app on this machine");
+    public static activityAppDidNotStart = (error: string) =>
+        l10n.t({
+            message: "The app did not start: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static activityAppStopped = l10n.t("Stopped the app");
+    public static checkDatabase = l10n.t("Local database is running");
+    public static checkApi = l10n.t("Data API builder responds");
+    public static checkAppResponds = l10n.t("App responds");
+    public static checkAppRespondsAt = (address: string) =>
+        l10n.t({
+            message: "App responds at {0}",
+            args: [address],
+            comment: ["{0} is a local address, e.g. localhost:5173"],
+        });
+    public static checkFailed = (check: string) =>
+        l10n.t({
+            message: "This check did not pass: {0}",
+            args: [check],
+            comment: ["{0} is a check, e.g. App responds at localhost:5173"],
+        });
+    public static checkFix = (agent: string) =>
+        l10n.t({
+            message: "Ask {0} to run the app again, then select Try again.",
+            args: [agent],
+            comment: ["{0} is a coding agent, e.g. Copilot"],
+        });
+    public static checksPassedWaitingForAgent = (agent: string) =>
+        l10n.t({
+            message: "The app runs. Waiting for {0} to finish.",
+            args: [agent],
+            comment: ["{0} is a coding agent, e.g. Copilot"],
+        });
+    public static runLocalFailed = (error: string, fix: string) =>
+        l10n.t({
+            message: "The app did not start: {0} {1}",
+            args: [error, fix],
+            comment: ["{0} is the error message; {1} is how to fix it"],
+        });
+    public static deployStarting = l10n.t("Starting the deploy");
+    public static deployWaitingForSettings = l10n.t("Waiting for you to choose where to deploy");
+    public static deployFailed = (error: string) =>
+        l10n.t({
+            message: "The deploy did not finish: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
     public static stackReactDab = l10n.t("React + DAB");
     public static stackRayfin = l10n.t("React + Rayfin");
     public static hostAppServiceBuilder = l10n.t("App Service Builder");
@@ -6733,13 +6856,269 @@ export class SqlApps {
         });
     public static localNotRunning = l10n.t("Not running");
     public static localLabel = l10n.t("Local");
-    public static onlineLabel = l10n.t("Online");
     public static onlineNotDeployed = l10n.t("Not deployed");
-    public static onlineDeployed = (host: string, url: string) =>
+    public static cloudAzure = l10n.t("Azure");
+    public static cloudFabric = l10n.t("Fabric");
+    public static cloudDeployUnfinished = l10n.t("Deploy did not finish");
+    public static cloudUpToDate = l10n.t("Up to date");
+    public static cloudLive = l10n.t("Live");
+    public static appNodeLabel = l10n.t("App");
+    public static azureCliSignInNeeded = (name: string) =>
         l10n.t({
-            message: "{0} · {1}",
-            args: [host, url],
-            comment: ["{0} is where the app is hosted, e.g. Fabric; {1} is the app URL"],
+            message:
+                "SQL Apps uses its own Azure CLI sign-in for {0}. Sign in? Your browser opens to finish.",
+            args: [name],
+            comment: ["{0} is the app name"],
+        });
+    public static azureCliSignIn = l10n.t("Sign In");
+    public static azureCliSigningIn = l10n.t(
+        "Signing in to the Azure CLI. Finish in your browser.",
+    );
+    public static onlineStopped = l10n.t("Stopped");
+    public static onlineChanging = l10n.t("Starting or stopping");
+    public static stoppingOnline = (name: string) =>
+        l10n.t({ message: "Stopping {0} online", args: [name], comment: ["{0} is the app name"] });
+    public static startingOnline = (name: string) =>
+        l10n.t({ message: "Starting {0} online", args: [name], comment: ["{0} is the app name"] });
+    public static onlineRunFailed = (error: string) =>
+        l10n.t({
+            message: "The online app did not change: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static cloudChangesNotOnline = (count: number) =>
+        count === 1
+            ? l10n.t("1 change not online")
+            : l10n.t({
+                  message: "{0} changes not online",
+                  args: [count],
+                  comment: ["{0} is a number of changed files, more than 1"],
+              });
+    public static cloudChangesNotOnlineTooltip = (count: number) =>
+        count === 1
+            ? l10n.t(
+                  "1 file on this machine changed since the last deploy. Deploy Changes updates the app online.",
+              )
+            : l10n.t({
+                  message:
+                      "{0} files on this machine changed since the last deploy. Deploy Changes updates the app online.",
+                  args: [count],
+                  comment: ["{0} is a number of files, more than 1"],
+              });
+    public static fabricSqlDatabase = l10n.t("SQL database in Fabric");
+    public static cloudDatabaseUnavailable = l10n.t("Can't show the database");
+    public static prereqName = (id: string) => {
+        switch (id) {
+            case "node":
+                return l10n.t("Node.js");
+            case "docker":
+                return l10n.t("Docker");
+            case "dotnet":
+                return l10n.t(".NET SDK");
+            case "dab":
+                return l10n.t("Data API builder CLI");
+            case "az":
+                return l10n.t("Azure CLI");
+            case "rayfin":
+                return l10n.t("Rayfin CLI");
+            default:
+                return id;
+        }
+    };
+    public static prereqNotInstalled = l10n.t("Not installed");
+    public static prereqNotRunning = l10n.t("Not running");
+    public static prereqNeededToDeploy = l10n.t("Not installed. Needed to deploy.");
+    public static prereqNeedsDotnet = l10n.t("Needs the .NET SDK");
+    public static prereqInstalling = l10n.t("Installing...");
+    public static prereqInstallFailed = l10n.t("Install failed");
+    public static prereqTooOld = (version: string) =>
+        l10n.t({
+            message: "Version {0} is too old",
+            args: [version],
+            comment: ["{0} is a version number"],
+        });
+    public static prereqMissingMessage = (name: string) =>
+        l10n.t({
+            message: "{0} is not installed.",
+            args: [name],
+            comment: ["{0} is a tool, e.g. Node.js or Docker"],
+        });
+    public static prereqNotRunningMessage = (name: string) =>
+        l10n.t({
+            message: "{0} is not running.",
+            args: [name],
+            comment: ["{0} is a tool, e.g. Docker"],
+        });
+    public static prereqTooOldMessage = (name: string, version: string, minimum: string) =>
+        l10n.t({
+            message: "{0} {1} is too old. SQL Apps needs version {2} or newer.",
+            args: [name, version, minimum],
+            comment: [
+                "{0} is a tool, e.g. Node.js; {1} its version; {2} the oldest version that works",
+            ],
+        });
+    public static prereqInstallFix = (name: string) =>
+        l10n.t({
+            message: "Install {0}, restart VS Code, then select Try again.",
+            args: [name],
+            comment: ["{0} is a tool, e.g. Node.js"],
+        });
+    public static prereqStartFix = (name: string) =>
+        l10n.t({
+            message: "Start {0}, then select Try again.",
+            args: [name],
+            comment: ["{0} is a tool, e.g. Docker"],
+        });
+    public static prereqInstallFailedMessage = (name: string, error: string) =>
+        l10n.t({
+            message: "Installing {0} failed: {1}",
+            args: [name, error],
+            comment: ["{0} is a tool, e.g. Data API builder CLI; {1} the error"],
+        });
+    public static prereqNotFoundAfterInstall = l10n.t(
+        "it was installed, but VS Code can't find it yet.",
+    );
+    public static deletePartOnline = (host: string) =>
+        l10n.t({
+            message: "Online on {0}",
+            args: [host],
+            comment: ["{0} is where the app is deployed, e.g. App Service Builder or Fabric"],
+        });
+    public static deletePartOnlineAzureDetail = l10n.t("App, Azure SQL database and its data");
+    public static deletePartOnlineFabricDetail = l10n.t("App, SQL database in Fabric and its data");
+    public static deletePartFabricDev = l10n.t("In Fabric");
+    public static deletePartFabricDevDetail = l10n.t(
+        "The development database in Fabric and its data",
+    );
+    public static deletePartLocal = l10n.t("On this machine");
+    public static deletePartLocalDetail = l10n.t("Local database and its data");
+    public static deletePartFolder = l10n.t("Project folder");
+    public static deletePartFolderToRecycleBin = (folder: string) =>
+        l10n.t({
+            message: "{0}, to the Recycle Bin",
+            args: [folder],
+            comment: ["{0} is a folder, e.g. SqlApps/my-app"],
+        });
+    public static deletePartFolderToTrash = (folder: string) =>
+        l10n.t({
+            message: "{0}, to the Trash",
+            args: [folder],
+            comment: ["{0} is a folder, e.g. SqlApps/my-app"],
+        });
+    public static deletePartFolderOpenHere = l10n.t(
+        "Open in this window. Close the folder to delete it.",
+    );
+    public static changeNewTable = l10n.t("New table");
+    public static changeNewColumn = l10n.t("New column");
+    public static changeRemoved = l10n.t("Removed");
+    public static changeNowRequired = l10n.t("Now required");
+    public static changeNowOptional = l10n.t("Now optional");
+    public static changeNowType = (type: string) =>
+        l10n.t({
+            message: "Now {0}",
+            args: [type],
+            comment: ["A column's new SQL type, e.g. nvarchar(200)"],
+        });
+    public static changeNewScreen = l10n.t("New screen");
+    public static changeApiFor = (tables: string) =>
+        l10n.t({
+            message: "API for {0}",
+            args: [tables],
+            comment: ["{0} is a list of table names"],
+        });
+    public static changeCommits = (n: number) =>
+        l10n.t({
+            message: "{0} commit(s)",
+            args: [n],
+            comment: ["{0} is a number of Git commits not online yet"],
+        });
+    public static deleteAppPartAzure = (resourceGroup: string) =>
+        l10n.t({
+            message: "The app online: the Azure resource group {0}, with its database and data",
+            args: [resourceGroup],
+            comment: ["{0} is an Azure resource group name"],
+        });
+    public static deleteAppPartFabric = l10n.t(
+        "The app online: its Fabric items, with its SQL database and data",
+    );
+    public static deleteAppPartFabricDev = l10n.t(
+        "The app's development backend in Fabric, with its SQL database and data",
+    );
+    public static deleteAppPartLocalRun = l10n.t("The app running on this machine (stopped)");
+    public static deleteAppNotSignedIn = l10n.t(
+        "SQL Apps' Azure CLI is not signed in to the app's subscription.",
+    );
+    public static deleteAppInterrupted = l10n.t("Stopped when VS Code closed.");
+    public static deleteAppFolderKept = (error: string) =>
+        l10n.t({
+            message:
+                "Kept: only this folder records the app online, and the record could not be saved elsewhere ({0}). Try again after the app online is deleted.",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+    public static deleteAppPartly = (name: string, left: number) =>
+        l10n.t({
+            message:
+                "{0} was not fully deleted: {1} part(s) are left. Try them again from the app's page.",
+            args: [name, left],
+            comment: ["{0} is the app name", "{1} is a number of parts, e.g. 1"],
+        });
+    public static deleteAppShow = l10n.t("Show");
+    public static deleteAppFolderInUse = (error: string) =>
+        l10n.t({
+            message:
+                "Something still has files open in the folder: a terminal, an editor, or a running program. Close it, then try again. ({0})",
+            args: [error],
+            comment: ["{0} is the system error message"],
+        });
+    public static deleteAppPartDatabase = (database: string) =>
+        l10n.t({
+            message: "The local database {0}, with its data",
+            args: [database],
+            comment: ["{0} is a database name"],
+        });
+    public static deleteAppPartFolder = (folder: string) =>
+        l10n.t({
+            message: "The folder {0} (moved to the Recycle Bin or Trash)",
+            args: [folder],
+            comment: ["{0} is a folder path"],
+        });
+    public static deletedApp = (name: string) =>
+        l10n.t({ message: "Deleted {0}.", args: [name], comment: ["{0} is the app name"] });
+    public static deployDropsData = (name: string) =>
+        l10n.t({
+            message: "Deploying {0} drops tables or columns online. Their data is lost.",
+            args: [name],
+            comment: ["{0} is the app name"],
+        });
+    public static deployDropsDataDetail = (list: string) =>
+        l10n.t({
+            message: "Dropped: {0}",
+            args: [list],
+            comment: ["{0} is a list of tables and Table.Column names"],
+        });
+    public static deployAnyway = l10n.t("Deploy");
+    public static localDatabaseNotInTree = l10n.t(
+        "The local database is not set up yet. Start the app to create it.",
+    );
+    public static cloudDatabaseNotInTree = l10n.t(
+        "The online database can't be shown in the Apps view. Check the Apps view for the reason.",
+    );
+    public static fabricDatabaseNotFound = (name: string) =>
+        l10n.t({
+            message: "The app's Fabric workspace has no SQL database named {0}.",
+            args: [name],
+            comment: ["{0} is the app's name in Fabric"],
+        });
+    public static startingApp = (name: string) =>
+        l10n.t({ message: "Starting {0}", args: [name], comment: ["{0} is the app name"] });
+    public static stoppingApp = (name: string) =>
+        l10n.t({ message: "Stopping {0}", args: [name], comment: ["{0} is the app name"] });
+    public static stopLocalFailed = (error: string) =>
+        l10n.t({
+            message: "The app did not stop: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
         });
     public static folderLabel = l10n.t("Folder");
     public static tooltipStack = (stack: string) =>

@@ -5979,30 +5979,34 @@ export class LocConstants {
     public get sqlAppsNewApp() {
         return {
             title: l10n.t("What do you want to build?"),
-            back: l10n.t("Back to Apps"),
             promptLabel: l10n.t("Describe your app"),
             promptPlaceholder: l10n.t(
                 "Describe the app: who uses it, what they record, and the rules. Say what to build first.",
             ),
-            send: l10n.t("Create app"),
-            stackLabel: l10n.t("Stack"),
+            send: l10n.t("Build app"),
+            creating: l10n.t("Creating the app..."),
             stackReactDab: l10n.t("React + DAB"),
             stackRayfin: l10n.t("React + Rayfin"),
-            azureSql: l10n.t("Azure SQL"),
-            fabricSqlDatabase: l10n.t("Fabric SQL database"),
-            databaseLocalThenAzureSql: (azureSql: string) =>
-                l10n.t({
-                    message: "Local SQL container while you build · {0} when deployed",
-                    args: [azureSql],
-                    comment: ["{0} is the product name Azure SQL, shown in bold"],
-                }),
-            databaseLocalOnly: l10n.t("Local SQL container on this machine"),
-            databaseFabricSql: (fabricSqlDatabase: string) =>
-                l10n.t({
-                    message: "{0}, used while you build and when deployed",
-                    args: [fabricSqlDatabase],
-                    comment: ["{0} is the product name Fabric SQL database, shown in bold"],
-                }),
+            optionsLabel: l10n.t("App options"),
+            appRow: l10n.t("App"),
+            appReactName: l10n.t("React + Vite"),
+            appReactDetail: l10n.t("Web app + API"),
+            appReactHint: l10n.t(
+                "React and Vite with Data API builder. A local SQL container while you build, Azure SQL when deployed.",
+            ),
+            appRayfinName: l10n.t("Rayfin"),
+            appRayfinDetail: l10n.t("Fabric app"),
+            appRayfinHint: l10n.t(
+                "React with a Fabric data app. A SQL database in Fabric while you build and when deployed.",
+            ),
+            runsInRow: l10n.t("Runs in"),
+            runsInThisMachine: l10n.t("This machine"),
+            runsInThisMachineDetail: l10n.t("Folder"),
+            runsInDevContainer: l10n.t("Dev container"),
+            runsInDevContainerDetail: l10n.t("Node.js"),
+            comingSoon: l10n.t("Coming soon"),
+            deployRecommended: l10n.t("Recommended"),
+            deployFreeAllowance: l10n.t("Free allowance"),
             agentLabel: l10n.t("Agent"),
             agentCopilot: l10n.t("Copilot"),
             agentCopilotCli: l10n.t("Copilot CLI"),
@@ -6015,11 +6019,52 @@ export class LocConstants {
             deployToContainerApps: l10n.t("Container Apps"),
             deployToLocalOnly: l10n.t("Local only"),
             deployToFabric: l10n.t("Fabric"),
-            deployToLocalOnlyNote: l10n.t("Runs on this machine"),
-            deployToFabricHint: l10n.t(
-                "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.",
-            ),
             examplesHeading: l10n.t("Start from an example"),
+            tryLabel: l10n.t("Try:"),
+            putItOn: l10n.t("Put it on"),
+            cloudAzure: l10n.t("Azure"),
+            cloudAzureHint: l10n.t(
+                "A React web app with an API, on Azure SQL. A local SQL container while you build.",
+            ),
+            cloudFabric: l10n.t("Fabric"),
+            cloudFabricDetail: l10n.t("Rayfin app"),
+            cloudFabricHint: l10n.t(
+                "A Fabric data app (Rayfin) with a SQL database in Fabric, while you build and when deployed.",
+            ),
+            advanced: l10n.t("Advanced"),
+            buildRow: l10n.t("Build"),
+            deployRow: l10n.t("Deploy"),
+            layoutRow: l10n.t("Layout"),
+            accentRow: l10n.t("Accent"),
+            folderRow: l10n.t("Folder"),
+            changeFolder: l10n.t("Change"),
+            layoutAuto: l10n.t("Agent picks"),
+            layoutAutoHint: l10n.t("The agent picks the layout that fits your description."),
+            layoutWorkspace: l10n.t("Workspace"),
+            layoutWorkspaceHint: l10n.t(
+                "A sidebar, and each table as a searchable list with a detail panel. For records you look up and edit.",
+            ),
+            layoutDashboard: l10n.t("Dashboard"),
+            layoutDashboardHint: l10n.t(
+                "An overview first: totals, a breakdown, activity, and what needs attention. For tracking and monitoring.",
+            ),
+            layoutBoard: l10n.t("Board"),
+            layoutBoardHint: l10n.t(
+                "Cards in columns by status; drag a card to move it on. For approvals, requests, and tickets.",
+            ),
+            layoutCalendar: l10n.t("Calendar"),
+            layoutCalendarHint: l10n.t(
+                "A month calendar by date. For reservations, schedules, and events.",
+            ),
+            layoutGrid: l10n.t("Data grid"),
+            layoutGridHint: l10n.t(
+                "Dense tables with sorting, search, and paging; rows edit in a side panel. For admins and bulk work.",
+            ),
+            accentBlue: l10n.t("Blue"),
+            accentTeal: l10n.t("Teal"),
+            accentPurple: l10n.t("Purple"),
+            accentOrange: l10n.t("Orange"),
+            accentGray: l10n.t("Gray"),
             exampleStockTitle: l10n.t("Stock tracking"),
             exampleStockPrompt: l10n.t(
                 "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.",
@@ -6039,26 +6084,363 @@ export class LocConstants {
         };
     }
 
-    public get sqlAppsHome() {
+    public get sqlAppBuild() {
         return {
-            title: l10n.t("Build an app on SQL"),
-            newApp: l10n.t("New app"),
-            addExistingApp: l10n.t("Add existing app"),
-            yourApps: l10n.t("Your apps"),
-            openApp: (name: string, stack: string, status: string) =>
+            phaseSetup: l10n.t("Set up"),
+            phaseBuild: l10n.t("Build"),
+            phaseCheck: l10n.t("Check"),
+            deployCostBuilder: l10n.t(
+                "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). App Service Builder charges, if any, go to the subscription.",
+            ),
+            deployCostContainerApps: l10n.t(
+                "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). Container Apps has a free monthly grant; use beyond it, and the container registry (Basic), are charged to the subscription.",
+            ),
+            deployCostFabric: l10n.t(
+                "Cost: the app and its SQL database use the workspace's Fabric capacity.",
+            ),
+            deployAccount: l10n.t("Account"),
+            deployAddAccount: l10n.t("Add account"),
+            deployTenant: l10n.t("Tenant"),
+            deploySubscription: l10n.t("Subscription"),
+            deployResourceGroup: l10n.t("Resource group"),
+            deployNew: l10n.t("New"),
+            deployRegion: l10n.t("Region"),
+            deployWorkspace: l10n.t("Workspace"),
+            deployOwnWorkspace: l10n.t("The app's own workspace (new)"),
+            deployLoading: l10n.t("Loading..."),
+            deployChooseAccount: l10n.t("Choose an account"),
+            deployChooseTenant: l10n.t("Choose a tenant"),
+            deployChooseSubscription: l10n.t("Choose a subscription"),
+            deployNoResourceGroupWrite: (name: string) =>
                 l10n.t({
-                    message: "Open {0}, {1}, {2}",
-                    args: [name, stack, status],
+                    message: "{0} (you can't create resource groups here)",
+                    args: [name],
+                    comment: ["{0} is an Azure subscription name"],
+                }),
+            deployNoCapacity: (name: string) =>
+                l10n.t({
+                    message: "{0} (no Fabric capacity)",
+                    args: [name],
+                    comment: ["{0} is a Fabric workspace name"],
+                }),
+            deployAzureCli: l10n.t("Azure CLI"),
+            deployRayfinCli: l10n.t("Rayfin CLI"),
+            deployCliChecking: (tool: string) =>
+                l10n.t({
+                    message: "Checking the {0} sign-in...",
+                    args: [tool],
+                    comment: ["{0} is a command-line tool, e.g. Azure CLI"],
+                }),
+            deployCliNeedsSignIn: (tool: string) =>
+                l10n.t({
+                    message: "The deploy uses the {0}. Sign it in to this tenant.",
+                    args: [tool],
+                    comment: ["{0} is a command-line tool, e.g. Azure CLI"],
+                }),
+            deployCliSignIn: l10n.t("Sign in"),
+            deployCliSigningIn: (tool: string) =>
+                l10n.t({
+                    message: "Finish the {0} sign-in in your browser.",
+                    args: [tool],
+                    comment: ["{0} is a command-line tool, e.g. Azure CLI"],
+                }),
+            deployCliCancel: l10n.t("Cancel"),
+            deployCliReady: (tool: string) =>
+                l10n.t({
+                    message: "{0} is signed in.",
+                    args: [tool],
+                    comment: ["{0} is a command-line tool, e.g. Rayfin CLI"],
+                }),
+            deployCliReadyAs: (tool: string, user: string) =>
+                l10n.t({
+                    message: "{0} is signed in as {1}.",
+                    args: [tool, user],
+                    comment: ["{0} is a command-line tool, e.g. Azure CLI; {1} is an account"],
+                }),
+            deployCliFailed: (tool: string, error: string) =>
+                l10n.t({
+                    message: "The {0} did not sign in: {1}",
+                    args: [tool, error],
+                    comment: ["{0} is a command-line tool, e.g. Azure CLI; {1} is the error"],
+                }),
+            openOnline: l10n.t("Open online"),
+            agentQuiet: (agent: string) =>
+                l10n.t({
+                    message:
+                        "{0} has not changed the app for 5 minutes. It may be waiting for you in its chat, or it stopped.",
+                    args: [agent],
+                    comment: ["{0} is the agent, e.g. GitHub Copilot"],
+                }),
+            showAgent: (agent: string) =>
+                l10n.t({
+                    message: "Show {0}",
+                    args: [agent],
+                    comment: ["{0} is the agent, e.g. GitHub Copilot"],
+                }),
+            waitingForAgent: (agent: string) =>
+                l10n.t({
+                    message: "Waiting for {0} to start",
+                    args: [agent],
+                    comment: ["{0} is a coding agent, e.g. Copilot"],
+                }),
+            addedTable: (name: string) =>
+                l10n.t({
+                    message: "Added table {0}",
+                    args: [name],
+                    comment: ["{0} is a table name, shown in bold"],
+                }),
+            addedTables: (names: string) =>
+                l10n.t({
+                    message: "Added tables {0}",
+                    args: [names],
+                    comment: ["{0} is a list of table names, shown in bold"],
+                }),
+            elapsed: (time: string) =>
+                l10n.t({
+                    message: "{0} elapsed",
+                    args: [time],
+                    comment: ["Accessible text for a timer. {0} is e.g. 4:12"],
+                }),
+            schemaHeading: l10n.t("Schema"),
+            tableCount: (n: number) =>
+                n === 1
+                    ? l10n.t({
+                          message: "{0} table",
+                          args: [n],
+                          comment: ["{0} is a number of database tables"],
+                      })
+                    : l10n.t({
+                          message: "{0} tables",
+                          args: [n],
+                          comment: ["{0} is a number of database tables"],
+                      }),
+            tableNew: l10n.t("new"),
+            tableAdded: l10n.t("Added"),
+            getTool: l10n.t("Download"),
+            tableChanged: l10n.t("Changed"),
+            tableDeleted: l10n.t("Deleted"),
+            primaryKey: l10n.t("PK"),
+            foreignKey: l10n.t("FK"),
+            primaryKeyLabel: l10n.t("Primary key"),
+            foreignKeyLabel: (table: string) =>
+                l10n.t({
+                    message: "Refers to {0}",
+                    args: [table],
+                    comment: ["Tooltip of a foreign key column. {0} is a table name"],
+                }),
+            agentHasTheError: (agent: string) =>
+                l10n.t({
+                    message:
+                        "{0} has the error and is trying again. You don't need to do anything.",
+                    args: [agent],
+                    comment: ["{0} is a coding agent, e.g. Copilot"],
+                }),
+            tryAgain: l10n.t("Try again"),
+            minutes: (n: number) =>
+                n === 1
+                    ? l10n.t({ message: "{0} minute", args: [n], comment: ["{0} is a number"] })
+                    : l10n.t({ message: "{0} minutes", args: [n], comment: ["{0} is a number"] }),
+            lessThanAMinute: l10n.t("less than a minute"),
+            rowRules: l10n.t("Rules"),
+            rowChecks: l10n.t("Checks"),
+            openApp: l10n.t("Open app"),
+            deployTo: (target: string) =>
+                l10n.t({
+                    message: "Deploy to {0}",
+                    args: [target],
+                    comment: ["{0} is a host, e.g. App Service Builder"],
+                }),
+            reviewChanges: l10n.t("Review changes"),
+            localOnlyNote: l10n.t("This app runs on this machine only."),
+            // App page
+            online: l10n.t("Online"),
+            app: l10n.t("App"),
+            database: l10n.t("Database"),
+            running: l10n.t("Running"),
+            notRunning: l10n.t("Not running"),
+            start: l10n.t("Start"),
+            stop: l10n.t("Stop"),
+            starting: l10n.t("Starting..."),
+            stopping: l10n.t("Stopping..."),
+            stopped: l10n.t("Stopped"),
+            live: l10n.t("Live"),
+            fabricSqlDatabase: l10n.t("SQL database in Fabric"),
+            onServer: (server: string) =>
+                l10n.t({
+                    message: "on {0}",
+                    args: [server],
+                    comment: ["{0} is a database server name"],
+                }),
+            showInFileExplorer: l10n.t("Show in file explorer"),
+            moreActions: l10n.t("More actions"),
+            deleteApp: l10n.t("Delete App..."),
+            deletingApp: (name: string) =>
+                l10n.t({ message: "Deleting {0}", args: [name], comment: ["{0} is the app name"] }),
+            deletingStep: (step: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1}",
+                    args: [step, total],
                     comment: [
-                        "Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)",
+                        "Deletion progress: {0} is the part being deleted, {1} the number of parts",
                     ],
                 }),
-            appsFolder: (folder: string) =>
+            deletedApp: (name: string) =>
+                l10n.t({ message: "Deleted {0}", args: [name], comment: ["{0} is the app name"] }),
+            deletedAppDetail: l10n.t(
+                "Everything listed below is gone. The folder is in the Recycle Bin or Trash.",
+            ),
+            notFullyDeleted: (name: string) =>
                 l10n.t({
-                    message: "New apps are saved in {0}",
-                    args: [folder],
-                    comment: ["{0} is a folder path"],
+                    message: "{0} was not fully deleted",
+                    args: [name],
+                    comment: ["{0} is the app name"],
                 }),
+            partsLeft: (left: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1} parts are left. The other parts were deleted.",
+                    args: [left, total],
+                    comment: ["{0} and {1} are numbers of parts, e.g. 1 of 4"],
+                }),
+            deleteStepWaiting: l10n.t("Waiting"),
+            deleteStepRunning: l10n.t("In progress"),
+            deleteStepDone: l10n.t("Deleted"),
+            deleteStepFailed: l10n.t("Not deleted"),
+            dismissDeletion: l10n.t("Dismiss"),
+            dismissDeletionHint: l10n.t("Forget the parts left. You delete them yourself."),
+            closePage: l10n.t("Close"),
+            deploy: l10n.t("Deploy"),
+            deployAgain: l10n.t("Deploy again"),
+            deployDidNotFinish: l10n.t("The last deploy did not finish."),
+            changesNotOnline: (n: number) =>
+                n === 1
+                    ? l10n.t({
+                          message: "{0} change not online",
+                          args: [n],
+                          comment: ["{0} is a number of changes"],
+                      })
+                    : l10n.t({
+                          message: "{0} changes not online",
+                          args: [n],
+                          comment: ["{0} is a number of changes"],
+                      }),
+            deploying: l10n.t("Deploying..."),
+            // One page for the app: header
+            terminal: l10n.t("Terminal"),
+            chat: l10n.t("Chat"),
+            openInVsCode: l10n.t("Open in VS Code"),
+            // This machine
+            thisMachine: l10n.t("This machine"),
+            buildStepsLabel: l10n.t("Build steps"),
+            statusSettingUp: l10n.t("Setting up"),
+            statusBuilding: l10n.t("Building"),
+            statusChecking: l10n.t("Checking"),
+            statusNeedsAttention: l10n.t("Needs attention"),
+            localSql: l10n.t("Local SQL"),
+            sqlRunning: l10n.t("running"),
+            sqlStarting: l10n.t("starting"),
+            sqlStopped: l10n.t("stopped"),
+            // Between the cards
+            deploysAfterBuild: l10n.t("Deploys after build"),
+            upToDate: l10n.t("Up to date"),
+            notUpToDate: l10n.t("Not up to date"),
+            linkDeploying: l10n.t("Deploying"),
+            // Online
+            statusNotSetUp: l10n.t("Not set up"),
+            statusWaiting: l10n.t("Waiting"),
+            statusDeploying: l10n.t("Deploying"),
+            statusReadyToDeploy: l10n.t("Ready"),
+            statusDeployFailed: l10n.t("Not deployed"),
+            signInAzure: l10n.t("Sign in to Azure"),
+            signInFabric: l10n.t("Sign in to Fabric"),
+            signInWhileBuilding: l10n.t("Sign in now and it deploys as soon as the build is done."),
+            signInToDeploy: l10n.t("Sign in to deploy the app."),
+            signInFailed: (error: string) =>
+                l10n.t({
+                    message: "The sign-in did not finish: {0}",
+                    args: [error],
+                    comment: ["{0} is the error message"],
+                }),
+            chooseWhereToDeploy: l10n.t("Choose where to deploy the app."),
+            choose: l10n.t("Choose..."),
+            change: l10n.t("Change"),
+            notChosen: l10n.t("Not chosen"),
+            checkingSignIn: l10n.t("Checking your sign-in..."),
+            finishSignInInBrowser: l10n.t("Finish signing in in your browser."),
+            cancel: l10n.t("Cancel"),
+            done: l10n.t("Done"),
+            azureSqlFree: l10n.t("Azure SQL, free"),
+            onlineDbCreatedOnDeploy: l10n.t("created on deploy"),
+            onlineDbDeploying: l10n.t("deploying"),
+            onlineDbOnline: l10n.t("online"),
+            // Changes not online
+            dataKept: l10n.t("Data is kept, except where marked"),
+            updateOnline: l10n.t("Update online"),
+            updating: l10n.t("Updating..."),
+            review: l10n.t("Review"),
+            deletesData: l10n.t("Deletes data"),
+            // Schema and activity
+            tablesAppearHere: l10n.t("Tables appear here as they are added."),
+            tableChangedTag: l10n.t("changed"),
+            tableRemovedTag: l10n.t("removed"),
+            activity: l10n.t("Activity"),
+            activitySteps: (n: number) =>
+                n === 1
+                    ? l10n.t({
+                          message: "1 step",
+                          args: [n],
+                          comment: ["{0} is a number of steps the agent took"],
+                      })
+                    : l10n.t({
+                          message: "{0} steps",
+                          args: [n],
+                          comment: ["{0} is a number of steps the agent took"],
+                      }),
+            readyIn: (time: string) =>
+                l10n.t({
+                    message: "Ready in {0}",
+                    args: [time],
+                    comment: ["How long the build took. {0} is e.g. 9 minutes"],
+                }),
+            fileCount: (n: number) =>
+                n === 1
+                    ? l10n.t({
+                          message: "1 file",
+                          args: [n],
+                          comment: ["{0} is a number of files the agent changed"],
+                      })
+                    : l10n.t({
+                          message: "{0} files",
+                          args: [n],
+                          comment: ["{0} is a number of files the agent changed"],
+                      }),
+            // Delete App's popup
+            deleteDialogTitle: (name: string) =>
+                l10n.t({ message: "Delete {0}?", args: [name], comment: ["{0} is the app name"] }),
+            deleteDialogNote: l10n.t("Choose what to remove. This can't be undone."),
+            deleteFolderTakesAll: l10n.t(
+                "The folder holds the record of the app online and on this machine, so they are deleted with it.",
+            ),
+            deleteConfirmOnline: l10n.t("Online data is deleted for good."),
+            deleteConfirmLocal: l10n.t("Local data is deleted for good."),
+            deleteTypeToConfirm: (name: string) =>
+                l10n.t({
+                    message: "Type {0} to confirm.",
+                    args: [name],
+                    comment: ["{0} is the app name, which the user types"],
+                }),
+            deleteItems: (n: number) =>
+                n === 1
+                    ? l10n.t({
+                          message: "Delete 1 item",
+                          args: [n],
+                          comment: ["{0} is a number of parts of the app to delete"],
+                      })
+                    : l10n.t({
+                          message: "Delete {0} items",
+                          args: [n],
+                          comment: ["{0} is a number of parts of the app to delete"],
+                      }),
+            deletedPartsDetail: l10n.t("The parts listed below are deleted."),
         };
     }
 

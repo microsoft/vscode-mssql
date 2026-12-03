@@ -82,6 +82,7 @@ void run(
                 searchDatabase: "src/webviews/pages/SearchDatabase/index.tsx",
                 performanceDashboard: "src/webviews/pages/PerformanceDashboard/index.tsx",
                 sqlAppsHome: "src/webviews/pages/SqlAppsHome/index.tsx",
+                sqlAppBuild: "src/webviews/pages/SqlAppBuild/index.tsx",
                 changelog: "src/webviews/pages/Changelog/index.tsx",
                 overview: "src/webviews/pages/Overview/index.tsx",
                 profiler: "src/webviews/pages/Profiler/index.tsx",

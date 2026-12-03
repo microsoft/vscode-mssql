@@ -6,22 +6,28 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type {
-    ApplySchemaInput,
-    AppStatusDetails,
-    CreateAppInput,
-    DeleteOnlineInput,
-    ManageAccessInput,
-    DeployAppInput,
-    DeployPlan,
-    DeployPlanInput,
-    LogsInput,
-    RunAppInput,
-    SqlAppConfig,
-    SqlAppOnlineState,
-    StatusInput,
-    StopAppInput,
-    ToolResult,
+import {
+    type ApplySchemaInput,
+    type AppStatusDetails,
+    type CreateAppInput,
+    type DeleteOnlineInput,
+    type ManageAccessInput,
+    type DeployAppInput,
+    type DeployPlan,
+    type DeployPlanInput,
+    type LogsInput,
+    type MigrationSummary,
+    type ReportProgressInput,
+    type RunAppInput,
+    type SqlAppConfig,
+    type SqlAppOnlineState,
+    type StatusInput,
+    type StopAppInput,
+    type ToolResult,
+    type UiTemplateId,
+    type AppLayout,
+    APP_LAYOUTS,
+    DEFAULT_ACCENT,
 } from "../types";
 import { ProviderRegistry } from "../providers/registry";
 import { FabricRayfinStackProvider } from "../providers/stacks/fabricRayfinStack";
@@ -36,13 +42,21 @@ import {
     McpAgentAdapter,
     VsCodeLmAgentAdapter,
 } from "../providers/agents/defaultAgents";
-import { deleteAppOnline, deployAppOnline } from "./cloudDeploy";
+import {
+    deleteAppOnline,
+    deployAppOnline,
+    explainDeployError,
+    getOnlineRunState,
+    OnlineRunState,
+    setOnlineRunning,
+} from "./cloudDeploy";
 import { grantAccess, listAccess, revokeAccess } from "./entraAccess";
 import { applyPendingLocalMigrations, ensureLocalSqlContainer } from "./localSql";
 import {
     DAB_CONFIG_REL_PATH,
     MIGRATIONS_REL_DIR,
     getCommitsSince,
+    getFileChangesSince,
     getNextMigrationNumber,
     listExposedEntities,
     listMigrations,
@@ -52,8 +66,15 @@ import {
     writeSqlAppConfig,
 } from "./projectStore";
 import { grantFabricAccess, listFabricAccess, revokeFabricAccess } from "./fabricAccess";
-import { generateRayfinSchema, listRayfinEntities } from "./rayfinSchemaGenerator";
+import {
+    generateRayfinSchema,
+    listRayfinEntities,
+    removeRayfinEntities,
+} from "./rayfinSchemaGenerator";
 import { RunLogger } from "./runLog";
+import { readSchemaSnapshot, recordSchemaSnapshot, updateSchemaSnapshot } from "./schemaSnapshot";
+import { getSchemaState, type SchemaState } from "./schemaState";
+import { generateRayfinScreens, generateReactScreens } from "./reactScreenGenerator";
 import { generateSchemaAndDab } from "./schemaGenerator";
 import { copyTemplateDirectory } from "./templateEngine";
 import {
@@ -108,11 +129,81 @@ function sanitizeAppName(rawName: string): string {
     return cleaned;
 }
 
+/** A layout id the kit knows; older names map to the new ones. */
+function normalizeLayout(value: UiTemplateId | undefined): AppLayout {
+    if (value === "list-form") {
+        return "workspace";
+    }
+    if (value === "admin-table") {
+        return "grid";
+    }
+    return value && (APP_LAYOUTS as readonly string[]).includes(value)
+        ? (value as AppLayout)
+        : "auto";
+}
+
+/** A CSS color safe to put in theme.ts: a hex color, else the default. */
+function normalizeAccent(value: string | undefined): string {
+    return value && /^#[0-9a-f]{3,8}$/i.test(value.trim()) ? value.trim() : DEFAULT_ACCENT;
+}
+
 function toDatabaseName(appName: string): string {
     return `sqlapp_${appName.replace(/-/g, "_")}`;
 }
 
-export function createDefaultRegistry(templatesBaseDir?: string): ProviderRegistry {
+/**
+ * What changed on this machine since the last deploy. Deploys record a Git tree of the app
+ * folder, so every changed file counts, screens included. Without that tree (deployed before it
+ * was recorded, or no Git), only schema changes count. Before the first deploy, every migration
+ * counts.
+ */
+export function getChangesNotOnline(
+    appDir: string,
+    config: SqlAppConfig,
+): AppStatusDetails["changesNotOnline"] {
+    const online = config.online;
+    const pendingCommits = getCommitsSince(appDir, online?.lastDeployedCommit);
+    let pendingMigrations: MigrationSummary[];
+    if (config.stack === "fabric-rayfin") {
+        // Rayfin has no numbered migrations: entity files changed since the deploy stand in.
+        const deployedAt = online?.lastDeployedAt ? new Date(online.lastDeployedAt) : undefined;
+        pendingMigrations = listRayfinEntities(appDir)
+            .filter((e) => !deployedAt || e.modifiedAt > deployedAt)
+            .map((e, i) => ({
+                number: i + 1,
+                fileName: path.relative(appDir, e.file),
+                filePath: e.file,
+                riskyOperations: [],
+            }));
+    } else {
+        const lastDeployedMigration = online?.lastDeployedMigration ?? 0;
+        const migrations = listMigrations(appDir);
+        pendingMigrations = online
+            ? migrations.filter((m) => m.number > lastDeployedMigration)
+            : migrations;
+    }
+    const fileChanges = online?.lastDeployedTree
+        ? getFileChangesSince(appDir, online.lastDeployedTree)
+        : undefined;
+    const changedFiles = fileChanges?.map((f) => f.path);
+    return {
+        pendingMigrations,
+        pendingCommits,
+        changedFiles: changedFiles ?? [],
+        fileChanges: fileChanges ?? [],
+        totalCount:
+            changedFiles !== undefined
+                ? changedFiles.length
+                : pendingMigrations.length + pendingCommits.length,
+    };
+}
+
+/** Lets a bundled CLI or MCP server use templates that are not next to its own code. */
+export const SQLAPPS_TEMPLATES_DIR_ENV = "SQLAPPS_TEMPLATES_DIR";
+
+export function createDefaultRegistry(
+    templatesBaseDir: string | undefined = process.env[SQLAPPS_TEMPLATES_DIR_ENV] || undefined,
+): ProviderRegistry {
     const registry = new ProviderRegistry();
     registry.registerStack(new ReactViteStackProvider(templatesBaseDir));
     registry.registerStack(new FabricRayfinStackProvider(templatesBaseDir));
@@ -136,7 +227,8 @@ export class SqlAppsEngine {
         const start = Date.now();
         const appName = sanitizeAppName(input.name);
         const stackId = input.stack ?? "react-vite";
-        const uiTemplate = input.uiTemplate ?? "list-form";
+        const layout = normalizeLayout(input.uiTemplate);
+        const accent = normalizeAccent(input.accent);
         const targetDir = path.resolve(input.targetDir);
 
         const stack = this.registry.getStack(stackId);
@@ -166,12 +258,27 @@ export class SqlAppsEngine {
             appName,
             databaseName,
             stack: stack.id,
-            uiTemplate,
+            uiTemplate: layout,
+            layout,
+            accent,
             host: input.host ?? "app-service-builder",
             sqlappsVersion: SQLAPPS_PACKAGE_VERSION,
             uiPort: String(stack.defaultPort),
             description: input.description ?? `${appName} SQL App`,
+            // For code: the user's text as a string literal, whatever it contains.
+            descriptionJson: JSON.stringify(input.description ?? `${appName} SQL App`),
         });
+        // The layout kit and the components the generated table files use, for every stack.
+        const sharedUiDir = path.join(
+            path.dirname(path.dirname(stack.templateRootDir)),
+            "shared",
+            "ui",
+        );
+        if (stack.uiSourceDir && fs.existsSync(sharedUiDir)) {
+            createdFiles.push(
+                ...copyTemplateDirectory(sharedUiDir, path.join(targetDir, stack.uiSourceDir), {}),
+            );
+        }
 
         const logger = new RunLogger(targetDir, "create");
         logger.record(
@@ -180,7 +287,7 @@ export class SqlAppsEngine {
             Date.now() - start,
             `Copied ${stack.id} boilerplate (${createdFiles.length} files).`,
             undefined,
-            { stack: stack.id, uiTemplate, fileCount: createdFiles.length },
+            { stack: stack.id, uiTemplate: layout, accent, fileCount: createdFiles.length },
         );
 
         const config: SqlAppConfig = readSqlAppConfig(targetDir);
@@ -213,43 +320,74 @@ export class SqlAppsEngine {
             const previousDabRaw = fs.readFileSync(dabPath, "utf8");
             const nextNumber = getNextMigrationNumber(appDir);
 
+            // Tables the app has are changed, not created again.
             const generated = generateSchemaAndDab(
-                input.entities,
+                input.entities ?? [],
                 existingDab,
                 nextNumber,
                 input.migrationName,
+                {
+                    existing: readSchemaSnapshot(appDir).entities,
+                    dropEntities: input.dropEntities,
+                },
             );
 
             const migrationsDir = path.join(appDir, MIGRATIONS_REL_DIR);
-            fs.mkdirSync(migrationsDir, { recursive: true });
             const migrationPath = path.join(migrationsDir, generated.migrationFileName);
+            // Only API settings changed (or nothing): no migration.
+            const migration = generated.hasSqlChanges ? generated.migrationNumber : undefined;
 
             try {
-                fs.writeFileSync(migrationPath, generated.sql, "utf8");
+                if (generated.hasSqlChanges) {
+                    fs.mkdirSync(migrationsDir, { recursive: true });
+                    fs.writeFileSync(migrationPath, generated.sql, "utf8");
+                }
                 writeDabConfig(appDir, generated.dabConfig);
-                if (!input.dryRun) {
+                if (!input.dryRun && generated.hasSqlChanges) {
                     const creds = await ensureLocalSqlContainer(config.ports.sql);
                     await applyPendingLocalMigrations(appDir, config.databaseName, creds);
                 }
             } catch (writeErr) {
                 // Atomic rollback of both outputs if writing or SQL execution fails
-                if (fs.existsSync(migrationPath)) {
+                if (generated.hasSqlChanges && fs.existsSync(migrationPath)) {
                     fs.unlinkSync(migrationPath);
                 }
                 fs.writeFileSync(dabPath, previousDabRaw, "utf8");
                 throw writeErr;
             }
 
+            const { added } = recordSchemaSnapshot(appDir, generated.createdEntities, {
+                migration,
+                replaceExisting: false,
+                restPaths: true,
+            });
+            updateSchemaSnapshot(appDir, {
+                updated: generated.updatedEntities,
+                dropped: generated.dropped,
+                migration,
+            });
+            // A type, an API client, and list and form screens for every table.
+            const generatedFiles = generateReactScreens(appDir);
+
+            const wrote = generated.hasSqlChanges
+                ? `Wrote ${generated.migrationFileName} and updated ${DAB_CONFIG_REL_PATH}.`
+                : `No table changes; updated ${DAB_CONFIG_REL_PATH}.`;
             logger.record(
                 "write-schema-and-dab",
                 true,
                 Date.now() - start,
-                `Wrote ${generated.migrationFileName} and updated ${DAB_CONFIG_REL_PATH}.`,
+                `${wrote}${generatedFiles ? " Regenerated app/src/generated." : ""}`,
                 undefined,
                 {
-                    migrationFile: generated.migrationFileName,
+                    addedEntities: added,
+                    alteredEntities: generated.altered,
+                    droppedEntities: generated.dropped,
+                    migrationFile: generated.hasSqlChanges
+                        ? generated.migrationFileName
+                        : undefined,
                     exposedEntities: generated.exposedEntities,
                     internalEntities: generated.internalEntities,
+                    generatedFiles: generatedFiles ?? [],
                     dryRun: Boolean(input.dryRun),
                 },
             );
@@ -257,13 +395,33 @@ export class SqlAppsEngine {
             return {
                 ok: true,
                 step: "apply_schema",
-                message: `Applied schema migration ${generated.migrationFileName} (${generated.exposedEntities.length} exposed, ${generated.internalEntities.length} internal).`,
+                message: `${
+                    generated.hasSqlChanges
+                        ? `Applied schema migration ${generated.migrationFileName}`
+                        : "No table changes; updated the API settings"
+                } (created: ${generated.created.join(", ") || "none"}; changed: ${generated.altered.join(", ") || "none"}; dropped: ${generated.dropped.join(", ") || "none"}; ${generated.exposedEntities.length} exposed, ${generated.internalEntities.length} internal).${
+                    generated.notes.length ? ` ${generated.notes.join(" ")}` : ""
+                }${
+                    generatedFiles
+                        ? " Regenerated app/src/generated: a typed API client (<entity>Api in generated/api.ts) and a list and form screen for every table. Do not edit those files."
+                        : ""
+                }${
+                    generated.altered.length || generated.dropped.length
+                        ? " Restart the app (sqlapps_run) so Data API builder reads the changed tables."
+                        : ""
+                }`,
                 details: {
-                    migrationFile: generated.migrationFileName,
-                    migrationNumber: generated.migrationNumber,
+                    migrationFile: generated.hasSqlChanges
+                        ? generated.migrationFileName
+                        : undefined,
+                    migrationNumber: migration,
+                    created: generated.created,
+                    altered: generated.altered,
+                    dropped: generated.dropped,
                     exposedEntities: generated.exposedEntities,
                     internalEntities: generated.internalEntities,
                     dabConfigPath: dabPath,
+                    generatedFiles: generatedFiles ?? [],
                     dryRun: Boolean(input.dryRun),
                 },
                 runLogPath: logger.filePath,
@@ -297,7 +455,19 @@ export class SqlAppsEngine {
         logger: RunLogger,
         start: number,
     ): ToolResult {
-        const generated = generateRayfinSchema(appDir, input.entities);
+        const drops = input.dropEntities ?? [];
+        if (
+            input.entities?.some((e) => drops.some((d) => d.toLowerCase() === e.name.toLowerCase()))
+        ) {
+            throw new Error("An entity can't be both written and dropped.");
+        }
+        if (!input.dryRun && drops.length > 0) {
+            removeRayfinEntities(appDir, drops);
+            updateSchemaSnapshot(appDir, { updated: [], dropped: drops });
+        }
+        const generated = input.entities?.length
+            ? generateRayfinSchema(appDir, input.entities)
+            : { files: {}, entities: [] as string[], warnings: [] as string[] };
         if (!input.dryRun) {
             for (const [rel, content] of Object.entries(generated.files)) {
                 const target = path.join(appDir, rel);
@@ -306,15 +476,23 @@ export class SqlAppsEngine {
             }
         }
         const fileList = Object.keys(generated.files);
+        const { added } =
+            input.dryRun || !input.entities?.length
+                ? { added: [] as string[] }
+                : recordSchemaSnapshot(appDir, input.entities, { replaceExisting: true });
+        // A type, an API client, and list and form screens for every entity, from the classes.
+        const generatedFiles = input.dryRun ? undefined : generateRayfinScreens(appDir);
         logger.record(
             "write-rayfin-model",
             true,
             Date.now() - start,
-            `Wrote ${fileList.join(", ")}.`,
+            `Wrote ${fileList.join(", ")}.${generatedFiles ? " Regenerated src/generated." : ""}`,
             undefined,
             {
+                addedEntities: added,
                 entities: generated.entities,
                 warnings: generated.warnings,
+                generatedFiles: generatedFiles ?? [],
                 dryRun: Boolean(input.dryRun),
             },
         );
@@ -324,15 +502,75 @@ export class SqlAppsEngine {
         return {
             ok: true,
             step: "apply_schema",
-            message: `Wrote Rayfin data model for ${generated.entities.join(", ")}. sqlapps_deploy (rayfin up) creates or migrates the tables in Fabric.${warningText}`,
+            message: `${
+                generated.entities.length
+                    ? `Wrote Rayfin data model for ${generated.entities.join(", ")}.`
+                    : ""
+            }${drops.length ? ` Removed ${drops.join(", ")}.` : ""} sqlapps_deploy (rayfin up) creates or migrates the tables in Fabric.${
+                generatedFiles
+                    ? " Regenerated src/generated: a typed API client (<entity>Api in generated/api.ts) and a list and form screen for every entity. Do not edit those files."
+                    : ""
+            }${warningText}`,
             details: {
                 files: fileList,
                 exposedEntities: generated.entities,
                 warnings: generated.warnings,
+                generatedFiles: generatedFiles ?? [],
                 dryRun: Boolean(input.dryRun),
             },
             runLogPath: logger.filePath,
         };
+    }
+
+    /**
+     * Records what the agent is doing, so an editor can show it while the app is built. The last
+     * call (done: true) also lists the screens and rules the agent built.
+     */
+    public async reportProgress(input: ReportProgressInput): Promise<ToolResult> {
+        const appDir = path.resolve(input.appDir);
+        try {
+            readSqlAppConfig(appDir);
+            const message = String(input.message ?? "")
+                .trim()
+                .slice(0, 200);
+            if (!message) {
+                return {
+                    ok: false,
+                    step: "report_progress",
+                    message: "Missing message.",
+                    fix: "Pass one short sentence about the work you are starting.",
+                };
+            }
+            const toList = (items: unknown): string[] | undefined =>
+                Array.isArray(items)
+                    ? items
+                          .map((i) => String(i).trim())
+                          .filter((i) => i.length > 0)
+                          .slice(0, 20)
+                    : undefined;
+            const screens = toList(input.screens);
+            const rules = toList(input.rules);
+            const logger = new RunLogger(appDir, "progress");
+            logger.record(input.done ? "done" : "progress", true, 0, message, undefined, {
+                ...(screens ? { screens } : {}),
+                ...(rules ? { rules } : {}),
+            });
+            return {
+                ok: true,
+                step: "report_progress",
+                message: input.done
+                    ? "Recorded that the app is built. Tell the user it is ready."
+                    : "Recorded.",
+                runLogPath: logger.filePath,
+            };
+        } catch (err) {
+            return {
+                ok: false,
+                step: "report_progress",
+                message: err instanceof Error ? err.message : String(err),
+                fix: "Ensure appDir contains a valid sqlapp.json file.",
+            };
+        }
     }
 
     public async run(input: RunAppInput): Promise<ToolResult> {
@@ -385,7 +623,12 @@ export class SqlAppsEngine {
             }
 
             logger.record(
-                result.ok ? "healthy" : `start-${result.part ?? "local"}`,
+                // A dry run starts nothing, so it is not a healthy run.
+                result.ok
+                    ? input.dryRun
+                        ? "dry-run"
+                        : "healthy"
+                    : `start-${result.part ?? "local"}`,
                 result.ok,
                 Date.now() - start,
                 result.message,
@@ -460,22 +703,12 @@ export class SqlAppsEngine {
             const migrations = listMigrations(appDir);
             const entities = listExposedEntities(appDir);
 
-            const lastDeployedMigration = config.online?.lastDeployedMigration ?? 0;
-            const pendingMigrations = config.online
-                ? migrations.filter((m) => m.number > lastDeployedMigration)
-                : migrations;
-            const pendingCommits = getCommitsSince(appDir, config.online?.lastDeployedCommit);
-
             const details: AppStatusDetails = {
                 config,
                 local,
                 migrations,
                 entities,
-                changesNotOnline: {
-                    pendingMigrations,
-                    pendingCommits,
-                    totalCount: pendingMigrations.length + pendingCommits.length,
-                },
+                changesNotOnline: getChangesNotOnline(appDir, config),
                 online: config.online,
             };
 
@@ -508,11 +741,6 @@ export class SqlAppsEngine {
         const envText = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : "";
         const devApiUrl = /^RAYFIN_PUBLIC_API_URL=(.+)$/m.exec(envText)?.[1].trim();
         const rayfinEntities = listRayfinEntities(appDir);
-        const deployedAt = config.online?.lastDeployedAt
-            ? new Date(config.online.lastDeployedAt)
-            : undefined;
-        const changed = rayfinEntities.filter((e) => !deployedAt || e.modifiedAt > deployedAt);
-        const pendingCommits = getCommitsSince(appDir, config.online?.lastDeployedCommit);
         const details: AppStatusDetails = {
             config,
             local: {
@@ -528,17 +756,7 @@ export class SqlAppsEngine {
                 exposed: true,
                 roles: e.roles,
             })),
-            changesNotOnline: {
-                // Rayfin has no numbered migrations; report entity files changed since deploy.
-                pendingMigrations: changed.map((e, i) => ({
-                    number: i + 1,
-                    fileName: path.relative(appDir, e.file),
-                    filePath: e.file,
-                    riskyOperations: [],
-                })),
-                pendingCommits,
-                totalCount: changed.length + pendingCommits.length,
-            },
+            changesNotOnline: getChangesNotOnline(appDir, config),
             online: config.online,
         };
         return {
@@ -658,6 +876,22 @@ export class SqlAppsEngine {
                 });
             }
 
+            if (config.online?.url && !input.allowDataLoss) {
+                const lost = await this.dataLostByDeploy(appDir, config);
+                if (lost) {
+                    const message = `This deploy drops ${lost.join(", ") || "tables or columns"} online; their data is lost.`;
+                    logger.record("data-loss", false, Date.now() - start, message);
+                    return {
+                        ok: false,
+                        step: "data-loss",
+                        message,
+                        fix: "Ask the user to confirm, then deploy again with allowDataLoss (CLI: --allow-data-loss).",
+                        details: { dropped: lost },
+                        runLogPath: logger.filePath,
+                    };
+                }
+            }
+
             const online = await deployAppOnline(
                 appDir,
                 config,
@@ -683,11 +917,15 @@ export class SqlAppsEngine {
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             logger?.record("deploy", false, Date.now() - start, msg);
+            const known = explainDeployError(msg);
             return {
                 ok: false,
                 step: "deploy",
-                message: msg,
-                fix: "Inspect the run log and Azure CLI/Rayfin authentication, then re-run sqlapps_deploy.",
+                message: known?.message ?? msg,
+                fix:
+                    known?.fix ??
+                    "Inspect the run log and Azure CLI/Rayfin authentication, then re-run sqlapps_deploy.",
+                details: known ? { code: known.code, error: msg } : undefined,
                 runLogPath: logger?.filePath,
             };
         }
@@ -864,6 +1102,117 @@ export class SqlAppsEngine {
                 step: "delete_online",
                 message: msg,
                 fix: "Check Azure/Fabric permissions and re-run sqlapps_delete_online.",
+                runLogPath: logger?.filePath,
+            };
+        }
+    }
+
+    /**
+     * What a redeploy drops online, or undefined when it drops nothing. Azure stacks: pending
+     * migrations that drop tables or columns. Fabric: the entities and fields deleted here.
+     */
+    private async dataLostByDeploy(
+        appDir: string,
+        config: SqlAppConfig,
+    ): Promise<string[] | undefined> {
+        const state = await getSchemaState(appDir, config);
+        const lost = state.tables.flatMap((t) =>
+            t.change === "deleted"
+                ? [t.name]
+                : t.columnChanges
+                      .filter((c) => c.change === "deleted")
+                      .map((c) => `${t.name}.${c.name}`),
+        );
+        if (config.stack === "fabric-rayfin") {
+            return lost.length > 0 ? lost : undefined;
+        }
+        const drops = getChangesNotOnline(appDir, config).pendingMigrations.some((m) =>
+            m.riskyOperations.some((r) => r.startsWith("DROP")),
+        );
+        return drops ? lost : undefined;
+    }
+
+    /**
+     * The app's tables on this machine compared with the tables online: added, modified, and
+     * deleted tables and columns. No marks before the first deploy.
+     */
+    public async schemaState(input: StatusInput): Promise<ToolResult<SchemaState>> {
+        const appDir = path.resolve(input.appDir);
+        try {
+            const state = await getSchemaState(appDir, readSqlAppConfig(appDir));
+            const changed = state.tables.filter((t) => t.change).length;
+            return {
+                ok: true,
+                step: "schema_state",
+                message: state.deployed
+                    ? `${changed} of ${state.tables.length} tables differ from the app online.`
+                    : `${state.tables.length} tables; the app is not online.`,
+                details: state,
+            };
+        } catch (err) {
+            return {
+                ok: false,
+                step: "schema_state",
+                message: err instanceof Error ? err.message : String(err),
+            };
+        }
+    }
+
+    /** Whether the online app runs (Container Apps only; other hosts report "unknown"). */
+    public async onlineRunState(
+        input: StatusInput,
+    ): Promise<ToolResult<{ state: OnlineRunState }>> {
+        const appDir = path.resolve(input.appDir);
+        try {
+            const state = await getOnlineRunState(readSqlAppConfig(appDir));
+            return {
+                ok: true,
+                step: "online_state",
+                message: `Online app: ${state}.`,
+                details: { state },
+            };
+        } catch (err) {
+            return {
+                ok: false,
+                step: "online_state",
+                message: err instanceof Error ? err.message : String(err),
+            };
+        }
+    }
+
+    /** Stops the online app (Container Apps only). */
+    public stopOnline(input: StopAppInput): Promise<ToolResult> {
+        return this.setOnlineRunning(input.appDir, false);
+    }
+
+    /** Starts the online app again (Container Apps only). */
+    public startOnline(input: StopAppInput): Promise<ToolResult> {
+        return this.setOnlineRunning(input.appDir, true);
+    }
+
+    private async setOnlineRunning(appDirInput: string, running: boolean): Promise<ToolResult> {
+        const appDir = path.resolve(appDirInput);
+        const start = Date.now();
+        const step = running ? "start_online" : "stop_online";
+        let logger: RunLogger | undefined;
+        try {
+            const config = readSqlAppConfig(appDir);
+            logger = new RunLogger(appDir, step);
+            await setOnlineRunning(config, running, logger);
+            return {
+                ok: true,
+                step,
+                message: running ? "Started the online app." : "Stopped the online app.",
+                runLogPath: logger.filePath,
+            };
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            logger?.record(step, false, Date.now() - start, message);
+            return {
+                ok: false,
+                step,
+                message,
+                fix: "Check that the Azure CLI is signed in to the app's subscription.",
                 runLogPath: logger?.filePath,
             };
         }

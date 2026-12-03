@@ -9,7 +9,7 @@ import * as vscode from "vscode";
 import { listSqlApps, readSqlAppSummary, SqlAppSummary } from "sql-apps/catalog";
 
 import { SqlApps as Loc } from "../constants/locConstants";
-import { SqlAppCard, SqlAppStatusKind } from "../sharedInterfaces/sqlAppsHome";
+import { SqlAppStatusKind } from "../sharedInterfaces/sqlAppsHome";
 import {
     addedSqlAppsStateKey,
     defaultSqlAppsFolderName,
@@ -55,17 +55,6 @@ export function appStatus(app: SqlAppSummary): { kind: SqlAppStatusKind; label: 
         return { kind: "running", label: Loc.statusRunning };
     }
     return { kind: "local", label: Loc.statusLocal };
-}
-
-export function toAppCard(app: SqlAppSummary): SqlAppCard {
-    const status = appStatus(app);
-    return {
-        dir: app.dir,
-        name: app.name,
-        stackLabel: stackLabel(app.stack),
-        statusKind: status.kind,
-        statusLabel: status.label,
-    };
 }
 
 function samePath(a: string, b: string): boolean {

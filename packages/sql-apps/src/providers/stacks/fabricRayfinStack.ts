@@ -39,8 +39,16 @@ export class FabricRayfinStackProvider implements StackProvider {
     public readonly kind = "integrated" as const;
     public readonly defaultPort = 5173;
     public readonly buildOutputDir = "dist";
-    public readonly supportedTemplates: UiTemplateId[] = ["list-form", "dashboard", "admin-table"];
+    public readonly supportedTemplates: UiTemplateId[] = [
+        "auto",
+        "workspace",
+        "dashboard",
+        "board",
+        "calendar",
+        "grid",
+    ];
     public readonly templateRootDir: string;
+    public readonly uiSourceDir = "src";
 
     constructor(templatesBaseDir?: string) {
         const baseDir = templatesBaseDir ?? path.resolve(__dirname, "..", "..", "..", "templates");

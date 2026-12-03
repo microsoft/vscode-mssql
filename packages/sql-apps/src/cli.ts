@@ -48,6 +48,24 @@ function getStringFlag(flags: Record<string, string | boolean>, key: string): st
     return typeof val === "string" ? val : undefined;
 }
 
+/** A list flag is a JSON array or items separated by "|". */
+export function parseListFlag(value: string | undefined): string[] | undefined {
+    if (!value) {
+        return undefined;
+    }
+    if (value.trim().startsWith("[")) {
+        try {
+            const parsed: unknown = JSON.parse(value);
+            if (Array.isArray(parsed)) {
+                return parsed.map(String);
+            }
+        } catch {
+            // Not JSON after all: fall back to "|".
+        }
+    }
+    return value.split("|").map((item) => item.trim());
+}
+
 function printResult(result: ToolResult<unknown>, asJson: boolean): void {
     if (asJson) {
         process.stdout.write(`${JSON.stringify(result, undefined, 2)}\n`);
@@ -77,8 +95,8 @@ export async function runCli(
                 "sqlapps - SQL Apps Phase 1 CLI",
                 "",
                 "Commands:",
-                "  sqlapps create <name> [--dir <path>] [--stack react-vite] [--template list-form] [--host app-service-builder]",
-                "  sqlapps apply-schema --entities <json-or-file> [--dir <path>] [--name <slug>] [--dry-run]",
+                "  sqlapps create <name> [--dir <path>] [--stack react-vite] [--template auto|workspace|dashboard|board|calendar|grid] [--accent <color>] [--host app-service-builder]",
+                "  sqlapps apply-schema --entities <json-or-file> [--drop <Entity,Entity>] [--dir <path>] [--name <slug>] [--dry-run]",
                 "  sqlapps run [--dir <path>] [--mode host|devcontainer] [--dry-run]",
                 "  sqlapps stop [--dir <path>]",
                 "  sqlapps status [--dir <path>]",
@@ -87,6 +105,7 @@ export async function runCli(
                 "  sqlapps deploy --host <target> [--region <region>] [--workspace <name>] [--tenant <id>] [--dir <path>] [--dry-run]",
                 "  sqlapps access list|add|remove [<email|upn|objectId|group:name>] [--dir <path>]",
                 "  sqlapps delete-online --confirm [--dir <path>]",
+                '  sqlapps report-progress --message "<what you are doing>" [--done --screens "A|B" --rules "X|Y"] [--dir <path>]',
                 "  sqlapps stacks",
                 "  sqlapps targets",
                 "  sqlapps mcp",
@@ -145,6 +164,7 @@ export async function runCli(
                 targetDir,
                 stack: getStringFlag(flags, "stack"),
                 uiTemplate: getStringFlag(flags, "template") as UiTemplateId | undefined,
+                accent: getStringFlag(flags, "accent"),
                 host: getStringFlag(flags, "host"),
                 description: getStringFlag(flags, "description"),
             });
@@ -152,23 +172,30 @@ export async function runCli(
         }
         case "apply-schema": {
             const entitiesArg = getStringFlag(flags, "entities");
-            if (!entitiesArg) {
+            const dropEntities = (getStringFlag(flags, "drop") ?? "")
+                .split(",")
+                .map((name) => name.trim())
+                .filter(Boolean);
+            if (!entitiesArg && dropEntities.length === 0) {
                 result = {
                     ok: false,
                     step: "args",
-                    message: "Missing --entities <json-or-file>.",
+                    message: "Missing --entities <json-or-file> (or --drop <Entity,Entity>).",
                     fix: "Pass a JSON array or path to a JSON file containing entity specifications.",
                 };
                 break;
             }
-            const rawJson = fs.existsSync(entitiesArg)
-                ? fs.readFileSync(entitiesArg, "utf8")
-                : entitiesArg;
+            const rawJson = !entitiesArg
+                ? "[]"
+                : fs.existsSync(entitiesArg)
+                  ? fs.readFileSync(entitiesArg, "utf8")
+                  : entitiesArg;
             const entities = JSON.parse(rawJson) as EntitySpec[];
             result = await engine.applySchema({
                 appDir,
                 migrationName: getStringFlag(flags, "name"),
                 entities,
+                dropEntities,
                 dryRun: Boolean(flags["dry-run"]),
             });
             break;
@@ -220,6 +247,7 @@ export async function runCli(
                 fabricWorkspace: getStringFlag(flags, "workspace"),
                 fabricTenant: getStringFlag(flags, "tenant"),
                 authProvider: getStringFlag(flags, "auth") as "entra" | "github" | undefined,
+                allowDataLoss: Boolean(flags["allow-data-loss"]),
                 dryRun: Boolean(flags["dry-run"]),
             });
             break;
@@ -243,6 +271,16 @@ export async function runCli(
             result = await engine.deleteOnline({
                 appDir,
                 confirm: Boolean(flags.confirm),
+            });
+            break;
+        }
+        case "report-progress": {
+            result = await engine.reportProgress({
+                appDir,
+                message: getStringFlag(flags, "message") ?? positional.slice(1).join(" "),
+                done: Boolean(flags.done),
+                screens: parseListFlag(getStringFlag(flags, "screens")),
+                rules: parseListFlag(getStringFlag(flags, "rules")),
             });
             break;
         }

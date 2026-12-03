@@ -13,6 +13,17 @@ const COPY_TASKS = [
         source: "test/resources",
         destination: "out/test/resources",
     },
+    {
+        // New apps are created from these, and agents get the skill with their instructions.
+        name: "SQL Apps templates",
+        source: "../../packages/sql-apps/templates",
+        destination: "dist/sqlApps/templates",
+    },
+    {
+        name: "SQL Apps skill",
+        source: "../../packages/sql-apps/skills",
+        destination: "dist/sqlApps/skills",
+    },
 ];
 
 /**

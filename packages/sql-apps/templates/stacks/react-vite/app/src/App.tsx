@@ -1,42 +1,39 @@
 import { useEffect, useState } from "react";
 
 import { checkApi, onApiWaking } from "./api";
+import { registry } from "./generated/api";
+import { AppShell, type AppStatus } from "./kit";
+import { screens } from "./screens";
+import { theme } from "./theme";
 
-type ApiStatus = "checking" | "waking up" | "online" | "offline";
+const appName = "{{appName}}";
+const description = {{descriptionJson}};
 
 export function App() {
-    const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
-    const isLocal = import.meta.env.DEV;
+    const [status, setStatus] = useState<AppStatus>({ label: "Connecting…", tone: "busy" });
 
     useEffect(() => {
         // The free database pauses when idle; the first check after a pause can take a minute.
-        const unsubscribe = onApiWaking((waking) => waking && setApiStatus("waking up"));
-        void checkApi().then((ok) => setApiStatus(ok ? "online" : "offline"));
+        const unsubscribe = onApiWaking(
+            (waking) => waking && setStatus({ label: "Waking up the database…", tone: "busy" }),
+        );
+        void checkApi().then((ok) =>
+            setStatus(ok ? { label: "Online", tone: "ok" } : { label: "API offline", tone: "bad" }),
+        );
         return unsubscribe;
     }, []);
 
+    // The layout, the accent color, and the navigation come from theme.ts and the kit. Add your
+    // own screens in src/screens: they come first in the navigation.
     return (
-        <main className="shell">
-            <header className="topbar">
-                <div>
-                    <h1>{{appName}}</h1>
-                    <p className="subtitle">{{description}}</p>
-                </div>
-                <div className="badges">
-                    <span className="badge">
-                        {isLocal ? "Local test user" : "Signed in with Entra"}
-                    </span>
-                    <span className={`badge status-${apiStatus.replace(" ", "-")}`}>API: {apiStatus}</span>
-                </div>
-            </header>
-            <section className="card">
-                <h2>Ready for your schema and UI</h2>
-                <p>
-                    This static React + Vite shell talks to Data API builder at same-origin{" "}
-                    <code>/api</code>. Ask your coding agent to run{" "}
-                    <code>sqlapps_apply_schema</code> and build your pages here.
-                </p>
-            </section>
-        </main>
+        <AppShell
+            name={appName}
+            description={description}
+            theme={theme}
+            registry={registry}
+            screens={screens}
+            status={status}
+            user={import.meta.env.DEV ? "Local test user" : "Signed in with Entra"}
+        />
     );
 }

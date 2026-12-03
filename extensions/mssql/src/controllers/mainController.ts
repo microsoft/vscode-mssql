@@ -649,7 +649,7 @@ export default class MainController implements vscode.Disposable {
             this.initializeBackgroundTasks();
             this.initializeRecentSqlFiles();
             this.initializeAgentPlugins();
-            registerSqlApps(this._context);
+            registerSqlApps(this._context, this._objectExplorerProvider);
 
             this.sqlTasksService = new SqlTasksService(
                 SqlToolsServerClient.instance,

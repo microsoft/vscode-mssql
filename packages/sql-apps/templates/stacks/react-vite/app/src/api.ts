@@ -40,7 +40,8 @@ function defaultHeaders(): HeadersInit {
     return headers;
 }
 
-async function fetchWithWake(url: string, init: RequestInit = {}): Promise<Response> {
+/** fetch() for the app's API that waits through a cold start (see above). */
+export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const method = (init.method ?? "GET").toUpperCase();
     const retryStatuses = method === "GET" ? READ_RETRY_STATUSES : WRITE_RETRY_STATUSES;
     const deadline = Date.now() + WAKE_TIMEOUT_MS;
@@ -79,7 +80,7 @@ export async function checkApi(): Promise<boolean> {
     try {
         // /api/openapi needs no table permissions, and is only served once the API has loaded
         // the database schema, so it also confirms the database is reachable.
-        const res = await fetchWithWake("/api/openapi");
+        const res = await apiFetch("/api/openapi");
         return res.ok;
     } catch {
         return false;
@@ -88,7 +89,7 @@ export async function checkApi(): Promise<boolean> {
 
 export async function listEntity<T = Record<string, unknown>>(entityPath: string): Promise<T[]> {
     const normalized = entityPath.startsWith("/") ? entityPath : `/${entityPath}`;
-    const res = await fetchWithWake(`/api${normalized}`);
+    const res = await apiFetch(`/api${normalized}`);
     if (!res.ok) {
         throw new Error(`GET /api${normalized} failed (${res.status})`);
     }
@@ -101,7 +102,7 @@ export async function createEntity<T = Record<string, unknown>>(
     payload: Record<string, unknown>,
 ): Promise<T> {
     const normalized = entityPath.startsWith("/") ? entityPath : `/${entityPath}`;
-    const res = await fetchWithWake(`/api${normalized}`, {
+    const res = await apiFetch(`/api${normalized}`, {
         method: "POST",
         body: JSON.stringify(payload),
     });

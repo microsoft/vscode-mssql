@@ -54,3 +54,5 @@ AGENTS.md
 codeql.yml
 coverconfig.json
 test-results/**
+# SQL Apps templates are copied into new apps as they are, .ts files included.
+!dist/sqlApps/**

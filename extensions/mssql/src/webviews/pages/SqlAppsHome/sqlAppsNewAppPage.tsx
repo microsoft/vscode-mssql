@@ -5,6 +5,7 @@
 
 import {
     Button,
+    Link,
     makeStyles,
     mergeClasses,
     Menu,
@@ -12,17 +13,17 @@ import {
     MenuList,
     MenuPopover,
     MenuTrigger,
+    Spinner,
     tokens,
     Tooltip,
 } from "@fluentui/react-components";
 import {
-    ArrowLeft20Regular,
-    ArrowUp20Regular,
+    ArrowRight16Regular,
     ChevronDown12Regular,
-    CloudArrowUp16Regular,
-    Cube16Regular,
-    Database16Regular,
-    Desktop16Regular,
+    ChevronDown16Regular,
+    ChevronRight16Regular,
+    Folder16Regular,
+    Warning16Filled,
 } from "@fluentui/react-icons";
 import { ReactElement, ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -33,16 +34,22 @@ import {
     SqlAppAgentId,
     SqlAppAgentOption,
     SqlAppDeployTarget,
+    SqlAppLayoutId,
     SqlAppsCreateAppRequest,
+    SqlAppsPickFolderRequest,
+    SqlAppsSuggestFolderRequest,
     SqlAppStackId,
 } from "../../../sharedInterfaces/sqlAppsNewApp";
 import {
-    SqlAppsHomeReducers,
-    SqlAppsHomeWebviewState,
-    SqlAppsShowViewRequest,
+    SqlAppsNewAppReducers,
+    SqlAppsNewAppWebviewState,
 } from "../../../sharedInterfaces/sqlAppsHome";
+import { AzureIcon20, FabricIcon20 } from "../../common/icons/fluentIcons";
 import { AgentIcon } from "./sqlAppsAgentIcons";
-import { AppServiceBuilderIcon, ContainerAppsIcon } from "./sqlAppsHostIcons";
+import { AppServiceBuilderIcon, ContainerAppsIcon, ReactIcon } from "./sqlAppsHostIcons";
+import { SqlAppsLogo } from "./sqlAppsLogo";
+
+const border = "1px solid var(--vscode-widget-border, var(--vscode-input-border, transparent))";
 
 const useStyles = makeStyles({
     root: {
@@ -52,22 +59,18 @@ const useStyles = makeStyles({
         backgroundColor: "var(--vscode-editor-background)",
         color: "var(--vscode-foreground)",
     },
-    header: {
-        position: "sticky",
-        top: 0,
-        zIndex: 1,
-        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalS}`,
-        backgroundColor: "var(--vscode-editor-background)",
-    },
     column: {
         width: "100%",
-        maxWidth: "760px",
+        maxWidth: "880px",
         margin: "0 auto",
         boxSizing: "border-box",
-        padding: `14vh ${tokens.spacingHorizontalL} ${tokens.spacingVerticalXXXL}`,
+        padding: `12vh ${tokens.spacingHorizontalL} ${tokens.spacingVerticalXXXL}`,
         display: "flex",
         flexDirection: "column",
         gap: tokens.spacingVerticalL,
+    },
+    logo: {
+        alignSelf: "center",
     },
     title: {
         margin: `0 0 ${tokens.spacingVerticalL}`,
@@ -110,7 +113,6 @@ const useStyles = makeStyles({
     toolbar: {
         display: "flex",
         alignItems: "center",
-        flexWrap: "wrap",
         gap: tokens.spacingHorizontalS,
     },
     chip: {
@@ -127,8 +129,6 @@ const useStyles = makeStyles({
         font: "inherit",
         fontSize: tokens.fontSizeBase200,
         whiteSpace: "nowrap",
-    },
-    chipButton: {
         cursor: "pointer",
         ":hover": {
             backgroundColor: "var(--vscode-toolbar-hoverBackground)",
@@ -138,34 +138,205 @@ const useStyles = makeStyles({
             outlineOffset: "1px",
         },
     },
-    chipInfo: {
-        color: "var(--vscode-descriptionForeground)",
-    },
     send: {
         marginLeft: "auto",
-        minWidth: "36px",
-        width: "36px",
-        height: "36px",
-        borderRadius: tokens.borderRadiusLarge,
     },
     iconDisabled: {
         display: "inline-flex",
         opacity: 0.4,
         filter: "grayscale(1)",
     },
-    databaseNote: {
+    options: {
+        display: "flex",
+        flexDirection: "column",
+        borderRadius: tokens.borderRadiusXLarge,
+        border,
+        padding: `0 ${tokens.spacingHorizontalL}`,
+        backgroundColor: "var(--vscode-editorWidget-background, transparent)",
+    },
+    optionValue: {
+        minWidth: 0,
+        flex: "1 1 auto",
+    },
+    tryRow: {
         display: "flex",
         alignItems: "center",
-        gap: tokens.spacingHorizontalXS,
-        // Sit close to the composer it describes, inside the column's gap.
-        marginTop: `calc(${tokens.spacingVerticalS} - ${tokens.spacingVerticalL})`,
-        padding: `0 ${tokens.spacingHorizontalXS}`,
+        flexWrap: "wrap",
+        gap: tokens.spacingHorizontalS,
+        marginTop: `-${tokens.spacingVerticalXS}`,
+    },
+    rowLabel: {
+        color: "var(--vscode-descriptionForeground)",
+        fontSize: tokens.fontSizeBase300,
+        marginRight: tokens.spacingHorizontalXS,
+    },
+    putRow: {
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: tokens.spacingHorizontalS,
+    },
+    advancedToggle: {
+        marginLeft: "auto",
+    },
+    layouts: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: tokens.spacingHorizontalS,
+    },
+    layout: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: tokens.spacingVerticalXS,
+        width: "108px",
+        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalXS} ${tokens.spacingVerticalXS}`,
+        boxSizing: "border-box",
+        borderRadius: tokens.borderRadiusLarge,
+        border,
+        backgroundColor: "var(--vscode-editor-background)",
+        color: "var(--vscode-foreground)",
+        font: "inherit",
+        fontSize: tokens.fontSizeBase200,
+        cursor: "pointer",
+        ":hover": {
+            backgroundColor: "var(--vscode-toolbar-hoverBackground)",
+        },
+        ":focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "2px",
+        },
+    },
+    layoutChecked: {
+        border: "1px solid var(--vscode-focusBorder)",
+        backgroundColor:
+            "color-mix(in srgb, var(--vscode-focusBorder) 14%, var(--vscode-editor-background))",
+        fontWeight: tokens.fontWeightSemibold,
+    },
+    swatches: {
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacingHorizontalM,
+        height: "32px",
+    },
+    swatch: {
+        width: "22px",
+        height: "22px",
+        padding: 0,
+        borderRadius: "50%",
+        border: "2px solid transparent",
+        boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.15)",
+        cursor: "pointer",
+        ":focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "2px",
+        },
+    },
+    swatchChecked: {
+        boxShadow: "0 0 0 2px var(--vscode-editor-background), 0 0 0 4px var(--vscode-foreground)",
+    },
+    folder: {
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacingHorizontalS,
+        minWidth: 0,
+        minHeight: "32px",
+    },
+    folderPath: {
+        fontFamily: "var(--vscode-editor-font-family)",
+        fontSize: tokens.fontSizeBase200,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+    },
+    optionRow: {
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacingHorizontalM,
+        padding: `${tokens.spacingVerticalS} 0`,
+        ":not(:last-child)": {
+            borderBottom: border,
+        },
+        "@media (max-width: 560px)": {
+            flexDirection: "column",
+            alignItems: "flex-start",
+        },
+    },
+    optionLabel: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: tokens.spacingHorizontalS,
+        flexShrink: 0,
+        width: "96px",
+        fontSize: tokens.fontSizeBase300,
+        fontWeight: tokens.fontWeightSemibold,
+    },
+    choices: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: tokens.spacingHorizontalS,
+    },
+    choice: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: tokens.spacingHorizontalS,
+        height: "32px",
+        boxSizing: "border-box",
+        padding: `0 ${tokens.spacingHorizontalM}`,
+        borderRadius: "999px",
+        border,
+        backgroundColor: "var(--vscode-editorWidget-background, transparent)",
+        color: "var(--vscode-foreground)",
+        font: "inherit",
+        fontSize: tokens.fontSizeBase300,
+        whiteSpace: "nowrap",
+        cursor: "pointer",
+        ":hover": {
+            backgroundColor: "var(--vscode-toolbar-hoverBackground)",
+        },
+        ":focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "2px",
+        },
+    },
+    choiceChecked: {
+        border: "1px solid var(--vscode-focusBorder)",
+        backgroundColor:
+            "color-mix(in srgb, var(--vscode-focusBorder) 14%, var(--vscode-editor-background))",
+        fontWeight: tokens.fontWeightSemibold,
+        ":hover": {
+            backgroundColor:
+                "color-mix(in srgb, var(--vscode-focusBorder) 20%, var(--vscode-editor-background))",
+        },
+    },
+    choiceDisabled: {
+        opacity: 0.55,
+        cursor: "default",
+        ":hover": {
+            backgroundColor: "var(--vscode-editorWidget-background, transparent)",
+        },
+    },
+    choiceIcon: {
+        display: "inline-flex",
+        flexShrink: 0,
+        fontSize: "16px",
+    },
+    choiceDetail: {
         color: "var(--vscode-descriptionForeground)",
         fontSize: tokens.fontSizeBase200,
-        "& strong": {
-            color: "var(--vscode-foreground)",
-            fontWeight: tokens.fontWeightSemibold,
-        },
+        fontWeight: tokens.fontWeightRegular,
+    },
+    choiceDetailChecked: {
+        color: "var(--vscode-textLink-foreground)",
+    },
+    createError: {
+        display: "flex",
+        alignItems: "flex-start",
+        gap: tokens.spacingHorizontalXS,
+        padding: `0 ${tokens.spacingHorizontalXS}`,
+        color: "var(--vscode-errorForeground)",
+        fontSize: tokens.fontSizeBase200,
+        overflowWrap: "anywhere",
     },
     examplesHeading: {
         margin: `${tokens.spacingVerticalL} 0 0`,
@@ -179,16 +350,16 @@ const useStyles = makeStyles({
         gap: tokens.spacingHorizontalS,
     },
     example: {
-        minHeight: "42px",
-        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+        height: "28px",
+        padding: `0 ${tokens.spacingHorizontalM}`,
         boxSizing: "border-box",
-        borderRadius: tokens.borderRadiusLarge,
-        border: "1px solid transparent",
-        backgroundColor: "var(--vscode-sideBar-background, var(--vscode-editorWidget-background))",
+        borderRadius: "999px",
+        border,
+        backgroundColor: "transparent",
         color: "var(--vscode-foreground)",
         font: "inherit",
-        fontWeight: tokens.fontWeightSemibold,
-        textAlign: "start",
+        fontSize: tokens.fontSizeBase300,
+        whiteSpace: "nowrap",
         cursor: "pointer",
         ":hover": {
             backgroundColor: "var(--vscode-list-hoverBackground)",
@@ -211,39 +382,6 @@ const useStyles = makeStyles({
 
 type Loc = typeof locConstants.sqlAppsNewApp;
 
-const stackLabel = (loc: Loc, stack: SqlAppStackId) =>
-    stack === "react-vite" ? loc.stackReactDab : loc.stackRayfin;
-
-/** The database follows the stack and, for React apps, whether the app is deployed. */
-function DatabaseNote({
-    loc,
-    stack,
-    deployTarget,
-}: {
-    loc: Loc;
-    stack: SqlAppStackId;
-    deployTarget: SqlAppDeployTarget;
-}) {
-    const [text, product] =
-        stack === "fabric-rayfin"
-            ? [loc.databaseFabricSql(loc.fabricSqlDatabase), loc.fabricSqlDatabase]
-            : deployTarget === "local"
-              ? [loc.databaseLocalOnly, undefined]
-              : [loc.databaseLocalThenAzureSql(loc.azureSql), loc.azureSql];
-    // Bold the product name where the translated sentence placed it.
-    const at = product ? text.indexOf(product) : -1;
-    if (!product || at < 0) {
-        return <>{text}</>;
-    }
-    return (
-        <span>
-            {text.slice(0, at)}
-            <strong>{product}</strong>
-            {text.slice(at + product.length)}
-        </span>
-    );
-}
-
 const agentLabel = (loc: Loc, agent: SqlAppAgentId) =>
     ({
         copilot: loc.agentCopilot,
@@ -251,30 +389,6 @@ const agentLabel = (loc: Loc, agent: SqlAppAgentId) =>
         claudeCode: loc.agentClaudeCode,
         codex: loc.agentCodex,
     })[agent];
-
-/** React + DAB deploy targets, default first. */
-const reactDeployTargets: SqlAppDeployTarget[] = ["app-service-builder", "container-apps", "local"];
-
-const deployTargetLabel = (loc: Loc, target: SqlAppDeployTarget) =>
-    ({
-        "app-service-builder": loc.deployToAppServiceBuilder,
-        "container-apps": loc.deployToContainerApps,
-        local: loc.deployToLocalOnly,
-        "fabric-rayfin": loc.deployToFabric,
-    })[target];
-
-function DeployTargetIcon({ target }: { target: SqlAppDeployTarget }) {
-    switch (target) {
-        case "app-service-builder":
-            return <AppServiceBuilderIcon />;
-        case "container-apps":
-            return <ContainerAppsIcon />;
-        case "local":
-            return <Desktop16Regular />;
-        default:
-            return <CloudArrowUp16Regular />;
-    }
-}
 
 function examples(loc: Loc) {
     return [
@@ -299,7 +413,7 @@ function PickerChip<T extends string>({
     onChange,
 }: {
     icon: ReactNode;
-    /** What the chip picks, e.g. "Stack"; read by screen readers. */
+    /** What the chip picks, e.g. "Agent"; read by screen readers. */
     label: string;
     value: T;
     valueLabel: string;
@@ -317,7 +431,7 @@ function PickerChip<T extends string>({
             <MenuTrigger disableButtonEnhancement>
                 <button
                     type="button"
-                    className={mergeClasses(classes.chip, classes.chipButton)}
+                    className={classes.chip}
                     aria-label={`${label}: ${valueLabel}`}>
                     {icon}
                     {valueLabel}
@@ -343,29 +457,123 @@ function PickerChip<T extends string>({
     );
 }
 
-/** A chip that shows a value the user cannot change here. */
-function InfoChip({
+/** A choice chip: a name and a short detail, e.g. "React + Vite" and "DAB". */
+interface Choice<T extends string> {
+    value: T;
+    icon: ReactElement;
+    name: string;
+    detail?: string;
+    /** The tooltip; for a disabled choice, why it is disabled. */
+    hint?: string;
+    disabled?: boolean;
+}
+
+/** One row of the options panel: a label and a radio group of chips. */
+function ChoiceRow<T extends string>({
     icon,
     label,
     value,
-    hint,
+    choices,
+    onChange,
+    bare,
 }: {
-    icon: ReactNode;
+    icon?: ReactNode;
     label: string;
-    value: string;
-    hint: string;
+    value: T;
+    choices: Choice<T>[];
+    onChange: (value: T) => void;
+    /** Only the chips: the caller shows the label. */
+    bare?: boolean;
 }) {
     const classes = useStyles();
+    const labelId = useId();
+    const refs = useRef<(HTMLButtonElement | null)[]>([]);
+    const labelled = { "aria-label": bare ? label : undefined };
+    // Arrow keys move to the next enabled choice and pick it, like radio buttons.
+    const move = (from: number, step: 1 | -1) => {
+        for (let i = 1; i <= choices.length; i++) {
+            const next = (from + step * i + choices.length * 2) % choices.length;
+            if (!choices[next].disabled) {
+                onChange(choices[next].value);
+                refs.current[next]?.focus();
+                return;
+            }
+        }
+    };
+    const group = (
+        <div
+            role="radiogroup"
+            aria-labelledby={bare ? undefined : labelId}
+            {...labelled}
+            className={classes.choices}>
+            {choices.map((choice, index) => {
+                const checked = choice.value === value;
+                const chip = (
+                    <button
+                        ref={(el) => {
+                            refs.current[index] = el;
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={checked}
+                        aria-disabled={choice.disabled || undefined}
+                        aria-label={[
+                            choice.name,
+                            choice.detail,
+                            choice.disabled ? choice.hint : undefined,
+                        ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        tabIndex={checked ? 0 : -1}
+                        className={mergeClasses(
+                            classes.choice,
+                            checked && classes.choiceChecked,
+                            choice.disabled && classes.choiceDisabled,
+                        )}
+                        onClick={() => !choice.disabled && onChange(choice.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                                e.preventDefault();
+                                move(index, 1);
+                            } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                                e.preventDefault();
+                                move(index, -1);
+                            }
+                        }}>
+                        <span className={classes.choiceIcon}>{choice.icon}</span>
+                        {choice.name}
+                        {choice.detail && (
+                            <span
+                                className={mergeClasses(
+                                    classes.choiceDetail,
+                                    checked && classes.choiceDetailChecked,
+                                )}>
+                                {choice.detail}
+                            </span>
+                        )}
+                    </button>
+                );
+                return choice.hint ? (
+                    <Tooltip key={choice.value} content={choice.hint} relationship="description">
+                        {chip}
+                    </Tooltip>
+                ) : (
+                    <span key={choice.value}>{chip}</span>
+                );
+            })}
+        </div>
+    );
+    if (bare) {
+        return group;
+    }
     return (
-        <Tooltip content={hint} relationship="description">
-            <span
-                className={mergeClasses(classes.chip, classes.chipInfo)}
-                tabIndex={0}
-                aria-label={`${label}: ${value}`}>
+        <div className={classes.optionRow}>
+            <span id={labelId} className={classes.optionLabel}>
                 {icon}
-                {value}
+                {label}
             </span>
-        </Tooltip>
+            {group}
+        </div>
     );
 }
 
@@ -377,29 +585,265 @@ function pickAgent(current: SqlAppAgentId, agents: SqlAppAgentOption[]): SqlAppA
     return agents.find((a) => a.available)?.id ?? current;
 }
 
+/** The layouts, in the order the page shows them. */
+const LAYOUTS: SqlAppLayoutId[] = ["auto", "workspace", "dashboard", "board", "calendar", "grid"];
+
+/** Accent colors: blue, teal, purple, orange, gray. */
+const ACCENTS = ["#2563eb", "#0d9488", "#7c3aed", "#ea580c", "#52525b"];
+
+function layoutName(loc: Loc, layout: SqlAppLayoutId): { name: string; hint: string } {
+    switch (layout) {
+        case "workspace":
+            return { name: loc.layoutWorkspace, hint: loc.layoutWorkspaceHint };
+        case "dashboard":
+            return { name: loc.layoutDashboard, hint: loc.layoutDashboardHint };
+        case "board":
+            return { name: loc.layoutBoard, hint: loc.layoutBoardHint };
+        case "calendar":
+            return { name: loc.layoutCalendar, hint: loc.layoutCalendarHint };
+        case "grid":
+            return { name: loc.layoutGrid, hint: loc.layoutGridHint };
+        default:
+            return { name: loc.layoutAuto, hint: loc.layoutAutoHint };
+    }
+}
+
+/**
+ * A small wireframe of each layout, drawn in the accent color. 96 × 56, decorative: the card's
+ * name says what it is.
+ */
+function LayoutThumb({ layout, accent }: { layout: SqlAppLayoutId; accent: string }) {
+    const line = "var(--vscode-descriptionForeground)";
+    const faint = "color-mix(in srgb, var(--vscode-descriptionForeground) 35%, transparent)";
+    const box = (x: number, y: number, w: number, h: number, fill: string, r = 1.5) => (
+        <rect x={x} y={y} width={w} height={h} rx={r} fill={fill} />
+    );
+    let body: ReactNode;
+    switch (layout) {
+        case "workspace":
+            body = (
+                <>
+                    {box(4, 4, 18, 48, faint)}
+                    {box(7, 9, 12, 3, accent)}
+                    {box(7, 15, 10, 2, line)}
+                    {box(7, 20, 10, 2, line)}
+                    {box(26, 4, 28, 48, faint)}
+                    {[0, 1, 2, 3].map((i) =>
+                        box(29, 8 + i * 11, 22, 7, i === 1 ? accent : line, 1.5),
+                    )}
+                    {box(58, 4, 34, 48, faint)}
+                    {box(62, 9, 18, 4, line)}
+                    {box(62, 17, 26, 2, faint)}
+                    {box(62, 23, 26, 2, faint)}
+                    {box(62, 29, 20, 2, faint)}
+                </>
+            );
+            break;
+        case "dashboard":
+            body = (
+                <>
+                    {box(4, 4, 14, 48, faint)}
+                    {[0, 1, 2].map((i) => box(22 + i * 24, 4, 21, 13, faint))}
+                    {[0, 1, 2].map((i) => box(25 + i * 24, 7, 8, 3, accent))}
+                    {box(22, 21, 44, 31, faint)}
+                    {[8, 14, 10, 18, 12].map((h, i) => box(26 + i * 8, 48 - h, 5, h, accent, 1))}
+                    {box(70, 21, 22, 31, faint)}
+                    {[0, 1, 2].map((i) => box(73, 25 + i * 8, 16, 3, line))}
+                </>
+            );
+            break;
+        case "board":
+            body = (
+                <>
+                    {box(4, 4, 88, 7, faint)}
+                    {box(8, 6, 14, 3, accent)}
+                    {[0, 1, 2].map((c) => (
+                        <g key={c}>
+                            {box(4 + c * 30, 15, 27, 37, faint)}
+                            {[0, 1, 2]
+                                .slice(0, 3 - c)
+                                .map((i) =>
+                                    box(
+                                        7 + c * 30,
+                                        19 + i * 11,
+                                        21,
+                                        8,
+                                        i === 0 && c === 1 ? accent : line,
+                                        1.5,
+                                    ),
+                                )}
+                        </g>
+                    ))}
+                </>
+            );
+            break;
+        case "calendar":
+            body = (
+                <>
+                    {box(4, 4, 88, 7, faint)}
+                    {box(8, 6, 14, 3, accent)}
+                    {Array.from({ length: 21 }, (_, i) => {
+                        const x = 4 + (i % 7) * 12.6;
+                        const y = 15 + Math.floor(i / 7) * 12.6;
+                        return box(x, y, 11, 11, [3, 9, 17].includes(i) ? accent : faint, 1);
+                    })}
+                </>
+            );
+            break;
+        case "grid":
+            body = (
+                <>
+                    {box(4, 4, 10, 48, faint)}
+                    {box(18, 4, 74, 7, accent)}
+                    {[0, 1, 2, 3, 4].map((r) => (
+                        <g key={r}>
+                            {box(18, 14 + r * 8, 74, 6, r % 2 ? faint : "transparent")}
+                            {[0, 1, 2, 3].map((c) => box(20 + c * 18, 16 + r * 8, 12, 2, line, 1))}
+                        </g>
+                    ))}
+                </>
+            );
+            break;
+        default:
+            body = (
+                <>
+                    <rect
+                        x={4}
+                        y={4}
+                        width={88}
+                        height={48}
+                        rx={4}
+                        fill="none"
+                        stroke={faint}
+                        strokeDasharray="3 3"
+                    />
+                    <path
+                        d="M48 16l3.2 8.8L60 28l-8.8 3.2L48 40l-3.2-8.8L36 28l8.8-3.2z"
+                        fill={accent}
+                    />
+                </>
+            );
+    }
+    return (
+        <svg width={96} height={56} viewBox="0 0 96 56" aria-hidden="true">
+            {body}
+        </svg>
+    );
+}
+
+function LayoutPicker({
+    value,
+    accent,
+    disabledHint,
+    onChange,
+}: {
+    value: SqlAppLayoutId;
+    accent: string;
+    /** Set when layouts can't be picked for the stack. */
+    disabledHint?: string;
+    onChange: (layout: SqlAppLayoutId) => void;
+}) {
+    const classes = useStyles();
+    const loc = locConstants.sqlAppsNewApp;
+    return (
+        <div role="radiogroup" aria-label={loc.layoutRow} className={classes.layouts}>
+            {LAYOUTS.map((layout) => {
+                const { name, hint } = layoutName(loc, layout);
+                const checked = layout === value;
+                return (
+                    <Tooltip key={layout} content={disabledHint ?? hint} relationship="description">
+                        <button
+                            type="button"
+                            role="radio"
+                            aria-checked={checked}
+                            aria-disabled={disabledHint ? true : undefined}
+                            className={mergeClasses(
+                                classes.layout,
+                                checked && classes.layoutChecked,
+                                disabledHint !== undefined && classes.choiceDisabled,
+                            )}
+                            onClick={() => !disabledHint && onChange(layout)}>
+                            <LayoutThumb layout={layout} accent={accent} />
+                            <span>{name}</span>
+                        </button>
+                    </Tooltip>
+                );
+            })}
+        </div>
+    );
+}
+
+function AccentPicker({ value, onChange }: { value: string; onChange: (accent: string) => void }) {
+    const classes = useStyles();
+    const loc = locConstants.sqlAppsNewApp;
+    const names = [
+        loc.accentBlue,
+        loc.accentTeal,
+        loc.accentPurple,
+        loc.accentOrange,
+        loc.accentGray,
+    ];
+    return (
+        <div role="radiogroup" aria-label={loc.accentRow} className={classes.swatches}>
+            {ACCENTS.map((color, i) => (
+                <Tooltip key={color} content={names[i]} relationship="label">
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={color === value}
+                        className={mergeClasses(
+                            classes.swatch,
+                            color === value && classes.swatchChecked,
+                        )}
+                        style={{ backgroundColor: color }}
+                        onClick={() => onChange(color)}
+                    />
+                </Tooltip>
+            ))}
+        </div>
+    );
+}
+
+/** A labelled row of the Advanced panel. */
+function AdvancedRow({ label, children }: { label: string; children: ReactNode }) {
+    const classes = useStyles();
+    return (
+        <div className={classes.optionRow}>
+            <span className={classes.optionLabel}>{label}</span>
+            <div className={classes.optionValue}>{children}</div>
+        </div>
+    );
+}
+
 export const SqlAppsNewAppPage = () => {
     const classes = useStyles();
     const loc = locConstants.sqlAppsNewApp;
-    const { extensionRpc } = useVscodeWebview<SqlAppsHomeWebviewState, SqlAppsHomeReducers>();
+    const { extensionRpc } = useVscodeWebview<SqlAppsNewAppWebviewState, SqlAppsNewAppReducers>();
     const agents = useVscodeSelector<
-        SqlAppsHomeWebviewState,
-        SqlAppsHomeReducers,
+        SqlAppsNewAppWebviewState,
+        SqlAppsNewAppReducers,
         SqlAppAgentOption[]
     >((s) => s.agents);
     const detectingAgents = useVscodeSelector<
-        SqlAppsHomeWebviewState,
-        SqlAppsHomeReducers,
+        SqlAppsNewAppWebviewState,
+        SqlAppsNewAppReducers,
         boolean
     >((s) => s.detectingAgents);
 
     const [prompt, setPrompt] = useState("");
     const [stack, setStack] = useState<SqlAppStackId>("react-vite");
     const [agent, setAgent] = useState<SqlAppAgentId>("copilot");
-    // Kept while switching to Rayfin and back; Rayfin always deploys to Fabric.
-    const [reactTarget, setReactTarget] = useState<SqlAppDeployTarget>("app-service-builder");
+    // Kept while switching to Fabric and back; Rayfin apps always deploy to Fabric.
+    const [azureHost, setAzureHost] = useState<SqlAppDeployTarget>("app-service-builder");
+    const [layout, setLayout] = useState<SqlAppLayoutId>("auto");
+    const [accent, setAccent] = useState(ACCENTS[0]);
+    const [parentFolder, setParentFolder] = useState<string>();
+    const [folder, setFolder] = useState<{ folder: string; label: string }>();
+    const [advanced, setAdvanced] = useState(false);
     const [exampleId, setExampleId] = useState<string | undefined>();
     const promptRef = useRef<HTMLTextAreaElement>(null);
     const titleId = useId();
+    const advancedId = useId();
 
     useEffect(() => setAgent((current) => pickAgent(current, agents)), [agents]);
 
@@ -417,30 +861,60 @@ export const SqlAppsNewAppPage = () => {
         }
     }, [prompt]);
 
-    const canSend = prompt.trim().length > 0;
-    const deployTarget: SqlAppDeployTarget = stack === "react-vite" ? reactTarget : "fabric-rayfin";
-    const send = () => {
-        if (canSend) {
-            void extensionRpc.sendRequest(SqlAppsCreateAppRequest.type, {
+    // The folder the app goes to follows the description (its name comes from it).
+    useEffect(() => {
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            void extensionRpc
+                .sendRequest(SqlAppsSuggestFolderRequest.type, { prompt, parentFolder })
+                .then((next) => !cancelled && setFolder(next));
+        }, 300);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [prompt, parentFolder, extensionRpc]);
+
+    const [creating, setCreating] = useState(false);
+    const [createError, setCreateError] = useState<string | undefined>();
+    const canSend = prompt.trim().length > 0 && !creating;
+    const deployTarget: SqlAppDeployTarget = stack === "react-vite" ? azureHost : "fabric-rayfin";
+    const send = async () => {
+        if (!canSend) {
+            return;
+        }
+        setCreating(true);
+        setCreateError(undefined);
+        try {
+            // On success this tab becomes the app's page, which shows the build.
+            const result = await extensionRpc.sendRequest(SqlAppsCreateAppRequest.type, {
                 prompt: prompt.trim(),
                 stack,
                 agent,
                 deployTarget,
+                layout,
+                accent,
+                parentFolder,
             });
+            setCreateError(result?.error);
+        } catch (err) {
+            setCreateError(err instanceof Error ? err.message : String(err));
+        } finally {
+            setCreating(false);
+        }
+    };
+    const changeFolder = async () => {
+        const picked = await extensionRpc.sendRequest(SqlAppsPickFolderRequest.type);
+        if (picked) {
+            setParentFolder(picked.parentFolder);
         }
     };
 
-    const goBack = () =>
-        void extensionRpc.sendRequest(SqlAppsShowViewRequest.type, { view: "home" });
-
+    const azure = stack === "react-vite";
     return (
         <div className={classes.root}>
-            <div className={classes.header}>
-                <Button appearance="subtle" icon={<ArrowLeft20Regular />} onClick={goBack}>
-                    {loc.back}
-                </Button>
-            </div>
             <main className={classes.column} aria-labelledby={titleId}>
+                <SqlAppsLogo size={56} className={classes.logo} />
                 <h1 id={titleId} className={classes.title}>
                     {loc.title}
                 </h1>
@@ -460,21 +934,11 @@ export const SqlAppsNewAppPage = () => {
                             // Enter sends, Shift+Enter adds a line, like a chat box.
                             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                                 e.preventDefault();
-                                send();
+                                void send();
                             }
                         }}
                     />
                     <div className={classes.toolbar}>
-                        <PickerChip
-                            icon={<Cube16Regular />}
-                            label={loc.stackLabel}
-                            value={stack}
-                            valueLabel={stackLabel(loc, stack)}
-                            options={(["react-vite", "fabric-rayfin"] as SqlAppStackId[]).map(
-                                (s) => ({ value: s, label: stackLabel(loc, s) }),
-                            )}
-                            onChange={setStack}
-                        />
                         <PickerChip
                             icon={<AgentIcon agent={agent} />}
                             label={loc.agentLabel}
@@ -493,46 +957,28 @@ export const SqlAppsNewAppPage = () => {
                             }))}
                             onChange={setAgent}
                         />
-                        {stack === "react-vite" ? (
-                            <PickerChip
-                                icon={<DeployTargetIcon target={reactTarget} />}
-                                label={loc.deployToLabel}
-                                value={reactTarget}
-                                valueLabel={deployTargetLabel(loc, reactTarget)}
-                                options={reactDeployTargets.map((t) => ({
-                                    value: t,
-                                    label: deployTargetLabel(loc, t),
-                                    icon: <DeployTargetIcon target={t} />,
-                                    note: t === "local" ? loc.deployToLocalOnlyNote : undefined,
-                                }))}
-                                onChange={setReactTarget}
-                            />
-                        ) : (
-                            <InfoChip
-                                icon={<CloudArrowUp16Regular />}
-                                label={loc.deployToLabel}
-                                value={loc.deployToFabric}
-                                hint={loc.deployToFabricHint}
-                            />
-                        )}
-                        <Tooltip content={loc.send} relationship="label">
-                            <Button
-                                appearance="primary"
-                                className={classes.send}
-                                icon={<ArrowUp20Regular />}
-                                disabled={!canSend}
-                                onClick={send}
-                            />
-                        </Tooltip>
+                        <Button
+                            appearance="primary"
+                            className={classes.send}
+                            icon={
+                                creating ? <Spinner size="extra-tiny" /> : <ArrowRight16Regular />
+                            }
+                            iconPosition="after"
+                            disabled={!canSend}
+                            onClick={() => void send()}>
+                            {creating ? loc.creating : loc.send}
+                        </Button>
                     </div>
                 </div>
-                <div className={classes.databaseNote} aria-live="polite">
-                    <Database16Regular aria-hidden />
-                    <DatabaseNote loc={loc} stack={stack} deployTarget={deployTarget} />
-                </div>
+                {createError && (
+                    <div className={classes.createError} role="alert">
+                        <Warning16Filled aria-hidden />
+                        {createError}
+                    </div>
+                )}
 
-                <h2 className={classes.examplesHeading}>{loc.examplesHeading}</h2>
-                <div className={classes.examples}>
+                <div className={classes.tryRow}>
+                    <span className={classes.rowLabel}>{loc.tryLabel}</span>
                     {examples(loc).map((example) => (
                         <button
                             key={example.id}
@@ -551,6 +997,125 @@ export const SqlAppsNewAppPage = () => {
                         </button>
                     ))}
                 </div>
+
+                <div className={classes.putRow}>
+                    <span className={classes.rowLabel}>{loc.putItOn}</span>
+                    <ChoiceRow<SqlAppStackId>
+                        label={loc.putItOn}
+                        value={stack}
+                        bare
+                        choices={[
+                            {
+                                value: "react-vite",
+                                icon: <AzureIcon20 />,
+                                name: loc.cloudAzure,
+                                detail:
+                                    azureHost === "container-apps"
+                                        ? loc.deployToContainerApps
+                                        : loc.deployToAppServiceBuilder,
+                                hint: loc.cloudAzureHint,
+                            },
+                            {
+                                value: "fabric-rayfin",
+                                icon: <FabricIcon20 />,
+                                name: loc.cloudFabric,
+                                detail: loc.cloudFabricDetail,
+                                hint: loc.cloudFabricHint,
+                            },
+                        ]}
+                        onChange={setStack}
+                    />
+                    <Button
+                        appearance="subtle"
+                        className={classes.advancedToggle}
+                        icon={advanced ? <ChevronDown16Regular /> : <ChevronRight16Regular />}
+                        aria-expanded={advanced}
+                        aria-controls={advancedId}
+                        onClick={() => setAdvanced((v) => !v)}>
+                        {loc.advanced}
+                    </Button>
+                </div>
+
+                {advanced && (
+                    <section id={advancedId} className={classes.options} aria-label={loc.advanced}>
+                        <AdvancedRow label={loc.buildRow}>
+                            <ChoiceRow<SqlAppStackId>
+                                label={loc.buildRow}
+                                value={stack}
+                                bare
+                                choices={
+                                    azure
+                                        ? [
+                                              {
+                                                  value: "react-vite",
+                                                  icon: <ReactIcon />,
+                                                  name: loc.appReactName,
+                                                  detail: loc.appReactDetail,
+                                                  hint: loc.appReactHint,
+                                              },
+                                          ]
+                                        : [
+                                              {
+                                                  value: "fabric-rayfin",
+                                                  icon: <FabricIcon20 />,
+                                                  name: loc.appRayfinName,
+                                                  detail: loc.appRayfinDetail,
+                                                  hint: loc.appRayfinHint,
+                                              },
+                                          ]
+                                }
+                                onChange={setStack}
+                            />
+                        </AdvancedRow>
+                        <AdvancedRow label={loc.deployRow}>
+                            <ChoiceRow<SqlAppDeployTarget>
+                                label={loc.deployRow}
+                                value={deployTarget}
+                                bare
+                                choices={
+                                    azure
+                                        ? [
+                                              {
+                                                  value: "app-service-builder",
+                                                  icon: <AppServiceBuilderIcon />,
+                                                  name: loc.deployToAppServiceBuilder,
+                                                  detail: loc.deployRecommended,
+                                              },
+                                              {
+                                                  value: "container-apps",
+                                                  icon: <ContainerAppsIcon />,
+                                                  name: loc.deployToContainerApps,
+                                                  detail: loc.deployFreeAllowance,
+                                              },
+                                          ]
+                                        : [
+                                              {
+                                                  value: "fabric-rayfin",
+                                                  icon: <FabricIcon20 />,
+                                                  name: loc.deployToFabric,
+                                              },
+                                          ]
+                                }
+                                onChange={setAzureHost}
+                            />
+                        </AdvancedRow>
+                        <AdvancedRow label={loc.layoutRow}>
+                            <LayoutPicker value={layout} accent={accent} onChange={setLayout} />
+                        </AdvancedRow>
+                        <AdvancedRow label={loc.accentRow}>
+                            <AccentPicker value={accent} onChange={setAccent} />
+                        </AdvancedRow>
+                        <AdvancedRow label={loc.folderRow}>
+                            <span className={classes.folder}>
+                                <Folder16Regular aria-hidden />
+                                <span className={classes.folderPath} title={folder?.folder}>
+                                    {folder?.label ?? ""}
+                                </span>
+                                <Link onClick={() => void changeFolder()}>{loc.changeFolder}</Link>
+                            </span>
+                        </AdvancedRow>
+                    </section>
+                )}
             </main>
         </div>
     );

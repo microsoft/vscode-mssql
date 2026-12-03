@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /*
- * Single-color versions of the deploy target logos. Like codicons, they draw in currentColor, so
+ * Single-color versions of the stack and deploy target logos. Like codicons, they draw in currentColor, so
  * they follow the theme (light, dark, high contrast) and dim with disabled menu items. Where two
  * layers of a logo overlap, the back layer is drawn lighter so the shape still reads.
  */
@@ -68,5 +68,23 @@ export const ContainerAppsIcon = ({ size = 16 }: IconProps) => (
             d="M18,6.689v3.844a.222.222,0,0,1-.133.2l-.766.316-3.07,1.268-.011,0a.126.126,0,0,1-.038,0,.1.1,0,0,1-.1-.1V5.234a.1.1,0,0,1,.054-.088l0,0,.019,0a.031.031,0,0,1,.019,0,.055.055,0,0,1,.034.008l.011,0,.012,0L17.05,6.2l.8.282A.213.213,0,0,1,18,6.689Z"
         />
         <path d="M13.959,5.14l-3.8.715a.118.118,0,0,0-.093.117v5.409a.118.118,0,0,0,.091.116l3.8.831a.115.115,0,0,0,.137-.09.109.109,0,0,0,0-.026V5.256a.117.117,0,0,0-.115-.118A.082.082,0,0,0,13.959,5.14Z" />
+    </svg>
+);
+
+/** React: a nucleus with three orbits. */
+export const ReactIcon = ({ size = 16 }: IconProps) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="-11.5 -11.5 23 23"
+        fill="currentColor"
+        aria-hidden
+        focusable="false">
+        <circle r="2.05" />
+        <g fill="none" stroke="currentColor" strokeWidth="1.3">
+            <ellipse rx="10.5" ry="4.1" />
+            <ellipse rx="10.5" ry="4.1" transform="rotate(60)" />
+            <ellipse rx="10.5" ry="4.1" transform="rotate(120)" />
+        </g>
     </svg>
 );

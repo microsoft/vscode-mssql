@@ -25,7 +25,7 @@ export const SQL_APP_AGENTS: {
 
 export const defaultSqlAppAgent: SqlAppAgentId = "copilot";
 
-async function isOnPath(command: string): Promise<boolean> {
+export async function isCommandOnPath(command: string): Promise<boolean> {
     try {
         return (await which(command, { nothrow: true })) !== null;
     } catch {
@@ -40,7 +40,7 @@ export interface AgentLookups {
 
 const defaultLookups: AgentLookups = {
     hasExtension: (extensionId) => vscode.extensions.getExtension(extensionId) !== undefined,
-    isOnPath,
+    isOnPath: isCommandOnPath,
 };
 
 /** Detects which agents are installed. Never throws: an agent that cannot be checked is unavailable. */

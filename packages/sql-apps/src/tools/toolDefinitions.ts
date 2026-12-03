@@ -12,6 +12,7 @@ import type {
     DeployAppInput,
     DeployPlanInput,
     LogsInput,
+    ReportProgressInput,
     RunAppInput,
     StatusInput,
     StopAppInput,
@@ -74,8 +75,13 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
                 },
                 uiTemplate: {
                     type: "string",
-                    enum: ["list-form", "dashboard", "admin-table"],
-                    description: "Initial UI template (default: list-form).",
+                    enum: ["auto", "workspace", "dashboard", "board", "calendar", "grid"],
+                    description:
+                        "The app's layout (default: auto, which the agent then sets in theme.ts).",
+                },
+                accent: {
+                    type: "string",
+                    description: 'The accent color, a CSS color such as "#2563eb".',
                 },
                 host: {
                     type: "string",
@@ -90,12 +96,12 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
         title: "Apply schema",
         annotations: {
             readOnlyHint: false,
-            destructiveHint: false,
+            destructiveHint: true,
             idempotentHint: false,
             openWorldHint: false,
         },
         description:
-            "Applies entity descriptions to the app. Azure stacks: generates a numbered forward-only SQL migration in db/migrations/ and matching dab/dab-config.json entities atomically. fabric-rayfin: writes Rayfin data model classes in rayfin/data (Rayfin creates the tables on deploy; roles are limited to anonymous and authenticated).",
+            "Applies entity descriptions to the app. Azure stacks: generates a numbered forward-only SQL migration in db/migrations/ and matching dab/dab-config.json entities atomically. A new entity creates its table. An existing entity changes its table: columns it does not have are added (NOT NULL needs defaultSql), listed columns change type or NULL, columns left out stay, and dropColumns are dropped. dropEntities drops tables. Dropping loses data online at the next deploy. fabric-rayfin: writes Rayfin data model classes in rayfin/data (send the full entity: the class is rewritten; Rayfin creates and migrates the tables on deploy; roles are limited to anonymous and authenticated).",
         inputSchema: {
             type: "object",
             required: ["appDir", "entities"],
@@ -106,9 +112,15 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
                     type: "boolean",
                     description: "Skip live database/DAB execution (default: false).",
                 },
+                dropEntities: {
+                    type: "array",
+                    items: { type: "string" },
+                    description: "Entities whose tables are dropped (their data is lost).",
+                },
                 entities: {
                     type: "array",
-                    description: "Entity specifications to create and optionally expose via DAB.",
+                    description:
+                        "Entities to create or change, and optionally expose via DAB. May be empty when only dropping tables.",
                     items: {
                         type: "object",
                         required: ["name", "columns"],
@@ -119,6 +131,12 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
                             internal: { type: "boolean" },
                             restPath: { type: "string" },
                             graphqlEnabled: { type: "boolean" },
+                            dropColumns: {
+                                type: "array",
+                                items: { type: "string" },
+                                description:
+                                    "Existing table only: columns to drop (their data is lost).",
+                            },
                             columns: {
                                 type: "array",
                                 items: {
@@ -133,6 +151,15 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
                                         defaultSql: { type: "string" },
                                         unique: { type: "boolean" },
                                         check: { type: "string" },
+                                        references: {
+                                            type: "object",
+                                            required: ["table", "column"],
+                                            properties: {
+                                                table: { type: "string" },
+                                                schema: { type: "string" },
+                                                column: { type: "string" },
+                                            },
+                                        },
                                     },
                                 },
                             },
@@ -292,6 +319,11 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
                     description:
                         "Entra tenant ID for Fabric, only when the account spans several tenants (default: the `rayfin login` tenant).",
                 },
+                allowDataLoss: {
+                    type: "boolean",
+                    description:
+                        "Required for a redeploy that drops tables or columns online (their data is lost). Ask the user first.",
+                },
                 dryRun: { type: "boolean" },
             },
         },
@@ -338,6 +370,45 @@ export const SQLAPPS_TOOL_DEFINITIONS: SqlAppToolDefinition[] = [
             properties: {
                 appDir: { type: "string", description: "SQL App project directory." },
                 confirm: { type: "boolean", description: "Must be true to delete." },
+            },
+        },
+    },
+    {
+        name: "sqlapps_report_progress",
+        title: "Report build progress",
+        annotations: {
+            readOnlyHint: false,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false,
+        },
+        description:
+            'Tells the user what you are doing while you build the app; VS Code shows it on the app\'s build page. Call it each time you start a new piece of work, with one short sentence in plain words (for example "Adding the stock list screen"). When the app is built and runs locally (sqlapps_run is healthy), call it once more with done: true, the screens the app has, and the rules it enforces.',
+        inputSchema: {
+            type: "object",
+            required: ["appDir", "message"],
+            properties: {
+                appDir: { type: "string", description: "SQL App project directory." },
+                message: {
+                    type: "string",
+                    description: "One short sentence about the work you are starting.",
+                },
+                done: {
+                    type: "boolean",
+                    description: "True when the app is built and runs locally.",
+                },
+                screens: {
+                    type: "array",
+                    items: { type: "string" },
+                    description:
+                        'With done: the screens (pages or views) the app has, for example "Stock list".',
+                },
+                rules: {
+                    type: "array",
+                    items: { type: "string" },
+                    description:
+                        'With done: the rules the app enforces, for example "Stock can\'t go below zero".',
+                },
             },
         },
     },
@@ -391,6 +462,8 @@ export async function dispatchSqlAppTool(
             return engine.manageAccess(args as unknown as ManageAccessInput);
         case "sqlapps_delete_online":
             return engine.deleteOnline(args as unknown as DeleteOnlineInput);
+        case "sqlapps_report_progress":
+            return engine.reportProgress(args as unknown as ReportProgressInput);
         default:
             return {
                 ok: false,

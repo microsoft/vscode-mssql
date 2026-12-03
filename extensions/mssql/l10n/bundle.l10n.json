@@ -3273,8 +3273,95 @@
     "Native TypeScript (Tedious)": "Native TypeScript (Tedious)",
     "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.": "The Native TypeScript provider requires Node.js {0} or newer; this host uses {1}.",
     "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.": "The Native TypeScript provider could not be loaded. Reinstall the extension or select SQL Tools Service.",
-    "Apps": "Apps",
-    "Creating the app and handing it to your agent is coming next.": "Creating the app and handing it to your agent is coming next.",
+    "New app": "New app",
+    "Choose where the new app goes": "Choose where the new app goes",
+    "Put the App Here": "Put the App Here",
+    "SQL Apps": "SQL Apps",
+    "Describe the app you want to build.": "Describe the app you want to build.",
+    "The app could not be created: {0}/{0} is the error message": {
+        "message": "The app could not be created: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "Start from the {0} template/Git commit message. {0} is the stack, e.g. React + DAB": {
+        "message": "Start from the {0} template",
+        "comment": ["Git commit message. {0} is the stack, e.g. React + DAB"]
+    },
+    "Open App Page": "Open App Page",
+    "Copilot": "Copilot",
+    "Copilot CLI": "Copilot CLI",
+    "Claude Code": "Claude Code",
+    "Codex": "Codex",
+    "Before you start, read {0}: it says how to build this app with the SQL Apps tools and how to report progress./Sent to Copilot after the user's description. {0} is a file path": {
+        "message": "Before you start, read {0}: it says how to build this app with the SQL Apps tools and how to report progress.",
+        "comment": ["Sent to Copilot after the user's description. {0} is a file path"]
+    },
+    "{0} could not be started from VS Code. The prompt is copied: open {0} in the app folder and paste it./{0} is a coding agent, e.g. Codex": {
+        "message": "{0} could not be started from VS Code. The prompt is copied: open {0} in the app folder and paste it.",
+        "comment": ["{0} is a coding agent, e.g. Codex"]
+    },
+    "Created the app from the {0} template/{0} is the stack, e.g. React + DAB": {
+        "message": "Created the app from the {0} template",
+        "comment": ["{0} is the stack, e.g. React + DAB"]
+    },
+    "Installing packages": "Installing packages",
+    "Starting the local database (SQL container)": "Starting the local database (SQL container)",
+    "The local database did not start: {0}/{0} is the error message": {
+        "message": "The local database did not start: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "Start Docker Desktop (or Podman), then select Try again.": "Start Docker Desktop (or Podman), then select Try again.",
+    "Handing your description to {0}/{0} is a coding agent, e.g. Copilot": {
+        "message": "Handing your description to {0}",
+        "comment": ["{0} is a coding agent, e.g. Copilot"]
+    },
+    "{0} could not be started: {1}/{0} is a coding agent, e.g. Copilot; {1} is the error message": {
+        "message": "{0} could not be started: {1}",
+        "comment": ["{0} is a coding agent, e.g. Copilot; {1} is the error message"]
+    },
+    "Added tables: {0}/{0} is a list of table names": {
+        "message": "Added tables: {0}",
+        "comment": ["{0} is a list of table names"]
+    },
+    "Updated the schema": "Updated the schema",
+    "Schema change failed: {0}/{0} is the error message": {
+        "message": "Schema change failed: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "Started the app on this machine": "Started the app on this machine",
+    "The app did not start: {0}/{0} is the error message": {
+        "message": "The app did not start: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "Stopped the app": "Stopped the app",
+    "Local database is running": "Local database is running",
+    "Data API builder responds": "Data API builder responds",
+    "App responds": "App responds",
+    "App responds at {0}/{0} is a local address, e.g. localhost:5173": {
+        "message": "App responds at {0}",
+        "comment": ["{0} is a local address, e.g. localhost:5173"]
+    },
+    "This check did not pass: {0}/{0} is a check, e.g. App responds at localhost:5173": {
+        "message": "This check did not pass: {0}",
+        "comment": ["{0} is a check, e.g. App responds at localhost:5173"]
+    },
+    "Ask {0} to run the app again, then select Try again./{0} is a coding agent, e.g. Copilot": {
+        "message": "Ask {0} to run the app again, then select Try again.",
+        "comment": ["{0} is a coding agent, e.g. Copilot"]
+    },
+    "The app runs. Waiting for {0} to finish./{0} is a coding agent, e.g. Copilot": {
+        "message": "The app runs. Waiting for {0} to finish.",
+        "comment": ["{0} is a coding agent, e.g. Copilot"]
+    },
+    "The app did not start: {0} {1}/{0} is the error message; {1} is how to fix it": {
+        "message": "The app did not start: {0} {1}",
+        "comment": ["{0} is the error message; {1} is how to fix it"]
+    },
+    "Starting the deploy": "Starting the deploy",
+    "Waiting for you to choose where to deploy": "Waiting for you to choose where to deploy",
+    "The deploy did not finish: {0}/{0} is the error message": {
+        "message": "The deploy did not finish: {0}",
+        "comment": ["{0} is the error message"]
+    },
     "React + DAB": "React + DAB",
     "React + Rayfin": "React + Rayfin",
     "App Service Builder": "App Service Builder",
@@ -3286,11 +3373,182 @@
         "comment": ["{0} is the local app URL, e.g. http://localhost:5173"]
     },
     "Not running": "Not running",
-    "Online": "Online",
     "Not deployed": "Not deployed",
-    "{0} · {1}/{0} is where the app is hosted, e.g. Fabric; {1} is the app URL": {
-        "message": "{0} · {1}",
-        "comment": ["{0} is where the app is hosted, e.g. Fabric; {1} is the app URL"]
+    "Azure": "Azure",
+    "Deploy did not finish": "Deploy did not finish",
+    "Up to date": "Up to date",
+    "Live": "Live",
+    "App": "App",
+    "SQL Apps uses its own Azure CLI sign-in for {0}. Sign in? Your browser opens to finish./{0} is the app name": {
+        "message": "SQL Apps uses its own Azure CLI sign-in for {0}. Sign in? Your browser opens to finish.",
+        "comment": ["{0} is the app name"]
+    },
+    "Sign In": "Sign In",
+    "Signing in to the Azure CLI. Finish in your browser.": "Signing in to the Azure CLI. Finish in your browser.",
+    "Starting or stopping": "Starting or stopping",
+    "Stopping {0} online/{0} is the app name": {
+        "message": "Stopping {0} online",
+        "comment": ["{0} is the app name"]
+    },
+    "Starting {0} online/{0} is the app name": {
+        "message": "Starting {0} online",
+        "comment": ["{0} is the app name"]
+    },
+    "The online app did not change: {0}/{0} is the error message": {
+        "message": "The online app did not change: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "1 change not online": "1 change not online",
+    "{0} changes not online/{0} is a number of changed files, more than 1": {
+        "message": "{0} changes not online",
+        "comment": ["{0} is a number of changed files, more than 1"]
+    },
+    "1 file on this machine changed since the last deploy. Deploy Changes updates the app online.": "1 file on this machine changed since the last deploy. Deploy Changes updates the app online.",
+    "{0} files on this machine changed since the last deploy. Deploy Changes updates the app online./{0} is a number of files, more than 1": {
+        "message": "{0} files on this machine changed since the last deploy. Deploy Changes updates the app online.",
+        "comment": ["{0} is a number of files, more than 1"]
+    },
+    "SQL database in Fabric": "SQL database in Fabric",
+    "Can't show the database": "Can't show the database",
+    "Node.js": "Node.js",
+    "Docker": "Docker",
+    ".NET SDK": ".NET SDK",
+    "Data API builder CLI": "Data API builder CLI",
+    "Azure CLI": "Azure CLI",
+    "Rayfin CLI": "Rayfin CLI",
+    "Not installed": "Not installed",
+    "Not installed. Needed to deploy.": "Not installed. Needed to deploy.",
+    "Needs the .NET SDK": "Needs the .NET SDK",
+    "Installing...": "Installing...",
+    "Install failed": "Install failed",
+    "Version {0} is too old/{0} is a version number": {
+        "message": "Version {0} is too old",
+        "comment": ["{0} is a version number"]
+    },
+    "{0} is not installed./{0} is a tool, e.g. Node.js or Docker": {
+        "message": "{0} is not installed.",
+        "comment": ["{0} is a tool, e.g. Node.js or Docker"]
+    },
+    "{0} is not running./{0} is a tool, e.g. Docker": {
+        "message": "{0} is not running.",
+        "comment": ["{0} is a tool, e.g. Docker"]
+    },
+    "{0} {1} is too old. SQL Apps needs version {2} or newer./{0} is a tool, e.g. Node.js; {1} its version; {2} the oldest version that works": {
+        "message": "{0} {1} is too old. SQL Apps needs version {2} or newer.",
+        "comment": [
+            "{0} is a tool, e.g. Node.js; {1} its version; {2} the oldest version that works"
+        ]
+    },
+    "Install {0}, restart VS Code, then select Try again./{0} is a tool, e.g. Node.js": {
+        "message": "Install {0}, restart VS Code, then select Try again.",
+        "comment": ["{0} is a tool, e.g. Node.js"]
+    },
+    "Start {0}, then select Try again./{0} is a tool, e.g. Docker": {
+        "message": "Start {0}, then select Try again.",
+        "comment": ["{0} is a tool, e.g. Docker"]
+    },
+    "Installing {0} failed: {1}/{0} is a tool, e.g. Data API builder CLI; {1} the error": {
+        "message": "Installing {0} failed: {1}",
+        "comment": ["{0} is a tool, e.g. Data API builder CLI; {1} the error"]
+    },
+    "it was installed, but VS Code can't find it yet.": "it was installed, but VS Code can't find it yet.",
+    "Online on {0}/{0} is where the app is deployed, e.g. App Service Builder or Fabric": {
+        "message": "Online on {0}",
+        "comment": ["{0} is where the app is deployed, e.g. App Service Builder or Fabric"]
+    },
+    "App, Azure SQL database and its data": "App, Azure SQL database and its data",
+    "App, SQL database in Fabric and its data": "App, SQL database in Fabric and its data",
+    "In Fabric": "In Fabric",
+    "The development database in Fabric and its data": "The development database in Fabric and its data",
+    "On this machine": "On this machine",
+    "Local database and its data": "Local database and its data",
+    "Project folder": "Project folder",
+    "{0}, to the Recycle Bin/{0} is a folder, e.g. SqlApps/my-app": {
+        "message": "{0}, to the Recycle Bin",
+        "comment": ["{0} is a folder, e.g. SqlApps/my-app"]
+    },
+    "{0}, to the Trash/{0} is a folder, e.g. SqlApps/my-app": {
+        "message": "{0}, to the Trash",
+        "comment": ["{0} is a folder, e.g. SqlApps/my-app"]
+    },
+    "Open in this window. Close the folder to delete it.": "Open in this window. Close the folder to delete it.",
+    "New table": "New table",
+    "New column": "New column",
+    "Removed": "Removed",
+    "Now required": "Now required",
+    "Now optional": "Now optional",
+    "Now {0}/A column's new SQL type, e.g. nvarchar(200)": {
+        "message": "Now {0}",
+        "comment": ["A column's new SQL type, e.g. nvarchar(200)"]
+    },
+    "New screen": "New screen",
+    "API for {0}/{0} is a list of table names": {
+        "message": "API for {0}",
+        "comment": ["{0} is a list of table names"]
+    },
+    "{0} commit(s)/{0} is a number of Git commits not online yet": {
+        "message": "{0} commit(s)",
+        "comment": ["{0} is a number of Git commits not online yet"]
+    },
+    "The app online: the Azure resource group {0}, with its database and data/{0} is an Azure resource group name": {
+        "message": "The app online: the Azure resource group {0}, with its database and data",
+        "comment": ["{0} is an Azure resource group name"]
+    },
+    "The app online: its Fabric items, with its SQL database and data": "The app online: its Fabric items, with its SQL database and data",
+    "The app's development backend in Fabric, with its SQL database and data": "The app's development backend in Fabric, with its SQL database and data",
+    "The app running on this machine (stopped)": "The app running on this machine (stopped)",
+    "SQL Apps' Azure CLI is not signed in to the app's subscription.": "SQL Apps' Azure CLI is not signed in to the app's subscription.",
+    "Stopped when VS Code closed.": "Stopped when VS Code closed.",
+    "Kept: only this folder records the app online, and the record could not be saved elsewhere ({0}). Try again after the app online is deleted./{0} is the error message": {
+        "message": "Kept: only this folder records the app online, and the record could not be saved elsewhere ({0}). Try again after the app online is deleted.",
+        "comment": ["{0} is the error message"]
+    },
+    "{0} was not fully deleted: {1} part(s) are left. Try them again from the app's page./{0} is the app name{1} is a number of parts, e.g. 1": {
+        "message": "{0} was not fully deleted: {1} part(s) are left. Try them again from the app's page.",
+        "comment": ["{0} is the app name", "{1} is a number of parts, e.g. 1"]
+    },
+    "Show": "Show",
+    "Something still has files open in the folder: a terminal, an editor, or a running program. Close it, then try again. ({0})/{0} is the system error message": {
+        "message": "Something still has files open in the folder: a terminal, an editor, or a running program. Close it, then try again. ({0})",
+        "comment": ["{0} is the system error message"]
+    },
+    "The local database {0}, with its data/{0} is a database name": {
+        "message": "The local database {0}, with its data",
+        "comment": ["{0} is a database name"]
+    },
+    "The folder {0} (moved to the Recycle Bin or Trash)/{0} is a folder path": {
+        "message": "The folder {0} (moved to the Recycle Bin or Trash)",
+        "comment": ["{0} is a folder path"]
+    },
+    "Deleted {0}./{0} is the app name": {
+        "message": "Deleted {0}.",
+        "comment": ["{0} is the app name"]
+    },
+    "Deploying {0} drops tables or columns online. Their data is lost./{0} is the app name": {
+        "message": "Deploying {0} drops tables or columns online. Their data is lost.",
+        "comment": ["{0} is the app name"]
+    },
+    "Dropped: {0}/{0} is a list of tables and Table.Column names": {
+        "message": "Dropped: {0}",
+        "comment": ["{0} is a list of tables and Table.Column names"]
+    },
+    "The local database is not set up yet. Start the app to create it.": "The local database is not set up yet. Start the app to create it.",
+    "The online database can't be shown in the Apps view. Check the Apps view for the reason.": "The online database can't be shown in the Apps view. Check the Apps view for the reason.",
+    "The app's Fabric workspace has no SQL database named {0}./{0} is the app's name in Fabric": {
+        "message": "The app's Fabric workspace has no SQL database named {0}.",
+        "comment": ["{0} is the app's name in Fabric"]
+    },
+    "Starting {0}/{0} is the app name": {
+        "message": "Starting {0}",
+        "comment": ["{0} is the app name"]
+    },
+    "Stopping {0}/{0} is the app name": {
+        "message": "Stopping {0}",
+        "comment": ["{0} is the app name"]
+    },
+    "The app did not stop: {0}/{0} is the error message": {
+        "message": "The app did not stop: {0}",
+        "comment": ["{0} is the error message"]
     },
     "Stack: {0}/{0} is e.g. Rayfin": {
         "message": "Stack: {0}",
@@ -3538,7 +3796,6 @@
     "{0} traces · {1} events": "{0} traces · {1} events",
     "{0} included trace files, {1} included events": "{0} included trace files, {1} included events",
     "Trace folder is scanned when the Sessions tab is opened.": "Trace folder is scanned when the Sessions tab is opened.",
-    "Live": "Live",
     "vscode-mssql · copilot-completion-debug": "vscode-mssql · copilot-completion-debug",
     "Close": "Close",
     "Custom system prompt": "Custom system prompt",
@@ -3807,7 +4064,6 @@
     "Copy error details": "Copy error details",
     "Get Started": "Get Started",
     "Warning": "Warning",
-    "Sign In": "Sign In",
     "Database name must be 128 characters or fewer": "Database name must be 128 characters or fewer",
     "Previous": "Previous",
     "Step {0} of {1}/{0} is the current step number{1} is the total number of steps": {
@@ -5265,7 +5521,6 @@
     "This deployment no longer exists.": "This deployment no longer exists.",
     "Missing": "Missing",
     "DAB CLI": "DAB CLI",
-    "Docker": "Docker",
     "{0} · Port {1} · {2}/{0} is where the deployment runs, such as DAB CLI{1} is the port number{2} is when it was deployed, such as 'Deployed 6 hours ago'": {
         "message": "{0} · Port {1} · {2}",
         "comment": [
@@ -5336,7 +5591,6 @@
     "Restart the deployment to use these endpoints.": "Restart the deployment to use these endpoints.",
     "Local Docker container": "Local Docker container",
     "Run the API in a Docker container on this machine.": "Run the API in a Docker container on this machine.",
-    "Data API builder CLI": "Data API builder CLI",
     "Run the API as a local process.": "Run the API as a local process.",
     "Reset the configuration to the schema defaults": "Reset the configuration to the schema defaults",
     "Reset DAB configuration?": "Reset DAB configuration?",
@@ -5559,7 +5813,6 @@
     "SQL Server container": "SQL Server container",
     "Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.": "Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.",
     "Create a SQL database in Fabric": "Create a SQL database in Fabric",
-    "SQL database in Fabric": "SQL database in Fabric",
     "A fully managed database that auto-scales, auto-tunes, and copies your data to OneLake automatically. Best for apps whose data also powers analytics and reporting in Microsoft Fabric.": "A fully managed database that auto-scales, auto-tunes, and copies your data to OneLake automatically. Best for apps whose data also powers analytics and reporting in Microsoft Fabric.",
     "Loading local containers...": "Loading local containers...",
     "Instant Container Setup": "Instant Container Setup",
@@ -6957,34 +7210,49 @@
     "Please choose a backup file to load restore plan": "Please choose a backup file to load restore plan",
     "Please choose a blob to load restore plan": "Please choose a blob to load restore plan",
     "What do you want to build?": "What do you want to build?",
-    "Back to Apps": "Back to Apps",
     "Describe your app": "Describe your app",
     "Describe the app: who uses it, what they record, and the rules. Say what to build first.": "Describe the app: who uses it, what they record, and the rules. Say what to build first.",
-    "Create app": "Create app",
-    "Stack": "Stack",
-    "Azure SQL": "Azure SQL",
-    "Fabric SQL database": "Fabric SQL database",
-    "Local SQL container while you build · {0} when deployed/{0} is the product name Azure SQL, shown in bold": {
-        "message": "Local SQL container while you build · {0} when deployed",
-        "comment": ["{0} is the product name Azure SQL, shown in bold"]
-    },
-    "Local SQL container on this machine": "Local SQL container on this machine",
-    "{0}, used while you build and when deployed/{0} is the product name Fabric SQL database, shown in bold": {
-        "message": "{0}, used while you build and when deployed",
-        "comment": ["{0} is the product name Fabric SQL database, shown in bold"]
-    },
+    "Build app": "Build app",
+    "Creating the app...": "Creating the app...",
+    "App options": "App options",
+    "React + Vite": "React + Vite",
+    "Web app + API": "Web app + API",
+    "React and Vite with Data API builder. A local SQL container while you build, Azure SQL when deployed.": "React and Vite with Data API builder. A local SQL container while you build, Azure SQL when deployed.",
+    "Rayfin": "Rayfin",
+    "Fabric app": "Fabric app",
+    "React with a Fabric data app. A SQL database in Fabric while you build and when deployed.": "React with a Fabric data app. A SQL database in Fabric while you build and when deployed.",
+    "Runs in": "Runs in",
+    "This machine": "This machine",
+    "Dev container": "Dev container",
+    "Coming soon": "Coming soon",
+    "Free allowance": "Free allowance",
     "Agent": "Agent",
-    "Copilot": "Copilot",
-    "Copilot CLI": "Copilot CLI",
-    "Claude Code": "Claude Code",
-    "Codex": "Codex",
-    "Not installed": "Not installed",
     "Looking for agents...": "Looking for agents...",
     "Deploy to": "Deploy to",
     "Local only": "Local only",
-    "Runs on this machine": "Runs on this machine",
-    "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.": "Rayfin apps deploy to Fabric, in the workspace the app creates on its first run.",
     "Start from an example": "Start from an example",
+    "Try:": "Try:",
+    "Put it on": "Put it on",
+    "A React web app with an API, on Azure SQL. A local SQL container while you build.": "A React web app with an API, on Azure SQL. A local SQL container while you build.",
+    "Rayfin app": "Rayfin app",
+    "A Fabric data app (Rayfin) with a SQL database in Fabric, while you build and when deployed.": "A Fabric data app (Rayfin) with a SQL database in Fabric, while you build and when deployed.",
+    "Accent": "Accent",
+    "Agent picks": "Agent picks",
+    "The agent picks the layout that fits your description.": "The agent picks the layout that fits your description.",
+    "A sidebar, and each table as a searchable list with a detail panel. For records you look up and edit.": "A sidebar, and each table as a searchable list with a detail panel. For records you look up and edit.",
+    "Dashboard": "Dashboard",
+    "An overview first: totals, a breakdown, activity, and what needs attention. For tracking and monitoring.": "An overview first: totals, a breakdown, activity, and what needs attention. For tracking and monitoring.",
+    "Board": "Board",
+    "Cards in columns by status; drag a card to move it on. For approvals, requests, and tickets.": "Cards in columns by status; drag a card to move it on. For approvals, requests, and tickets.",
+    "Calendar": "Calendar",
+    "A month calendar by date. For reservations, schedules, and events.": "A month calendar by date. For reservations, schedules, and events.",
+    "Data grid": "Data grid",
+    "Dense tables with sorting, search, and paging; rows edit in a side panel. For admins and bulk work.": "Dense tables with sorting, search, and paging; rows edit in a side panel. For admins and bulk work.",
+    "Blue": "Blue",
+    "Teal": "Teal",
+    "Purple": "Purple",
+    "Orange": "Orange",
+    "Gray": "Gray",
     "Stock tracking": "Stock tracking",
     "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.": "Stock across our three warehouses. Staff record adjustments with a reason; managers see items below their reorder level. Reject adjustments that would take stock below zero. First, build recording an adjustment and the low-stock list.",
     "Equipment reservations": "Equipment reservations",
@@ -6993,20 +7261,236 @@
     "Expense claims for our team. Staff submit a claim with an amount, a category, and a note; their manager approves or rejects it with a comment. Claims over 500 need a second approver. First, build submitting a claim and the manager's approval queue.": "Expense claims for our team. Staff submit a claim with an amount, a category, and a note; their manager approves or rejects it with a comment. Claims over 500 need a second approver. First, build submitting a claim and the manager's approval queue.",
     "Event sign-up": "Event sign-up",
     "Sign-ups for our internal events. Organizers create an event with a date and a seat limit; people sign up until it is full, then join a waitlist. First, build the event list and signing up.": "Sign-ups for our internal events. Organizers create an event with a date and a seat limit; people sign up until it is full, then join a waitlist. First, build the event list and signing up.",
-    "Build an app on SQL": "Build an app on SQL",
-    "New app": "New app",
-    "Add existing app": "Add existing app",
-    "Your apps": "Your apps",
-    "Open {0}, {1}, {2}/Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)": {
-        "message": "Open {0}, {1}, {2}",
-        "comment": [
-            "Accessible name of an app card. {0} is the app name, {1} its stack (e.g. Rayfin), {2} its status (e.g. Fabric, Running, Local)"
-        ]
+    "Set up": "Set up",
+    "Check": "Check",
+    "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). App Service Builder charges, if any, go to the subscription.": "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). App Service Builder charges, if any, go to the subscription.",
+    "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). Container Apps has a free monthly grant; use beyond it, and the container registry (Basic), are charged to the subscription.": "Cost: the database uses the Azure SQL free offer (10 free databases per subscription; it pauses when it has used its free monthly amount). Container Apps has a free monthly grant; use beyond it, and the container registry (Basic), are charged to the subscription.",
+    "Cost: the app and its SQL database use the workspace's Fabric capacity.": "Cost: the app and its SQL database use the workspace's Fabric capacity.",
+    "Resource group": "Resource group",
+    "The app's own workspace (new)": "The app's own workspace (new)",
+    "Choose an account": "Choose an account",
+    "Choose a tenant": "Choose a tenant",
+    "Choose a subscription": "Choose a subscription",
+    "{0} (you can't create resource groups here)/{0} is an Azure subscription name": {
+        "message": "{0} (you can't create resource groups here)",
+        "comment": ["{0} is an Azure subscription name"]
     },
-    "New apps are saved in {0}/{0} is a folder path": {
-        "message": "New apps are saved in {0}",
-        "comment": ["{0} is a folder path"]
+    "{0} (no Fabric capacity)/{0} is a Fabric workspace name": {
+        "message": "{0} (no Fabric capacity)",
+        "comment": ["{0} is a Fabric workspace name"]
     },
+    "Checking the {0} sign-in.../{0} is a command-line tool, e.g. Azure CLI": {
+        "message": "Checking the {0} sign-in...",
+        "comment": ["{0} is a command-line tool, e.g. Azure CLI"]
+    },
+    "The deploy uses the {0}. Sign it in to this tenant./{0} is a command-line tool, e.g. Azure CLI": {
+        "message": "The deploy uses the {0}. Sign it in to this tenant.",
+        "comment": ["{0} is a command-line tool, e.g. Azure CLI"]
+    },
+    "Finish the {0} sign-in in your browser./{0} is a command-line tool, e.g. Azure CLI": {
+        "message": "Finish the {0} sign-in in your browser.",
+        "comment": ["{0} is a command-line tool, e.g. Azure CLI"]
+    },
+    "{0} is signed in./{0} is a command-line tool, e.g. Rayfin CLI": {
+        "message": "{0} is signed in.",
+        "comment": ["{0} is a command-line tool, e.g. Rayfin CLI"]
+    },
+    "{0} is signed in as {1}./{0} is a command-line tool, e.g. Azure CLI; {1} is an account": {
+        "message": "{0} is signed in as {1}.",
+        "comment": ["{0} is a command-line tool, e.g. Azure CLI; {1} is an account"]
+    },
+    "The {0} did not sign in: {1}/{0} is a command-line tool, e.g. Azure CLI; {1} is the error": {
+        "message": "The {0} did not sign in: {1}",
+        "comment": ["{0} is a command-line tool, e.g. Azure CLI; {1} is the error"]
+    },
+    "Open online": "Open online",
+    "{0} has not changed the app for 5 minutes. It may be waiting for you in its chat, or it stopped./{0} is the agent, e.g. GitHub Copilot": {
+        "message": "{0} has not changed the app for 5 minutes. It may be waiting for you in its chat, or it stopped.",
+        "comment": ["{0} is the agent, e.g. GitHub Copilot"]
+    },
+    "Show {0}/{0} is the agent, e.g. GitHub Copilot": {
+        "message": "Show {0}",
+        "comment": ["{0} is the agent, e.g. GitHub Copilot"]
+    },
+    "Waiting for {0} to start/{0} is a coding agent, e.g. Copilot": {
+        "message": "Waiting for {0} to start",
+        "comment": ["{0} is a coding agent, e.g. Copilot"]
+    },
+    "Added table {0}/{0} is a table name, shown in bold": {
+        "message": "Added table {0}",
+        "comment": ["{0} is a table name, shown in bold"]
+    },
+    "Added tables {0}/{0} is a list of table names, shown in bold": {
+        "message": "Added tables {0}",
+        "comment": ["{0} is a list of table names, shown in bold"]
+    },
+    "{0} elapsed/Accessible text for a timer. {0} is e.g. 4:12": {
+        "message": "{0} elapsed",
+        "comment": ["Accessible text for a timer. {0} is e.g. 4:12"]
+    },
+    "{0} table/{0} is a number of database tables": {
+        "message": "{0} table",
+        "comment": ["{0} is a number of database tables"]
+    },
+    "{0} tables/{0} is a number of database tables": {
+        "message": "{0} tables",
+        "comment": ["{0} is a number of database tables"]
+    },
+    "new": "new",
+    "Changed": "Changed",
+    "FK": "FK",
+    "Refers to {0}/Tooltip of a foreign key column. {0} is a table name": {
+        "message": "Refers to {0}",
+        "comment": ["Tooltip of a foreign key column. {0} is a table name"]
+    },
+    "{0} has the error and is trying again. You don't need to do anything./{0} is a coding agent, e.g. Copilot": {
+        "message": "{0} has the error and is trying again. You don't need to do anything.",
+        "comment": ["{0} is a coding agent, e.g. Copilot"]
+    },
+    "Try again": "Try again",
+    "{0} minute/{0} is a number": {
+        "message": "{0} minute",
+        "comment": ["{0} is a number"]
+    },
+    "{0} minutes/{0} is a number": {
+        "message": "{0} minutes",
+        "comment": ["{0} is a number"]
+    },
+    "less than a minute": "less than a minute",
+    "Checks": "Checks",
+    "Open app": "Open app",
+    "Deploy to {0}/{0} is a host, e.g. App Service Builder": {
+        "message": "Deploy to {0}",
+        "comment": ["{0} is a host, e.g. App Service Builder"]
+    },
+    "Review changes": "Review changes",
+    "This app runs on this machine only.": "This app runs on this machine only.",
+    "Online": "Online",
+    "Starting...": "Starting...",
+    "Stopping...": "Stopping...",
+    "on {0}/{0} is a database server name": {
+        "message": "on {0}",
+        "comment": ["{0} is a database server name"]
+    },
+    "Show in file explorer": "Show in file explorer",
+    "More actions": "More actions",
+    "Delete App...": "Delete App...",
+    "Deleting {0}/{0} is the app name": {
+        "message": "Deleting {0}",
+        "comment": ["{0} is the app name"]
+    },
+    "{0} of {1}/Deletion progress: {0} is the part being deleted, {1} the number of parts": {
+        "message": "{0} of {1}",
+        "comment": ["Deletion progress: {0} is the part being deleted, {1} the number of parts"]
+    },
+    "Deleted {0}/{0} is the app name": {
+        "message": "Deleted {0}",
+        "comment": ["{0} is the app name"]
+    },
+    "Everything listed below is gone. The folder is in the Recycle Bin or Trash.": "Everything listed below is gone. The folder is in the Recycle Bin or Trash.",
+    "{0} was not fully deleted/{0} is the app name": {
+        "message": "{0} was not fully deleted",
+        "comment": ["{0} is the app name"]
+    },
+    "{0} of {1} parts are left. The other parts were deleted./{0} and {1} are numbers of parts, e.g. 1 of 4": {
+        "message": "{0} of {1} parts are left. The other parts were deleted.",
+        "comment": ["{0} and {1} are numbers of parts, e.g. 1 of 4"]
+    },
+    "Waiting": "Waiting",
+    "Not deleted": "Not deleted",
+    "Forget the parts left. You delete them yourself.": "Forget the parts left. You delete them yourself.",
+    "Deploy again": "Deploy again",
+    "The last deploy did not finish.": "The last deploy did not finish.",
+    "{0} change not online/{0} is a number of changes": {
+        "message": "{0} change not online",
+        "comment": ["{0} is a number of changes"]
+    },
+    "{0} changes not online/{0} is a number of changes": {
+        "message": "{0} changes not online",
+        "comment": ["{0} is a number of changes"]
+    },
+    "Deploying...": "Deploying...",
+    "Terminal": "Terminal",
+    "Open in VS Code": "Open in VS Code",
+    "Build steps": "Build steps",
+    "Building": "Building",
+    "Checking": "Checking",
+    "Local SQL": "Local SQL",
+    "running": "running",
+    "starting": "starting",
+    "stopped": "stopped",
+    "Deploys after build": "Deploys after build",
+    "Not up to date": "Not up to date",
+    "Deploying": "Deploying",
+    "Not set up": "Not set up",
+    "Ready": "Ready",
+    "Sign in to Azure": "Sign in to Azure",
+    "Sign in to Fabric": "Sign in to Fabric",
+    "Sign in now and it deploys as soon as the build is done.": "Sign in now and it deploys as soon as the build is done.",
+    "Sign in to deploy the app.": "Sign in to deploy the app.",
+    "The sign-in did not finish: {0}/{0} is the error message": {
+        "message": "The sign-in did not finish: {0}",
+        "comment": ["{0} is the error message"]
+    },
+    "Choose where to deploy the app.": "Choose where to deploy the app.",
+    "Choose...": "Choose...",
+    "Not chosen": "Not chosen",
+    "Checking your sign-in...": "Checking your sign-in...",
+    "Finish signing in in your browser.": "Finish signing in in your browser.",
+    "Azure SQL, free": "Azure SQL, free",
+    "created on deploy": "created on deploy",
+    "deploying": "deploying",
+    "online": "online",
+    "Data is kept, except where marked": "Data is kept, except where marked",
+    "Update online": "Update online",
+    "Updating...": "Updating...",
+    "Review": "Review",
+    "Deletes data": "Deletes data",
+    "Tables appear here as they are added.": "Tables appear here as they are added.",
+    "changed": "changed",
+    "removed": "removed",
+    "Activity": "Activity",
+    "1 step/{0} is a number of steps the agent took": {
+        "message": "1 step",
+        "comment": ["{0} is a number of steps the agent took"]
+    },
+    "{0} steps/{0} is a number of steps the agent took": {
+        "message": "{0} steps",
+        "comment": ["{0} is a number of steps the agent took"]
+    },
+    "Ready in {0}/How long the build took. {0} is e.g. 9 minutes": {
+        "message": "Ready in {0}",
+        "comment": ["How long the build took. {0} is e.g. 9 minutes"]
+    },
+    "1 file/{0} is a number of files the agent changed": {
+        "message": "1 file",
+        "comment": ["{0} is a number of files the agent changed"]
+    },
+    "{0} files/{0} is a number of files the agent changed": {
+        "message": "{0} files",
+        "comment": ["{0} is a number of files the agent changed"]
+    },
+    "Delete {0}?/{0} is the app name": {
+        "message": "Delete {0}?",
+        "comment": ["{0} is the app name"]
+    },
+    "Choose what to remove. This can't be undone.": "Choose what to remove. This can't be undone.",
+    "The folder holds the record of the app online and on this machine, so they are deleted with it.": "The folder holds the record of the app online and on this machine, so they are deleted with it.",
+    "Online data is deleted for good.": "Online data is deleted for good.",
+    "Local data is deleted for good.": "Local data is deleted for good.",
+    "Type {0} to confirm./{0} is the app name, which the user types": {
+        "message": "Type {0} to confirm.",
+        "comment": ["{0} is the app name, which the user types"]
+    },
+    "Delete 1 item/{0} is a number of parts of the app to delete": {
+        "message": "Delete 1 item",
+        "comment": ["{0} is a number of parts of the app to delete"]
+    },
+    "Delete {0} items/{0} is a number of parts of the app to delete": {
+        "message": "Delete {0} items",
+        "comment": ["{0} is a number of parts of the app to delete"]
+    },
+    "The parts listed below are deleted.": "The parts listed below are deleted.",
     "Connect a database, start from a template, or learn something new.": "Connect a database, start from a template, or learn something new.",
     "v{0}/{0} is the extension version, e.g. 1.46.0": {
         "message": "v{0}",
@@ -7038,7 +7522,6 @@
     },
     "Add to GitHub Copilot": "Add to GitHub Copilot",
     "Manage plugin": "Manage plugin",
-    "Installing...": "Installing...",
     "Give GitHub Copilot Azure SQL expertise to help you connect your app, design schemas, write queries, add vector search, and troubleshoot database issues.": "Give GitHub Copilot Azure SQL expertise to help you connect your app, design schemas, write queries, add vector search, and troubleshoot database issues.",
     "Microsoft SQL migration": "Microsoft SQL migration",
     "Let GitHub Copilot guide your migration from assessment through validation — recommend a target and method, build the prerequisite plan, size the Azure SQL SKU, run the migration, and validate the data afterwards.": "Let GitHub Copilot guide your migration from assessment through validation — recommend a target and method, build the prerequisite plan, size the Azure SQL SKU, run the migration, and validate the data afterwards.",
@@ -7200,14 +7683,12 @@
     "The workspace already has a dev container configuration.": "The workspace already has a dev container configuration.",
     "Open VS Code in container": "Open VS Code in container",
     "Opening builds the container and reloads this window inside it.": "Opening builds the container and reloads this window inside it.",
-    "Set up": "Set up",
     "Could not write the configuration.": "Could not write the configuration.",
     "Setup was canceled. No files were overwritten.": "Setup was canceled. No files were overwritten.",
     "Opened the Dev Containers extension's template picker instead.": "Opened the Dev Containers extension's template picker instead.",
     "Dev container configuration": "Dev container configuration",
     "Writes this template's .devcontainer files into the current workspace.": "Writes this template's .devcontainer files into the current workspace.",
     "Recheck": "Recheck",
-    "Ready": "Ready",
     "Not found": "Not found",
     "Checking...": "Checking...",
     "Learn more about this template": "Learn more about this template",

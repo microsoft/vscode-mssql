@@ -18,14 +18,22 @@ import {
     deleteFabricItem,
     readActiveRayfinDeployment,
 } from "./fabricAccess";
-import { listMigrations, readDabConfig, writeSqlAppConfig } from "./projectStore";
+import {
+    keepDeployedTree,
+    listMigrations,
+    readDabConfig,
+    snapshotWorkingTree,
+    writeSqlAppConfig,
+} from "./projectStore";
+import { azureCliEnv } from "./azCliConfig";
 import { RunLogger } from "./runLog";
+import { forgetDeployedSchema, saveDeployedSchema } from "./schemaState";
 
 const execFileAsync = promisify(execFile);
 
 const BUILDER_API_VERSION = "2026-09-01-preview";
 /** Microsoft Data API builder version installed into Builder web components. */
-const DAB_VERSION = "2.1.7";
+export const DAB_VERSION = "2.1.7";
 
 /**
  * Connection string DAB uses to reach Azure SQL as the app's managed identity.
@@ -68,7 +76,9 @@ async function runCmd(
     const finalArgs = useShell && process.platform === "win32" ? args.map(quoteForCmd) : args;
     const { stdout, stderr } = await execFileAsync(command, finalArgs, {
         cwd: options.cwd,
-        env: options.env ?? process.env,
+        // az runs with SQL Apps' own sign-in when one is set (see azCliConfig).
+        env:
+            options.env ?? (command === "az" || command === "sqlcmd" ? azureCliEnv() : process.env),
         timeout: options.timeoutMs ?? 300000,
         maxBuffer: 20 * 1024 * 1024,
         shell: useShell,
@@ -754,6 +764,55 @@ async function deployToAppServiceBuilder(
         `Entra sign-in required; app registration ${entraApp.appId}; access granted to ${ctx.userUpn}.`,
     );
 
+    const liveUrl = await uploadAndActivateBuilder(
+        appDir,
+        ctx.subscriptionId,
+        rg,
+        region,
+        builderAppName,
+        staticDir,
+        token,
+        logger,
+        t0,
+    );
+
+    return {
+        host: "app-service-builder",
+        region,
+        url: liveUrl,
+        apiUrl: liveUrl ? `${liveUrl.replace(/\/$/, "")}/api` : undefined,
+        resourceGroup: rg,
+        entraAppId: entraApp.appId,
+        entraAppObjectId: entraApp.appObjectId,
+        entraServicePrincipalId: entraApp.servicePrincipalId,
+        sqlServerFqdn: sqlInfo.sqlServerFqdn,
+        builderAppName,
+        identityName: sqlInfo.identityName,
+        tenantId: ctx.tenantId,
+        subscriptionId: ctx.subscriptionId,
+        sqlAdminUpn: ctx.userUpn,
+        lastDeployedMigration: migInfo.lastMigrationNumber,
+        lastDeployedAt: new Date().toISOString(),
+    };
+}
+
+/**
+ * Packages the UI and Data API builder, uploads them to the Builder app, activates the new
+ * version, and checks that sign-in is enforced. Returns the app's URL.
+ */
+async function uploadAndActivateBuilder(
+    appDir: string,
+    subscriptionId: string,
+    rg: string,
+    region: string,
+    builderAppName: string,
+    staticDir: string,
+    token: string,
+    logger: RunLogger,
+    t0: number,
+): Promise<string | undefined> {
+    const appArmUrl = `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${rg}/providers/Microsoft.Web/builderApps/${builderAppName}?api-version=${BUILDER_API_VERSION}`;
+    const ctx = { subscriptionId };
     const tPkg = Date.now();
     // Stage the ZIP:
     //   static/  pre-built UI, served by Builder at /
@@ -923,19 +982,7 @@ async function deployToAppServiceBuilder(
             `Deployed to App Service Builder: ${liveUrl ?? builderAppName}`,
         );
 
-        return {
-            host: "app-service-builder",
-            region,
-            url: liveUrl,
-            apiUrl: liveUrl ? `${liveUrl.replace(/\/$/, "")}/api` : undefined,
-            resourceGroup: rg,
-            entraAppId: entraApp.appId,
-            entraAppObjectId: entraApp.appObjectId,
-            entraServicePrincipalId: entraApp.servicePrincipalId,
-            sqlServerFqdn: sqlInfo.sqlServerFqdn,
-            lastDeployedMigration: migInfo.lastMigrationNumber,
-            lastDeployedAt: new Date().toISOString(),
-        };
+        return liveUrl;
     } finally {
         fs.rmSync(stageDir, { recursive: true, force: true });
         if (fs.existsSync(zipPath)) {
@@ -954,6 +1001,8 @@ async function buildContainerImagesInAcr(
     dabInternalHost: string,
     sqlappsVersion: string,
     logger: RunLogger,
+    /** Build into this registry instead of creating one (a redeploy). */
+    existingAcrName?: string,
 ): Promise<{
     acrName: string;
     acrServer: string;
@@ -963,25 +1012,28 @@ async function buildContainerImagesInAcr(
     dabImage: string;
 }> {
     const t0 = Date.now();
-    const acrName = `acr${workload}${suffix}`.replace(/[^a-z0-9]/g, "").slice(0, 40);
-    await runCmd("az", [
-        "acr",
-        "create",
-        "--resource-group",
-        resourceGroup,
-        "--name",
-        acrName,
-        "--location",
-        region,
-        "--sku",
-        "Basic",
-        "--admin-enabled",
-        "true",
-        "--tags",
-        `sqlapps-version=${sqlappsVersion}`,
-        "-o",
-        "none",
-    ]);
+    const acrName =
+        existingAcrName ?? `acr${workload}${suffix}`.replace(/[^a-z0-9]/g, "").slice(0, 40);
+    if (!existingAcrName) {
+        await runCmd("az", [
+            "acr",
+            "create",
+            "--resource-group",
+            resourceGroup,
+            "--name",
+            acrName,
+            "--location",
+            region,
+            "--sku",
+            "Basic",
+            "--admin-enabled",
+            "true",
+            "--tags",
+            `sqlapps-version=${sqlappsVersion}`,
+            "-o",
+            "none",
+        ]);
+    }
     const acrServer = `${acrName}.azurecr.io`;
     const webImage = `${acrServer}/web:${suffix}`;
     const dabImage = `${acrServer}/dab:${suffix}`;
@@ -1369,6 +1421,12 @@ async function deployToContainerApps(
         apiUrl: `${liveUrl}/api`,
         resourceGroup: rg,
         sqlServerFqdn: sqlInfo.sqlServerFqdn,
+        tenantId: ctx.tenantId,
+        subscriptionId: ctx.subscriptionId,
+        sqlAdminUpn: ctx.userUpn,
+        containerAppNames: [webAppName, dabAppName],
+        acrName: acrInfo.acrName,
+        identityName: sqlInfo.identityName,
         entraAppId: entraApp.appId,
         entraAppObjectId: entraApp.appObjectId,
         entraServicePrincipalId: entraApp.servicePrincipalId,
@@ -1429,11 +1487,17 @@ async function deployToFabricRayfin(
 
     const t0 = Date.now();
     const args = ["up", "--yes", "--json"];
-    if (input.fabricWorkspace) {
+    if (input.fabricWorkspaceId) {
+        args.push("--workspace-id", input.fabricWorkspaceId);
+    } else if (input.fabricWorkspace) {
         args.push("--workspace", input.fabricWorkspace);
     }
     if (input.fabricTenant) {
         args.push("--tenant", input.fabricTenant);
+    }
+    // rayfin up refuses schema changes that lose data unless forced.
+    if (input.allowDataLoss) {
+        args.push("--force");
     }
     let upOutput: string;
     try {
@@ -1528,6 +1592,24 @@ function readRayfinEnv(appDir: string): Record<string, string> {
 }
 
 /**
+ * True when the app has a Fabric backend: deployed, or made by its first local run (`rayfin dev`),
+ * which only rayfin/.env records. `deleteAppOnline` deletes it in both cases.
+ */
+export function hasFabricBackend(appDir: string, config: SqlAppConfig): boolean {
+    if (config.online?.host === "fabric-rayfin") {
+        return true;
+    }
+    if (config.online || config.stack !== "fabric-rayfin") {
+        return false;
+    }
+    const env = readRayfinEnv(appDir);
+    return Boolean(env.RAYFIN_PUBLIC_ITEM_ID && env.RAYFIN_PUBLIC_WORKSPACE_ID);
+}
+
+/** The files `deleteAppOnline` reads, relative to the app folder. */
+export const ONLINE_RECORD_FILES = ["sqlapp.json", path.join("rayfin", ".env")];
+
+/**
  * Forgets a deleted Fabric item, so the next `rayfin dev` or `rayfin up` provisions a new one
  * instead of calling the deleted backend.
  */
@@ -1555,6 +1637,190 @@ function lastJsonLine(text: string): string | undefined {
         .find((line) => line.trim().startsWith("{"));
 }
 
+/**
+ * A redeploy updates the app where it is: same resource group, database (with its data),
+ * identity, and host. Only a finished deploy to the same host, in the same group, is updated.
+ */
+function canUpdateOnline(config: SqlAppConfig, input: DeployAppInput): boolean {
+    const online = config.online;
+    return Boolean(
+        online &&
+            online.host === input.host &&
+            online.url &&
+            online.resourceGroup &&
+            online.sqlServerFqdn &&
+            (!input.resourceGroup || input.resourceGroup === online.resourceGroup),
+    );
+}
+
+async function firstName(args: string[]): Promise<string> {
+    const { stdout } = await runCmd("az", [...args, "--query", "[0].name", "-o", "tsv"]);
+    const name = stdout.trim();
+    if (!name) {
+        throw new Error(`Nothing found: az ${args.join(" ")}`);
+    }
+    return name;
+}
+
+/** The managed identity the app uses; deploys before it was recorded have one per group. */
+async function appIdentityName(online: SqlAppOnlineState): Promise<string> {
+    return (
+        online.identityName ??
+        firstName(["identity", "list", "--resource-group", online.resourceGroup!])
+    );
+}
+
+async function updateAppServiceBuilder(
+    appDir: string,
+    config: SqlAppConfig,
+    stack: StackProvider,
+    logger: RunLogger,
+): Promise<SqlAppOnlineState> {
+    const online = config.online!;
+    const ctx = await getAzureContext();
+    const rg = online.resourceGroup!;
+    const sqlServerFqdn = online.sqlServerFqdn!;
+    const token = await getArmToken();
+    const t0 = Date.now();
+    const builderAppName =
+        online.builderAppName ??
+        (await (async () => {
+            const res = await armFetch(
+                `https://management.azure.com/subscriptions/${ctx.subscriptionId}/resourceGroups/${rg}/providers/Microsoft.Web/builderApps?api-version=${BUILDER_API_VERSION}`,
+                token,
+            );
+            const name = (JSON.parse(res.text) as { value?: { name: string }[] }).value?.[0]?.name;
+            if (!name) {
+                throw new Error(`No Builder app found in resource group ${rg}.`);
+            }
+            return name;
+        })());
+    const identityName = await appIdentityName(online);
+    const [staticDir, migInfo] = await Promise.all([
+        buildUiStaticBundle(appDir, stack, logger),
+        grantIdentityAndApplyOnlineMigrations(
+            appDir,
+            rg,
+            sqlServerFqdn.split(".")[0],
+            sqlServerFqdn,
+            config.databaseName,
+            identityName,
+            logger,
+        ),
+    ]);
+    const liveUrl = await uploadAndActivateBuilder(
+        appDir,
+        ctx.subscriptionId,
+        rg,
+        online.region,
+        builderAppName,
+        staticDir,
+        token,
+        logger,
+        t0,
+    );
+    return {
+        ...online,
+        url: liveUrl ?? online.url,
+        apiUrl: liveUrl ? `${liveUrl.replace(/\/$/, "")}/api` : online.apiUrl,
+        builderAppName,
+        identityName,
+        tenantId: ctx.tenantId,
+        subscriptionId: ctx.subscriptionId,
+        lastDeployedMigration: migInfo.lastMigrationNumber,
+        lastDeployedAt: new Date().toISOString(),
+    };
+}
+
+async function updateContainerApps(
+    appDir: string,
+    config: SqlAppConfig,
+    stack: StackProvider,
+    logger: RunLogger,
+): Promise<SqlAppOnlineState> {
+    const online = config.online!;
+    const ctx = await getAzureContext();
+    const rg = online.resourceGroup!;
+    const sqlServerFqdn = online.sqlServerFqdn!;
+    const t0 = Date.now();
+    const appNames =
+        online.containerAppNames ??
+        (await containerApps(online, ctx.subscriptionId)).map((a) => a.name);
+    const webAppName = appNames.find((n) => n.startsWith("web-"));
+    const dabAppName = appNames.find((n) => n.startsWith("dab-"));
+    if (!webAppName || !dabAppName) {
+        throw new Error(`The app's container apps were not found in resource group ${rg}.`);
+    }
+    const acrName = online.acrName ?? (await firstName(["acr", "list", "--resource-group", rg]));
+    const identityName = await appIdentityName(online);
+    const staticDir = await buildUiStaticBundle(appDir, stack, logger);
+    const [migInfo, acrInfo] = await Promise.all([
+        grantIdentityAndApplyOnlineMigrations(
+            appDir,
+            rg,
+            sqlServerFqdn.split(".")[0],
+            sqlServerFqdn,
+            config.databaseName,
+            identityName,
+            logger,
+        ),
+        buildContainerImagesInAcr(
+            appDir,
+            staticDir,
+            rg,
+            online.region,
+            sanitizeToken(config.name, 8),
+            shortSuffix(),
+            `http://${dabAppName}`,
+            config.sqlappsVersion,
+            logger,
+            acrName,
+        ),
+    ]);
+    const tAct = Date.now();
+    await Promise.all(
+        [
+            [dabAppName, acrInfo.dabImage],
+            [webAppName, acrInfo.webImage],
+        ].map(([name, image]) =>
+            runCmd("az", [
+                "containerapp",
+                "update",
+                "--resource-group",
+                rg,
+                "--name",
+                name,
+                "--image",
+                image,
+                "-o",
+                "none",
+            ]),
+        ),
+    );
+    logger.record(
+        "activate-host",
+        true,
+        Date.now() - tAct,
+        `Updated ${dabAppName} and ${webAppName} to the new images.`,
+    );
+    logger.record(
+        "deploy-container-apps",
+        true,
+        Date.now() - t0,
+        `Updated the app on Container Apps: ${online.url}`,
+    );
+    return {
+        ...online,
+        containerAppNames: [webAppName, dabAppName],
+        acrName,
+        identityName,
+        tenantId: ctx.tenantId,
+        subscriptionId: ctx.subscriptionId,
+        lastDeployedMigration: migInfo.lastMigrationNumber,
+        lastDeployedAt: new Date().toISOString(),
+    };
+}
+
 export async function deployAppOnline(
     appDir: string,
     config: SqlAppConfig,
@@ -1565,10 +1831,14 @@ export async function deployAppOnline(
     let online: SqlAppOnlineState;
     switch (input.host) {
         case "app-service-builder":
-            online = await deployToAppServiceBuilder(appDir, config, stack, input, logger);
+            online = canUpdateOnline(config, input)
+                ? await updateAppServiceBuilder(appDir, config, stack, logger)
+                : await deployToAppServiceBuilder(appDir, config, stack, input, logger);
             break;
         case "container-apps":
-            online = await deployToContainerApps(appDir, config, stack, input, logger);
+            online = canUpdateOnline(config, input)
+                ? await updateContainerApps(appDir, config, stack, logger)
+                : await deployToContainerApps(appDir, config, stack, input, logger);
             break;
         case "fabric-rayfin":
             online = await deployToFabricRayfin(appDir, input, logger);
@@ -1577,10 +1847,51 @@ export async function deployAppOnline(
             throw new Error(`Unsupported deploy target "${input.host}".`);
     }
 
+    // After the deploy, which rewrites some files itself (rayfin.yml), so they are not counted as
+    // changes not online.
+    const tree = snapshotWorkingTree(appDir);
+    if (tree) {
+        online.lastDeployedTree = tree;
+        keepDeployedTree(appDir, tree);
+    }
     config.host = input.host;
     config.online = online;
     writeSqlAppConfig(appDir, config);
+    // What is online now, to show the tables changed after this deploy.
+    saveDeployedSchema(appDir, config);
     return online;
+}
+
+/** Deploy errors with a known cause, in words the user can act on. */
+export interface KnownDeployError {
+    code: "freeDatabaseLimit" | "authorization";
+    message: string;
+    fix: string;
+}
+
+export function explainDeployError(error: string): KnownDeployError | undefined {
+    // The failed command is in the error text; its own flags mention the free limit.
+    const text = error.replace(/--use-free-limit|--free-limit-exhaustion-behavior/gi, "");
+    if (
+        /FreeDatabase\w*(Limit|Exceeded|Count)|(maximum|limit)[^.]{0,80}free (database|offer)|free (database|offer)s?[^.]{0,80}(limit|maximum|exceed)/i.test(
+            text,
+        )
+    ) {
+        return {
+            code: "freeDatabaseLimit",
+            message:
+                "The subscription has used all its free Azure SQL databases (10 per subscription).",
+            fix: "Delete an app you no longer need online (Apps view, Delete Deployment), or deploy to another subscription.",
+        };
+    }
+    if (/AuthorizationFailed/i.test(text)) {
+        return {
+            code: "authorization",
+            message: "Your account can't create resources in this subscription.",
+            fix: "Pick a subscription where you can create resource groups (Contributor or Owner), or ask its owner for access.",
+        };
+    }
+    return undefined;
 }
 
 export async function deleteAppOnline(
@@ -1605,6 +1916,7 @@ export async function deleteAppOnline(
         const workspaceName = await deleteAutoCreatedWorkspace(tenantId, workspaceId, config.name);
         forgetRayfinBackend(appDir);
         delete config.online;
+        forgetDeployedSchema(appDir);
         writeSqlAppConfig(appDir, config);
         const deleted = `Fabric item ${itemId}${workspaceName ? ` and its workspace "${workspaceName}"` : ` (workspace ${workspaceId} kept)`}`;
         logger.record("delete-online", true, Date.now() - t0, `Deleted ${deleted}.`);
@@ -1652,6 +1964,7 @@ export async function deleteAppOnline(
         entraNote = ` and app registration ${online.entraAppId ?? online.entraAppObjectId}`;
     }
     delete config.online;
+    forgetDeployedSchema(appDir);
     writeSqlAppConfig(appDir, config);
     logger.record(
         "delete-online",
@@ -1663,3 +1976,97 @@ export async function deleteAppOnline(
 }
 
 export { getSqlToken };
+
+/** Whether the online app serves requests. Only Container Apps can be stopped and started. */
+export type OnlineRunState = "running" | "stopped" | "changing" | "unknown";
+
+/** The hosts whose online app can be stopped and started. */
+export function canStopOnline(config: SqlAppConfig): boolean {
+    return config.online?.host === "container-apps" && Boolean(config.online.resourceGroup);
+}
+
+async function azSubscription(online: SqlAppOnlineState): Promise<string> {
+    if (online.subscriptionId) {
+        return online.subscriptionId;
+    }
+    const { stdout } = await runCmd("az", ["account", "show", "--query", "id", "-o", "tsv"]);
+    return stdout;
+}
+
+/** The app's container apps: recorded at deploy, or listed from its resource group. */
+async function containerApps(
+    online: SqlAppOnlineState,
+    subscriptionId: string,
+): Promise<{ name: string; runningStatus?: string }[]> {
+    const { stdout } = await runCmd("az", [
+        "containerapp",
+        "list",
+        "--resource-group",
+        online.resourceGroup!,
+        "--subscription",
+        subscriptionId,
+        "--query",
+        "[].{name:name, runningStatus:properties.runningStatus}",
+        "-o",
+        "json",
+    ]);
+    const all = JSON.parse(stdout || "[]") as { name: string; runningStatus?: string }[];
+    const names = online.containerAppNames;
+    return names ? all.filter((a) => names.includes(a.name)) : all;
+}
+
+export async function getOnlineRunState(config: SqlAppConfig): Promise<OnlineRunState> {
+    const online = config.online;
+    if (!online || !canStopOnline(config)) {
+        return "unknown";
+    }
+    const apps = await containerApps(online, await azSubscription(online));
+    const states = apps.map((a) => (a.runningStatus ?? "").toLowerCase());
+    if (states.length === 0) {
+        return "unknown";
+    }
+    if (states.every((s) => s === "running")) {
+        return "running";
+    }
+    if (states.every((s) => s === "stopped")) {
+        return "stopped";
+    }
+    return "changing";
+}
+
+/**
+ * Stops or starts the app's container apps (Container Apps host only). Stopped apps serve no
+ * requests and cost nothing for compute; the database pauses by itself when idle.
+ */
+export async function setOnlineRunning(
+    config: SqlAppConfig,
+    running: boolean,
+    logger: RunLogger,
+): Promise<void> {
+    const online = config.online;
+    if (!online || !canStopOnline(config)) {
+        throw new Error("Only apps on Container Apps can be stopped and started.");
+    }
+    const t0 = Date.now();
+    const subscriptionId = await azSubscription(online);
+    const apps = await containerApps(online, subscriptionId);
+    if (apps.length === 0) {
+        throw new Error(`No container apps found in resource group ${online.resourceGroup}.`);
+    }
+    const action = running ? "start" : "stop";
+    for (const app of apps) {
+        await runCmd("az", [
+            "rest",
+            "--method",
+            "post",
+            "--url",
+            `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${online.resourceGroup}/providers/Microsoft.App/containerApps/${app.name}/${action}?api-version=2024-03-01`,
+        ]);
+    }
+    logger.record(
+        running ? "start-online" : "stop-online",
+        true,
+        Date.now() - t0,
+        `${running ? "Started" : "Stopped"} ${apps.map((a) => a.name).join(", ")}.`,
+    );
+}

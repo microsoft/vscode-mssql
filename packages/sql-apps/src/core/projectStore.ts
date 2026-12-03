@@ -111,3 +111,129 @@ export function getCommitsSince(appDir: string, sinceCommit?: string): string[] 
         return [];
     }
 }
+
+/** Kept under this ref so Git does not prune the deployed tree. */
+export const DEPLOYED_TREE_REF = "refs/sqlapps/deployed";
+
+/**
+ * Not app content: the run state and the deploy state, which a deploy itself rewrites. Diffs
+ * against the deployed tree leave them out.
+ */
+const DEPLOY_DIFF_EXCLUDES = [":(exclude).sqlapps", `:(exclude)${SQLAPP_CONFIG_FILE}`];
+
+function git(appDir: string, args: string[], env?: NodeJS.ProcessEnv): string {
+    return execFileSync("git", args, {
+        cwd: appDir,
+        encoding: "utf8",
+        env: env ? { ...process.env, ...env } : process.env,
+        stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true,
+    }).trim();
+}
+
+/**
+ * The app folder as it is now (committed or not, without ignored files), as a Git tree. It is
+ * built in a temporary index, so the user's index and history do not change. Undefined when the
+ * folder is not a Git repository.
+ */
+export function snapshotWorkingTree(appDir: string): string | undefined {
+    const gitDir = path.join(appDir, ".git");
+    if (!fs.existsSync(path.join(gitDir, "HEAD"))) {
+        return undefined;
+    }
+    const indexFile = path.join(gitDir, `sqlapps-index-${process.pid}-${Date.now()}`);
+    try {
+        // Starting from the real index lets Git skip files whose stat data did not change.
+        const realIndex = path.join(gitDir, "index");
+        if (fs.existsSync(realIndex)) {
+            fs.copyFileSync(realIndex, indexFile);
+        }
+        const env = { GIT_INDEX_FILE: indexFile };
+        git(appDir, ["add", "-A", "--", "."], env);
+        return git(appDir, ["write-tree"], env) || undefined;
+    } catch {
+        return undefined;
+    } finally {
+        fs.rmSync(indexFile, { force: true });
+    }
+}
+
+/** Records the deployed tree under {@link DEPLOYED_TREE_REF}. Best effort. */
+export function keepDeployedTree(appDir: string, tree: string): void {
+    try {
+        const commit = git(appDir, ["commit-tree", tree, "-m", "Deployed with SQL Apps"], {
+            GIT_AUTHOR_NAME: "SQL Apps",
+            GIT_AUTHOR_EMAIL: "sqlapps@localhost",
+            GIT_COMMITTER_NAME: "SQL Apps",
+            GIT_COMMITTER_EMAIL: "sqlapps@localhost",
+        });
+        git(appDir, ["update-ref", DEPLOYED_TREE_REF, commit]);
+    } catch {
+        // Without the ref the tree can be pruned later; changes then count schema only.
+    }
+}
+
+/**
+ * Files that differ between the deployed tree and the app folder now. Undefined when that cannot
+ * be told (no Git, or the tree is gone).
+ */
+/** A file changed since the deployed tree, with how it changed. */
+export interface ChangedFile {
+    path: string;
+    status: "added" | "modified" | "deleted";
+}
+
+/** Like {@link getFilesChangedSince}, with each file's status; renames count as added. */
+export function getFileChangesSince(appDir: string, tree: string): ChangedFile[] | undefined {
+    const now = snapshotWorkingTree(appDir);
+    if (!now) {
+        return undefined;
+    }
+    if (now === tree) {
+        return [];
+    }
+    try {
+        return git(appDir, [
+            "diff",
+            "--name-status",
+            "--no-renames",
+            tree,
+            now,
+            "--",
+            ".",
+            ...DEPLOY_DIFF_EXCLUDES,
+        ])
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => {
+                const [code, ...rest] = line.split("\t");
+                const status: ChangedFile["status"] = code.startsWith("A")
+                    ? "added"
+                    : code.startsWith("D")
+                      ? "deleted"
+                      : "modified";
+                return { path: rest.join("\t"), status };
+            });
+    } catch {
+        return undefined;
+    }
+}
+
+export function getFilesChangedSince(appDir: string, tree: string): string[] | undefined {
+    const now = snapshotWorkingTree(appDir);
+    if (!now) {
+        return undefined;
+    }
+    if (now === tree) {
+        return [];
+    }
+    try {
+        return git(appDir, ["diff", "--name-only", tree, now, "--", ".", ...DEPLOY_DIFF_EXCLUDES])
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean);
+    } catch {
+        return undefined;
+    }
+}

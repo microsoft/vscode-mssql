@@ -179,6 +179,10 @@ export async function getLocalProcessStatus(
         checkHttpHealth(`http://127.0.0.1:${uiPort}`),
     ]);
 
+    // Apps share default ports (5173, 5000): a port that answers is this app only while the
+    // process this app started is alive. Otherwise another app's server would count.
+    const dabAlive = isProcessAlive(state.dabPid);
+    const uiAlive = isProcessAlive(state.uiPid);
     return {
         db: {
             running: sqlListening,
@@ -186,18 +190,18 @@ export async function getLocalProcessStatus(
             healthy: sqlListening,
         },
         api: {
-            running: isProcessAlive(state.dabPid) || dabHealthy,
-            pid: isProcessAlive(state.dabPid) ? state.dabPid : undefined,
+            running: dabAlive,
+            pid: dabAlive ? state.dabPid : undefined,
             port: dabPort,
             url: `http://127.0.0.1:${dabPort}/api`,
-            healthy: dabHealthy,
+            healthy: dabAlive && dabHealthy,
         },
         ui: {
-            running: isProcessAlive(state.uiPid) || uiHealthy,
-            pid: isProcessAlive(state.uiPid) ? state.uiPid : undefined,
+            running: uiAlive,
+            pid: uiAlive ? state.uiPid : undefined,
             port: uiPort,
             url: `http://localhost:${uiPort}`,
-            healthy: uiHealthy,
+            healthy: uiAlive && uiHealthy,
         },
     };
 }
@@ -214,6 +218,33 @@ async function ensureStackInstalled(appDir: string, stack: StackProvider): Promi
         timeout: 180000,
         maxBuffer: 10 * 1024 * 1024,
     });
+}
+
+/**
+ * Type-checks the UI with its own TypeScript. Returns the compiler's output when there are errors,
+ * and undefined when the types are correct or TypeScript is not installed.
+ */
+async function typeCheckUi(uiDir: string): Promise<string[] | undefined> {
+    const tsc = path.join(uiDir, "node_modules", "typescript", "bin", "tsc");
+    if (!fs.existsSync(tsc) || !fs.existsSync(path.join(uiDir, "tsconfig.json"))) {
+        return undefined;
+    }
+    try {
+        await execFileAsync("node", [tsc, "--noEmit", "-p", uiDir], {
+            cwd: uiDir,
+            timeout: 120000,
+            maxBuffer: 10 * 1024 * 1024,
+            windowsHide: true,
+        });
+        return undefined;
+    } catch (err) {
+        const { stdout, stderr } = err as { stdout?: string; stderr?: string };
+        const lines = `${stdout ?? ""}\n${stderr ?? ""}`
+            .split(/\r?\n/)
+            .map((line) => line.trimEnd())
+            .filter(Boolean);
+        return lines.length > 0 ? lines : [err instanceof Error ? err.message : String(err)];
+    }
 }
 
 export async function startLocalHostRuntime(
@@ -303,6 +334,18 @@ export async function startLocalHostRuntime(
         };
     }
 
+    const typeErrors = await typeCheckUi(path.join(appDir, stack.getInstallCommand().cwdSubdir));
+    if (typeErrors) {
+        return {
+            ok: false,
+            part: "ui",
+            message: `The app has TypeScript errors:\n${typeErrors.slice(0, 40).join("\n")}`,
+            fix: "Fix these errors, then run the app again. Each run checks types, so no separate build is needed.",
+            ports: { sql: resolvedSqlPort, dab: dabPort, ui: uiPort },
+            logs: typeErrors.slice(0, 40),
+        };
+    }
+
     const logsDir = path.join(appDir, ".sqlapps", "logs");
     fs.mkdirSync(logsDir, { recursive: true });
 
@@ -320,6 +363,9 @@ export async function startLocalHostRuntime(
         },
     });
     dabProc.unref();
+    // The child has its own copy of the handle. Keeping ours would hold the app's log file open
+    // for as long as this process runs (the extension host), so the app folder couldn't be deleted.
+    fs.closeSync(dabLogFd);
 
     const dabReady = await waitForHealth(
         () => checkHttpHealth(`http://127.0.0.1:${dabPort}/health`),
@@ -349,6 +395,7 @@ export async function startLocalHostRuntime(
         },
     });
     uiProc.unref();
+    fs.closeSync(uiLogFd);
 
     const uiReady = await waitForHealth(() => checkHttpHealth(`http://127.0.0.1:${uiPort}`), 45000);
     writeLocalState(appDir, {
@@ -464,6 +511,7 @@ async function startRayfinLocalRuntime(
         exitCode = code;
     });
     proc.unref();
+    fs.closeSync(logFd);
     writeLocalState(appDir, { uiPid: proc.pid, uiPort, startedAt: new Date().toISOString() });
 
     // The first run provisions a Fabric workspace, backend and database (about a minute).

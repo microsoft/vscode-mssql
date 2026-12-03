@@ -26,15 +26,59 @@ export type SqlAppDeployTarget =
     | "local"
     | "fabric-rayfin";
 
+/**
+ * The app's layout (sql-apps' layout kit). "auto" lets the agent pick one from the description.
+ */
+export type SqlAppLayoutId = "auto" | "workspace" | "dashboard" | "board" | "calendar" | "grid";
+
 export interface SqlAppsCreateAppParams {
     prompt: string;
     stack: SqlAppStackId;
     agent: SqlAppAgentId;
     deployTarget: SqlAppDeployTarget;
+    layout: SqlAppLayoutId;
+    /** A hex color, e.g. "#2563eb". */
+    accent: string;
+    /** The folder the app's folder goes in; the apps folder when not set. */
+    parentFolder?: string;
 }
 
+export interface SqlAppsSuggestFolderParams {
+    prompt: string;
+    parentFolder?: string;
+}
+
+export interface SqlAppsSuggestFolderResult {
+    /** The app's folder: a new folder named from the description. */
+    folder: string;
+    /** Shortened for the page, e.g. "SqlApps\stock-tracking". */
+    label: string;
+}
+
+/** Where the app will go, as the user types the description. */
+export namespace SqlAppsSuggestFolderRequest {
+    export const type = new RequestType<
+        SqlAppsSuggestFolderParams,
+        SqlAppsSuggestFolderResult,
+        void
+    >("sqlAppsNewApp/suggestFolder");
+}
+
+/** Change on the folder row: picks the folder the app's folder goes in. */
+export namespace SqlAppsPickFolderRequest {
+    export const type = new RequestType<void, { parentFolder: string } | undefined, void>(
+        "sqlAppsNewApp/pickFolder",
+    );
+}
+
+export interface SqlAppsCreateAppResult {
+    /** Localized; set when the app could not be created. */
+    error?: string;
+}
+
+/** Creates the app in the apps folder and opens its build page, where the agent's build shows. */
 export namespace SqlAppsCreateAppRequest {
-    export const type = new RequestType<SqlAppsCreateAppParams, void, void>(
+    export const type = new RequestType<SqlAppsCreateAppParams, SqlAppsCreateAppResult, void>(
         "sqlAppsHome/createApp",
     );
 }

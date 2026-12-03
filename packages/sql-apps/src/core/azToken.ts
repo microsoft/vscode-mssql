@@ -6,6 +6,8 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+import { getAzureCliConfigDir } from "./azCliConfig";
+
 const execFileAsync = promisify(execFile);
 
 /**
@@ -53,9 +55,13 @@ export async function getAzAccessToken(resource: string, tenantId?: string): Pro
     if (hit && hit.expiresAt > Date.now() + 60000) {
         return hit.value;
     }
-    const configDirs = [undefined, process.env[FABRIC_CONFIG_DIR_ENV]].filter(
-        (d, i) => i === 0 || Boolean(d),
-    );
+    // SQL Apps' own sign-in first (when set), then the user's own `az`, then the Fabric one.
+    const ownDir = getAzureCliConfigDir();
+    const configDirs: (string | undefined)[] = [
+        ...(ownDir ? [ownDir] : []),
+        undefined,
+        ...(process.env[FABRIC_CONFIG_DIR_ENV] ? [process.env[FABRIC_CONFIG_DIR_ENV]] : []),
+    ];
     let lastErr: unknown;
     for (const dir of configDirs) {
         try {

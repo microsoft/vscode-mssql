@@ -632,12 +632,21 @@
     "mssql.sqlApps.viewName": "Apps",
     "mssql.sqlApps.category": "SQL Apps",
     "mssql.sqlApps.refresh": "Refresh",
-    "mssql.sqlApps.openHome": "Open Apps Home",
     "mssql.sqlApps.newApp": "New App",
+    "mssql.sqlApps.showAppPage": "Open App Page",
+    "mssql.sqlApps.mcpServerLabel": "SQL Apps",
     "mssql.sqlApps.addExistingApp": "Add Existing App...",
     "mssql.sqlApps.openAppFolder": "Open in New Window",
     "mssql.sqlApps.revealApp": "Reveal in File Explorer",
     "mssql.sqlApps.removeApp": "Remove from Apps",
+    "mssql.sqlApps.deleteApp": "Delete App...",
     "mssql.sqlApps.openAppUrl": "Open App",
-    "mssql.sqlApps.welcome": "Apps you build with SQL Apps appear here.\n[Open Apps Home](command:mssql.sqlApps.openHome)\n[Add Existing App](command:mssql.sqlApps.addExistingApp)"
+    "mssql.sqlApps.startLocal": "Start",
+    "mssql.sqlApps.stopLocal": "Stop",
+    "mssql.sqlApps.deploy": "Deploy",
+    "mssql.sqlApps.deployChanges": "Deploy Changes",
+    "mssql.sqlApps.deleteOnline": "Delete...",
+    "mssql.sqlApps.stopOnline": "Stop Online App",
+    "mssql.sqlApps.startOnline": "Start Online App",
+    "mssql.sqlApps.welcome": "Apps you build with SQL Apps appear here.\n[New App](command:mssql.sqlApps.newApp)\n[Add Existing App](command:mssql.sqlApps.addExistingApp)"
 }
