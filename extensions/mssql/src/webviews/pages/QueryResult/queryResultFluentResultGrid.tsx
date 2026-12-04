@@ -766,6 +766,10 @@ const QueryResultFluentResultGrid = forwardRef<ResultGridHandle, ResultGridProps
                     context.showCopyIndicator();
                     break;
                 case FluentResultGridCommand.CopyAsInClause:
+                    // A keyboard shortcut reaches here without the menu's isEnabled check.
+                    if (!isFluentResultGridSingleColumnSelection(selection)) {
+                        break;
+                    }
                     await context.extensionRpc.sendRequest(qr.CopyAsInClauseRequest.type, {
                         uri,
                         batchId: event.batchId,
