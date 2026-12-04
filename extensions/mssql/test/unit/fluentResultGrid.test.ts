@@ -66,6 +66,7 @@ import {
     handleFluentResultGridRowDoubleClick,
     insertFluentResultGridSelectionRange,
     isFluentResultGridAllCellsSelected,
+    isFluentResultGridSingleColumnSelection,
     setFluentResultGridSelection,
 } from "../../src/webviews/common/FluentResultGrid/internal/fluentResultGridSelection";
 import { SlickEvent, SlickEventData, SlickRange } from "@slickgrid-universal/common";
@@ -1546,6 +1547,28 @@ suite("Fluent Result Grid", () => {
                 { fromRow: 0, fromCell: 2, toRow: 5, toCell: 2 },
                 { fromRow: 0, fromCell: 0, toRow: 5, toCell: 0 },
             ]);
+        });
+
+        test("treats ranges that all cover the same one column as a single-column selection", () => {
+            expect(
+                isFluentResultGridSingleColumnSelection([
+                    { fromRow: 0, fromCell: 2, toRow: 3, toCell: 2 },
+                    { fromRow: 7, fromCell: 2, toRow: 7, toCell: 2 },
+                ]),
+            ).to.equal(true);
+            expect(
+                isFluentResultGridSingleColumnSelection([
+                    { fromRow: 0, fromCell: 1, toRow: 3, toCell: 2 },
+                ]),
+            ).to.equal(false);
+            expect(
+                isFluentResultGridSingleColumnSelection([
+                    { fromRow: 0, fromCell: 1, toRow: 0, toCell: 1 },
+                    { fromRow: 2, fromCell: 3, toRow: 2, toCell: 3 },
+                ]),
+            ).to.equal(false);
+            expect(isFluentResultGridSingleColumnSelection([])).to.equal(false);
+            expect(isFluentResultGridSingleColumnSelection(undefined)).to.equal(false);
         });
 
         test("normalizes reversed saved rows and ignores unavailable source columns", () => {

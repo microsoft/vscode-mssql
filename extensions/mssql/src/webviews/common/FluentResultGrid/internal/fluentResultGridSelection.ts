@@ -570,6 +570,16 @@ export function isFluentResultGridAllCellsSelected(
     );
 }
 
+export function isFluentResultGridSingleColumnSelection(
+    selection: readonly ISlickRange[] | undefined,
+): boolean {
+    if (!selection?.length) {
+        return false;
+    }
+    const column = selection[0].fromCell;
+    return selection.every((range) => range.fromCell === column && range.toCell === column);
+}
+
 export function getFluentResultGridSlickRangesFromDataSelections(
     selections: readonly ISlickRange[] | undefined,
     rowCount: number,
