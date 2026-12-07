@@ -51,6 +51,7 @@ export type {
     FluentResultGridResultIdentity,
     FluentResultGridSelectionContext,
     FluentResultGridViewMode,
+    FluentResultGridViewportRect,
     MaybePromise,
 } from "./types/fluentResultGridPrimitives";
 

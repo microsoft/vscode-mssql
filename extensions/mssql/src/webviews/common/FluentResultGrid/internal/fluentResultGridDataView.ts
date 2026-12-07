@@ -26,6 +26,10 @@ import type {
 import type { MaybePromise } from "../types/fluentResultGridPrimitives";
 import { resolveFluentResultGridColumnWindow } from "./fluentResultGridColumnWindow";
 
+/** A grid row object: SlickGrid reads its cells by field name. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SlickData = { [key: string]: any };
+
 export const FLUENT_RESULT_GRID_ROW_NUMBER_FIELD = "_fluentResultGridRowNumber";
 
 /**
@@ -42,13 +46,13 @@ export interface FluentResultGridCellValue extends DbCellValue {
     invariantCultureDisplayValue: string;
 }
 
-export interface FluentResultGridDataRow extends Slick.SlickData {
+export interface FluentResultGridDataRow extends SlickData {
     id: number;
     [FLUENT_RESULT_GRID_ROW_NUMBER_FIELD]: string;
     [key: string]: FluentResultGridCellValue | number | string;
 }
 
-export interface FluentResultGridRowStore<T extends Slick.SlickData> {
+export interface FluentResultGridRowStore<T extends SlickData> {
     readonly isFullyInMemory: boolean;
     getLength(): number;
     at(index: number): T;
@@ -64,12 +68,12 @@ export interface FluentResultGridRowStore<T extends Slick.SlickData> {
     dispose(): void;
 }
 
-export interface FluentResultGridRowFactory<T extends Slick.SlickData> {
+export interface FluentResultGridRowFactory<T extends SlickData> {
     createRow: (cells: FluentResultGridRow, absoluteRowIndex: number, columnCount: number) => T;
     createPlaceholderRow: (absoluteRowIndex: number, columnCount: number) => T;
 }
 
-export interface FluentResultGridDataViewOptions<T extends Slick.SlickData> {
+export interface FluentResultGridDataViewOptions<T extends SlickData> {
     dataSource: FluentResultGridDataSource;
     columnCount: number;
     windowSize?: number;
@@ -144,7 +148,7 @@ export function createFluentResultGridPlaceholderRow(
     return createFluentResultGridDataRow([], absoluteRowIndex, columnCount);
 }
 
-function getDefaultRowFactory<T extends Slick.SlickData>(): FluentResultGridRowFactory<T> {
+function getDefaultRowFactory<T extends SlickData>(): FluentResultGridRowFactory<T> {
     return {
         createRow:
             createFluentResultGridDataRow as unknown as FluentResultGridRowFactory<T>["createRow"],
@@ -153,9 +157,7 @@ function getDefaultRowFactory<T extends Slick.SlickData>(): FluentResultGridRowF
     };
 }
 
-class FluentResultGridInMemoryRowStore<T extends Slick.SlickData>
-    implements FluentResultGridRowStore<T>
-{
+class FluentResultGridInMemoryRowStore<T extends SlickData> implements FluentResultGridRowStore<T> {
     public readonly isFullyInMemory = true;
     private collectionChangedCallback?: (startIndex: number, count: number) => void;
 
@@ -242,7 +244,7 @@ class FluentResultGridInMemoryRowStore<T extends Slick.SlickData>
     }
 }
 
-class FluentResultGridDataWindow<T extends Slick.SlickData> {
+class FluentResultGridDataWindow<T extends SlickData> {
     private rows: T[] | undefined;
     private length = 0;
     private offset = -1;
@@ -420,9 +422,7 @@ class FluentResultGridDataWindow<T extends Slick.SlickData> {
     }
 }
 
-class FluentResultGridWindowedRowStore<T extends Slick.SlickData>
-    implements FluentResultGridRowStore<T>
-{
+class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentResultGridRowStore<T> {
     public readonly isFullyInMemory = false;
     private readonly windowSize: number;
     private bufferWindowBefore: FluentResultGridDataWindow<T>;
@@ -721,7 +721,7 @@ class FluentResultGridWindowedRowStore<T extends Slick.SlickData>
     }
 }
 
-export class FluentResultGridDataView<T extends Slick.SlickData> implements CustomDataView<T> {
+export class FluentResultGridDataView<T extends SlickData> implements CustomDataView<T> {
     public readonly onRowCountChanged = new SlickEvent<OnRowCountChangedEventArgs>(
         "onRowCountChanged",
     );
@@ -995,7 +995,7 @@ export class FluentResultGridDataView<T extends Slick.SlickData> implements Cust
     }
 }
 
-export function createFluentResultGridDataView<T extends Slick.SlickData = FluentResultGridDataRow>(
+export function createFluentResultGridDataView<T extends SlickData = FluentResultGridDataRow>(
     options: FluentResultGridDataViewOptions<T>,
 ): FluentResultGridDataView<T> {
     const rowFactory = options.rowFactory ?? getDefaultRowFactory<T>();
