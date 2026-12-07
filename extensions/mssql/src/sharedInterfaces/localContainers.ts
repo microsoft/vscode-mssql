@@ -6,6 +6,7 @@
 import { ApiStatus } from "./webview";
 import { FormContextProps, FormItemSpec, FormState } from "./form";
 import { IConnectionDialogProfile, IDialogProps } from "./connectionDialog";
+import { ContainerEngine } from "./azureSqlDatabase";
 
 export class LocalContainersState
     implements FormState<DockerConnectionProfile, LocalContainersState, LocalContainersFormItemSpec>
@@ -60,6 +61,8 @@ export interface LocalContainersFormItemSpec
 }
 
 export interface LocalContainersContextProps extends FormContextProps<DockerConnectionProfile> {
+    selectContainerEngine(engine: ContainerEngine): void;
+
     /**
      * Checks the selected Docker profile's availability and configuration.
      */
@@ -77,6 +80,8 @@ export interface LocalContainersContextProps extends FormContextProps<DockerConn
 }
 
 export interface LocalContainersReducers {
+    selectContainerEngine: { engine: ContainerEngine };
+
     /**
      * Reducer for completing the current Docker step.
      */

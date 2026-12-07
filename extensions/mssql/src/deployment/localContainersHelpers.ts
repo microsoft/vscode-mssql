@@ -8,12 +8,14 @@ import {
     containerConnectionMaxAttempts,
     containerConnectionRetryDelayMs,
     defaultPortNumber,
+    defaultSqlServerContainerName,
     MAX_PORT_NUMBER,
     sa,
     sqlAuthentication,
 } from "../constants/constants";
 import {
     Common,
+    AzureSqlContainer,
     connectErrorTooltip,
     ConnectionDialog,
     LocalContainers,
@@ -40,6 +42,8 @@ import {
     updateProvisioningTask,
 } from "./deploymentBackgroundTasks";
 import { getErrorMessage } from "../utils/utils";
+import { ContainerEngine } from "../sharedInterfaces/azureSqlDatabase";
+import { randomUUID } from "node:crypto";
 
 const activeLocalContainerDeployments = new WeakMap<DeploymentWebviewController, Promise<void>>();
 
@@ -80,6 +84,21 @@ export async function initializeLocalContainersState(
 }
 
 export function registerLocalContainersReducers(deploymentController: DeploymentWebviewController) {
+    deploymentController.registerReducer("selectContainerEngine", async (state, payload) => {
+        const engine = Object.values(ContainerEngine).find((value) => value === payload.engine);
+        if (!engine) {
+            throw new Error(AzureSqlContainer.unknownContainerEngine(payload.engine));
+        }
+        const localState = state.deploymentTypeState as lc.LocalContainersState;
+        localState.formState.containerEngine = engine;
+        localState.dockerSteps = sqlServerContainer.initializeDockerSteps(engine);
+        for (const step of localState.dockerSteps.slice(0, lc.DockerStepOrder.pullImage)) {
+            step.loadState = ApiStatus.Loaded;
+        }
+        localState.currentDockerStep = lc.DockerStepOrder.pullImage;
+        localState.isDockerProfileValid = false;
+        return state;
+    });
     deploymentController.registerReducer("completeDockerStep", async (state, payload) => {
         const localContainersState = state.deploymentTypeState as lc.LocalContainersState;
         if (payload.dockerStep >= lc.DockerStepOrder.pullImage) {
@@ -145,14 +164,23 @@ export function registerLocalContainersReducers(deploymentController: Deployment
             localContainersState.formState.port ||
             localContainersState.formState.hostname;
         if (!localContainersState.formState.containerName) {
-            localContainersState.formState.containerName = await dockerUtils.validateContainerName(
-                localContainersState.formState.containerName,
+            localContainersState.formState.containerName = await validateLocalContainerName(
+                localContainersState.formState,
             );
         }
 
         if (!localContainersState.formState.port) {
-            localContainersState.formState.port =
-                await dockerUtils.findAvailablePort(defaultPortNumber);
+            const port = await findAvailableLocalContainerPort(
+                defaultPortNumber,
+                localContainersState.formState.containerEngine,
+            );
+            if (port <= 0) {
+                localContainersState.formErrors.push("port");
+                localContainersState.formComponents.port.validation =
+                    dockerUtils.invalidPortNumberValidationResult;
+            } else {
+                localContainersState.formState.port = port;
+            }
         }
 
         localContainersState.isDockerProfileValid = localContainersState.formErrors.length === 0;
@@ -273,6 +301,7 @@ async function completeLocalContainerStep(
     const telemetryProperties: Record<string, string> = {
         dockerStep: lc.DockerStepOrder[currentStepNumber],
         containerVersion: localContainersState.formState.version,
+        containerEngine: localContainersState.formState.containerEngine ?? ContainerEngine.Docker,
         workflowCorrelationId: deploymentController.workflowCorrelationId,
     };
     const telemetryMeasures: Record<string, number> = {
@@ -329,6 +358,16 @@ export async function handleLocalContainersFormAction(
     return await validateDockerConnectionProfile(state, payload.event.propertyName);
 }
 
+async function validateLocalContainerName(profile: lc.DockerConnectionProfile): Promise<string> {
+    if (!profile.containerEngine || profile.containerEngine === ContainerEngine.Docker) {
+        return dockerUtils.validateContainerName(profile.containerName);
+    }
+    if (!profile.containerName.trim()) {
+        return `${defaultSqlServerContainerName}_${randomUUID()}`;
+    }
+    return /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(profile.containerName) ? profile.containerName : "";
+}
+
 export async function validateDockerConnectionProfile(
     state: lc.LocalContainersState,
     propertyName?: keyof lc.DockerConnectionProfile,
@@ -346,7 +385,7 @@ export async function validateDockerConnectionProfile(
         // Special validation for containerName, because docker commands
         // are called for validation
         if (prop === "containerName") {
-            const validationResult = await dockerUtils.validateContainerName(state.formState[prop]);
+            const validationResult = await validateLocalContainerName(state.formState);
             state.isValidContainerName = validationResult !== "";
             if (!state.isValidContainerName) {
                 component.validation = dockerUtils.invalidContainerNameValidationResult;
@@ -359,7 +398,10 @@ export async function validateDockerConnectionProfile(
         // Special validation for port, because docker commands
         // are called for validation
         else if (prop === "port") {
-            const isValidPort = await validatePort(state.formState[prop]?.toString());
+            const isValidPort = await validatePort(
+                state.formState[prop]?.toString(),
+                state.formState.containerEngine,
+            );
             state.isValidPortNumber = isValidPort;
             if (!isValidPort) {
                 component.validation = dockerUtils.invalidPortNumberValidationResult;
@@ -387,14 +429,26 @@ export function isValidPortNumber(port: string): boolean {
     return /^\d+$/.test(port) && Number(port) >= 1 && Number(port) <= MAX_PORT_NUMBER;
 }
 
-export async function validatePort(port: string): Promise<boolean> {
+function findAvailableLocalContainerPort(
+    startPort: number,
+    engine?: IConnectionProfile["containerEngine"],
+): Promise<number> {
+    return engine && engine !== ContainerEngine.Docker
+        ? dockerUtils.findAvailablePortWithoutDocker(startPort)
+        : dockerUtils.findAvailablePort(startPort);
+}
+
+export async function validatePort(
+    port: string,
+    engine?: IConnectionProfile["containerEngine"],
+): Promise<boolean> {
     // No port chosen
     if (!port) return true;
 
     if (!isValidPortNumber(port)) return false;
 
     const portNumber = Number(port);
-    const newPort = await dockerUtils.findAvailablePort(portNumber);
+    const newPort = await findAvailableLocalContainerPort(portNumber, engine);
     return newPort === portNumber;
 }
 

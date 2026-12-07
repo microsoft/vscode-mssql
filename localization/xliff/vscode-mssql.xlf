@@ -10666,8 +10666,8 @@
     <trans-unit id="++CODE++848f54e89660cea4357644039ac5d7146f76c8e85df5c04076e08feb7e7547f0">
       <source xml:lang="en">Runs</source>
     </trans-unit>
-    <trans-unit id="++CODE++da343d583a7a7a73b9b687d5dcc9991a9cd6454c8cbcadecd5a091bf2c91fc5e">
-      <source xml:lang="en">Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.</source>
+    <trans-unit id="++CODE++d877c8a448ad69d345c165247daf0772bcc7a380e99170e0073e23bbc3f26e63">
+      <source xml:lang="en">Runs SQL Server in a local container, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.</source>
     </trans-unit>
     <trans-unit id="++CODE++76086ca76a113f441793f5f388b976f1b83690e0fd9fa4bb54d1000b9107cb58">
       <source xml:lang="en">Runs containers through Windows Subsystem for Linux (WSL). · Windows</source>

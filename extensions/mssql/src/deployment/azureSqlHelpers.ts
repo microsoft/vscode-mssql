@@ -40,6 +40,8 @@ import {
 import {
     executeContainerEngineCommand,
     getContainerEngineExecutable,
+    getContainerImagePullCommand,
+    getSqlContainerRunCommand,
 } from "../docker/containerEngine";
 import { AuthenticationType } from "../sharedInterfaces/connectionDialog";
 import { VsCodeAzureHelper } from "../connectionconfig/azureHelpers";
@@ -156,6 +158,10 @@ const prerequisiteCommands: Record<
 export function registerAzureSqlRpcHandlers(
     deploymentController: DeploymentWebviewController,
 ): void {
+    const containerTelemetryView = () =>
+        deploymentController.state?.deploymentType === DeploymentType.LocalContainers
+            ? TelemetryViews.LocalContainers
+            : TelemetryViews.AzureContainer;
     const validateForm = (form: AzureSqlContainerForm) => {
         const errors = validateAzureSqlContainerForm(form);
         if (
@@ -246,7 +252,7 @@ export function registerAzureSqlRpcHandlers(
         };
         try {
             const results = await detectContainerEngines();
-            sendActionEvent(TelemetryViews.AzureContainer, "DetectContainerEngines", {
+            sendActionEvent(containerTelemetryView(), "DetectContainerEngines", {
                 additionalProps: {
                     ...properties,
                     status: "succeeded",
@@ -261,7 +267,7 @@ export function registerAzureSqlRpcHandlers(
             });
             return results;
         } catch (error) {
-            sendErrorEvent(TelemetryViews.AzureContainer, "DetectContainerEngines", {
+            sendErrorEvent(containerTelemetryView(), "DetectContainerEngines", {
                 additionalProps: { ...properties, status: "failed" },
                 additionalMeasurements: { durationInMs: performance.now() - startedAt },
                 errorType: "AzureSqlContainerOperationFailed",
@@ -275,10 +281,12 @@ export function registerAzureSqlRpcHandlers(
         AzureSqlDatabaseRequests.CheckContainerEnginePrerequisite,
         async (payload) => {
             const startedAt = performance.now();
-            const result = await checkContainerEnginePrerequisite(
-                payload.engine,
-                payload.prerequisite,
-            );
+            const result =
+                deploymentController.state?.deploymentType === DeploymentType.LocalContainers &&
+                payload.engine === ContainerEngine.Docker &&
+                payload.prerequisite === ContainerEnginePrerequisite.Configuration
+                    ? await dockerUtils.checkEngine()
+                    : await checkContainerEnginePrerequisite(payload.engine, payload.prerequisite);
             const workflowCorrelationId = deploymentController.workflowCorrelationId;
             const telemetry = {
                 additionalProps: {
@@ -299,12 +307,12 @@ export function registerAzureSqlRpcHandlers(
             };
             if (result.success) {
                 sendActionEvent(
-                    TelemetryViews.AzureContainer,
+                    containerTelemetryView(),
                     "CheckContainerEnginePrerequisite",
                     telemetry,
                 );
             } else {
-                sendErrorEvent(TelemetryViews.AzureContainer, "CheckContainerEnginePrerequisite", {
+                sendErrorEvent(containerTelemetryView(), "CheckContainerEnginePrerequisite", {
                     ...telemetry,
                     errorType: "AzureSqlContainerOperationFailed",
                     includeErrorMessage: false,
@@ -783,31 +791,12 @@ export async function checkContainerEnginePrerequisite(
     }
 }
 
-function getPullArguments(engine: ContainerEngine): string[] {
-    return engine === ContainerEngine.AppleContainer
-        ? ["image", "pull", azureSqlContainerImage]
-        : ["pull", azureSqlContainerImage];
-}
-
 function getRunArguments(
     engine: ContainerEngine,
     form: AzureSqlContainerForm,
     administrator?: ContainerEntraAdministrator,
 ): string[] {
-    const args = engine === ContainerEngine.AppleContainer ? ["run", "--detach"] : ["run", "-d"];
-    args.push(
-        "--name",
-        form.containerName,
-        "-e",
-        "ACCEPT_EULA=Y",
-        "-e",
-        "MSSQL_SA_PASSWORD",
-        "-p",
-        `${form.port}:1433`,
-    );
-    if (form.hostname) {
-        args.push("--hostname", form.hostname);
-    }
+    const args = getSqlContainerRunCommand(engine, azureSqlContainerImage, form).args.slice(0, -1);
     if (isAzureSqlContainerEntraAuthentication(form.authenticationType)) {
         if (
             !administrator ||
@@ -873,7 +862,7 @@ export function getAzureSqlContainerProvisioningCommand(
         executable: getContainerEngineExecutable(engine),
         args:
             step === AzureSqlContainerProvisioningStep.PullImage
-                ? getPullArguments(engine)
+                ? getContainerImagePullCommand(engine, azureSqlContainerImage).args
                 : getRunArguments(engine, form, administrator),
         ...(step === AzureSqlContainerProvisioningStep.CreateContainer
             ? {
