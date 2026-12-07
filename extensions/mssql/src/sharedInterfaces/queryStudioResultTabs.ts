@@ -15,7 +15,8 @@ export interface QueryStudioVectorColumnCandidate {
 
 export interface QueryStudioSpatialColumnCandidate {
     readonly resultSetId: string;
-    readonly resultSetLabel: string;
+    /** 1-based position among data result sets; the webview localizes the display label. */
+    readonly resultSetNumber: number;
     readonly columnOrdinal: number;
     readonly columnName: string;
     readonly kind: "geometry" | "geography";
@@ -130,11 +131,11 @@ export function classifyQueryStudioResultTabs(
                 name: column.displayName || column.name,
                 ...(column.sqlType ? { sqlType: column.sqlType } : {}),
             }));
-            const resultSetLabel = `Result ${dataResultSets.length}`;
+            const resultSetNumber = dataResultSets.length;
             for (const spatial of resultSpatial) {
                 spatialColumns.push({
                     resultSetId: summary.resultSetId,
-                    resultSetLabel,
+                    resultSetNumber,
                     columnOrdinal: spatial.ordinal,
                     columnName: spatial.name,
                     kind: spatial.kind,

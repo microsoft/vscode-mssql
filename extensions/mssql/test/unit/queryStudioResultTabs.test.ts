@@ -64,7 +64,7 @@ suite("Query Studio result tab classification", () => {
         expect(classified.spatialColumns).to.have.length(1);
         expect(classified.spatialColumns[0]).to.include({
             resultSetId: "b0r0s0",
-            resultSetLabel: "Result 1",
+            resultSetNumber: 1,
             columnOrdinal: 1,
             columnName: "Location",
             kind: "geography",

@@ -153,7 +153,9 @@
         "vscode-oniguruma": "^2.0.1",
         "vscode-textmate": "^9.3.2",
         "xliff": "^6.2.1",
-        "yargs": "^17.7.2"
+        "yargs": "^17.7.2",
+        "@types/topojson-client": "3.1.5",
+        "world-atlas": "2.0.2"
     },
     "dependencies": {
         "@azure/arm-maintenance": "^1.0.0-beta.2",
@@ -199,6 +201,8 @@
         "xml-formatter": "^3.6.7",
         "yallist": "^5.0.0",
         "yauzl": "^3.3.1",
+        "ol": "10.9.0",
+        "topojson-client": "3.1.0",
         "tedious": "20.0.0"
     },
     "capabilities": {
@@ -290,88 +294,6 @@
                 }
             ]
         },
-        "chatParticipants": [
-            {
-                "id": "mssql.agent",
-                "name": "mssql",
-                "description": "MSSQL extension GitHub Copilot agent",
-                "isSticky": true,
-                "commands": [
-                    {
-                        "name": "help",
-                        "description": "Provide a list of available commands and their descriptions."
-                    },
-                    {
-                        "name": "runQuery",
-                        "description": "Execute a SQL query in the currently connected database and return results."
-                    },
-                    {
-                        "name": "explain",
-                        "description": "Provide natural language explanations for SQL/ORM code, queries, functions, or stored procedures."
-                    },
-                    {
-                        "name": "fix",
-                        "description": "Detect and correct syntax issues or missing constraints in SQL/ORM code.."
-                    },
-                    {
-                        "name": "optimize",
-                        "description": "Analyze query performance and suggest improvements (e.g., indexing, restructuring)."
-                    },
-                    {
-                        "name": "getConnectionDetails",
-                        "description": "Show a complete breakdown of the active connection: server name, database, version, authentication type."
-                    },
-                    {
-                        "name": "changeDatabase",
-                        "description": "Switch to a different database within the current server."
-                    },
-                    {
-                        "name": "disconnect",
-                        "description": "Disconnect from the currently connected database."
-                    },
-                    {
-                        "name": "connect",
-                        "description": "Connect to a database."
-                    },
-                    {
-                        "name": "showSchema",
-                        "description": "Visualize the structure of the current database schema, including tables, relationships, and keys."
-                    },
-                    {
-                        "name": "showDefinition",
-                        "description": "Display structure of a specific table, view, function, or stored procedure."
-                    },
-                    {
-                        "name": "listServers",
-                        "description": "List all available database servers in OE."
-                    },
-                    {
-                        "name": "listDatabases",
-                        "description": "List all databases on the current server."
-                    },
-                    {
-                        "name": "listSchemas",
-                        "description": "List all schemas in the current database."
-                    },
-                    {
-                        "name": "listTables",
-                        "description": "List all tables in the current database."
-                    },
-                    {
-                        "name": "listViews",
-                        "description": "List all views in the current database."
-                    },
-                    {
-                        "name": "listFunctions",
-                        "description": "List all functions in the current database."
-                    },
-                    {
-                        "name": "listProcedures",
-                        "description": "List all procedures in the current database."
-                    }
-                ]
-            }
-        ],
         "customEditors": [
             {
                 "viewType": "mssql.executionPlanView",
@@ -449,11 +371,6 @@
             }
         },
         "submenus": [
-            {
-                "id": "mssql.copilot.editorSubmenu",
-                "title": "%mssql.copilot.editorSubmenu%",
-                "label": "%mssql.copilot.editorSubmenu%"
-            },
             {
                 "id": "mssql.sqlScriptsSubmenu",
                 "title": "%mssql.sqlScriptsSubmenu%",
@@ -557,31 +474,6 @@
                     "command": "mssql.changeConnection",
                     "when": "editorLangId == sql && !isInDiffEditor && resource in mssql.connections && resourcePath not in mssql.runningQueries && !mssql.hideUIElements",
                     "group": "0_mssql"
-                },
-                {
-                    "submenu": "mssql.copilot.editorSubmenu",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled && !mssql.hideUIElements",
-                    "group": "0_mssql"
-                }
-            ],
-            "mssql.copilot.editorSubmenu": [
-                {
-                    "command": "mssql.copilot.explainQuery",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.explainQuery%",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "mssql.copilot.rewriteQuery",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.rewriteQuery%",
-                    "group": "navigation@2"
-                },
-                {
-                    "command": "mssql.copilot.analyzeQueryPerformance",
-                    "when": "editorLangId == sql && mssql.copilot.isGHCInstalled",
-                    "title": "%mssql.copilot.analyzeQueryPerformance%",
-                    "group": "navigation@3"
                 }
             ],
             "mssql.sqlScriptsSubmenu": [
@@ -899,11 +791,6 @@
                     "group": "2_MSSQL_connection@4"
                 },
                 {
-                    "command": "mssql.objectExplorerV2.chatWithDatabase",
-                    "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:cmd=copilotChat\\b/ && mssql.copilot.isGHCInstalled",
-                    "group": "6_MSSQL_copilot@1"
-                },
-                {
                     "command": "mssql.objectExplorerV2.chatWithDatabaseAgent",
                     "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:cmd=copilotAgent\\b/ && mssql.copilot.isGHCInstalled",
                     "group": "6_MSSQL_copilot@2"
@@ -1183,11 +1070,6 @@
                     "command": "mssql.refreshObjectExplorerNode",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(?!(disconnectedServer|ConnectionGroup)\\b)[^,]+/ ",
                     "group": "1_MSSQL_primary@90"
-                },
-                {
-                    "command": "mssql.objectExplorerChatWithDatabase",
-                    "when": "view == objectExplorer && mssql.copilot.isGHCInstalled && viewItem =~ /\\btype=(disconnectedServer|Server|Database|Table|HistoryTable)\\b/",
-                    "group": "6_MSSQL_copilot@1"
                 },
                 {
                     "command": "mssql.objectExplorerChatWithDatabaseInAgentMode",
@@ -1653,10 +1535,6 @@
                 },
                 {
                     "command": "mssql.objectExplorerV2.copyConnectionString",
-                    "when": "false"
-                },
-                {
-                    "command": "mssql.objectExplorerV2.chatWithDatabase",
                     "when": "false"
                 },
                 {
@@ -2218,6 +2096,18 @@
                     "when": "false"
                 },
                 {
+                    "command": "mssql.spatialBasemap.clearCache",
+                    "when": "config.mssql.queryStudio.spatial.basemap.enabled"
+                },
+                {
+                    "command": "mssql.spatialBasemap.clearConsent",
+                    "when": "config.mssql.queryStudio.spatial.basemap.enabled"
+                },
+                {
+                    "command": "mssql.spatialBasemap.setCredential",
+                    "when": "config.mssql.queryStudio.spatial.basemap.enabled"
+                },
+                {
                     "command": "mssql.objectExplorerV2.deployNewDatabase",
                     "when": "false"
                 },
@@ -2490,12 +2380,6 @@
             {
                 "command": "mssql.objectExplorerV2.copyConnectionString",
                 "title": "%mssql.objectExplorerV2.copyConnectionString%",
-                "category": "MS SQL",
-                "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
-            },
-            {
-                "command": "mssql.objectExplorerV2.chatWithDatabase",
-                "title": "%mssql.objectExplorerV2.chatWithDatabase%",
                 "category": "MS SQL",
                 "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled"
             },
@@ -2876,11 +2760,6 @@
                 "category": "MS SQL"
             },
             {
-                "command": "mssql.objectExplorerChatWithDatabase",
-                "title": "%mssql.objectExplorerChatWithDatabase%",
-                "category": "MS SQL"
-            },
-            {
                 "command": "mssql.objectExplorerChatWithDatabaseInAgentMode",
                 "title": "%mssql.objectExplorerChatWithDatabaseInAgentMode%",
                 "category": "MS SQL"
@@ -3192,26 +3071,6 @@
                 "category": "MS SQL",
                 "enablement": "mssql.preview.liveQueryStatisticsEnabled",
                 "icon": "$(stop-circle)"
-            },
-            {
-                "command": "mssql.copilot.explainQuery",
-                "title": "%mssql.copilot.explainQuery%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.analyzeQueryPerformance",
-                "title": "%mssql.copilot.analyzeQueryPerformance%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.rewriteQuery",
-                "title": "%mssql.copilot.rewriteQuery%",
-                "category": "MS SQL"
-            },
-            {
-                "command": "mssql.copilot.newQueryWithConnection",
-                "title": "%mssql.copilot.newQueryWithConnection%",
-                "category": "MS SQL"
             },
             {
                 "command": "mssql.connectionSharing.editConnectionSharingPermissions",
@@ -3687,6 +3546,21 @@
                 "title": "%mssql.scriptAlter%",
                 "category": "MS SQL",
                 "enablement": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled"
+            },
+            {
+                "command": "mssql.spatialBasemap.clearCache",
+                "title": "%mssql.spatialBasemap.clearCache.title%",
+                "category": "MS SQL"
+            },
+            {
+                "command": "mssql.spatialBasemap.clearConsent",
+                "title": "%mssql.spatialBasemap.clearConsent.title%",
+                "category": "MS SQL"
+            },
+            {
+                "command": "mssql.spatialBasemap.setCredential",
+                "title": "%mssql.spatialBasemap.setCredential%",
+                "category": "MS SQL"
             },
             {
                 "command": "mssql.objectExplorerV2.deployNewDatabase",
@@ -5796,6 +5670,108 @@
                         "description": "%mssql.copilot.inlineCompletions.trace.journalPrimary%",
                         "scope": "window"
                     },
+                    "mssql.queryStudio.spatial.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "%mssql.queryStudio.spatial.enabled%",
+                        "scope": "application"
+                    },
+                    "mssql.queryStudio.spatial.basemap.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "%mssql.queryStudio.spatial.basemap.enabled%",
+                        "scope": "application"
+                    },
+                    "mssql.queryStudio.spatial.basemap.sources": {
+                        "type": "array",
+                        "default": [],
+                        "markdownDescription": "%mssql.queryStudio.spatial.basemap.sources%",
+                        "scope": "application",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "displayName",
+                                "kind",
+                                "urlTemplate",
+                                "attribution"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.id%"
+                                },
+                                "displayName": {
+                                    "type": "string",
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.displayName%"
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "xyzRaster"
+                                    ],
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.kind%"
+                                },
+                                "urlTemplate": {
+                                    "type": "string",
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.urlTemplate%"
+                                },
+                                "minZoom": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 22
+                                },
+                                "maxZoom": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 22
+                                },
+                                "attribution": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "text"
+                                    ],
+                                    "properties": {
+                                        "text": {
+                                            "type": "string",
+                                            "description": "%mssql.queryStudio.spatial.basemap.sources.attribution.text%"
+                                        },
+                                        "termsUrl": {
+                                            "type": "string",
+                                            "description": "%mssql.queryStudio.spatial.basemap.sources.attribution.termsUrl%"
+                                        }
+                                    }
+                                },
+                                "credentialRef": {
+                                    "type": "string",
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.credentialRef%"
+                                },
+                                "allowPrivateNetwork": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "%mssql.queryStudio.spatial.basemap.sources.allowPrivateNetwork%"
+                                }
+                            }
+                        }
+                    },
+                    "mssql.queryStudio.spatial.basemap.cache.maxMb": {
+                        "type": "number",
+                        "default": 128,
+                        "minimum": 16,
+                        "maximum": 1024,
+                        "description": "%mssql.queryStudio.spatial.basemap.cache.maxMb%",
+                        "scope": "application"
+                    },
+                    "mssql.queryStudio.spatial.basemap.cache.maxAgeDays": {
+                        "type": "number",
+                        "default": 30,
+                        "minimum": 1,
+                        "maximum": 365,
+                        "description": "%mssql.queryStudio.spatial.basemap.cache.maxAgeDays%",
+                        "scope": "application"
+                    },
                     "mssql.sqlDataPlane.tsNative.overrides": {
                         "type": "object",
                         "default": {},
@@ -5842,7 +5818,7 @@
                     },
                     "sqlDatabaseProjects.microsoftBuildSqlVersion": {
                         "type": "string",
-                        "default": "2.2.0",
+                        "default": "2.3.0",
                         "description": "%sqlDatabaseProjects.microsoftBuildSqlVersion%"
                     },
                     "sqlDatabaseProjects.autoCreateFolders": {
