@@ -18,7 +18,6 @@ import {
 } from "extension-toolkit/vscode";
 import MainController from "./controllers/mainController";
 import { IExtension } from "vscode-mssql";
-import SqlToolsServerClient from "./languageservice/serviceclient";
 import { createMssqlInternalApi } from "./controllers/internalApiFactory";
 import { registerDataWorkspace } from "./dataWorkspace/dataWorkspaceRegistration";
 import { ProjectProviderRegistry } from "./dataWorkspace/common/projectProviderRegistry";
@@ -32,7 +31,6 @@ import {
     createUriOwnershipCoordinator,
     initializeUriOwnershipCoordinator,
 } from "./uriOwnership/uriOwnershipInitialization";
-import { registerSqlToolsMcpServer } from "./sqlToolsMcp/registerSqlToolsMcpServer";
 import { registerQueryStudio } from "./queryStudio/queryStudioEditorProvider";
 import { registerSqlDataPlane } from "./services/sqlDataPlane/sqlDataPlaneService";
 import { isInlineCompletionFeatureEnabled } from "./copilot/inlineCompletionFeatureGate";
@@ -240,11 +238,6 @@ class MssqlActivation {
         );
 
         initializeUriOwnershipCoordinator(uriOwnershipCoordinator, controller.connectionManager);
-        registerSqlToolsMcpServer(
-            context,
-            controller.connectionManager,
-            SqlToolsServerClient.instance,
-        );
 
         await OverviewWebviewController.showWelcomeOnExtensionUpdate(context);
 
