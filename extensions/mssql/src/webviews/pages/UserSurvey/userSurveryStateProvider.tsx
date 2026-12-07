@@ -38,8 +38,11 @@ const UserSurveyStateProvider: React.FC<UserSurveyProviderProps> = ({ children }
             openPrivacyStatement: async () => {
                 await extensionRpc.action("openPrivacyStatement");
             },
-            getFeatureHints: (answers: Answers) =>
-                extensionRpc.sendRequest(GetFeatureHintsRequest.type, { answers }),
+            getFeatureHints: (answers: Answers, dismissedHintIds?: readonly string[]) =>
+                extensionRpc.sendRequest(GetFeatureHintsRequest.type, {
+                    answers,
+                    dismissedHintIds,
+                }),
             openFeatureHintDocs: async (hintId: string) => {
                 await extensionRpc.action("openFeatureHintDocs", { hintId });
             },

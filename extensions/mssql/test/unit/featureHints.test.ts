@@ -275,6 +275,132 @@ suite("Survey feature hints", () => {
             expect(selectModel).to.not.have.been.called;
         });
 
+        test("does not look up a model when keyword hints fill the dialog", async () => {
+            const selectModel = sandbox.stub().resolves(fakeModel("gpt-5.4-mini"));
+            const service = new FeatureHintService(
+                [keywordHint, { ...keywordHint, id: "anotherKeyword" }, copilotHint],
+                selectModel,
+            );
+
+            expect(ids(await service.findHints(eligible))).to.deep.equal([
+                "keymap",
+                "anotherKeyword",
+            ]);
+            expect(selectModel).to.not.have.been.called;
+        });
+
+        test("does not report dismissed cached hints as shown on resubmission", async () => {
+            const model = fakeModel("gpt-5.4-mini", copilotResponse(["schemaCompare", 0.9]));
+            const service = new FeatureHintService([keywordHint, copilotHint], async () => model);
+
+            await service.findHints(eligible);
+            telemetryStub.resetHistory();
+
+            expect(
+                await service.findHints(eligible, undefined, ["keymap", "schemaCompare"]),
+            ).to.deep.equal([]);
+            expect(model.sendRequest).to.have.been.calledOnce;
+            expect(telemetryStub).to.not.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                sinon.match({ additionalProps: { step: "shown" } }),
+            );
+        });
+
+        test("reports model discovery failures as errors rather than not signed in", async () => {
+            const selectModel = sandbox.stub().rejects(new Error("discovery failed"));
+            const service = new FeatureHintService([keywordHint, copilotHint], selectModel);
+
+            expect(ids(await service.findHints(eligible))).to.deep.equal(["keymap"]);
+            expect(telemetryStub).to.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                sinon.match({ additionalProps: { step: "copilotCheck", outcome: "error" } }),
+            );
+            expect(telemetryStub).to.not.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                sinon.match({ additionalProps: { outcome: "notSignedIn" } }),
+            );
+        });
+
+        test("times out model discovery and does not start a late Copilot request", async () => {
+            const clock = sandbox.useFakeTimers();
+            const model = fakeModel("gpt-5.4-mini");
+            let finishSelection: (model: vscode.LanguageModelChat) => void;
+            const selection = new Promise<vscode.LanguageModelChat>((resolve) => {
+                finishSelection = resolve;
+            });
+            const service = new FeatureHintService([keywordHint, copilotHint], () => selection);
+
+            const hints = service.findHints(eligible);
+            await clock.tickAsync(10_000);
+            expect(ids(await hints)).to.deep.equal(["keymap"]);
+            expect(telemetryStub).to.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                sinon.match({
+                    additionalProps: { step: "copilotCheck", outcome: "timedOut" },
+                    additionalMeasurements: { durationMs: 10_000 },
+                }),
+            );
+
+            finishSelection(model);
+            await clock.tickAsync(0);
+            expect(model.sendRequest).to.not.have.been.called;
+        });
+
+        test("bounds model discovery and an unresponsive request by one shared deadline", async () => {
+            const clock = sandbox.useFakeTimers();
+            const model = fakeModel("gpt-5.4-mini");
+            model.sendRequest.returns(new Promise(() => {}));
+            const service = new FeatureHintService(
+                [keywordHint, copilotHint],
+                () => new Promise((resolve) => setTimeout(() => resolve(model), 6_000)),
+            );
+
+            const hints = service.findHints(eligible);
+            await clock.tickAsync(10_000);
+            expect(ids(await hints)).to.deep.equal(["keymap"]);
+            expect(model.sendRequest).to.have.been.called;
+            expect(telemetryStub).to.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                sinon.match({
+                    additionalProps: { step: "copilotCheck", outcome: "timedOut" },
+                    additionalMeasurements: { durationMs: 10_000 },
+                }),
+            );
+        });
+
+        test("cancels model discovery without reporting hints as shown", async () => {
+            const cancellation = new vscode.CancellationTokenSource();
+            const service = new FeatureHintService(
+                [keywordHint, copilotHint],
+                () => new Promise(() => {}),
+            );
+            try {
+                const hints = service.findHints(eligible, cancellation.token);
+                cancellation.cancel();
+
+                expect(await hints).to.deep.equal([]);
+                expect(telemetryStub).to.have.been.calledWith(
+                    TelemetryViews.UserSurvey,
+                    TelemetryActions.SurveyFeatureHint,
+                    sinon.match({
+                        additionalProps: { step: "copilotCheck", outcome: "cancelled" },
+                    }),
+                );
+                expect(telemetryStub).to.not.have.been.calledWith(
+                    TelemetryViews.UserSurvey,
+                    TelemetryActions.SurveyFeatureHint,
+                    sinon.match({ additionalProps: { step: "shown" } }),
+                );
+            } finally {
+                cancellation.dispose();
+            }
+        });
+
         test("keeps keyword matches when the Copilot request fails", async () => {
             const model = fakeModel("gpt-5.4-mini");
             model.sendRequest.rejects(new Error("quota"));

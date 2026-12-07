@@ -28,7 +28,7 @@ import {
     makeStyles,
 } from "@fluentui/react-components";
 import { Shield20Regular } from "@fluentui/react-icons";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import { UserSurveyContext } from "./userSurveryStateProvider";
 import { useUserSurveySelector } from "./userSurveySelector";
@@ -101,6 +101,14 @@ export const UserSurveyPage = () => {
     const [isCheckingHints, setIsCheckingHints] = useState(false);
     const [hintDialog, setHintDialog] = useState<FeatureHintSuggestion[] | undefined>(undefined);
     const [dismissedHintIds, setDismissedHintIds] = useState<ReadonlySet<string>>(new Set());
+    const isActive = useRef(true);
+
+    useEffect(() => {
+        isActive.current = true;
+        return () => {
+            isActive.current = false;
+        };
+    }, []);
 
     const isSubmitDisabled =
         isCheckingHints ||
@@ -131,23 +139,35 @@ export const UserSurveyPage = () => {
 
     // Hints the user already dismissed are not repeated.
     const onSubmit = async () => {
+        if (!isActive.current || isCheckingHints) {
+            return;
+        }
         if (isHintEligible) {
             setIsCheckingHints(true);
             try {
-                const suggestions = (await context.getFeatureHints(userAnswers)).filter(
-                    (suggestion) => !dismissedHintIds.has(suggestion.id),
-                );
+                const suggestions = await context.getFeatureHints(userAnswers, [
+                    ...dismissedHintIds,
+                ]);
+                if (!isActive.current) {
+                    return;
+                }
                 if (suggestions.length > 0) {
                     setHintDialog(suggestions);
                     return;
                 }
-            } catch {
-                // Hints are optional; never block feedback on them.
+            } catch (error) {
+                if (isActive.current) {
+                    context.log.error(`Failed to check survey feature hints: ${String(error)}`);
+                }
             } finally {
-                setIsCheckingHints(false);
+                if (isActive.current) {
+                    setIsCheckingHints(false);
+                }
             }
         }
-        context.submit(userAnswers);
+        if (isActive.current) {
+            context.submit(userAnswers);
+        }
     };
 
     const closeHintDialog = (outcome: "cancel" | "submitAnyway") => {
@@ -171,7 +191,12 @@ export const UserSurveyPage = () => {
             maxContentWidth="medium"
             footerEnd={
                 <div className={classes.footerButtons}>
-                    <Button appearance="secondary" onClick={() => context.cancel()}>
+                    <Button
+                        appearance="secondary"
+                        onClick={() => {
+                            isActive.current = false;
+                            context.cancel();
+                        }}>
                         {cancelButtonText ?? locConstants.common.cancel}
                     </Button>
                     <Button
@@ -191,6 +216,7 @@ export const UserSurveyPage = () => {
                                 <NSATQuestion
                                     key={index}
                                     question={question}
+                                    disabled={isCheckingHints}
                                     onChange={(d) => onAnswerChange(question.id, d)}
                                 />
                             );
@@ -199,6 +225,7 @@ export const UserSurveyPage = () => {
                                 <NPSQuestion
                                     key={index}
                                     question={question}
+                                    disabled={isCheckingHints}
                                     onChange={(d) => onAnswerChange(question.id, d)}
                                 />
                             );
@@ -207,6 +234,7 @@ export const UserSurveyPage = () => {
                                 <TextAreaQuestion
                                     key={index}
                                     question={question}
+                                    disabled={isCheckingHints}
                                     onChange={(d) => onAnswerChange(question.id, d)}
                                 />
                             );
@@ -218,6 +246,7 @@ export const UserSurveyPage = () => {
                                     key={index}
                                     question={question}
                                     answers={userAnswers}
+                                    disabled={isCheckingHints}
                                     onChange={onAnswerChange}
                                 />
                             );
@@ -263,6 +292,7 @@ export const UserSurveyPage = () => {
 
 export interface QuestionProps<T> {
     question: T;
+    disabled?: boolean;
     onChange: (data: string | number) => void;
 }
 
@@ -270,10 +300,12 @@ export interface QuestionProps<T> {
 const JobRoleQuestionField = ({
     question,
     answers,
+    disabled,
     onChange,
 }: {
     question: JobRoleQuestion;
     answers: Answers;
+    disabled?: boolean;
     onChange: (id: string, answer: string | undefined) => void;
 }) => {
     const strings = locConstants.userFeedback;
@@ -282,6 +314,7 @@ const JobRoleQuestionField = ({
         <>
             <Field label={<Text weight="bold">{strings.primaryJobRole}</Text>}>
                 <Select
+                    disabled={disabled}
                     value={role}
                     onChange={(_event, data) => {
                         onChange(question.id, data.value || undefined);
@@ -302,6 +335,7 @@ const JobRoleQuestionField = ({
             {role === "other" && (
                 <Field label={strings.specifyJobRole}>
                     <Input
+                        disabled={disabled}
                         value={String(answers[question.otherAnswerId] ?? "")}
                         onChange={(_event, data) =>
                             onChange(question.otherAnswerId, data.value || undefined)
@@ -313,7 +347,7 @@ const JobRoleQuestionField = ({
     );
 };
 
-export const NSATQuestion = ({ question, onChange }: QuestionProps<NsatQuestion>) => {
+export const NSATQuestion = ({ question, onChange, disabled }: QuestionProps<NsatQuestion>) => {
     const userSurveryProvider = useContext(UserSurveyContext);
     if (!userSurveryProvider) {
         return undefined;
@@ -328,6 +362,7 @@ export const NSATQuestion = ({ question, onChange }: QuestionProps<NsatQuestion>
             }
             required={question.required ?? false}>
             <RadioGroup
+                disabled={disabled}
                 layout="horizontal-stacked"
                 onChange={(_e, d) => onChange(parseInt(d.value))}>
                 <Radio value={"0"} label={locConstants.userFeedback.veryDissatisfied} />
@@ -339,7 +374,7 @@ export const NSATQuestion = ({ question, onChange }: QuestionProps<NsatQuestion>
     );
 };
 
-export const NPSQuestion = ({ question, onChange }: QuestionProps<NpsQuestion>) => {
+export const NPSQuestion = ({ question, onChange, disabled }: QuestionProps<NpsQuestion>) => {
     const userSurveryProvider = useContext(UserSurveyContext);
     if (!userSurveryProvider) {
         return undefined;
@@ -352,6 +387,7 @@ export const NPSQuestion = ({ question, onChange }: QuestionProps<NpsQuestion>) 
                 marginBottom: "25px",
             }}>
             <RadioGroup
+                disabled={disabled}
                 layout="horizontal-stacked"
                 onChange={(_e, d) => onChange(parseInt(d.value))}>
                 <Radio
@@ -418,7 +454,11 @@ export const NPSQuestion = ({ question, onChange }: QuestionProps<NpsQuestion>) 
     );
 };
 
-export const TextAreaQuestion = ({ question, onChange }: QuestionProps<TextareaQuestion>) => {
+export const TextAreaQuestion = ({
+    question,
+    onChange,
+    disabled,
+}: QuestionProps<TextareaQuestion>) => {
     const userSurveryProvider = useContext(UserSurveyContext);
     if (!userSurveryProvider) {
         return undefined;
@@ -428,7 +468,11 @@ export const TextAreaQuestion = ({ question, onChange }: QuestionProps<TextareaQ
             required={question.required ?? false}
             label={<Text weight="bold">{question.label}</Text>}
             hint={question.placeholder}>
-            <Textarea onChange={(_e, data) => onChange(data.value)} resize="vertical" />
+            <Textarea
+                disabled={disabled}
+                onChange={(_e, data) => onChange(data.value)}
+                resize="vertical"
+            />
         </Field>
     );
 };

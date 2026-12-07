@@ -401,10 +401,11 @@ export class UserSurveyWebviewController extends WebviewPanelController<
             return state;
         });
 
-        this.onRequest(GetFeatureHintsRequest.type, ({ answers }) =>
+        this.onRequest(GetFeatureHintsRequest.type, ({ answers, dismissedHintIds }) =>
             this._featureHints.findHints(
                 getFeatureHintInput(this.state?.questions ?? [], answers),
                 this._featureHintCancellation.token,
+                dismissedHintIds,
             ),
         );
 

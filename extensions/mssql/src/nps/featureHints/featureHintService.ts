@@ -31,7 +31,7 @@ import { featureHintDefinitions } from "./featureHints.config";
 
 const logger = getLogger("UserSurvey");
 
-/** The Copilot check can delay Submit, so give up on it quickly. */
+/** Bound the entire Copilot check, including model discovery, so Submit cannot hang. */
 const copilotTimeoutMs = 10_000;
 
 export type FeatureHintAction = "shown" | "docs" | "tryNow" | FeatureHintCloseOutcome;
@@ -66,22 +66,33 @@ export class FeatureHintService {
 
     /**
      * Keyword hints always run. Copilot hints also run when the user is signed in to Copilot.
-     * Keyword matches come first; at most MAX_FEATURE_HINTS are returned.
+     * Keyword matches come first; dismissed hints are excluded before reporting and limiting results.
      */
     public async findHints(
         input: FeatureHintInput,
         token?: vscode.CancellationToken,
+        dismissedHintIds: readonly string[] = [],
     ): Promise<FeatureHintSuggestion[]> {
-        if (!isFeatureHintEligible(input)) {
+        if (!isFeatureHintEligible(input) || token?.isCancellationRequested) {
             return [];
         }
 
-        const keywordMatches = findKeywordMatches(input.feedback, this._definitions);
-        const copilotMatches = await this.checkWithCopilot(input.feedback, token);
+        const keywordMatches = findKeywordMatches(input.feedback, this._definitions).filter(
+            (definition) => !dismissedHintIds.includes(definition.id),
+        );
+        const copilotMatches =
+            keywordMatches.length >= MAX_FEATURE_HINTS
+                ? []
+                : await this.checkWithCopilot(input.feedback, token);
+        if (token?.isCancellationRequested) {
+            return [];
+        }
         const matches = [
             ...keywordMatches.map((definition) => ({ definition, confidence: undefined })),
             ...copilotMatches,
-        ].slice(0, MAX_FEATURE_HINTS);
+        ]
+            .filter(({ definition }) => !dismissedHintIds.includes(definition.id))
+            .slice(0, MAX_FEATURE_HINTS);
 
         for (const { definition, confidence } of matches) {
             this.reportAction("shown", definition.id, {}, { confidence });
@@ -129,26 +140,33 @@ export class FeatureHintService {
             });
 
         let model: vscode.LanguageModelChat | undefined;
-        try {
-            model = await this._selectModel();
-        } catch (error) {
-            logger.error(`Failed to look up Copilot models: ${getErrorMessage(error)}`);
-        }
-        if (!model) {
-            report("notSignedIn", 0);
-            return [];
-        }
-
         const cancellation = new vscode.CancellationTokenSource();
+        let cancellationListener: vscode.Disposable | undefined;
+        const cancelled = new Promise<never>((_resolve, reject) => {
+            cancellationListener = cancellation.token.onCancellationRequested(() =>
+                reject(new vscode.CancellationError()),
+            );
+        });
         const forwardCancellation = token?.onCancellationRequested(() => cancellation.cancel());
         const timeout = setTimeout(() => cancellation.cancel(), copilotTimeoutMs);
         try {
-            const matches = await findCopilotMatches(
-                model,
-                feedback,
-                candidates,
-                cancellation.token,
-            );
+            if (token?.isCancellationRequested) {
+                throw new vscode.CancellationError();
+            }
+            const check = async () => {
+                model = await this._selectModel();
+                if (cancellation.token.isCancellationRequested) {
+                    throw new vscode.CancellationError();
+                }
+                return model
+                    ? findCopilotMatches(model, feedback, candidates, cancellation.token)
+                    : [];
+            };
+            const matches = await Promise.race([check(), cancelled]);
+            if (!model) {
+                report("notSignedIn", 0);
+                return [];
+            }
             this._lastCopilotCheck = { feedback, matches };
             report("completed", matches.length, model.family);
             return matches;
@@ -159,11 +177,12 @@ export class FeatureHintService {
                 : cancellation.token.isCancellationRequested
                   ? "timedOut"
                   : "error";
-            report(outcome, 0, model.family);
+            report(outcome, 0, model?.family);
             return [];
         } finally {
             clearTimeout(timeout);
             forwardCancellation?.dispose();
+            cancellationListener?.dispose();
             cancellation.dispose();
         }
     }

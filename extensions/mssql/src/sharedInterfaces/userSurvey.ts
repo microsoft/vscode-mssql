@@ -85,7 +85,10 @@ export interface UserSurveyContextProps extends CoreRPCs {
     cancel(): void;
     openPrivacyStatement(): void;
     /** Keyword hints always run; Copilot hints also run when the user is signed in to Copilot. */
-    getFeatureHints(answers: Answers): Promise<FeatureHintSuggestion[]>;
+    getFeatureHints(
+        answers: Answers,
+        dismissedHintIds?: readonly string[],
+    ): Promise<FeatureHintSuggestion[]>;
     openFeatureHintDocs(hintId: string): void;
     tryFeatureHint(hintId: string): void;
     closeFeatureHints(hintIds: string[], outcome: FeatureHintCloseOutcome): void;
@@ -146,9 +149,11 @@ export interface FeatureHintSuggestion {
 }
 
 export namespace GetFeatureHintsRequest {
-    export const type = new RequestType<{ answers: Answers }, FeatureHintSuggestion[], void>(
-        "userSurvey/getFeatureHints",
-    );
+    export const type = new RequestType<
+        { answers: Answers; dismissedHintIds?: readonly string[] },
+        FeatureHintSuggestion[],
+        void
+    >("userSurvey/getFeatureHints");
 }
 
 export interface FeatureHintInput {

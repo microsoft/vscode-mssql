@@ -12,7 +12,7 @@ import * as chai from "chai";
 
 import { setTimeout } from "timers/promises";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
-import { Answers } from "../../src/sharedInterfaces/userSurvey";
+import { Answers, GetFeatureHintsRequest } from "../../src/sharedInterfaces/userSurvey";
 import {
     FunnelSteps,
     NEVER_KEY,
@@ -364,6 +364,36 @@ suite("UserSurvey Tests", () => {
                 TelemetryViews.UserSurvey,
                 TelemetryActions.SurveyFeatureHint,
                 { additionalProps: { step: "tryNow", hintId: "keymap", source: "keyword" } },
+            );
+        });
+
+        test("passes dismissed hint ids to the service before hints are reported as shown", async () => {
+            const onRequest = sandbox.stub(UserSurveyWebviewController.prototype, "onRequest");
+            const featureHints = sandbox.createStubInstance(FeatureHintService);
+            featureHints.findHints.resolves([]);
+            const { questions } = getStandardNPSQuestions();
+            new UserSurveyWebviewController(context, { questions }, featureHints);
+            const handler = onRequest
+                .getCalls()
+                .find((call) => call.args[0] === GetFeatureHintsRequest.type).args[1];
+
+            const cancellation = new vscode.CancellationTokenSource();
+            try {
+                await handler(
+                    {
+                        answers: { nps: 4, comments: "F5 should run" },
+                        dismissedHintIds: ["keymap"],
+                    },
+                    cancellation.token,
+                );
+            } finally {
+                cancellation.dispose();
+            }
+
+            expect(featureHints.findHints).to.have.been.calledWith(
+                { score: 4, feedback: "F5 should run" },
+                sinon.match.any,
+                ["keymap"],
             );
         });
     });
