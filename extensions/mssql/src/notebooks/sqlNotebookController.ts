@@ -24,12 +24,15 @@ import type {
     NotebookQueryResultGridBlock,
     NotebookQueryResultOutputData,
     NotebookCopyAsCsvOptions,
+    NotebookOpenCellMessage,
     NotebookRendererMessage,
     NotebookSaveAsMessage,
 } from "../sharedInterfaces/notebookQueryResult";
 import type { SelectionSummaryMetrics } from "../sharedInterfaces/queryResult";
 import { buildSelectionSummaryStatusBarStrings } from "../queryResult/selectionSummaryFormatter";
 import { saveNotebookResults } from "./notebookResultsSerializer";
+import { prettyPrintCellText } from "../queryStudio/cellDocument";
+import { resolveQueryTuning } from "../queryStudio/tuning/queryTuningResolver";
 import { sendActionEvent, startActivity } from "extension-toolkit/vscode";
 import { TelemetryViews, TelemetryActions, ActivityStatus } from "../sharedInterfaces/telemetry";
 
@@ -270,6 +273,9 @@ export class SqlNotebookController implements vscode.Disposable {
                         break;
                     case "showError":
                         void vscode.window.showErrorMessage(message.message);
+                        break;
+                    case "openCell":
+                        void this.openCellDocument(message);
                         break;
                 }
             }),
@@ -941,6 +947,23 @@ export class SqlNotebookController implements vscode.Disposable {
      * summarize.
      * @param metrics The metrics for the current selection, or undefined to clear.
      */
+    /** Open an XML or JSON cell value as a formatted document beside the notebook. */
+    private async openCellDocument(message: NotebookOpenCellMessage): Promise<void> {
+        const formatLimit = resolveQueryTuning().params.cellDocumentFormatLimit;
+        const content =
+            message.content.length > formatLimit
+                ? message.content
+                : prettyPrintCellText(message.content, message.format);
+        const doc = await vscode.workspace.openTextDocument({
+            language: message.format,
+            content,
+        });
+        await vscode.window.showTextDocument(doc, {
+            preview: true,
+            viewColumn: vscode.ViewColumn.Beside,
+        });
+    }
+
     private updateSelectionSummary(metrics: SelectionSummaryMetrics | undefined): void {
         if (!metrics) {
             this.selectionSummaryStatusBarItem.hide();

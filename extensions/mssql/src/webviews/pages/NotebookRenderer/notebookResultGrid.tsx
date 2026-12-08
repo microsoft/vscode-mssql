@@ -28,6 +28,7 @@ import {
 } from "../../../sharedInterfaces/selectionSummary";
 import type {
     NotebookCopyAsCsvOptions,
+    NotebookOpenCellMessage,
     NotebookSelectionSummaryMessage,
 } from "../../../sharedInterfaces/notebookQueryResult";
 import { formatNotebookSelection, type NotebookCopyFormat } from "./notebookResultCopy";
@@ -98,6 +99,9 @@ export function getNotebookGridCommandConfiguration(): FluentResultGridCommandCo
     };
 }
 
+/** Counts row arrays, so each execution's results get their own grid. */
+let nextResultsKey = 0;
+
 async function writeClipboard(text: string): Promise<void> {
     try {
         await navigator.clipboard.writeText(text);
@@ -159,6 +163,9 @@ export function NotebookResultGrid({
         () => ({ kind: "rows", rows, rowCount: rows.length }),
         [rows],
     );
+    // A re-run renders into the same React root, so without a new key the grid would keep the
+    // previous run's cached rows, filters and sort whenever the columns are unchanged.
+    const resultsKey = useMemo(() => ++nextResultsKey, [rows]);
 
     const handleCommand = useCallback(
         async (event: FluentResultGridCommandEvent) => {
@@ -183,6 +190,20 @@ export function NotebookResultGrid({
             if (event.commandId === FluentResultGridCommand.CopyColumnName) {
                 const name = event.column?.columnName ?? event.columnId ?? "";
                 await writeClipboard(`[${name.replace(/\]/g, "]]")}]`);
+                return;
+            }
+
+            const languageId = event.cell?.languageId;
+            if (
+                event.commandId === FluentResultGridCommand.OpenCell &&
+                (languageId === "xml" || languageId === "json")
+            ) {
+                const message: NotebookOpenCellMessage = {
+                    type: "openCell",
+                    content: event.cell?.value.displayValue ?? "",
+                    format: languageId,
+                };
+                postMessage?.(message);
             }
         },
         [columnInfo, copyAsCsvOptions, postMessage, rows],
@@ -221,6 +242,7 @@ export function NotebookResultGrid({
     return (
         <div className={className} style={style}>
             <FluentResultGrid
+                key={resultsKey}
                 gridId={`notebook-result-grid-${resultSetIndex}`}
                 resultSetSummary={resultSetSummary}
                 dataSource={dataSource}
