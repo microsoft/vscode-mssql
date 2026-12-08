@@ -21,8 +21,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     AzureSqlDatabaseRequests,
     ContainerEngine,
+    ContainerEngineDetectionResults,
     ContainerEnginePrerequisite,
-    ContainerEnginePrerequisiteResult,
     getContainerEnginePrerequisites,
 } from "../../../../sharedInterfaces/azureSqlDatabase";
 import {
@@ -120,8 +120,7 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
         () => (engine ? getContainerEnginePrerequisites(engine) : []),
         [engine],
     );
-    const [detectionResults, setDetectionResults] =
-        useState<Record<ContainerEngine, ContainerEnginePrerequisiteResult>>();
+    const [detectionResults, setDetectionResults] = useState<ContainerEngineDetectionResults>();
     const [detectionError, setDetectionError] = useState<string>();
     const [detectionAttempt, setDetectionAttempt] = useState(0);
     const [statuses, setStatuses] = useState<
@@ -150,14 +149,14 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
                 setDetectionResults(results);
                 const currentEngine = selectedEngineRef.current;
                 const firstDetectedEngine = Object.values(ContainerEngine).find(
-                    (candidate) => results[candidate].success,
+                    (candidate) => results[candidate]?.success,
                 );
                 const detectedEngineCount = Object.values(results).filter(
-                    (result) => result.success,
+                    (result) => result?.success,
                 ).length;
                 onDetectionComplete(detectedEngineCount);
                 onEngineChange(
-                    currentEngine && results[currentEngine].success
+                    currentEngine && results[currentEngine]?.success
                         ? currentEngine
                         : firstDetectedEngine,
                 );
@@ -176,7 +175,7 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
     }, [detectionAttempt, extensionRpc, onDetectionComplete, onEngineChange, onReadyChange]);
 
     useEffect(() => {
-        if (!engine || !detectionResults?.[engine].success) {
+        if (!engine || !detectionResults?.[engine]?.success) {
             setStatuses({});
             setErrors({});
             onReadyChange(false);
@@ -256,9 +255,12 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
     ]);
 
     const engineName = engine ? getContainerEngineDisplayName(engine) : "";
-    const detectedEngineCount = detectionResults
-        ? Object.values(detectionResults).filter((result) => result.success).length
-        : 0;
+    const supportedEngines = detectionResults
+        ? Object.values(ContainerEngine).filter((candidate) => detectionResults[candidate])
+        : [];
+    const detectedEngineCount = supportedEngines.filter(
+        (candidate) => detectionResults?.[candidate]?.success,
+    ).length;
     const hasFailedPrerequisite = Object.values(statuses).includes(ApiStatus.Error);
     const getStepTitle = (prerequisite: ContainerEnginePrerequisite) => {
         switch (prerequisite) {
@@ -314,7 +316,7 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
     if (detectedEngineCount === 0) {
         return (
             <div className={classes.outerDiv}>
-                <ContainerEngineInstallOptions />
+                <ContainerEngineInstallOptions engines={supportedEngines} />
                 <div className={classes.prerequisiteSection}>
                     <Text>{locConstants.azureSqlDatabase.containerEngineDetectionRetryHint}</Text>
                     {retryDetectionButton}
@@ -336,8 +338,8 @@ export const AzureSqlDatabaseContainerEnginePage: React.FC<
                             onEngineChange(data.optionValue);
                         }
                     }}>
-                    {Object.values(ContainerEngine).map((option) => {
-                        const isDetected = detectionResults[option].success;
+                    {supportedEngines.map((option) => {
+                        const isDetected = !!detectionResults[option]?.success;
                         const displayName = getContainerEngineDisplayName(option);
                         return (
                             <Option

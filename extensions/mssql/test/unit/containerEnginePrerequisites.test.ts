@@ -12,6 +12,7 @@ import {
     ContainerEngine,
     ContainerEnginePrerequisite,
     getContainerEnginePrerequisites,
+    getSupportedContainerEngines,
     AzureSqlDatabaseRequests,
 } from "../../src/sharedInterfaces/azureSqlDatabase";
 import {
@@ -128,6 +129,7 @@ suite("Container engine prerequisites", () => {
     }
 
     test("detects engines using only the installation prerequisite", async () => {
+        sandbox.stub(os, "platform").returns("darwin");
         const checkedEngines: ContainerEngine[] = [];
         const detectedEngine = ContainerEngine.Podman;
 
@@ -137,10 +139,41 @@ suite("Container engine prerequisites", () => {
             return { success: engine === detectedEngine };
         });
 
-        expect(checkedEngines).to.have.members(Object.values(ContainerEngine));
-        expect(results[detectedEngine].success).to.be.true;
-        expect(results[ContainerEngine.Docker].success).to.be.false;
+        expect(checkedEngines).to.have.members(getSupportedContainerEngines("darwin"));
+        expect(results[detectedEngine]?.success).to.be.true;
+        expect(results[ContainerEngine.Docker]?.success).to.be.false;
     });
+
+    const platformEngines: [NodeJS.Platform, ContainerEngine[]][] = [
+        [
+            "win32",
+            [
+                ContainerEngine.Docker,
+                ContainerEngine.Podman,
+                ContainerEngine.Containerd,
+                ContainerEngine.WslContainer,
+            ],
+        ],
+        [
+            "darwin",
+            [
+                ContainerEngine.Docker,
+                ContainerEngine.Podman,
+                ContainerEngine.Containerd,
+                ContainerEngine.AppleContainer,
+            ],
+        ],
+        ["linux", [ContainerEngine.Docker, ContainerEngine.Podman, ContainerEngine.Containerd]],
+    ];
+    for (const [platform, expectedEngines] of platformEngines) {
+        test(`only detects engines supported on ${platform}`, async () => {
+            sandbox.stub(os, "platform").returns(platform);
+
+            const results = await detectContainerEngines(async () => ({ success: true }));
+
+            expect(Object.keys(results)).to.have.members(expectedEngines);
+        });
+    }
 
     test("detects a newly installed engine on a subsequent scan instead of caching failures", async () => {
         const execute = sandbox
@@ -156,6 +189,6 @@ suite("Container engine prerequisites", () => {
 
         const secondScan = await detectContainerEngines();
         expect(secondScan[ContainerEngine.Docker]).to.deep.equal({ success: true });
-        expect(secondScan[ContainerEngine.Podman].success).to.be.false;
+        expect(secondScan[ContainerEngine.Podman]?.success).to.be.false;
     });
 });
