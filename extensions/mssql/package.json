@@ -223,13 +223,6 @@
                 "label": "%mssql.sharedConnections.authenticationProviderLabel%"
             }
         ],
-        "mcpServerDefinitionProviders": [
-            {
-                "id": "mssql-sqltools-mcp",
-                "when": "config.mssql.copilot.enableSqlToolsMcp",
-                "label": "%mssql.sqlToolsMcp.serverLabel%"
-            }
-        ],
         "viewsContainers": {
             "activitybar": [
                 {
