@@ -217,6 +217,9 @@
     <trans-unit id="++CODE++f3715b57be27000462959853dd6e8195e067db349e0e9cdf56820c8e9afa26f8">
       <source xml:lang="en">1 engine detected</source>
     </trans-unit>
+    <trans-unit id="++CODE++882d2f91549d95c7cfa9f198086b22802890171265f14152e6c80ed2171ac4fc">
+      <source xml:lang="en">1 error</source>
+    </trans-unit>
     <trans-unit id="++CODE++f8b8883f0c9d8d823a8df096ebde57ec04abe9f9cbc4eea1cbc3454c5025c484">
       <source xml:lang="en">1 hour</source>
     </trans-unit>
@@ -892,6 +895,9 @@
     </trans-unit>
     <trans-unit id="++CODE++65660be4b1aada743a043b8bfae0d7ab62971f6ef37c3e6860d6449dc85609e5">
       <source xml:lang="en">Applying changes, this might take a while...</source>
+    </trans-unit>
+    <trans-unit id="++CODE++64962932d4f65934e397e87da6c71e5589aec9e58456065b7f3e9e8f1fff1da0">
+      <source xml:lang="en">Applying changes...</source>
     </trans-unit>
     <trans-unit id="++CODE++6007acbe30b2cd98703e83350ea665c06009fcd51f26dd73b309294235f45f21">
       <source xml:lang="en">Approve</source>
@@ -4272,6 +4278,9 @@
     <trans-unit id="++CODE++9aa9596598183825edf15cd681c8eeadd1076877c3160c7e065458325e3ff6fa">
       <source xml:lang="en">Downloading {0} nuget to get build DLLs </source>
     </trans-unit>
+    <trans-unit id="++CODE++ef86a0ed928794a4be6a964201fac2fb1d57e1836b14e307e6376ba36ad7a29a">
+      <source xml:lang="en">Drag to reorder</source>
+    </trans-unit>
     <trans-unit id="++CODE++bb090d4cc6a01ecd80d943806719ce301ae1a90ca569a88735eb9c6e488cf828">
       <source xml:lang="en">Drizzle</source>
     </trans-unit>
@@ -5099,9 +5108,6 @@
     </trans-unit>
     <trans-unit id="++CODE++7cf9e3bc58608088aade792969d329e8d48a32703e308ae5fc708037a99012ff">
       <source xml:lang="en">Expand feature details</source>
-    </trans-unit>
-    <trans-unit id="++CODE++d9c008a5e0915c79e82398085c2cd4b029fe53d96880ed8b874bf0bf0d52fb5b">
-      <source xml:lang="en">Expand properties pane</source>
     </trans-unit>
     <trans-unit id="++CODE++9c14cc8254a963fb651d3ae89d477c2928dfbd68f8dddaf0e702e0ce75dfc077">
       <source xml:lang="en">Expand recent and saved connections</source>
@@ -6025,6 +6031,13 @@
     <trans-unit id="++CODE++9f872ed43d00d8bdb372b1c05bd345b22f2ad5f7f41e06656d05625602e065b1">
       <source xml:lang="en">Fit</source>
     </trans-unit>
+    <trans-unit id="++CODE++78214895f6b613411425e4af56f8ff10b3fa906ecec6bb9488b7901eb62db710">
+      <source xml:lang="en">Fix 1 error before you publish.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++92099c68021b1ee71f542267268d0cbad5f0371d5c9e7d9e32763423b0756e7e">
+      <source xml:lang="en">Fix {0} errors before you publish.</source>
+      <note>{0} is the number of errors</note>
+    </trans-unit>
     <trans-unit id="++CODE++9285cedcf26a7cbb5277c70b4651a54679ee9d2c89767bc9dbe532b14f4bb697">
       <source xml:lang="en">Flat</source>
     </trans-unit>
@@ -6381,6 +6394,9 @@
     <trans-unit id="++CODE++e7a8c82361b26dcdb0c5a9a1f8235d8d92ad4765db1852209d6d696ca80bf7e4">
       <source xml:lang="en">Go to line {0}</source>
     </trans-unit>
+    <trans-unit id="++CODE++acacb8cfc8b28142751a0207e97294a58494e5a9e78c6de7efc0ed9032e3d178">
+      <source xml:lang="en">Go to property</source>
+    </trans-unit>
     <trans-unit id="++CODE++eb3066c1db4f6c632b954a6e9d3afdaa287101a7696c2211678d964b44b05f6d">
       <source xml:lang="en">Go to the sign-in page and enter this code:</source>
     </trans-unit>
@@ -6715,6 +6731,9 @@
     <trans-unit id="++CODE++e0fdf15cabfc0286848c74cc8e73affadad62daf524fdce0bc51696dbc3641ed">
       <source xml:lang="en">Info (sanitized completion)</source>
     </trans-unit>
+    <trans-unit id="++CODE++1cb0ba125f84c982b00ba3639cdfb2cee6b70f94b5e0115c045fef607af4f216">
+      <source xml:lang="en">Information</source>
+    </trans-unit>
     <trans-unit id="++CODE++7d5a4174a3753666f30d8be2beadced4087df37a4af22a189e7b5abc55e1c382">
       <source xml:lang="en">Initializing DAB configuration...</source>
     </trans-unit>
@@ -6839,6 +6858,13 @@
     </trans-unit>
     <trans-unit id="++CODE++b9ada562d7895a60b03063ef6bbd6310bf69a0a4131e5371a88f6ef1acf19d18">
       <source xml:lang="en">Invalid target platform: {0}. Supported target platforms: {1}</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d3c7d623b5b175387d9401ebfc0c38c634c66cc1c33305b4b4842ee4e4dcfc4f">
+      <source xml:lang="en">Invalid value</source>
+    </trans-unit>
+    <trans-unit id="++CODE++04a14ab6248811d39abbbb49f5a1e7d03c24c00439d28adb25d87a119b7a1150">
+      <source xml:lang="en">Invalid value for {0}</source>
+      <note>{0} is the location of the property, for example Columns &gt; Id &gt; Length</note>
     </trans-unit>
     <trans-unit id="++CODE++f399d833937791f72fd7e0e073ecaf2850a4f91d4a1a73c535f27ca1b142c997">
       <source xml:lang="en">Invalid value specified for the property &apos;{0}&apos; in .sqlproj file</source>
@@ -8011,6 +8037,9 @@
     <trans-unit id="++CODE++40bb50da160cdc21d6029a927b68f92b07fd450688e609826cbc70d202db96da">
       <source xml:lang="en">Move down</source>
     </trans-unit>
+    <trans-unit id="++CODE++ca5812a7c17bb9283fedcb1794057c7e1a7b8472b3b4c644933c5bd44e8cb728">
+      <source xml:lang="en">Move down (Alt+Down Arrow)</source>
+    </trans-unit>
     <trans-unit id="++CODE++5defb507de07fc33f447ed735c12fb0520493a09c2ad759d19a2f298a070dfce">
       <source xml:lang="en">Move focus to the next result set grid</source>
     </trans-unit>
@@ -8049,6 +8078,9 @@
     </trans-unit>
     <trans-unit id="++CODE++c66feb5eb8f217c76bfb0f1b41e3ee73ab41cb9959fae8284911bd3ad3816086">
       <source xml:lang="en">Move up</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5cc7cf77cc20be8faafc348d19c7665ab9c2a9def94327794ef67af171776858">
+      <source xml:lang="en">Move up (Alt+Up Arrow)</source>
     </trans-unit>
     <trans-unit id="++CODE++1bdca81178f26fc6566491a559d571433c23d437fd99057dc0e0c0eb3d67cbcf">
       <source xml:lang="en">Moving files between projects is not supported</source>
@@ -8440,8 +8472,14 @@
     <trans-unit id="++CODE++039da3f8e6e2c085314868632cb24a762da3513ea620f51d5cd25dee2699dba9">
       <source xml:lang="en">No harness markers found in the selected directory.</source>
     </trans-unit>
+    <trans-unit id="++CODE++050dc004622e7d35fc737e5e15474bc2a5f09de9f033981e3ad8b67a4e8757b4">
+      <source xml:lang="en">No issues found.</source>
+    </trans-unit>
     <trans-unit id="++CODE++6c351c116cc7feeaf5724426f891c890b4f7d9cb8baab5f2ec1d6c512cc016b6">
       <source xml:lang="en">No items</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d6128aa1aaaa2564fb2737dab7cd22ddccbeb58cfcf4afc7b64d752061b362ab">
+      <source xml:lang="en">No items match the filter.</source>
     </trans-unit>
     <trans-unit id="++CODE++2c3c73bdbcffdc00632403b405934d8246fd8aaaa38d86a084ef60ca3ac31254">
       <source xml:lang="en">No loaded events match the current dataset and filters.</source>
@@ -8454,6 +8492,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4b4d7ac22cee34f92cd16fbe4193b0eb106e185100ea38f72b0190e1affaf933">
       <source xml:lang="en">No matches found</source>
+    </trans-unit>
+    <trans-unit id="++CODE++39a118fc69d4f12990977289eb541e7a9f21136de1a49feada0c1765a0702649">
+      <source xml:lang="en">No matching options</source>
     </trans-unit>
     <trans-unit id="++CODE++95dd64aef10e1cc924061e71213731b1e58612d3d24e9b4f88fdd410c2d8687d">
       <source xml:lang="en">No matching shortcuts</source>
@@ -8746,6 +8787,10 @@
     </trans-unit>
     <trans-unit id="++CODE++07b555a4dd9446c56aae7bbe326905f8aabc205d5eee96191a71e15510fbb53f">
       <source xml:lang="en">Note: A self-signed certificate offers only limited protection and is not a recommended practice for production environments. Do you want to enable &apos;Trust server certificate&apos; on this connection and retry?</source>
+    </trans-unit>
+    <trans-unit id="++CODE++18b94616cf0076a6890458d9f380d9035159f148afae242e7f5d72ff97f21a6e">
+      <source xml:lang="en">Nothing here yet. Select &quot;{0}&quot; to add one.</source>
+      <note>{0} is the label of the button that adds a row, for example New Column</note>
     </trans-unit>
     <trans-unit id="++CODE++7e48f3f2744ab660f3eda01dabc0db97d8d48308f14725692b54992ecb493d4e">
       <source xml:lang="en">Nothing to execute.</source>
@@ -10535,9 +10580,6 @@
     <trans-unit id="++CODE++f225a9c1cec3aeb23174520a7be45fd29e7f9de8fecba6757bb7cd215235979e">
       <source xml:lang="en">Restore panel size</source>
     </trans-unit>
-    <trans-unit id="++CODE++26b4293018ea72418733109f2e245387d9dfcfe7d4083c0c1f29eb1155c98365">
-      <source xml:lang="en">Restore properties pane</source>
-    </trans-unit>
     <trans-unit id="++CODE++c5084d7cbf5868d7cf19dfd0064b7af984da427ea54303896853ea6d24dfa08b">
       <source xml:lang="en">Restore stacked view</source>
     </trans-unit>
@@ -12050,6 +12092,9 @@
     <trans-unit id="++CODE++7f642b55cbf51cf21e5b6a0861e2a93abf8fbe5a8b5d04a9ed9d7a97040549d1">
       <source xml:lang="en">Show full error message</source>
     </trans-unit>
+    <trans-unit id="++CODE++5c52dd0f675d91142626868c4298d19ae6dcb9317c0e1bb754faa600d7ec59fd">
+      <source xml:lang="en">Show issues</source>
+    </trans-unit>
     <trans-unit id="++CODE++94ea9b1d33a02975ea6b71d6cf87d461a48de07869c047b5daeb1654e9d539f8">
       <source xml:lang="en">Show less</source>
     </trans-unit>
@@ -12970,6 +13015,12 @@
     <trans-unit id="++CODE++d7c54293989298ee3944f49558ec6882f3cdee331b1959779bb00e2e6921be28">
       <source xml:lang="en">The cancel request did not complete in time. The editor&apos;s execution state has been reset.</source>
     </trans-unit>
+    <trans-unit id="++CODE++5b355645a1c76e07bc0e635923308773510d1faa5eab63a587778f28b46fdd48">
+      <source xml:lang="en">The change could not be applied</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3c8e98ad1c9e1ffd48ce2a672b0c9cd0f5773a43f0b1ba5fa50fb8ee86fe8614">
+      <source xml:lang="en">The changes could not be published</source>
+    </trans-unit>
     <trans-unit id="++CODE++b3ed9d46f7671d126e86925d532363313c1f6795e877d3d348d134f6e7051bc3">
       <source xml:lang="en">The client secret for your Microsoft Entra app registration.</source>
     </trans-unit>
@@ -13321,6 +13372,9 @@
     <trans-unit id="++CODE++d5173ab6cb84b31f845eaedd458536087c9344b87d8300d1bdbc17955a34210c">
       <source xml:lang="en">The “{0}” extension uses an older connection-sharing API. Its author should move to the new API, which lets you manage which extensions can use your SQL Server connections from the Accounts menu.</source>
       <note>{0} is the extension name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++93e1d7c9874acb526a80aa58ba837ae449da5501c33ee9879be158425b66e6e4">
+      <source xml:lang="en">There are no changes to publish.</source>
     </trans-unit>
     <trans-unit id="++CODE++733d73b219fd9a1e4009ee7a3bc2e771e41099d295ccf8c230e04f68ba8606ee">
       <source xml:lang="en">There is already a directory named &apos;{0}&apos; in the selected location: &apos;{1}&apos;.</source>
@@ -13711,6 +13765,9 @@
     <trans-unit id="++CODE++baaddf70fb5d432b8bd948ef91d6f910124a6d138edae4d5f000c4610ddc8eae">
       <source xml:lang="en">Type</source>
     </trans-unit>
+    <trans-unit id="++CODE++285ab06e0bd55f78448fc0cc844b9af5092269c98991021fafcd605b58da38cc">
+      <source xml:lang="en">Type to see more options</source>
+    </trans-unit>
     <trans-unit id="++CODE++eab9bd4ed6506f418e00977a0a7bcc445774cac844a2f6debffeff1efc0b75f2">
       <source xml:lang="en">TypeORM</source>
     </trans-unit>
@@ -13945,6 +14002,9 @@
     </trans-unit>
     <trans-unit id="++CODE++f507179bd454425eee383ca39b8686483dfe06eae90e62bfd2eeeb5095cb5eac">
       <source xml:lang="en">Unsaved Changes</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a710c2b90913b5375ca6ac865341e49dd6daa42f6d95182e6ed1a7b1b650ff4c">
+      <source xml:lang="en">Unsaved changes</source>
     </trans-unit>
     <trans-unit id="++CODE++54324658e2eba91c826cb01a802414559c8b8b713b28b4df68cd5075611cf1b5">
       <source xml:lang="en">Unsupported</source>
@@ -14382,6 +14442,9 @@
     </trans-unit>
     <trans-unit id="++CODE++652039dbaa0fa1d2c1eaf5d8c62ded730c0ec4565708c15fbf639d95f3e5ead9">
       <source xml:lang="en">Wait time (ms)</source>
+    </trans-unit>
+    <trans-unit id="++CODE++59c4922b01f3368133cb6d4776f9f1cf2e5a5f1cdcf396456d8431179008774d">
+      <source xml:lang="en">Wait until all changes are applied.</source>
     </trans-unit>
     <trans-unit id="++CODE++e908d0179394b946333bc7bdaed76f9f6bd3c89c92d8377626f9087817394b2a">
       <source xml:lang="en">Waiting</source>
@@ -15446,14 +15509,6 @@
     <trans-unit id="++CODE++1f44c82a6944c1ab12879c8bc4ce97845b4e39673c57cd328b2d2e81275b3c58">
       <source xml:lang="en">{0} is not enabled globally</source>
       <note>{0} is the API type, e.g. REST, GraphQL, or MCP</note>
-    </trans-unit>
-    <trans-unit id="++CODE++e3620e8a37371c6057d768faed05a7608c6e5ee783372a58b137b047300e8b7a">
-      <source xml:lang="en">{0} issue</source>
-      <note>{0} is the number of issues</note>
-    </trans-unit>
-    <trans-unit id="++CODE++4960928686dec57850ef0fde437021e4bec60d6d0fcc3e196448bb01c88d3920">
-      <source xml:lang="en">{0} issues</source>
-      <note>{0} is the number of issues</note>
     </trans-unit>
     <trans-unit id="++CODE++73afd2cf9e611fa484ed41a837c246f7ced8b96bfa508814d3066138e7a26b07">
       <source xml:lang="en">{0} min</source>

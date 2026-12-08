@@ -149,7 +149,7 @@ suite("TableDesignerWebviewController tests", () => {
         });
 
         expect(controller["telemetryContext"].serverInfo).to.equal(serverInfo);
-        await controller["_reducerHandlers"].get("processTableEdit")(controller.state, mockPayload);
+        await controller["processTableEdit"]({ tableChangeInfo: mockPayload.tableChangeInfo });
 
         expect(sendActionEvent).to.have.been.calledWith(
             TelemetryViews.TableDesigner,
@@ -184,90 +184,136 @@ suite("TableDesignerWebviewController tests", () => {
         );
     });
 
-    test("should call processTableEdit in processTableEdit reducer", async () => {
-        let editResponse = {
-            issues: [],
-            view: {},
-            viewModel: {},
-            isValid: true,
-        } as td.DesignerEditResult<td.TableDesignerView>;
-
-        // First scenario: no issues, view is defined
-        let processTableEditStub = mockTableDesignerService.processTableEdit.resolves(editResponse);
-
-        const callState = (controller as any)._state;
-
-        let result = await controller["_reducerHandlers"].get("processTableEdit")(
-            callState,
-            mockPayload,
-        );
-
-        expect(
-            processTableEditStub,
-            "processTableEdit should be called once with correct arguments",
-        ).to.have.been.calledOnceWithExactly(mockPayload.table, mockPayload.tableChangeInfo);
-        expect(result.tabStates.resultPaneTab, "State tab should be set to Script").to.equal(
-            td.DesignerResultPaneTabs.Script,
-        );
-        expect(
-            result.hasUnpublishedChanges,
-            "State should track unpublished changes after a successful edit",
-        ).to.be.true;
-        expect(result.apiState.previewState, "Preview state should reset after edit").to.equal(
-            td.LoadState.NotStarted,
-        );
-        expect(result.apiState.publishState, "Publish state should reset after edit").to.equal(
-            td.LoadState.NotStarted,
-        );
-
-        processTableEditStub.restore();
-
-        editResponse = {
-            issues: [
-                { description: "issue1", severity: "warning" },
-                { description: "issue2", severity: "error" },
-            ],
-            view: undefined,
-            viewModel: {},
-            isValid: false,
+    suite("processTableEdit", () => {
+        const renameEdit: td.DesignerEdit = {
+            type: td.DesignerEditType.Update,
+            path: ["columns", 0, "name"],
+            value: "NewName",
+            source: "TabsView",
         };
 
-        const secondStub = sandbox
-            .stub(mockTableDesignerService, "processTableEdit")
-            .resolves(editResponse as any);
+        test("applies the edit and records the new model and issues", async () => {
+            const viewModel = { name: { value: "TestTable" } } as unknown as td.DesignerViewModel;
+            const issues: td.DesignerIssue[] = [
+                { description: "issue1", severity: "warning" },
+                { description: "issue2", severity: "error" },
+            ];
+            mockTableDesignerService.processTableEdit.resolves({
+                issues,
+                view: undefined,
+                viewModel,
+                isValid: false,
+            });
+            const viewBefore = controller.state.view;
 
-        result = await controller["_reducerHandlers"].get("processTableEdit")(
-            callState,
-            mockPayload,
-        );
+            const result = await controller["processTableEdit"]({ tableChangeInfo: renameEdit });
 
-        expect(
-            secondStub,
-            "processTableEdit should be called again with correct arguments",
-        ).to.have.been.calledOnceWithExactly(mockPayload.table, mockPayload.tableChangeInfo);
-        expect(
-            result.tabStates.resultPaneTab,
-            "Tab should be set to Issues when there are issues",
-        ).to.equal(td.DesignerResultPaneTabs.Issues);
-        expect(
-            result.view,
-            "Should retain previous view when editResponse.view is undefined",
-        ).to.deep.equal(callState.view);
+            expect(result, "the edit should be reported as applied").to.deep.equal({
+                applied: true,
+            });
+            expect(mockTableDesignerService.processTableEdit).to.have.been.calledOnceWithExactly(
+                controller.state.tableInfo,
+                renameEdit,
+            );
+            expect(controller.state.model, "model should come from the response").to.equal(
+                viewModel,
+            );
+            expect(controller.state.issues, "issues should come from the response").to.equal(
+                issues,
+            );
+            expect(controller.state.isValid).to.be.false;
+            expect(controller.state.view, "view is kept when the response has none").to.equal(
+                viewBefore,
+            );
+            expect(controller.state.hasUnpublishedChanges).to.be.true;
+            expect(controller.state.editError).to.be.undefined;
+            expect(controller.state.apiState.previewState).to.equal(td.LoadState.NotStarted);
+            expect(controller.state.apiState.publishState).to.equal(td.LoadState.NotStarted);
+        });
 
-        secondStub.restore(); // Cleanup
-        const errorMessage = "error message";
-        sandbox.stub(mockTableDesignerService, "processTableEdit").rejects(new Error(errorMessage));
-        const errorStub = sandbox.stub(vscode.window, "showErrorMessage");
+        test("keeps the model and reports the rejected value when input validation fails", async () => {
+            const modelBefore = controller.state.model;
+            mockTableDesignerService.processTableEdit.resolves({
+                viewModel: { name: { value: "ignored" } } as unknown as td.DesignerViewModel,
+                isValid: true,
+                inputValidationError: "The input string was not in a correct format.",
+            });
 
-        result = await controller["_reducerHandlers"].get("processTableEdit")(
-            callState,
-            mockPayload,
-        );
+            const result = await controller["processTableEdit"]({ tableChangeInfo: renameEdit });
 
-        expect(
-            errorStub,
-            "Error message call should use correct arguments",
-        ).to.have.been.calledOnceWithExactly(errorMessage);
+            expect(result).to.deep.equal({ applied: false });
+            expect(controller.state.model, "a rejected edit must not change the model").to.equal(
+                modelBefore,
+            );
+            expect(controller.state.hasUnpublishedChanges).to.be.false;
+            expect(controller.state.editError).to.deep.include({
+                kind: "inputValidation",
+                message: "The input string was not in a correct format.",
+                path: renameEdit.path,
+            });
+        });
+
+        test("reports a failed edit in the designer instead of a notification", async () => {
+            mockTableDesignerService.processTableEdit.rejects(new Error("connection lost"));
+            const errorStub = sandbox.stub(vscode.window, "showErrorMessage");
+
+            const result = await controller["processTableEdit"]({ tableChangeInfo: renameEdit });
+
+            expect(result).to.deep.equal({ applied: false });
+            expect(controller.state.editError).to.deep.include({
+                kind: "failure",
+                message: "connection lost",
+                path: renameEdit.path,
+            });
+            expect(errorStub).to.not.have.been.called;
+        });
+
+        test("clears the previous edit error after an applied edit", async () => {
+            mockTableDesignerService.processTableEdit.onFirstCall().rejects(new Error("failed"));
+            mockTableDesignerService.processTableEdit.onSecondCall().resolves({
+                viewModel: {},
+                isValid: true,
+                issues: [],
+            });
+
+            await controller["processTableEdit"]({ tableChangeInfo: renameEdit });
+            expect(controller.state.editError).to.not.be.undefined;
+            await controller["processTableEdit"]({ tableChangeInfo: renameEdit });
+
+            expect(controller.state.editError).to.be.undefined;
+        });
+
+        test("applies edits one at a time in the order they arrive", async () => {
+            let finishFirst: (value: td.DesignerEditResult<td.TableDesignerView>) => void;
+            const firstModel = { first: {} } as unknown as td.DesignerViewModel;
+            const secondModel = { second: {} } as unknown as td.DesignerViewModel;
+            mockTableDesignerService.processTableEdit.onFirstCall().returns(
+                new Promise((resolve) => {
+                    finishFirst = resolve;
+                }),
+            );
+            mockTableDesignerService.processTableEdit
+                .onSecondCall()
+                .resolves({ viewModel: secondModel, isValid: true, issues: [] });
+
+            const first = controller["processTableEdit"]({ tableChangeInfo: renameEdit });
+            const second = controller["processTableEdit"]({
+                tableChangeInfo: { ...renameEdit, value: "Second" },
+            });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(mockTableDesignerService.processTableEdit, "the second edit waits for the first")
+                .to.have.been.calledOnce;
+
+            finishFirst!({ viewModel: firstModel, isValid: true, issues: [] });
+            await Promise.all([first, second]);
+
+            expect(mockTableDesignerService.processTableEdit).to.have.been.calledTwice;
+            expect(mockTableDesignerService.processTableEdit.secondCall.args[1].value).to.equal(
+                "Second",
+            );
+            expect(controller.state.model, "the last edit's model wins").to.equal(secondModel);
+        });
     });
 
     test("should call publishTable in publishTable reducer", async () => {
@@ -322,9 +368,10 @@ suite("TableDesignerWebviewController tests", () => {
             mockPublishPayload,
         );
 
-        expect(result.publishingError, "State should contain error message").to.equal(
-            `Error: ${errorMessage}`,
-        );
+        expect(
+            result.publishingError,
+            "State should contain the error message without an 'Error:' prefix",
+        ).to.equal(errorMessage);
 
         expect(result.apiState.publishState, "State should contain correct status").to.equal(
             td.LoadState.Error,
@@ -457,40 +504,13 @@ suite("TableDesignerWebviewController tests", () => {
         ).to.equal(errorMessage);
     });
 
-    test("should set mainPaneTab in setTab reducer", async () => {
-        const state = { tabStates: { mainPaneTab: "" } };
-        const tabId = "properties";
-
-        const result = await controller["_reducerHandlers"].get("setTab")(state as any, { tabId });
-
-        expect(result.tabStates.mainPaneTab, "mainPaneTab should be set correctly").to.equal(tabId);
-    });
-
-    test("should set propertiesPaneData in setPropertiesComponents reducer", async () => {
-        const mockComponents = [{ type: "input", id: "name" }];
-        const state = {};
-
-        const result = await controller["_reducerHandlers"].get("setPropertiesComponents")(state, {
-            components: mockComponents,
-        });
-
-        expect(
-            result.propertiesPaneData,
-            "propertiesPaneData should be set correctly",
-        ).to.deep.equal(mockComponents);
-    });
-
-    test("should set resultPaneTab in setResultTab reducer", async () => {
-        const state = { tabStates: { resultPaneTab: "" } };
-        const tabId = "preview";
-
-        const result = await controller["_reducerHandlers"].get("setResultTab")(state as any, {
-            tabId,
-        });
-
-        expect(result.tabStates.resultPaneTab, "resultPaneTab should be set correctly").to.equal(
-            tabId,
-        );
+    test("does not register reducers for state the webview keeps itself", () => {
+        for (const reducer of ["setTab", "setPropertiesComponents", "setResultTab"]) {
+            expect(
+                controller["_reducerHandlers"].has(reducer as keyof td.TableDesignerReducers),
+                `${reducer} should not round-trip through the extension`,
+            ).to.be.false;
+        }
     });
 
     test("should set publishState and send telemetry in continueEditing reducer", async () => {

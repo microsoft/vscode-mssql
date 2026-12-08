@@ -7,342 +7,425 @@ import * as designer from "../../../sharedInterfaces/tableDesigner";
 import { CoreRPCs } from "../../../sharedInterfaces/webview";
 import { DefinitionPanelController } from "../../common/definitionPanel";
 import { getCoreRPCs } from "../../common/utils";
-
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
-import { ReactNode, createContext, useMemo, useRef, useState } from "react";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
+import { ReactNode, RefObject, createContext, useContext, useMemo, useRef, useState } from "react";
+import { findTabForPath, findTopLevelComponent, getModelAtPath, pathKey } from "./designerUtils";
 
-export interface TableDesignerContextProps extends CoreRPCs {
-    isDefinitionPaneVisible: boolean;
-    setDefinitionPaneVisibility: (isVisible: boolean) => void;
-    resultPaneResizeInfo: {
-        originalHeight: number;
-        setOriginalHeight: (height: number) => void;
-        isMaximized: boolean;
-        setIsMaximized: (isFullScreen: boolean) => void;
-        currentHeight: number;
-        setCurrentHeight: (height: number) => void;
-    };
-    propertiesPaneResizeInfo: {
-        originalWidth: number;
-        setOriginalWidth: (width: number) => void;
-        isMaximized: boolean;
-        setIsMaximized: (isFullScreen: boolean) => void;
-        currentWidth: number;
-        setCurrentWidth: (width: number) => void;
-    };
-    elementRefs: React.MutableRefObject<{ [key: string]: any | null }>;
-    addElementRef: (path: (string | number)[], ref: any, UiArea: designer.DesignerUIArea) => void;
+export type DesignerArea = "main" | "properties";
 
-    /**
-     * Initialize the table designer for the specified table.
-     * @param table the table information.
-     */
-    initializeTableDesigner(): void;
+/** Tabs of the bottom pane. */
+export type ResultTab = "script" | "issues";
 
-    /**
-     * Process the table change.
-     * @param table the table information
-     * @param tableChangeInfo the information about the change user made through the UI.
-     */
-    processTableEdit(tableChangeInfo: designer.DesignerEdit): void;
-
-    /**
-     * Publish the changes.
-     * @param table the table information
-     */
-    publishChanges(): void;
-
-    /**
-     * Generate script for the changes.
-     * @param table the table information
-     */
-    generateScript(): void;
-
-    /**
-     * Generate preview report describing the changes to be made.
-     * @param table the table information
-     */
-    generatePreviewReport(): void;
-
-    /**
-     * Change the active tab of table designer pane.
-     * @param tabId
-     */
-    setTab: (tabId: designer.DesignerMainPaneTabs) => void;
-
-    /**
-     * Create a new sql create script for the table.
-     */
-    scriptAsCreate: () => void;
-
-    /**
-     * Copy the 'Script as create' script to the clipboard.
-     */
-    copyScriptAsCreateToClipboard: () => void;
-
-    /**
-     * Get the unique id for the component.
-     * @param componentPath the path of the component.
-     */
-    getComponentId: (componentPath: (string | number)[]) => string;
-
-    /**
-     * Get the error message for the component.
-     * @param componentPath the path of the component.
-     */
-    getErrorMessage: (componentPath: (string | number)[]) => string | undefined;
-
-    /**
-     * Set the properties components.
-     * @param data the properties components data.
-     */
-    setPropertiesComponents: (data: designer.PropertiesPaneData | undefined) => void;
-
-    /**
-     * Set the active result pane tab.
-     * @param tabId the tab id.
-     */
-    setResultTab: (tabId: designer.DesignerResultPaneTabs) => void;
-
-    /**
-     * Close the table designer.
-     */
-    closeDesigner: () => void;
-
-    /**
-     * Continue editing the table.
-     */
-    continueEditing: () => void;
-
-    /**
-     * Copy the publish error to the clipboard.
-     */
-    copyPublishErrorToClipboard: () => void;
-
-    /**
-     * Show the table definition pane.
-     * @param show boolean to show or hide the definition pane.
-     */
-    toggleDefinitionPane: () => void;
-
-    /**
-     * Reference to the definition pane component.
-     */
-    definitionPaneRef: React.RefObject<DefinitionPanelController | null>;
+/**
+ * The row whose properties are shown in the properties pane.
+ */
+export interface PropertiesTarget {
+    /** Top-level table property, for example "columns". */
+    tablePropertyName: string;
+    rowIndex: number;
 }
 
-const TableDesignerContext = createContext<TableDesignerContextProps | undefined>(undefined);
+export interface TableDesignerUiState {
+    activeTab: string;
+    resultTab: ResultTab;
+    isResultPaneVisible: boolean;
+    properties: PropertiesTarget | undefined;
+    /** Selected row index per table, keyed by the table's path key. */
+    selectedRows: Record<string, number | undefined>;
+    dismissedEditErrorId: number | undefined;
+}
+
+/**
+ * Commands and UI actions. The object is created once, so components that only use it do not
+ * render again when state changes.
+ */
+export interface TableDesignerActions extends CoreRPCs {
+    initializeTableDesigner(): void;
+    /**
+     * Applies an edit. Resolves after the new state is received, with false when the edit was
+     * rejected or failed.
+     */
+    processTableEdit(edit: designer.DesignerEdit): Promise<boolean>;
+    publishChanges(): void;
+    generateScript(): void;
+    generatePreviewReport(): void;
+    scriptAsCreate(): void;
+    copyScriptAsCreateToClipboard(): void;
+    closeDesigner(): void;
+    continueEditing(): void;
+    copyPublishErrorToClipboard(): void;
+
+    setActiveTab(tabId: string): void;
+    selectRow(tablePath: designer.DesignerPropertyPath, rowIndex: number | undefined): void;
+    openProperties(target: PropertiesTarget): void;
+    closeProperties(): void;
+    /** Keeps selection and the properties pane on the right row after a row is removed or moved. */
+    onRowsChanged(
+        tablePath: designer.DesignerPropertyPath,
+        change: { removed: number } | { from: number; to: number },
+    ): void;
+
+    setResultTab(tab: ResultTab): void;
+    showResultPane(tab: ResultTab): void;
+    toggleScriptPane(): void;
+    setResultPaneVisible(visible: boolean): void;
+    definitionPaneRef: RefObject<DefinitionPanelController | null>;
+
+    dismissEditError(id: number): void;
+
+    /** Registers the element that edits a property, so navigation can focus it. */
+    registerField(area: DesignerArea, path: designer.DesignerPropertyPath, element: unknown): void;
+    /**
+     * Registers how a virtualized grid brings a row into view, so navigation can reach rows
+     * that are not rendered.
+     */
+    registerRowRevealer(
+        tablePropertyName: string,
+        reveal: ((rowIndex: number) => void) | undefined,
+    ): void;
+    /** Shows the property at `path` (tab, row, properties pane) and focuses its editor. */
+    navigateToPath(path: designer.DesignerPropertyPath): void;
+    /** Focuses the editor for `path` once it is rendered. */
+    focusPath(area: DesignerArea, path: designer.DesignerPropertyPath): void;
+}
+
+const TableDesignerContext = createContext<TableDesignerActions | undefined>(undefined);
+const TableDesignerUiContext = createContext<TableDesignerUiState | undefined>(undefined);
+const PendingEditsContext = createContext<number>(0);
+
+export function useTableDesignerActions(): TableDesignerActions {
+    const actions = useContext(TableDesignerContext);
+    if (!actions) {
+        throw new Error("useTableDesignerActions must be used within TableDesignerStateProvider");
+    }
+    return actions;
+}
+
+export function useTableDesignerUi(): TableDesignerUiState {
+    const ui = useContext(TableDesignerUiContext);
+    if (!ui) {
+        throw new Error("useTableDesignerUi must be used within TableDesignerStateProvider");
+    }
+    return ui;
+}
+
+export function usePendingEditCount(): number {
+    return useContext(PendingEditsContext);
+}
+
+const FOCUS_RETRY_FRAMES = 30;
+
+function fieldKey(area: DesignerArea, path: designer.DesignerPropertyPath): string {
+    return `${area}:${pathKey(path)}`;
+}
 
 interface TableDesignerProviderProps {
     children: ReactNode;
 }
 
 const TableDesignerStateProvider: React.FC<TableDesignerProviderProps> = ({ children }) => {
-    const { extensionRpc } = useVscodeWebview<
+    const { extensionRpc, getSnapshot } = useVscodeWebview<
         designer.TableDesignerWebviewState,
         designer.TableDesignerReducers
     >();
 
-    // Use selector to get state for callbacks
-    const state = useTableDesignerSelector((s) => s);
+    const [ui, setUi] = useState<TableDesignerUiState>({
+        activeTab: designer.DesignerMainPaneTabs.Columns,
+        resultTab: "script",
+        // The definition pane starts collapsed; the header toggle opens it.
+        isResultPaneVisible: false,
+        properties: undefined,
+        selectedRows: {},
+        dismissedEditErrorId: undefined,
+    });
+    const [pendingEdits, setPendingEdits] = useState(0);
 
-    // Result pane height state
-    const [resultPaneHeight, setResultPaneHeight] = useState<number>(300);
-    const [isResultPaneFullScreen, setIsResultPaneFullScreen] = useState<boolean>(false);
-    const [originalHeight, setOriginalHeight] = useState<number>(300);
-
-    // Properties pane width state
-    const [propertiesPaneWidth, setPropertiesPaneWidth] = useState<number>(450);
-    const [isPropertiesPaneFullScreen, setIsPropertiesPaneFullScreen] = useState<boolean>(false);
-    const [originalWidth, setOriginalWidth] = useState<number>(450);
-    const [isDefinitionPaneVisible, setDefinitionPaneVisibility] = useState<boolean>(true);
-
-    const elementRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
-    const definitionPaneRef = useRef<DefinitionPanelController>(null);
-
-    // Keep a ref to the current state for use in callbacks
-    const stateRef = useRef(state);
-    stateRef.current = state;
-
-    const getComponentId = useMemo(
-        () =>
-            (componentPath: (string | number)[]): string => {
-                return `${stateRef.current?.tableInfo?.id}_${componentPath.join("_")}`;
-            },
-        [],
+    const uiRef = useRef(ui);
+    uiRef.current = ui;
+    const definitionPaneRef = useRef<DefinitionPanelController | null>(
+        undefined as unknown as DefinitionPanelController | null,
     );
+    const fieldsRef = useRef(new Map<string, HTMLElement>());
+    const rowRevealersRef = useRef(new Map<string, (rowIndex: number) => void>());
+    const focusRequestRef = useRef(0);
 
-    const commands = useMemo<TableDesignerContextProps>(
-        () => ({
+    const actions = useMemo<TableDesignerActions>(() => {
+        const getState = () => getSnapshot() ?? {};
+
+        const focusPath = (area: DesignerArea, path: designer.DesignerPropertyPath) => {
+            const request = ++focusRequestRef.current;
+            const exact = fieldKey(area, path);
+            const prefix = `${exact}/`;
+            let frames = 0;
+            let revealed = false;
+            const tryFocus = () => {
+                // A row of a large grid may not be rendered yet; scroll it into view first.
+                if (!revealed && area === "main" && typeof path[1] === "number") {
+                    revealed = true;
+                    rowRevealersRef.current.get(String(path[0]))?.(path[1]);
+                }
+                if (request !== focusRequestRef.current) {
+                    return;
+                }
+                let element = fieldsRef.current.get(exact);
+                if (!element) {
+                    for (const [key, candidate] of fieldsRef.current) {
+                        if (key.startsWith(prefix)) {
+                            element = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (element && element.isConnected) {
+                    element.scrollIntoView({ block: "nearest", inline: "nearest" });
+                    element.focus();
+                    return;
+                }
+                if (++frames < FOCUS_RETRY_FRAMES) {
+                    requestAnimationFrame(tryFocus);
+                }
+            };
+            requestAnimationFrame(tryFocus);
+        };
+
+        const showResultPane = (tab: ResultTab) => {
+            setUi((current) => ({ ...current, resultTab: tab }));
+            definitionPaneRef.current?.openPanel(30);
+        };
+
+        return {
             ...getCoreRPCs(extensionRpc),
-            isDefinitionPaneVisible,
-            setDefinitionPaneVisibility,
-            processTableEdit: function (tableChangeInfo: designer.DesignerEdit): void {
-                extensionRpc.action("processTableEdit", {
-                    table: stateRef.current?.tableInfo!,
-                    tableChangeInfo: tableChangeInfo,
-                });
-            },
-            publishChanges: function (): void {
-                extensionRpc.action("publishChanges", {
-                    table: stateRef.current?.tableInfo!,
-                });
-            },
-            generateScript: function (): void {
-                extensionRpc.action("generateScript", {
-                    table: stateRef.current?.tableInfo!,
-                });
-            },
-            generatePreviewReport: function (): void {
-                extensionRpc.action("generatePreviewReport", {
-                    table: stateRef.current?.tableInfo!,
-                });
-            },
-            initializeTableDesigner: function (): void {
+
+            initializeTableDesigner: () => {
                 void extensionRpc.sendNotification(
                     designer.InitializeTableDesignerNotification.type,
                 );
             },
-            scriptAsCreate: function (): void {
+            processTableEdit: async (edit) => {
+                setPendingEdits((count) => count + 1);
+                try {
+                    const result = await extensionRpc.sendRequest(
+                        designer.ProcessTableEditRequest.type,
+                        { tableChangeInfo: edit },
+                    );
+                    return !!result?.applied;
+                } catch (error) {
+                    // The extension reports edit failures through state; this is a transport error.
+                    extensionRpc.log.error("Table designer edit request failed", error);
+                    return false;
+                } finally {
+                    setPendingEdits((count) => count - 1);
+                }
+            },
+            publishChanges: () => {
+                extensionRpc.action("publishChanges", { table: getState().tableInfo! });
+            },
+            generateScript: () => {
+                extensionRpc.action("generateScript", { table: getState().tableInfo! });
+            },
+            generatePreviewReport: () => {
+                extensionRpc.action("generatePreviewReport", { table: getState().tableInfo! });
+            },
+            scriptAsCreate: () => {
+                const script = (getState().model?.["script"] as designer.InputBoxProperties)?.value;
                 void extensionRpc.sendNotification(designer.ScriptAsCreateNotification.type, {
-                    script:
-                        (stateRef.current?.model?.["script"] as designer.InputBoxProperties)
-                            ?.value ?? "",
+                    script: script ?? "",
                 });
             },
-            copyScriptAsCreateToClipboard: function (): void {
+            copyScriptAsCreateToClipboard: () => {
+                const script = (getState().model?.["script"] as designer.InputBoxProperties)?.value;
                 void extensionRpc.sendNotification(
                     designer.CopyScriptAsCreateToClipboardNotification.type,
-                    {
-                        script:
-                            (stateRef.current?.model?.["script"] as designer.InputBoxProperties)
-                                ?.value ?? "",
-                    },
+                    { script: script ?? "" },
                 );
             },
-            setTab: function (tabId: designer.DesignerMainPaneTabs): void {
-                extensionRpc.action("setTab", {
-                    tabId: tabId,
-                });
-            },
-            getComponentId: getComponentId,
-            getErrorMessage: function (componentPath: (string | number)[]): string | undefined {
-                const componentPathStr = componentPath.join(".");
-                const result: string[] = [];
-                for (const issue of stateRef.current?.issues ?? []) {
-                    if (issue.propertyPath) {
-                        if (issue.propertyPath?.join(".") === componentPathStr) {
-                            result.push(issue.description);
-                        }
-                    }
-                }
-                if (result.length === 0) {
-                    return undefined;
-                }
-                return result.join("\n") ?? "";
-            },
-            setPropertiesComponents: function (
-                components: designer.PropertiesPaneData | undefined,
-            ): void {
-                extensionRpc.action("setPropertiesComponents", {
-                    components: components!,
-                });
-            },
-            setResultTab: function (tabId: designer.DesignerResultPaneTabs): void {
-                extensionRpc.action("setResultTab", {
-                    tabId: tabId,
-                });
-            },
-            closeDesigner: function (): void {
+            closeDesigner: () => {
                 void extensionRpc.sendNotification(designer.CloseDesignerNotification.type);
             },
-            continueEditing: function (): void {
+            continueEditing: () => {
                 extensionRpc.action("continueEditing", {});
             },
-            copyPublishErrorToClipboard: function (): void {
+            copyPublishErrorToClipboard: () => {
                 void extensionRpc.sendNotification(
                     designer.CopyPublishErrorToClipboardNotification.type,
-                    {
-                        error: stateRef.current?.publishingError ?? "",
-                    },
+                    { error: getState().publishingError ?? "" },
                 );
             },
-            resultPaneResizeInfo: {
-                originalHeight: originalHeight,
-                setOriginalHeight: setOriginalHeight,
-                isMaximized: isResultPaneFullScreen,
-                setIsMaximized: setIsResultPaneFullScreen,
-                currentHeight: resultPaneHeight,
-                setCurrentHeight: setResultPaneHeight,
+
+            setActiveTab: (tabId) => {
+                setUi((current) =>
+                    current.activeTab === tabId ? current : { ...current, activeTab: tabId },
+                );
             },
-            propertiesPaneResizeInfo: {
-                originalWidth: originalWidth,
-                setOriginalWidth: setOriginalWidth,
-                isMaximized: isPropertiesPaneFullScreen,
-                setIsMaximized: setIsPropertiesPaneFullScreen,
-                currentWidth: propertiesPaneWidth,
-                setCurrentWidth: setPropertiesPaneWidth,
+            selectRow: (tablePath, rowIndex) => {
+                setUi((current) => {
+                    const key = pathKey(tablePath);
+                    const followProperties =
+                        rowIndex !== undefined &&
+                        tablePath.length === 1 &&
+                        current.properties?.tablePropertyName === tablePath[0] &&
+                        current.properties.rowIndex !== rowIndex;
+                    if (current.selectedRows[key] === rowIndex && !followProperties) {
+                        return current;
+                    }
+                    return {
+                        ...current,
+                        selectedRows: { ...current.selectedRows, [key]: rowIndex },
+                        properties: followProperties
+                            ? { tablePropertyName: tablePath[0] as string, rowIndex: rowIndex! }
+                            : current.properties,
+                    };
+                });
             },
-            elementRefs: elementRefs,
-            addElementRef: function (
-                path: (string | number)[],
-                ref: any,
-                UiArea: designer.DesignerUIArea,
-            ): void {
-                const key = getComponentId(path);
-                /**
-                 * If the component is in the main view, we don't want to store the reference
-                 * of the component copy in the properties view.
-                 */
-                if (UiArea === "PropertiesView" && elementRefs.current[key]) {
+            openProperties: (target) => {
+                setUi((current) => ({
+                    ...current,
+                    properties: target,
+                    selectedRows: {
+                        ...current.selectedRows,
+                        [target.tablePropertyName]: target.rowIndex,
+                    },
+                }));
+            },
+            closeProperties: () => {
+                setUi((current) =>
+                    current.properties ? { ...current, properties: undefined } : current,
+                );
+            },
+            onRowsChanged: (tablePath, change) => {
+                const adjust = (index: number | undefined): number | undefined => {
+                    if (index === undefined) {
+                        return undefined;
+                    }
+                    if ("removed" in change) {
+                        if (index === change.removed) {
+                            return undefined;
+                        }
+                        return index > change.removed ? index - 1 : index;
+                    }
+                    if (index === change.from) {
+                        return change.to;
+                    }
+                    if (change.from < index && index <= change.to) {
+                        return index - 1;
+                    }
+                    if (change.to <= index && index < change.from) {
+                        return index + 1;
+                    }
+                    return index;
+                };
+                setUi((current) => {
+                    const key = pathKey(tablePath);
+                    let properties = current.properties;
+                    if (tablePath.length === 1 && properties?.tablePropertyName === tablePath[0]) {
+                        const rowIndex = adjust(properties.rowIndex);
+                        properties =
+                            rowIndex === undefined ? undefined : { ...properties, rowIndex };
+                    }
+                    return {
+                        ...current,
+                        properties,
+                        selectedRows: {
+                            ...current.selectedRows,
+                            [key]: adjust(current.selectedRows[key]),
+                        },
+                    };
+                });
+            },
+
+            setResultTab: (tab) => {
+                setUi((current) => ({ ...current, resultTab: tab }));
+            },
+            showResultPane,
+            toggleScriptPane: () => {
+                const pane = definitionPaneRef.current;
+                if (!pane) {
                     return;
                 }
-                return (elementRefs.current[key] = ref);
+                const isScriptVisible = !pane.isCollapsed() && uiRef.current.resultTab === "script";
+                if (isScriptVisible) {
+                    pane.closePanel();
+                } else {
+                    showResultPane("script");
+                }
             },
-            toggleDefinitionPane: function (): void {
-                const definitionPane = definitionPaneRef.current;
-                if (!definitionPane) {
-                    return;
-                }
-
-                const resultPaneTab = stateRef.current?.tabStates?.resultPaneTab;
-                const isDefinitionVisible =
-                    !definitionPane.isCollapsed() &&
-                    resultPaneTab === designer.DesignerResultPaneTabs.Script;
-
-                if (isDefinitionVisible) {
-                    definitionPane.closePanel();
-                    return;
-                }
-
-                if (resultPaneTab !== designer.DesignerResultPaneTabs.Script) {
-                    extensionRpc.action("setResultTab", {
-                        tabId: designer.DesignerResultPaneTabs.Script,
-                    });
-                }
-
-                if (definitionPane.isCollapsed()) {
-                    definitionPane.openPanel(25);
-                }
+            setResultPaneVisible: (visible) => {
+                setUi((current) =>
+                    current.isResultPaneVisible === visible
+                        ? current
+                        : { ...current, isResultPaneVisible: visible },
+                );
             },
             definitionPaneRef,
-        }),
-        [
-            extensionRpc,
-            getComponentId,
-            isDefinitionPaneVisible,
-            originalHeight,
-            isResultPaneFullScreen,
-            resultPaneHeight,
-            originalWidth,
-            isPropertiesPaneFullScreen,
-            propertiesPaneWidth,
-        ],
-    );
+
+            dismissEditError: (id) => {
+                setUi((current) => ({ ...current, dismissedEditErrorId: id }));
+            },
+
+            registerField: (area, path, element) => {
+                const key = fieldKey(area, path);
+                if (element instanceof HTMLElement) {
+                    fieldsRef.current.set(key, element);
+                } else {
+                    fieldsRef.current.delete(key);
+                }
+            },
+            registerRowRevealer: (tablePropertyName, reveal) => {
+                if (reveal) {
+                    rowRevealersRef.current.set(tablePropertyName, reveal);
+                } else {
+                    rowRevealersRef.current.delete(tablePropertyName);
+                }
+            },
+            focusPath,
+            navigateToPath: (path) => {
+                const state = getState();
+                const tab = findTabForPath(state.view, path);
+                const tableName = path[0];
+                const component = findTopLevelComponent(state.view, tableName);
+                const rowIndex = path[1];
+                setUi((current) => ({ ...current, activeTab: tab?.id ?? current.activeTab }));
+
+                if (component?.componentType !== "table" || typeof rowIndex !== "number") {
+                    focusPath("main", path);
+                    return;
+                }
+                const tableProperties =
+                    component.componentProperties as designer.DesignerTableProperties;
+                const rowExists = getModelAtPath(state.model, [tableName, rowIndex]) !== undefined;
+                if (!rowExists) {
+                    focusPath("main", [tableName]);
+                    return;
+                }
+                // A row-level issue (for example, an index without columns) is usually fixed in
+                // the properties pane, so open it and keep focus on the row in the grid.
+                const isRowIssue = path.length === 2;
+                const shownInGrid =
+                    isRowIssue ||
+                    (path.length === 3 && !!tableProperties.columns?.includes(String(path[2])));
+                const showProperties =
+                    (isRowIssue || !shownInGrid) &&
+                    tableProperties.showItemDetailInPropertiesView !== false;
+                setUi((current) => ({
+                    ...current,
+                    properties: showProperties
+                        ? { tablePropertyName: String(tableName), rowIndex }
+                        : current.properties,
+                    selectedRows: { ...current.selectedRows, [String(tableName)]: rowIndex },
+                }));
+                focusPath(shownInGrid ? "main" : "properties", path);
+            },
+        };
+    }, [extensionRpc, getSnapshot]);
 
     return (
-        <TableDesignerContext.Provider value={commands}>{children}</TableDesignerContext.Provider>
+        <TableDesignerContext.Provider value={actions}>
+            <TableDesignerUiContext.Provider value={ui}>
+                <PendingEditsContext.Provider value={pendingEdits}>
+                    {children}
+                </PendingEditsContext.Provider>
+            </TableDesignerUiContext.Provider>
+        </TableDesignerContext.Provider>
     );
 };
 

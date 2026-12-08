@@ -3,238 +3,177 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Tab, TabList } from "@fluentui/react-tabs";
-import { CounterBadge, Field, Input, Text, makeStyles } from "@fluentui/react-components";
-import { TableDesignerContext } from "./tableDesignerStateProvider";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
-import { useContext, useEffect, useState } from "react";
-import {
-    DesignerEditType,
-    DesignerMainPaneTabs,
-    DesignerTab,
-    DropDownProperties,
-    InputBoxProperties,
-} from "../../../sharedInterfaces/tableDesigner";
-import { DesignerMainPaneTab } from "./designerMainPaneTab";
+import { CounterBadge, Tab, TabList, makeStyles } from "@fluentui/react-components";
+import { Warning12Filled } from "@fluentui/react-icons";
+import { useLayoutEffect, useRef } from "react";
+import * as designer from "../../../sharedInterfaces/tableDesigner";
 import { locConstants } from "../../common/locConstants";
-import { SearchableDropdown } from "../../common/searchableDropdown.component";
+import { DesignerMainPaneTab } from "./designerMainPaneTab";
+import { findTabForPath, isErrorIssue } from "./designerUtils";
+import { useTableDesignerActions, useTableDesignerUi } from "./tableDesignerStateProvider";
+import { useTableDesignerSlice } from "./tableDesignerSelector";
 
 const useStyles = makeStyles({
     root: {
-        width: "100%",
-        height: "100%",
-        paddingTop: "10px",
-        paddingLeft: "10px",
-        paddingRight: "10px",
-        boxSizing: "border-box",
-        overflow: "auto",
-    },
-    content: {
         display: "flex",
         flexDirection: "column",
-        overflow: "auto",
-        flex: 1,
-        gap: "10px",
+        height: "100%",
+        minHeight: 0,
+        minWidth: 0,
     },
-    title: {
-        width: "400px",
-        maxWidth: "100%",
-        padding: "10px",
+    tabList: {
+        flexShrink: 0,
+        padding: "0 8px",
+        borderBottom: "1px solid var(--vscode-panel-border)",
     },
-    tabButtonContainer: {
+    tabContent: {
         display: "flex",
-        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
+        gap: "6px",
+    },
+    count: {
+        minWidth: "18px",
+        padding: "0 6px",
+        borderRadius: "9px",
+        boxSizing: "border-box",
+        textAlign: "center",
+        fontSize: "11px",
+        lineHeight: "16px",
+        color: "var(--vscode-descriptionForeground)",
+        backgroundColor: "color-mix(in srgb, var(--vscode-foreground) 10%, transparent)",
+    },
+    warning: {
+        color: "var(--vscode-editorWarning-foreground)",
+    },
+    panels: {
+        flex: 1,
+        minHeight: 0,
+        overflow: "auto",
+        padding: "12px 16px 24px 16px",
+        boxSizing: "border-box",
     },
 });
 
+interface TabSummary {
+    /** Number of items in the tab's list, for tabs that hold a list of objects. */
+    count?: number;
+    errors: number;
+    warnings: number;
+}
+
+function summarizeTabs(state: designer.TableDesignerWebviewState): Record<string, TabSummary> {
+    const summaries: Record<string, TabSummary> = {};
+    for (const tab of state.view?.tabs ?? []) {
+        const list = tab.components[0];
+        const listProperties = list?.componentProperties as designer.DesignerTableProperties;
+        const isObjectList =
+            list?.componentType === "table" &&
+            listProperties.showItemDetailInPropertiesView !== false;
+        const data = isObjectList
+            ? (state.model?.[list.propertyName] as designer.DesignerTableProperties | undefined)
+                  ?.data
+            : undefined;
+        summaries[tab.id] = { count: data?.length, errors: 0, warnings: 0 };
+    }
+    for (const issue of state.issues ?? []) {
+        const tab = findTabForPath(state.view, issue.propertyPath);
+        if (!tab) {
+            continue;
+        }
+        if (isErrorIssue(issue)) {
+            summaries[tab.id].errors++;
+        } else if (issue.severity === "warning") {
+            summaries[tab.id].warnings++;
+        }
+    }
+    return summaries;
+}
+
 export const DesignerMainPane = () => {
     const classes = useStyles();
-    const context = useContext(TableDesignerContext);
-    const model = useTableDesignerSelector((s) => s?.model);
-    const view = useTableDesignerSelector((s) => s?.view);
-    const tabStates = useTableDesignerSelector((s) => s?.tabStates);
-    const issues = useTableDesignerSelector((s) => s?.issues);
-    if (!context) {
-        return null;
-    }
-    const [tableName, setTableName] = useState((model!["name"] as InputBoxProperties).value);
-    const [schema, setSchema] = useState((model!["schema"] as InputBoxProperties).value);
+    const actions = useTableDesignerActions();
+    const ui = useTableDesignerUi();
+    const tabs = useTableDesignerSlice((state) => state.view?.tabs ?? []);
+    const summaries = useTableDesignerSlice(summarizeTabs);
 
-    useEffect(() => {
-        setTableName((model!["name"] as InputBoxProperties).value);
-        setSchema((model!["schema"] as InputBoxProperties).value);
-    }, [model]);
+    // Tabs render the first time they are opened and then stay mounted, so switching back is
+    // instant.
+    const visitedTabs = useRef(new Set<string>());
+    visitedTabs.current.add(ui.activeTab);
 
-    const getCurrentTabIssuesCount = (tabId: string) => {
-        const tabComponents = view?.tabs.find((tab: DesignerTab) => tab.id === tabId)?.components;
-        if (!tabComponents) {
-            return 0;
+    // All tabs share one scroll container; restore each tab's scroll position when it returns.
+    const panelsRef = useRef<HTMLDivElement | null>(undefined as unknown as HTMLDivElement | null);
+    const scrollPositions = useRef(new Map<string, number>());
+    const shownTab = useRef(ui.activeTab);
+    useLayoutEffect(() => {
+        if (shownTab.current !== ui.activeTab && panelsRef.current) {
+            panelsRef.current.scrollTop = scrollPositions.current.get(ui.activeTab) ?? 0;
+            shownTab.current = ui.activeTab;
         }
-        if (issues?.length === 0) {
-            return 0;
-        }
-        let count = 0;
-        for (let i = 0; i < issues!.length; i++) {
-            const issue = issues![i];
-            if (issue.propertyPath && issue.propertyPath.length > 0) {
-                if (
-                    tabComponents.find(
-                        (c: { propertyName: string }) => c.propertyName === issue.propertyPath![0],
-                    )
-                ) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    };
-
-    function getTableIssuesCountLabel(id: string) {
-        const issues = getCurrentTabIssuesCount(id);
-        if (issues === 1) {
-            return locConstants.tableDesigner.issue(issues);
-        } else if (issues > 1 || issues === 0) {
-            return locConstants.tableDesigner.issues(issues);
-        }
-    }
-
-    function getTabAriaLabel(tabId: string) {
-        const issues = getCurrentTabIssuesCount(tabId);
-        if (issues === 0) {
-            return tabId;
-        } else if (issues === 1) {
-            return locConstants.tableDesigner.tabIssue(tabId, issues);
-        } else {
-            return locConstants.tableDesigner.tabIssues(tabId, issues);
-        }
-    }
-
-    function getSortedSchemaValues() {
-        const schemas = (model?.["schema"] as DropDownProperties).values;
-        const systemSchemas = new Set([
-            "db_accessadmin",
-            "db_backupoperator",
-            "db_datareader",
-            "db_datawriter",
-            "db_ddladmin",
-            "db_denydatareader",
-            "db_denydatawriter",
-            "db_owner",
-            "db_securityadmin",
-        ]);
-
-        // Separate system schemas and user-defined schemas
-        const userSchemas: string[] = [];
-        const sysSchemas: string[] = [];
-
-        for (const schema of schemas) {
-            if (systemSchemas.has(schema)) {
-                sysSchemas.push(schema);
-            } else {
-                userSchemas.push(schema);
-            }
-        }
-
-        // Sort both arrays alphabetically
-        userSchemas.sort((a, b) => a.localeCompare(b));
-        sysSchemas.sort((a, b) => a.localeCompare(b));
-
-        // Concatenate user-defined schemas with system schemas at the end
-        return [...userSchemas, ...sysSchemas];
-    }
+    }, [ui.activeTab]);
 
     return (
         <div className={classes.root}>
-            <div className={classes.content}>
-                <Field
-                    size="small"
-                    label={locConstants.tableDesigner.tableName}
-                    orientation="horizontal"
-                    style={{ width: "300px" }}>
-                    <Input
-                        size="small"
-                        value={tableName}
-                        onChange={(_event, data) => {
-                            setTableName(data.value);
-                        }}
-                        autoFocus // initial focus
-                        onBlur={(_event) => {
-                            context.processTableEdit({
-                                source: "TabsView",
-                                type: DesignerEditType.Update,
-                                path: ["name"],
-                                value: tableName,
-                            });
-                        }}
-                    />
-                </Field>
-                <Field
-                    size="small"
-                    label={locConstants.tableDesigner.schema}
-                    orientation="horizontal"
-                    style={{ width: "300px" }}>
-                    <SearchableDropdown
-                        size="small"
-                        options={getSortedSchemaValues().map((option) => ({
-                            value: option,
-                        }))}
-                        onSelect={(option) => {
-                            context.processTableEdit({
-                                source: "TabsView",
-                                type: DesignerEditType.Update,
-                                path: ["schema"],
-                                value: option.value,
-                            });
-                        }}
-                        selectedOption={{
-                            value: schema,
-                        }}
-                        ariaLabel={locConstants.tableDesigner.schema}
-                    />
-                </Field>
-                <TabList
-                    size="small"
-                    selectedValue={tabStates?.mainPaneTab}
-                    onTabSelect={(_event, data) => {
-                        context.setTab(data.value as DesignerMainPaneTabs);
-                        context.setPropertiesComponents(undefined);
-                    }}>
-                    {view?.tabs.map((tab) => {
-                        const ariaLabel = getTabAriaLabel(tab.id);
-                        return (
-                            <Tab title={ariaLabel} value={tab.id} key={tab.id}>
-                                <div className={classes.tabButtonContainer}>
-                                    <Text>{tab.title}</Text>
-                                    {getCurrentTabIssuesCount(tab.id) > 0 && (
-                                        <CounterBadge
-                                            color="important"
-                                            size="small"
-                                            title={getTableIssuesCountLabel(tab.id)}
-                                            count={getCurrentTabIssuesCount(tab.id)}
-                                            style={{ marginLeft: "6px" }}
-                                        />
-                                    )}
-                                </div>
-                            </Tab>
-                        );
-                    })}
-                </TabList>
-
-                {view?.tabs.map((tab) => {
+            <TabList
+                className={classes.tabList}
+                size="small"
+                selectedValue={ui.activeTab}
+                onTabSelect={(_event, data) => actions.setActiveTab(String(data.value))}>
+                {tabs.map((tab) => {
+                    const summary = summaries[tab.id];
+                    const issueCount = (summary?.errors ?? 0) + (summary?.warnings ?? 0);
+                    const label =
+                        issueCount === 0
+                            ? tab.title
+                            : issueCount === 1
+                              ? locConstants.tableDesigner.tabIssue(tab.title, issueCount)
+                              : locConstants.tableDesigner.tabIssues(tab.title, issueCount);
                     return (
-                        <div
-                            style={{
-                                display: tabStates?.mainPaneTab === tab.id ? "" : "none",
-                                width: "100%",
-                                height: "100%",
-                            }}
-                            key={tab.id}>
-                            <DesignerMainPaneTab tabId={tab.id} />
-                        </div>
+                        <Tab
+                            key={tab.id}
+                            value={tab.id}
+                            id={`td-tab-${tab.id}`}
+                            aria-controls={`td-tabpanel-${tab.id}`}
+                            aria-label={label}
+                            title={label}>
+                            <span className={classes.tabContent}>
+                                <span>{tab.title}</span>
+                                {summary?.count !== undefined && (
+                                    <span className={classes.count}>{summary.count}</span>
+                                )}
+                                {summary?.errors ? (
+                                    <CounterBadge
+                                        size="small"
+                                        color="danger"
+                                        count={summary.errors}
+                                    />
+                                ) : summary?.warnings ? (
+                                    <Warning12Filled className={classes.warning} />
+                                ) : undefined}
+                            </span>
+                        </Tab>
                     );
                 })}
+            </TabList>
+            <div
+                ref={panelsRef}
+                className={classes.panels}
+                data-designer-scroll-container
+                onScroll={(event) =>
+                    scrollPositions.current.set(shownTab.current, event.currentTarget.scrollTop)
+                }>
+                {tabs
+                    .filter((tab) => visitedTabs.current.has(tab.id))
+                    .map((tab) => (
+                        <div
+                            key={tab.id}
+                            id={`td-tabpanel-${tab.id}`}
+                            role="tabpanel"
+                            aria-labelledby={`td-tab-${tab.id}`}
+                            hidden={tab.id !== ui.activeTab}>
+                            <DesignerMainPaneTab tab={tab} />
+                        </div>
+                    ))}
             </div>
         </div>
     );

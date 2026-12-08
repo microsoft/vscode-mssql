@@ -3,35 +3,53 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { Button, DialogTrigger, Spinner } from "@fluentui/react-components";
 import {
-    DialogTrigger,
-    MessageBar,
-    MessageBarActions,
-    MessageBarBody,
-    Spinner,
-} from "@fluentui/react-components";
-import {
-    CopyRegular,
+    CheckmarkCircleFilled,
     DatabaseArrowUp16Regular,
     ErrorCircleRegular,
-    CheckmarkCircleFilled,
 } from "@fluentui/react-icons";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
-import { Button } from "@fluentui/react-button";
 import { LoadState } from "../../../sharedInterfaces/tableDesigner";
-import { TableDesignerContext } from "./tableDesignerStateProvider";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
-import { locConstants } from "../../common/locConstants";
+import { ErrorMessageDetails } from "../../common/errorMessageDetails";
 import { LoadingLog } from "../../common/loadingLog";
+import { locConstants } from "../../common/locConstants";
 import {
     PublishDialogCenteredContent,
     PublishDialogFrame,
     PublishDialogReport,
 } from "../../common/publishDialog";
+import { countIssues } from "./designerUtils";
+import { usePendingEditCount, useTableDesignerActions } from "./tableDesignerStateProvider";
+import { useTableDesignerSelector } from "./tableDesignerSelector";
+
+/**
+ * Why publishing is not available now, or undefined when it is.
+ */
+function getPublishBlockedReason(
+    hasUnpublishedChanges: boolean,
+    errorCount: number,
+    pendingEdits: number,
+): string | undefined {
+    if (pendingEdits > 0) {
+        return locConstants.tableDesigner.waitForChangesToApply;
+    }
+    if (errorCount === 1) {
+        return locConstants.tableDesigner.fixErrorBeforePublishing;
+    }
+    if (errorCount > 1) {
+        return locConstants.tableDesigner.fixErrorsBeforePublishing(errorCount);
+    }
+    if (!hasUnpublishedChanges) {
+        return locConstants.tableDesigner.noChangesToPublish;
+    }
+    return undefined;
+}
 
 export const DesignerChangesPreviewButton = () => {
-    const designerContext = useContext(TableDesignerContext);
+    const actions = useTableDesignerActions();
+    const pendingEdits = usePendingEditCount();
     const apiState = useTableDesignerSelector((s) => s?.apiState);
     const publishingError = useTableDesignerSelector((s) => s?.publishingError);
     const reportProgressMessages = useTableDesignerSelector((s) => s?.reportProgressMessages);
@@ -39,13 +57,12 @@ export const DesignerChangesPreviewButton = () => {
     const generatePreviewReportResult = useTableDesignerSelector(
         (s) => s?.generatePreviewReportResult,
     );
-    const issues = useTableDesignerSelector((s) => s?.issues);
-    const hasUnpublishedChanges = useTableDesignerSelector((s) => s?.hasUnpublishedChanges);
-    if (!designerContext) {
-        return undefined;
-    }
-
+    // Warnings and information do not block publishing; only errors do.
+    const errorCount = useTableDesignerSelector((s) => countIssues(s?.issues).errors);
+    const hasUnpublishedChanges = useTableDesignerSelector((s) => !!s?.hasUnpublishedChanges);
     const [isConfirmationChecked, setIsConfirmationChecked] = useState(false);
+
+    const blockedReason = getPublishBlockedReason(hasUnpublishedChanges, errorCount, pendingEdits);
 
     const generateScriptIcon = () => {
         switch (apiState?.generateScriptState) {
@@ -58,54 +75,34 @@ export const DesignerChangesPreviewButton = () => {
         }
     };
 
-    const getDialogCloseButton = () => {
-        return (
-            <DialogTrigger disableButtonEnhancement>
-                <Button appearance="secondary" onClick={() => setIsConfirmationChecked(false)}>
-                    {locConstants.common.close}
-                </Button>
-            </DialogTrigger>
-        );
-    };
+    const getDialogCloseButton = () => (
+        <DialogTrigger disableButtonEnhancement>
+            <Button appearance="secondary" onClick={() => setIsConfirmationChecked(false)}>
+                {locConstants.common.close}
+            </Button>
+        </DialogTrigger>
+    );
 
     const publishingLoadingDialogContent = () => (
         <LoadingLog messages={publishProgressMessages ?? []} minHeight="100%" />
     );
 
     const publishingErrorDialogContent = () => (
-        <MessageBar intent="error" style={{ paddingRight: "12px" }}>
-            <MessageBarBody
-                style={{
-                    textAlign: "justify",
-                }}>
-                {publishingError ?? ""}
-            </MessageBarBody>
-            <MessageBarActions>
-                <Button
-                    onClick={() => designerContext.copyPublishErrorToClipboard()}
-                    icon={<CopyRegular />}>
-                    {locConstants.tableDesigner.copy}
-                </Button>
-            </MessageBarActions>
-        </MessageBar>
+        <ErrorMessageDetails
+            title={locConstants.tableDesigner.publishFailed}
+            message={publishingError ?? ""}
+        />
     );
 
     const publishingErrorDialogActions = () => (
         <>
-            <Button
-                appearance="primary"
-                onClick={() => {
-                    designerContext.publishChanges();
-                }}>
+            <Button appearance="primary" onClick={() => actions.publishChanges()}>
                 {locConstants.tableDesigner.retry}
             </Button>
             <Button
                 onClick={() => {
                     setIsConfirmationChecked(false);
-                    designerContext.generatePreviewReport();
-                }}
-                style={{
-                    width: "150px",
+                    actions.generatePreviewReport();
                 }}>
                 {locConstants.tableDesigner.backToPreview}
             </Button>
@@ -115,7 +112,14 @@ export const DesignerChangesPreviewButton = () => {
 
     const publishingSuccessDialogContent = () => (
         <PublishDialogCenteredContent>
-            <CheckmarkCircleFilled style={{ width: "50px", height: "50px", marginBottom: 8 }} />
+            <CheckmarkCircleFilled
+                style={{
+                    width: "50px",
+                    height: "50px",
+                    marginBottom: 8,
+                    color: "var(--vscode-testing-iconPassed, var(--vscode-charts-green))",
+                }}
+            />
             <div>{locConstants.tableDesigner.changesPublishedSuccessfully}</div>
         </PublishDialogCenteredContent>
     );
@@ -128,12 +132,12 @@ export const DesignerChangesPreviewButton = () => {
                     appearance="secondary"
                     onClick={() => {
                         setIsConfirmationChecked(false);
-                        designerContext.continueEditing();
+                        actions.continueEditing();
                     }}>
                     {locConstants.tableDesigner.continueEditing}
                 </Button>
             </DialogTrigger>
-            <Button size="medium" appearance="secondary" onClick={designerContext.closeDesigner}>
+            <Button size="medium" appearance="secondary" onClick={actions.closeDesigner}>
                 {locConstants.common.close}
             </Button>
         </>
@@ -144,32 +148,20 @@ export const DesignerChangesPreviewButton = () => {
     );
 
     const previewLoadingErrorDialogContent = () => (
-        <PublishDialogCenteredContent>
-            <ErrorCircleRegular
-                style={{
-                    fontSize: "100px",
-                    opacity: 0.5,
-                    color: "var(--vscode-errorForeground)",
-                }}
-            />
-            <div>
-                {generatePreviewReportResult?.schemaValidationError ??
-                    locConstants.tableDesigner.errorLoadingPreview}
-            </div>
-        </PublishDialogCenteredContent>
+        <ErrorMessageDetails
+            title={locConstants.tableDesigner.errorLoadingPreview}
+            message={generatePreviewReportResult?.schemaValidationError ?? ""}
+        />
     );
 
     const previewLoadingErrorDialogActions = () => (
         <>
+            <Button appearance="primary" onClick={() => actions.generatePreviewReport()}>
+                {locConstants.tableDesigner.retry}
+            </Button>
             <DialogTrigger action="close">
                 <Button>{locConstants.common.close}</Button>
             </DialogTrigger>
-            <Button
-                onClick={() => {
-                    designerContext.generatePreviewReport();
-                }}>
-                {locConstants.tableDesigner.retry}
-            </Button>
         </>
     );
 
@@ -192,9 +184,7 @@ export const DesignerChangesPreviewButton = () => {
                         : locConstants.publishDialog.publish
                 }
                 appearance="primary"
-                onClick={() => {
-                    designerContext.publishChanges();
-                }}>
+                onClick={() => actions.publishChanges()}>
                 {locConstants.publishDialog.publish}
             </Button>
             <DialogTrigger action="close">
@@ -203,7 +193,7 @@ export const DesignerChangesPreviewButton = () => {
                     iconPosition="after"
                     disabled={apiState?.previewState !== LoadState.Loaded}
                     appearance="secondary"
-                    onClick={designerContext.generateScript}>
+                    onClick={actions.generateScript}>
                     {locConstants.publishDialog.openPublishScript}
                 </Button>
             </DialogTrigger>
@@ -247,6 +237,8 @@ export const DesignerChangesPreviewButton = () => {
         }
     };
 
+    const label = locConstants.publishDialog.publishChanges;
+
     return (
         <PublishDialogFrame
             inertTrapFocus
@@ -257,15 +249,17 @@ export const DesignerChangesPreviewButton = () => {
                 <DialogTrigger disableButtonEnhancement>
                     <Button
                         size="small"
-                        appearance="subtle"
-                        aria-label={locConstants.tableDesigner.publish}
-                        title={locConstants.tableDesigner.publish}
+                        appearance="primary"
                         icon={<DatabaseArrowUp16Regular />}
+                        // Stays focusable when unavailable, so the reason can be read.
+                        disabledFocusable={!!blockedReason}
+                        title={blockedReason ?? label}
                         onClick={() => {
-                            designerContext.generatePreviewReport();
-                        }}
-                        disabled={!hasUnpublishedChanges || (issues?.length ?? 0) > 0}>
-                        {locConstants.publishDialog.publishChanges}
+                            if (!blockedReason) {
+                                actions.generatePreviewReport();
+                            }
+                        }}>
+                        {label}
                     </Button>
                 </DialogTrigger>
             }

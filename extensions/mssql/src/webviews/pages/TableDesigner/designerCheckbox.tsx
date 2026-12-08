@@ -3,77 +3,112 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useContext, useEffect, useState } from "react";
-import { TableDesignerContext } from "./tableDesignerStateProvider";
+import { Checkbox, makeStyles, mergeClasses, shorthands, useId } from "@fluentui/react-components";
+import { memo, useEffect, useState } from "react";
+import { CheckBoxProperties, DesignerEditType } from "../../../sharedInterfaces/tableDesigner";
 import {
-    CheckBoxProperties,
-    DesignerDataPropertyInfo,
-    DesignerEditType,
-    DesignerUIArea,
-} from "../../../sharedInterfaces/tableDesigner";
-import { Checkbox, Field, Label } from "@fluentui/react-components";
+    DesignerFieldProps,
+    DesignerFormRow,
+    WithMessageTooltip,
+    areFieldPropsEqual,
+    editSource,
+    useFieldMessage,
+    useFieldRegistration,
+} from "./designerField";
+import { getComponentTitle, isComponentEnabled } from "./designerUtils";
+import { useTableDesignerActions } from "./tableDesignerStateProvider";
 
-export type DesignerCheckboxProps = {
-    component: DesignerDataPropertyInfo;
-    model: CheckBoxProperties;
-    componentPath: (string | number)[];
-    UiArea: DesignerUIArea;
-    showLabel?: boolean;
-};
+const useStyles = makeStyles({
+    compact: {
+        display: "flex",
+        justifyContent: "center",
+        "& .fui-Checkbox__indicator": {
+            margin: "4px",
+        },
+    },
+    invalid: {
+        "& .fui-Checkbox__indicator": {
+            ...shorthands.borderColor(
+                "var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground))",
+            ),
+        },
+    },
+});
 
-export const DesignerCheckbox = ({
-    component,
+export type DesignerCheckboxProps = DesignerFieldProps<CheckBoxProperties>;
+
+export const DesignerCheckbox = memo(function DesignerCheckbox({
+    definition,
     model,
-    componentPath,
-    UiArea,
-    showLabel = true,
-}: DesignerCheckboxProps) => {
-    const [value, setValue] = useState(model.checked);
-    const context = useContext(TableDesignerContext);
-    if (!context) {
-        return undefined;
-    }
+    path,
+    area,
+    variant,
+    ariaLabel,
+}: DesignerCheckboxProps) {
+    const classes = useStyles();
+    const actions = useTableDesignerActions();
+    const message = useFieldMessage(path);
+    const register = useFieldRegistration(area, path);
+    const controlId = useId("td-checkbox");
+    const messageId = `${controlId}-message`;
+
+    // Shows the new value at once; the extension's response confirms or replaces it.
+    const [checked, setChecked] = useState(!!model?.checked);
     useEffect(() => {
-        setValue(model.checked);
-    }, [model]);
-    return (
-        <Field
-            size="small"
-            label={
-                showLabel ? (
-                    <Label
-                        size="small"
-                        style={{
-                            lineHeight: "16px", // Used to align the label with the checkbox
-                        }}>
-                        {component.componentProperties.title!}
-                    </Label>
-                ) : undefined
-            }
-            orientation="horizontal"
-            style={{
-                width:
-                    (component.componentProperties.width ?? UiArea === "PropertiesView")
-                        ? "100%"
-                        : "400px",
-            }}>
-            <Checkbox
-                ref={(el) => context.addElementRef(componentPath, el, UiArea)}
-                checked={value}
-                onChange={async (_event, data) => {
-                    if (model.enabled === false) {
-                        return;
-                    }
-                    await context.processTableEdit({
-                        path: componentPath,
-                        value: data.checked,
-                        type: DesignerEditType.Update,
-                        source: UiArea,
-                    });
-                }}
-                size="medium"
-                disabled={model.enabled === undefined ? false : !model.enabled}
-            />
-        </Field>
+        setChecked(!!model?.checked);
+    }, [model?.checked]);
+    // A rejected edit leaves the model unchanged, so restore the shown value.
+    useEffect(() => {
+        if (message?.source === "edit") {
+            setChecked(!!model?.checked);
+        }
+    }, [message, model?.checked]);
+
+    const title = getComponentTitle(definition) ?? "";
+    const enabled = isComponentEnabled(model, definition);
+    const invalid = message?.severity === "error";
+
+    const checkbox = (
+        <Checkbox
+            ref={register}
+            id={controlId}
+            className={mergeClasses(invalid && classes.invalid)}
+            checked={checked}
+            disabled={!enabled}
+            aria-label={variant === "form" ? undefined : (ariaLabel ?? title)}
+            aria-invalid={invalid || undefined}
+            aria-describedby={message ? messageId : undefined}
+            onChange={(_event, data) => {
+                const next = !!data.checked;
+                setChecked(next);
+                void actions.processTableEdit({
+                    path,
+                    value: next,
+                    type: DesignerEditType.Update,
+                    source: editSource(area),
+                });
+            }}
+        />
     );
-};
+
+    if (variant !== "form") {
+        return (
+            <div className={classes.compact}>
+                <WithMessageTooltip message={message} messageId={messageId}>
+                    {checkbox}
+                </WithMessageTooltip>
+            </div>
+        );
+    }
+
+    return (
+        <DesignerFormRow
+            label={title}
+            description={definition.description}
+            controlId={controlId}
+            message={message}
+            messageId={messageId}>
+            {checkbox}
+        </DesignerFormRow>
+    );
+}, areFieldPropsEqual);

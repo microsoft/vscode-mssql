@@ -3931,8 +3931,6 @@
         "message": "{0} properties",
         "comment": ["{0} is the object type"]
     },
-    "Expand properties pane": "Expand properties pane",
-    "Restore properties pane": "Restore properties pane",
     "Close properties pane": "Close properties pane",
     "Table name": "Table name",
     "Remove {0}/{0} is the object type": {
@@ -3941,14 +3939,6 @@
     },
     "Back to preview": "Back to preview",
     "You must review and accept the terms to proceed": "You must review and accept the terms to proceed",
-    "{0} issue/{0} is the number of issues": {
-        "message": "{0} issue",
-        "comment": ["{0} is the number of issues"]
-    },
-    "{0} issues/{0} is the number of issues": {
-        "message": "{0} issues",
-        "comment": ["{0} is the number of issues"]
-    },
     "{0} {1} issue/{0} is the tab name{1} is the number of issues": {
         "message": "{0} {1} issue",
         "comment": ["{0} is the tab name", "{1} is the number of issues"]
@@ -3957,6 +3947,47 @@
         "message": "{0} {1} issues",
         "comment": ["{0} is the tab name", "{1} is the number of issues"]
     },
+    "Unsaved changes": "Unsaved changes",
+    "Applying changes...": "Applying changes...",
+    "There are no changes to publish.": "There are no changes to publish.",
+    "Wait until all changes are applied.": "Wait until all changes are applied.",
+    "Fix 1 error before you publish.": "Fix 1 error before you publish.",
+    "Fix {0} errors before you publish./{0} is the number of errors": {
+        "message": "Fix {0} errors before you publish.",
+        "comment": ["{0} is the number of errors"]
+    },
+    "Show issues": "Show issues",
+    "1 error": "1 error",
+    "{0} errors/{0} is the number of errors": {
+        "message": "{0} errors",
+        "comment": ["{0} is the number of errors"]
+    },
+    "1 warning": "1 warning",
+    "{0} warnings/{0} is the number of warnings": {
+        "message": "{0} warnings",
+        "comment": ["{0} is the number of warnings"]
+    },
+    "Filter by name": "Filter by name",
+    "No items match the filter.": "No items match the filter.",
+    "Go to property": "Go to property",
+    "Invalid value for {0}/{0} is the location of the property, for example Columns > Id > Length": {
+        "message": "Invalid value for {0}",
+        "comment": ["{0} is the location of the property, for example Columns > Id > Length"]
+    },
+    "Invalid value": "Invalid value",
+    "The change could not be applied": "The change could not be applied",
+    "No issues found.": "No issues found.",
+    "Information": "Information",
+    "Nothing here yet. Select \"{0}\" to add one./{0} is the label of the button that adds a row, for example New Column": {
+        "message": "Nothing here yet. Select \"{0}\" to add one.",
+        "comment": ["{0} is the label of the button that adds a row, for example New Column"]
+    },
+    "Drag to reorder": "Drag to reorder",
+    "Type to see more options": "Type to see more options",
+    "No matching options": "No matching options",
+    "Move up (Alt+Up Arrow)": "Move up (Alt+Up Arrow)",
+    "Move down (Alt+Down Arrow)": "Move down (Alt+Down Arrow)",
+    "The changes could not be published": "The changes could not be published",
     "Apply Changes": "Apply Changes",
     "Open Publish Script": "Open Publish Script",
     "Code Analysis - {0}/{0} is the name of the database project": {
@@ -4946,14 +4977,6 @@
     "Loading Schema Designer": "Loading Schema Designer",
     "Error loading Schema Designer": "Error loading Schema Designer",
     "Generating report, this might take a while...": "Generating report, this might take a while...",
-    "{0} warnings/{0} is the number of warnings": {
-        "message": "{0} warnings",
-        "comment": ["{0} is the number of warnings"]
-    },
-    "{0} errors/{0} is the number of errors": {
-        "message": "{0} errors",
-        "comment": ["{0} is the number of errors"]
-    },
     "On Update": "On Update",
     "On Delete": "On Delete",
     "Cascade": "Cascade",
@@ -5802,7 +5825,6 @@
     "Objects validated": "Objects validated",
     "SQL Code Analysis": "SQL Code Analysis",
     "Compatible": "Compatible",
-    "1 warning": "1 warning",
     "{0} warnings": "{0} warnings",
     "Show validation details": "Show validation details",
     "Hide validation details": "Hide validation details",
@@ -6725,7 +6747,6 @@
     "Search by object name or type (e.g. t:<name>, v:, f:, or sp:)": "Search by object name or type (e.g. t:<name>, v:, f:, or sp:)",
     "No objects found": "No objects found",
     "Try adjusting your search or filters": "Try adjusting your search or filters",
-    "Filter by name": "Filter by name",
     "Filter by schema": "Filter by schema",
     "Filter {0}": "Filter {0}",
     "Select Top 1000": "Select Top 1000",

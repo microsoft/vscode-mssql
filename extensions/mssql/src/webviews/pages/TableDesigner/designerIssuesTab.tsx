@@ -4,211 +4,177 @@
  *--------------------------------------------------------------------------------------------*/
 
 import {
-    DesignerIssue,
-    DesignerMainPaneTabs,
-    DesignerPropertyPath,
-    TableProperties,
-} from "../../../sharedInterfaces/tableDesigner";
+    Link,
+    makeStyles,
+    mergeClasses,
+    useArrowNavigationGroup,
+} from "@fluentui/react-components";
+import { ErrorCircle16Filled, Info16Regular, Warning16Filled } from "@fluentui/react-icons";
+import * as designer from "../../../sharedInterfaces/tableDesigner";
 import { locConstants } from "../../common/locConstants";
-import { DefinitionPanelCustomTab } from "../../common/definitionPanel";
-import { List, ListItem, makeStyles } from "@fluentui/react-components";
-import { ErrorCircleRegular, InfoRegular, WarningRegular } from "@fluentui/react-icons";
-import { useContext } from "react";
-import { TableDesignerContext } from "./tableDesignerStateProvider";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
+import { describePath, isErrorIssue, sortIssuesBySeverity } from "./designerUtils";
+import { useTableDesignerActions } from "./tableDesignerStateProvider";
+import { useTableDesignerSlice } from "./tableDesignerSelector";
 
 export const ISSUES_TAB_ID = "issues" as const;
 
-function isDesignerMainPaneTabId(tabId: string): tabId is DesignerMainPaneTabs {
-    return Object.values(DesignerMainPaneTabs).includes(tabId as DesignerMainPaneTabs);
-}
-
-function getIssueIconColor(severity: DesignerIssue["severity"]): string {
-    switch (severity) {
-        case "error":
-            return "var(--vscode-errorForeground)";
-        case "warning":
-            return "var(--vscode-editorWarning-foreground)";
-        case "information":
-            return "var(--vscode-editorInfo-foreground)";
-        default:
-            return "var(--vscode-foreground)";
-    }
-}
-
 const useStyles = makeStyles({
-    issuesContainer: {
+    root: {
         width: "100%",
-        height: "calc( 100% - 10px )",
-        flexDirection: "column",
-        "> *": {
-            marginBottom: "10px",
-        },
+        height: "100%",
+        overflow: "auto",
         backgroundColor: "var(--vscode-editor-background)",
-        padding: "5px",
-        overflow: "hidden auto",
     },
-    issuesRows: {
+    list: {
+        listStyle: "none",
+        margin: 0,
+        padding: "4px 0",
+    },
+    item: {
         display: "flex",
-        lineHeight: "20px",
-        padding: "5px",
-        "> *": {
-            marginRight: "10px",
-        },
+        alignItems: "flex-start",
+        gap: "8px",
+        padding: "0 8px",
         ":hover": {
-            backgroundColor: "var(--vscode-editor-selectionHighlightBackground)",
+            backgroundColor: "var(--vscode-list-hoverBackground)",
         },
-        width: "100%",
+    },
+    issueButton: {
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "8px",
+        flex: 1,
+        minWidth: 0,
+        padding: "4px 0",
+        border: "none",
+        background: "none",
+        color: "var(--vscode-foreground)",
+        font: "inherit",
+        textAlign: "left",
+        cursor: "pointer",
+        ":focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "-1px",
+        },
+        ":disabled": {
+            cursor: "default",
+        },
+    },
+    icon: {
+        flexShrink: 0,
+        marginTop: "2px",
+    },
+    error: { color: "var(--vscode-errorForeground)" },
+    warning: { color: "var(--vscode-editorWarning-foreground)" },
+    information: { color: "var(--vscode-editorInfo-foreground)" },
+    text: {
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+    },
+    description: {
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere",
+    },
+    location: {
+        color: "var(--vscode-descriptionForeground)",
+        fontSize: "12px",
+    },
+    link: {
+        flexShrink: 0,
+        padding: "4px 0",
+    },
+    empty: {
+        padding: "12px",
+        color: "var(--vscode-descriptionForeground)",
     },
 });
 
-interface DesignerIssuesTabProps {
-    issues: DesignerIssue[];
+interface IssueItem {
+    issue: designer.DesignerIssue;
+    location: string;
 }
 
-function useOpenAndFocusIssueComponent(): (issue: DesignerIssue) => Promise<void> {
-    const context = useContext(TableDesignerContext);
-    const view = useTableDesignerSelector((s) => s?.view);
-    const model = useTableDesignerSelector((s) => s?.model);
-
-    return async (issue: DesignerIssue): Promise<void> => {
-        if (!context) {
-            return;
-        }
-        const issuePath: DesignerPropertyPath = issue.propertyPath ?? [];
-        if (!view?.tabs) {
-            return;
-        }
-        const containingTab = view.tabs.find((tab) => {
-            return tab.components.find((c) => {
-                return c.propertyName === issuePath[0];
-            });
-        });
-
-        if (!containingTab || !isDesignerMainPaneTabId(containingTab.id)) {
-            return;
-        } else {
-            context.setTab(containingTab.id);
-            await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        let tableComponent;
-        let tableModel;
-        if (issuePath.length > 1) {
-            // error is found in a table row. Load properties for the row
-            tableComponent = containingTab.components.find((c) => c.propertyName === issuePath[0]);
-            if (!tableComponent) {
-                return;
-            }
-            tableModel = model![tableComponent.propertyName];
-            if (!tableModel) {
-                return;
-            }
-            context.setPropertiesComponents({
-                componentPath: [issuePath[0], issuePath[1]],
-                component: tableComponent,
-                model: tableModel,
-            });
-        }
-
-        let elementToFocus: HTMLElement | undefined = undefined;
-        switch (issuePath.length) {
-            case 1: // This is a component in the main tab area. Therefore we can directly focus on the component
-            case 3: // This is a component in the properties pane. Since we have already loaded the properties pane, we can directly focus on the component
-            case 5: // This is a component in the table inside the properties pane. Since we have already loaded the properties pane, we can directly focus on the component
-                elementToFocus = context.elementRefs.current[context.getComponentId(issuePath)];
-                break;
-            case 2: // This is table row. Therefore focusing on the first property of the row
-                if (!tableComponent) {
-                    return;
-                }
-                const firstProperty = (tableComponent.componentProperties as TableProperties)
-                    .itemProperties[0].propertyName;
-                elementToFocus =
-                    context.elementRefs.current[
-                        context.getComponentId([...issuePath, firstProperty])
-                    ];
-                break;
-            case 4: // This is table row in properties pane. Therefore focusing on the first property of the row
-                if (!tableComponent) {
-                    return;
-                }
-                const subTableName = issuePath[2];
-                const subTableComponent = (
-                    tableComponent.componentProperties as TableProperties
-                ).itemProperties.find((c) => c.propertyName === subTableName);
-                if (!subTableComponent) {
-                    return;
-                }
-                const firstPropertyInSubTable = (
-                    subTableComponent.componentProperties as TableProperties
-                ).itemProperties[0].propertyName;
-                elementToFocus =
-                    context.elementRefs.current[
-                        context.getComponentId([...issuePath, firstPropertyInSubTable])
-                    ];
-                break;
-            default:
-                break;
-        }
-
-        if (elementToFocus) {
-            elementToFocus.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-                inline: "center",
-            });
-            elementToFocus.focus();
-        }
-    };
+function severityLabel(issue: designer.DesignerIssue): string {
+    if (issue.severity === "warning") {
+        return locConstants.common.warning;
+    }
+    if (issue.severity === "information") {
+        return locConstants.tableDesigner.information;
+    }
+    return locConstants.common.error;
 }
 
-const DesignerIssuesTab = ({ issues }: DesignerIssuesTabProps) => {
+export const DesignerIssuesList = () => {
     const classes = useStyles();
-    const onIssueClick = useOpenAndFocusIssueComponent();
+    const actions = useTableDesignerActions();
+    const arrowNavigation = useArrowNavigationGroup({ axis: "vertical" });
+    const items = useTableDesignerSlice((state) =>
+        sortIssuesBySeverity(state.issues ?? []).map(
+            (issue): IssueItem => ({
+                issue,
+                location: describePath(state.view, state.model, issue.propertyPath).join(" › "),
+            }),
+        ),
+    );
+
+    if (items.length === 0) {
+        return (
+            <div className={classes.root}>
+                <div className={classes.empty}>{locConstants.tableDesigner.noIssues}</div>
+            </div>
+        );
+    }
 
     return (
-        <div className={classes.issuesContainer}>
-            <List navigationMode="items">
-                {issues.map((item, index) => (
-                    <ListItem
-                        key={`issue-${index}`}
-                        aria-label={`${item.severity}: ${item.description}`}
-                        title={item.description}
-                        onAction={() => onIssueClick(item)}>
-                        <div className={classes.issuesRows}>
-                            {item.severity === "error" && (
-                                <ErrorCircleRegular
-                                    fontSize={20}
-                                    color={getIssueIconColor(item.severity)}
-                                />
+        <div className={classes.root}>
+            <ul className={classes.list} {...arrowNavigation}>
+                {items.map(({ issue, location }, index) => {
+                    const severityClass = isErrorIssue(issue)
+                        ? classes.error
+                        : issue.severity === "warning"
+                          ? classes.warning
+                          : classes.information;
+                    const canNavigate = !!issue.propertyPath?.length;
+                    return (
+                        <li key={index} className={classes.item}>
+                            <button
+                                type="button"
+                                className={classes.issueButton}
+                                disabled={!canNavigate}
+                                aria-label={`${severityLabel(issue)}: ${issue.description}${location ? ` (${location})` : ""}`}
+                                onClick={() =>
+                                    issue.propertyPath && actions.navigateToPath(issue.propertyPath)
+                                }>
+                                <span className={mergeClasses(classes.icon, severityClass)}>
+                                    {isErrorIssue(issue) ? (
+                                        <ErrorCircle16Filled />
+                                    ) : issue.severity === "warning" ? (
+                                        <Warning16Filled />
+                                    ) : (
+                                        <Info16Regular />
+                                    )}
+                                </span>
+                                <span className={classes.text}>
+                                    <span className={classes.description}>{issue.description}</span>
+                                    {location && (
+                                        <span className={classes.location}>{location}</span>
+                                    )}
+                                </span>
+                            </button>
+                            {issue.moreInfoLink && (
+                                <Link
+                                    className={classes.link}
+                                    href={issue.moreInfoLink}
+                                    target="_blank"
+                                    rel="noreferrer">
+                                    {locConstants.common.learnMore}
+                                </Link>
                             )}
-                            {item.severity === "warning" && (
-                                <WarningRegular
-                                    fontSize={20}
-                                    color={getIssueIconColor(item.severity)}
-                                />
-                            )}
-                            {item.severity === "information" && (
-                                <InfoRegular
-                                    fontSize={20}
-                                    color={getIssueIconColor(item.severity)}
-                                />
-                            )}
-                            {item.description}
-                        </div>
-                    </ListItem>
-                ))}
-            </List>
+                        </li>
+                    );
+                })}
+            </ul>
         </div>
     );
 };
-
-export function createDesignerIssuesTab(
-    issues: DesignerIssue[],
-): DefinitionPanelCustomTab<typeof ISSUES_TAB_ID> {
-    return {
-        id: ISSUES_TAB_ID,
-        label: locConstants.tableDesigner.issuesTabHeader(issues.length),
-        content: <DesignerIssuesTab issues={issues} />,
-    };
-}

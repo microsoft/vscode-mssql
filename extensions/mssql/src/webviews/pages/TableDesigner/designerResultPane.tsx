@@ -3,63 +3,56 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { useMemo } from "react";
 import {
-    DesignerResultPaneTabs,
     InputBoxProperties,
     TableDesignerReducers,
     TableDesignerWebviewState,
 } from "../../../sharedInterfaces/tableDesigner";
-
-import { TableDesignerContext } from "./tableDesignerStateProvider";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
+import { DefinitionPanel } from "../../common/definitionPanel";
+import { locConstants } from "../../common/locConstants";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
-import { useContext, useEffect, useState } from "react";
-import {
-    DefinitionPanel,
-    DefinitionTabIdentifier,
-    DesignerDefinitionTabs,
-} from "../../common/definitionPanel";
-import { createDesignerIssuesTab, ISSUES_TAB_ID } from "./designerIssuesTab";
+import { DesignerIssuesList, ISSUES_TAB_ID } from "./designerIssuesTab";
+import { useTableDesignerActions, useTableDesignerUi } from "./tableDesignerStateProvider";
+import { useTableDesignerSelector } from "./tableDesignerSelector";
 
+/**
+ * Bottom pane with the table script and the list of issues.
+ */
 export const DesignerResultPane = () => {
-    const context = useContext(TableDesignerContext);
-    const model = useTableDesignerSelector((s) => s?.model);
-    const tabStates = useTableDesignerSelector((s) => s?.tabStates);
-    const issues = useTableDesignerSelector((s) => s?.issues);
+    const actions = useTableDesignerActions();
+    const ui = useTableDesignerUi();
     const { themeKind } = useVscodeWebview<TableDesignerWebviewState, TableDesignerReducers>();
+    const script = useTableDesignerSelector(
+        (state) => (state.model?.["script"] as InputBoxProperties | undefined)?.value ?? "",
+    );
+    const issueCount = useTableDesignerSelector((state) => state.issues?.length ?? 0);
 
-    if (!context) {
-        return undefined;
-    }
-
-    const [definitionTab, setDefinitionTab] = useState<
-        DefinitionTabIdentifier<typeof ISSUES_TAB_ID>
-    >(DesignerDefinitionTabs.Script);
-
-    useEffect(() => {
-        setDefinitionTab(
-            tabStates!.resultPaneTab === DesignerResultPaneTabs.Script
-                ? DesignerDefinitionTabs.Script
-                : ISSUES_TAB_ID,
-        );
-    }, [tabStates!.resultPaneTab]);
-
-    const issuesTab = createDesignerIssuesTab(issues ?? []);
+    const issuesTab = useMemo(
+        () => ({
+            id: ISSUES_TAB_ID,
+            label: locConstants.tableDesigner.issuesTabHeader(issueCount),
+            content: <DesignerIssuesList />,
+        }),
+        [issueCount],
+    );
+    const customTabs = useMemo(() => [issuesTab], [issuesTab]);
 
     return (
         <DefinitionPanel
-            ref={context?.definitionPaneRef}
+            ref={actions.definitionPaneRef}
+            defaultSize={0}
             scriptTab={{
-                value: (model!["script"] as InputBoxProperties).value ?? "",
+                value: script,
                 language: "sql",
                 themeKind,
-                openInEditor: context?.scriptAsCreate,
-                copyToClipboard: context?.copyScriptAsCreateToClipboard,
+                openInEditor: actions.scriptAsCreate,
+                copyToClipboard: actions.copyScriptAsCreateToClipboard,
             }}
-            customTabs={issues && issues.length > 0 ? [issuesTab] : []}
-            activeTab={definitionTab}
-            setActiveTab={setDefinitionTab}
-            onPanelVisibilityChange={context.setDefinitionPaneVisibility}
+            customTabs={customTabs}
+            activeTab={ui.resultTab}
+            setActiveTab={actions.setResultTab}
+            onPanelVisibilityChange={actions.setResultPaneVisible}
         />
     );
 };

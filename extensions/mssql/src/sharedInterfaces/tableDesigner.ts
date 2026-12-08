@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { NotificationType } from "vscode-jsonrpc";
+import { NotificationType, RequestType } from "vscode-jsonrpc";
 import { LoadingLogEntry } from "./webview";
 
 /**
@@ -747,15 +747,23 @@ export interface DesignerAPIState {
     generateScriptState: LoadState;
 }
 
-export interface DesignerTabStates {
-    mainPaneTab: DesignerMainPaneTabs;
-    resultPaneTab: DesignerResultPaneTabs;
-}
-
-export interface PropertiesPaneData {
-    componentPath: (string | number)[];
-    component: DesignerDataPropertyInfo;
-    model: DesignerTableProperties;
+/**
+ * An edit that the designer could not apply.
+ * 'inputValidation': the provider rejected the value (for example, a length that is not a number).
+ *     The view model is unchanged.
+ * 'failure': the request to apply the edit failed.
+ */
+export interface DesignerEditError {
+    /**
+     * Increases with each new error, so the webview can tell errors apart.
+     */
+    id: number;
+    kind: "inputValidation" | "failure";
+    message: string;
+    /**
+     * Path of the property that was edited.
+     */
+    path: DesignerPropertyPath;
 }
 
 export interface TableDesignerWebviewState {
@@ -769,8 +777,10 @@ export interface TableDesignerWebviewState {
     generatePreviewReportResult?: GeneratePreviewReportResult;
     publishChangesResult?: PublishChangesResult;
     apiState?: DesignerAPIState;
-    tabStates?: DesignerTabStates;
-    propertiesPaneData?: PropertiesPaneData;
+    /**
+     * The last edit that could not be applied. Cleared by the next applied edit.
+     */
+    editError?: DesignerEditError;
     publishingError?: string;
     initializationError?: string;
     loadingMessages?: LoadingLogEntry[];
@@ -788,10 +798,6 @@ export enum InputType {
 }
 
 export interface TableDesignerReducers {
-    processTableEdit: {
-        table: TableInfo;
-        tableChangeInfo: DesignerEdit;
-    };
     publishChanges: {
         table: TableInfo;
     };
@@ -801,16 +807,26 @@ export interface TableDesignerReducers {
     generatePreviewReport: {
         table: TableInfo;
     };
-    setTab: {
-        tabId: DesignerMainPaneTabs;
-    };
-    setPropertiesComponents: {
-        components: PropertiesPaneData;
-    };
-    setResultTab: {
-        tabId: DesignerResultPaneTabs;
-    };
     continueEditing: {};
+}
+
+export interface ProcessTableEditParams {
+    tableChangeInfo: DesignerEdit;
+}
+
+export interface ProcessTableEditResult {
+    /** False when the edit was rejected or failed. The state then has an edit error. */
+    applied: boolean;
+}
+
+/**
+ * Applies one edit. Edits are applied in the order they are sent, and the request
+ * resolves after the new state is sent to the webview.
+ */
+export namespace ProcessTableEditRequest {
+    export const type = new RequestType<ProcessTableEditParams, ProcessTableEditResult, void>(
+        "tableDesigner/processTableEdit",
+    );
 }
 
 export type DesignerUIArea = "PropertiesView" | "ScriptView" | "TopContentView" | "TabsView";

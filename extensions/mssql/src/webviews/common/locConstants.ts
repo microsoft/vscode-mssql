@@ -970,8 +970,6 @@ export class LocConstants {
                     args: [objectType],
                     comment: ["{0} is the object type"],
                 }),
-            expandPropertiesPane: l10n.t("Expand properties pane"),
-            restorePropertiesPane: l10n.t("Restore properties pane"),
             closePropertiesPane: l10n.t("Close properties pane"),
             tableName: l10n.t("Table name"),
             remove: (objectType: string) =>
@@ -982,20 +980,7 @@ export class LocConstants {
                 }),
             schema: l10n.t("Schema"),
             backToPreview: l10n.t("Back to preview"),
-            copy: l10n.t("Copy"),
             youMustReviewAndAccept: l10n.t("You must review and accept the terms to proceed"),
-            issue: (issueCount: number) =>
-                l10n.t({
-                    message: "{0} issue",
-                    args: [issueCount],
-                    comment: ["{0} is the number of issues"],
-                }),
-            issues: (issueCount: number) =>
-                l10n.t({
-                    message: "{0} issues",
-                    args: [issueCount],
-                    comment: ["{0} is the number of issues"],
-                }),
             tabIssue: (tabName: string, issueCount: number) =>
                 l10n.t({
                     message: "{0} {1} issue",
@@ -1008,6 +993,61 @@ export class LocConstants {
                     args: [tabName, issueCount],
                     comment: ["{0} is the tab name", "{1} is the number of issues"],
                 }),
+            unsavedChanges: l10n.t("Unsaved changes"),
+            applyingChanges: l10n.t("Applying changes..."),
+            noChangesToPublish: l10n.t("There are no changes to publish."),
+            waitForChangesToApply: l10n.t("Wait until all changes are applied."),
+            fixErrorBeforePublishing: l10n.t("Fix 1 error before you publish."),
+            fixErrorsBeforePublishing: (errorCount: number) =>
+                l10n.t({
+                    message: "Fix {0} errors before you publish.",
+                    args: [errorCount],
+                    comment: ["{0} is the number of errors"],
+                }),
+            showIssues: l10n.t("Show issues"),
+            oneError: l10n.t("1 error"),
+            errorCount: (errorCount: number) =>
+                l10n.t({
+                    message: "{0} errors",
+                    args: [errorCount],
+                    comment: ["{0} is the number of errors"],
+                }),
+            oneWarning: l10n.t("1 warning"),
+            warningCount: (warningCount: number) =>
+                l10n.t({
+                    message: "{0} warnings",
+                    args: [warningCount],
+                    comment: ["{0} is the number of warnings"],
+                }),
+            filterByName: l10n.t("Filter by name"),
+            noFilterMatches: l10n.t("No items match the filter."),
+            goToProperty: l10n.t("Go to property"),
+            invalidValueFor: (propertyLocation: string) =>
+                l10n.t({
+                    message: "Invalid value for {0}",
+                    args: [propertyLocation],
+                    comment: [
+                        "{0} is the location of the property, for example Columns > Id > Length",
+                    ],
+                }),
+            invalidValue: l10n.t("Invalid value"),
+            changeNotApplied: l10n.t("The change could not be applied"),
+            noIssues: l10n.t("No issues found."),
+            information: l10n.t("Information"),
+            noRows: (addButtonLabel: string) =>
+                l10n.t({
+                    message: 'Nothing here yet. Select "{0}" to add one.',
+                    args: [addButtonLabel],
+                    comment: [
+                        "{0} is the label of the button that adds a row, for example New Column",
+                    ],
+                }),
+            dragToReorder: l10n.t("Drag to reorder"),
+            typeToSeeMoreOptions: l10n.t("Type to see more options"),
+            noMatchingOptions: l10n.t("No matching options"),
+            moveUpWithShortcut: l10n.t("Move up (Alt+Up Arrow)"),
+            moveDownWithShortcut: l10n.t("Move down (Alt+Down Arrow)"),
+            publishFailed: l10n.t("The changes could not be published"),
         };
     }
 

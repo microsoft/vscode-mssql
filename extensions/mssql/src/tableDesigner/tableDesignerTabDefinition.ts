@@ -47,7 +47,7 @@ export function getColumnsTabComponents(
             description: LocalizedConstants.theNameOfTheColumnObject,
             componentProperties: {
                 title: LocalizedConstants.name,
-                width: 150,
+                width: 180,
             },
         },
         {
@@ -65,7 +65,7 @@ export function getColumnsTabComponents(
             description: LocalizedConstants.displaysTheUnifiedDataTypeIncludingLength,
             componentProperties: {
                 title: LocalizedConstants.dataType,
-                width: 120,
+                width: 160,
                 isEditable: true,
             },
         },

@@ -11,297 +11,230 @@ import {
     Button,
     Text,
     makeStyles,
-    shorthands,
 } from "@fluentui/react-components";
-import { useContext } from "react";
-import { TableDesignerContext } from "./tableDesignerStateProvider";
-import { useTableDesignerSelector } from "./tableDesignerSelector";
-import { DesignerCheckbox } from "./designerCheckbox";
-import { DesignerInputBox } from "./designerInputBox";
-import { DesignerDropdown } from "./designerDropdown";
-import { DesignerTable } from "./designerTable";
-import {
-    CheckBoxProperties,
-    DesignerDataPropertyInfo,
-    DesignerTableProperties,
-    DropDownProperties,
-    InputBoxProperties,
-} from "../../../sharedInterfaces/tableDesigner";
-import {
-    ChevronRight16Regular,
-    ChevronLeft16Regular,
-    Dismiss16Regular,
-} from "@fluentui/react-icons";
+import { Dismiss16Regular } from "@fluentui/react-icons";
+import { memo, useMemo } from "react";
+import * as designer from "../../../sharedInterfaces/tableDesigner";
 import { locConstants } from "../../common/locConstants";
-import { useAccordionStyles } from "../../common/styles";
+import { renderFieldEditor } from "./designerMainPaneTab";
+import { DesignerTable } from "./designerTable";
+import { findTopLevelComponent, getModelAtPath, getRowDisplayName } from "./designerUtils";
+import {
+    PropertiesTarget,
+    useTableDesignerActions,
+    useTableDesignerUi,
+} from "./tableDesignerStateProvider";
+import { useTableDesignerSlice } from "./tableDesignerSelector";
 
 const useStyles = makeStyles({
     root: {
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        overflowX: "hidden",
-        ...shorthands.overflow("hidden"),
-    },
-    title: {
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        padding: "6px 8px",
-        borderBottom: "1px solid var(--vscode-editorWidget-border)",
-        backgroundColor: "var(--vscode-editorWidget-background)",
-        boxShadow: "0 1px 0 var(--vscode-editorWidget-border), 0 2px 6px rgba(0, 0, 0, 0.2)",
-        position: "relative",
-        zIndex: 1,
-    },
-    stack: {
-        marginBottom: "10px",
-        flexDirection: "column",
-        // gap between children
-        "> *": {
-            marginBottom: "10px",
-        },
-        ...shorthands.flex(1),
-        overflowY: "auto",
+        minWidth: 0,
+        overflow: "hidden",
         backgroundColor: "var(--vscode-editor-background)",
     },
-    group: {
-        overflowX: "auto",
-        overflowY: "hidden",
-        "> *": {
-            marginBottom: "10px",
+    header: {
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "8px",
+        padding: "14px 8px 10px 16px",
+        flexShrink: 0,
+    },
+    headerText: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "2px",
+        flex: 1,
+        minWidth: 0,
+    },
+    title: {
+        fontSize: "14px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+    },
+    subtitle: {
+        color: "var(--vscode-descriptionForeground)",
+    },
+    body: {
+        flex: 1,
+        overflowY: "auto",
+        overflowX: "hidden",
+        padding: "0 4px 24px 4px",
+    },
+    sectionHeader: {
+        "& .fui-AccordionHeader__button": {
+            fontWeight: 600,
+            minHeight: "32px",
         },
+    },
+    group: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        padding: "2px 12px 16px 12px",
     },
 });
 
-export const DesignerPropertiesPane = () => {
-    const classes = useStyles();
-    const accordionStyles = useAccordionStyles();
-    const context = useContext(TableDesignerContext);
-    const propertiesPaneData = useTableDesignerSelector((s) => s?.propertiesPaneData);
-    const model = useTableDesignerSelector((s) => s?.model);
-    if (!context || !propertiesPaneData) {
-        return null;
+const GENERAL_GROUP = "__general";
+
+interface PropertyGroup {
+    id: string;
+    title: string;
+    properties: designer.DesignerDataPropertyInfo[];
+}
+
+function groupProperties(
+    itemProperties: designer.DesignerDataPropertyInfo[],
+    row: designer.DesignerTableComponentDataItem,
+    expandedGroups: string[] | undefined,
+): PropertyGroup[] {
+    const groups = new Map<string, PropertyGroup>();
+    groups.set(GENERAL_GROUP, {
+        id: GENERAL_GROUP,
+        title: locConstants.common.general,
+        properties: [],
+    });
+    for (const property of itemProperties) {
+        if (property.showInPropertiesView === false) {
+            continue;
+        }
+        const model = row[property.propertyName] as { enabled?: boolean } | undefined;
+        if (!model || model.enabled === false) {
+            continue;
+        }
+        const id = property.group ?? GENERAL_GROUP;
+        if (!groups.has(id)) {
+            groups.set(id, { id, title: id, properties: [] });
+        }
+        groups.get(id)!.properties.push(property);
     }
-    const componentPath = propertiesPaneData.componentPath!;
-    const tablePropertyName = componentPath[0] as string;
-    const index = componentPath[componentPath.length - 1] as number;
-    const parentTableProperties = propertiesPaneData.component
-        .componentProperties as DesignerTableProperties;
-    const parentTablePropertiesModel = model![tablePropertyName] as DesignerTableProperties;
-    const data = parentTablePropertiesModel.data![index];
+    const result = [...groups.values()].filter((group) => group.properties.length > 0);
+    // Groups the definition expands by default come first.
+    const isExpanded = (group: PropertyGroup) =>
+        !!expandedGroups?.includes(group.id === GENERAL_GROUP ? group.title : group.id);
+    return [...result.filter(isExpanded), ...result.filter((group) => !isExpanded(group))];
+}
 
-    const groups = Array.from(
-        new Set(parentTableProperties.itemProperties?.filter((i) => i.group).map((i) => i.group)),
+const PropertiesPaneContent = memo(function PropertiesPaneContent({
+    target,
+}: {
+    target: PropertiesTarget;
+}) {
+    const classes = useStyles();
+    const actions = useTableDesignerActions();
+    const view = useTableDesignerSlice((state) => state.view);
+    const rowPath = useMemo(
+        () => [target.tablePropertyName, target.rowIndex],
+        [target.tablePropertyName, target.rowIndex],
     );
-    groups?.unshift("General");
+    const row = useTableDesignerSlice(
+        (state) =>
+            getModelAtPath(state.model, rowPath) as
+                | designer.DesignerTableComponentDataItem
+                | undefined,
+    );
 
-    if (!data) {
+    const component = findTopLevelComponent(view, target.tablePropertyName);
+    const tableProperties = component?.componentProperties as
+        | designer.DesignerTableProperties
+        | undefined;
+    const groups = useMemo(
+        () =>
+            row && tableProperties
+                ? groupProperties(
+                      tableProperties.itemProperties ?? [],
+                      row,
+                      tableProperties.expandedGroups,
+                  )
+                : [],
+        [row, tableProperties],
+    );
+
+    if (!component || !tableProperties || !row) {
         return undefined;
     }
 
-    const renderAccordionItem = (
-        group: string | undefined,
-        groupItem: DesignerDataPropertyInfo[],
-    ) => {
-        if (!group) {
-            return undefined;
-        }
-        return (
-            <AccordionItem value={group} className={accordionStyles.accordionItem} key={group}>
-                <AccordionHeader>{group}</AccordionHeader>
-                <AccordionPanel>
-                    <div className={classes.group}>
-                        {groupItem.map((item) => {
-                            if (!data) {
-                                return undefined;
-                            }
-                            const modelValue = data![item.propertyName];
-                            switch (item.componentType) {
-                                case "checkbox":
-                                    return (
-                                        <DesignerCheckbox
-                                            UiArea="PropertiesView"
-                                            component={item}
-                                            model={modelValue as CheckBoxProperties}
-                                            componentPath={[
-                                                ...propertiesPaneData!.componentPath,
-                                                item.propertyName,
-                                            ]}
-                                            key={`${group}-${item.propertyName}`}
-                                        />
-                                    );
-                                case "input":
-                                    return (
-                                        <DesignerInputBox
-                                            UiArea="PropertiesView"
-                                            component={item}
-                                            model={modelValue as InputBoxProperties}
-                                            componentPath={[
-                                                ...propertiesPaneData!.componentPath,
-                                                item.propertyName,
-                                            ]}
-                                            horizontal
-                                            key={`${group}-${item.propertyName}`}
-                                        />
-                                    );
-                                case "dropdown":
-                                    return (
-                                        <DesignerDropdown
-                                            UiArea="PropertiesView"
-                                            component={item}
-                                            model={modelValue as DropDownProperties}
-                                            componentPath={[
-                                                ...propertiesPaneData!.componentPath,
-                                                item.propertyName,
-                                            ]}
-                                            horizontal
-                                            key={`${group}-${item.propertyName}`}
-                                        />
-                                    );
-                                case "table":
-                                    return (
-                                        <DesignerTable
-                                            UiArea="PropertiesView"
-                                            component={item}
-                                            model={modelValue as DesignerTableProperties}
-                                            componentPath={[
-                                                ...propertiesPaneData!.componentPath,
-                                                item.propertyName,
-                                            ]}
-                                            key={`${group}-${item.propertyName}`}
-                                        />
-                                    );
-                            }
-                        })}
-                    </div>
-                </AccordionPanel>
-            </AccordionItem>
-        );
-    };
+    const objectTypeName = tableProperties.objectTypeDisplayName ?? "";
+    const rowName = getRowDisplayName(row, component, target.rowIndex);
+    const defaultOpen = tableProperties.expandedGroups
+        ? groups
+              .filter((group) =>
+                  tableProperties.expandedGroups!.includes(
+                      group.id === GENERAL_GROUP ? group.title : group.id,
+                  ),
+              )
+              .map((group) => group.id)
+        : groups.slice(0, 1).map((group) => group.id);
 
-    const getAccordionGroups = () => {
-        return groups
-            ?.sort((a, b) => {
-                if (!a || !b) {
-                    return 0;
-                }
-                // Move all expanded groups to the top
-                if (
-                    parentTableProperties.expandedGroups?.includes(a) &&
-                    !parentTableProperties.expandedGroups?.includes(b)
-                ) {
-                    return -1;
-                }
-                if (
-                    parentTableProperties.expandedGroups?.includes(b) &&
-                    !parentTableProperties.expandedGroups?.includes(a)
-                ) {
-                    return 1;
-                }
-                return 0;
-            })
-            .map((group) => {
-                const groupItems = parentTableProperties
-                    .itemProperties!.filter(
-                        (i) => (group === "General" && !i.group) || group === i.group,
-                    )
-                    .filter((item) => {
-                        if (item.showInPropertiesView === false) {
-                            return false;
-                        }
-                        const modelValue = data![item.propertyName];
-                        if (!modelValue) {
-                            return false;
-                        }
-                        if (
-                            (
-                                modelValue as
-                                    | InputBoxProperties
-                                    | CheckBoxProperties
-                                    | DropDownProperties
-                            )?.enabled === false
-                        ) {
-                            return false;
-                        }
-                        return true;
-                    });
-                if (groupItems.length === 0) {
-                    return undefined;
-                }
-                return renderAccordionItem(group, groupItems);
-            });
-    };
-
-    const getExpandedGroups = () => {
-        // If expanded groups are set, return them
-        if (parentTableProperties.expandedGroups) {
-            return parentTableProperties.expandedGroups;
-        } else {
-            // If expanded groups are not set, expand the first group
-            if (getAccordionGroups().length > 0) {
-                return [groups[0]];
-            }
-            // If there are no groups, return empty array
-            return [];
-        }
-    };
     return (
-        <div className={classes.root}>
-            <div className={classes.title}>
+        <div className={classes.root} data-designer-properties-pane>
+            <div className={classes.header}>
+                <div className={classes.headerText}>
+                    <Text weight="semibold" className={classes.title} title={rowName}>
+                        {rowName}
+                    </Text>
+                    <Text size={200} className={classes.subtitle}>
+                        {locConstants.tableDesigner.propertiesPaneTitle(objectTypeName)}
+                    </Text>
+                </div>
                 <Button
                     appearance="subtle"
-                    onClick={() => {
-                        if (context.propertiesPaneResizeInfo.isMaximized) {
-                            context.propertiesPaneResizeInfo.setCurrentWidth(
-                                context.propertiesPaneResizeInfo.originalWidth,
-                            );
-                        }
-                        context.propertiesPaneResizeInfo.setIsMaximized(
-                            !context.propertiesPaneResizeInfo.isMaximized,
-                        );
-                    }}
-                    title={
-                        context.propertiesPaneResizeInfo.isMaximized
-                            ? locConstants.tableDesigner.restorePropertiesPane
-                            : locConstants.tableDesigner.expandPropertiesPane
-                    }
-                    icon={
-                        context.propertiesPaneResizeInfo.isMaximized ? (
-                            <ChevronRight16Regular />
-                        ) : (
-                            <ChevronLeft16Regular />
-                        )
-                    }
-                    style={{
-                        marginRight: "0px",
-                    }}
-                />
-                <Text
-                    size={400}
-                    weight="semibold"
-                    style={{
-                        flex: 1,
-                        lineHeight: "28px",
-                    }}>
-                    {locConstants.tableDesigner.propertiesPaneTitle(
-                        parentTableProperties.objectTypeDisplayName ?? "",
-                    )}
-                </Text>
-                <Button
-                    appearance="subtle"
-                    onClick={() => {
-                        context.setPropertiesComponents(undefined);
-                    }}
-                    title={locConstants.common.close}
+                    size="small"
                     icon={<Dismiss16Regular />}
+                    title={locConstants.tableDesigner.closePropertiesPane}
+                    aria-label={locConstants.tableDesigner.closePropertiesPane}
+                    onClick={() => actions.closeProperties()}
                 />
             </div>
-            <div className={classes.stack}>
-                <Accordion multiple collapsible defaultOpenItems={getExpandedGroups()}>
-                    {data && getAccordionGroups()}
+            <div className={classes.body}>
+                {/* Keyed by table, so open sections stay open while moving between rows. */}
+                <Accordion
+                    key={target.tablePropertyName}
+                    multiple
+                    collapsible
+                    defaultOpenItems={defaultOpen}>
+                    {groups.map((group) => (
+                        <AccordionItem key={group.id} value={group.id}>
+                            <AccordionHeader size="small" className={classes.sectionHeader}>
+                                {group.title}
+                            </AccordionHeader>
+                            <AccordionPanel>
+                                <div className={classes.group}>
+                                    {group.properties.map((property) => {
+                                        const path = [...rowPath, property.propertyName];
+                                        return property.componentType === "table" ? (
+                                            <DesignerTable
+                                                key={property.propertyName}
+                                                component={property}
+                                                path={path}
+                                                area="properties"
+                                            />
+                                        ) : (
+                                            renderFieldEditor(
+                                                property,
+                                                row[property.propertyName],
+                                                path,
+                                                "properties",
+                                            )
+                                        );
+                                    })}
+                                </div>
+                            </AccordionPanel>
+                        </AccordionItem>
+                    ))}
                 </Accordion>
             </div>
         </div>
     );
+});
+
+export const DesignerPropertiesPane = () => {
+    const ui = useTableDesignerUi();
+    if (!ui.properties) {
+        return undefined;
+    }
+    return <PropertiesPaneContent target={ui.properties} />;
 };

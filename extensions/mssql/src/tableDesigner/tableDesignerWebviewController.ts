@@ -36,6 +36,8 @@ export class TableDesignerWebviewController extends WebviewPanelController<
     private _messageListener:
         | ((message: designer.TableDesignerMessageNotificationParams) => void)
         | undefined;
+    private _editQueue: Promise<void> = Promise.resolve();
+    private _editErrorId = 0;
 
     constructor(
         context: vscode.ExtensionContext,
@@ -274,17 +276,14 @@ export class TableDesignerWebviewController extends WebviewPanelController<
             });
             endActivity.end(ActivityStatus.Succeeded);
             initializeResult.tableInfo.database = databaseName ?? "master";
+            const issues = initializeResult.issues ?? [];
             this.state = {
                 tableInfo: initializeResult.tableInfo,
                 view: getDesignerView(initializeResult.view),
                 model: initializeResult.viewModel,
-                issues: initializeResult.issues,
-                isValid: true,
+                issues,
+                isValid: !issues.some((issue) => issue.severity === "error"),
                 hasUnpublishedChanges: false,
-                tabStates: {
-                    mainPaneTab: designer.DesignerMainPaneTabs.Columns,
-                    resultPaneTab: designer.DesignerResultPaneTabs.Script,
-                },
                 apiState: {
                     ...this.state.apiState,
                     initializeState: designer.LoadState.Loaded,
@@ -335,57 +334,99 @@ export class TableDesignerWebviewController extends WebviewPanelController<
         });
     }
 
-    private registerRpcHandlers() {
-        this.registerReducer("processTableEdit", async (state, payload) => {
-            try {
-                const editResponse = await this._tableDesignerService.processTableEdit(
-                    payload.table,
-                    payload.tableChangeInfo,
-                );
-                sendActionEvent(TelemetryViews.TableDesigner, TelemetryActions.Edit, {
-                    ...this.telemetryContext,
-                    additionalProps: {
-                        type: payload.tableChangeInfo.type.toString(),
-                        source: payload.tableChangeInfo.source,
-                        correlationId: this._correlationId,
-                    },
-                });
-                if (editResponse.issues?.length === 0) {
-                    state.tabStates.resultPaneTab = designer.DesignerResultPaneTabs.Script;
-                } else {
-                    state.tabStates.resultPaneTab = designer.DesignerResultPaneTabs.Issues;
-                }
+    /**
+     * Queues an edit. Edits run one at a time, in the order the webview sent them, and each
+     * one starts from the state the previous edit produced.
+     */
+    private processTableEdit(
+        params: designer.ProcessTableEditParams,
+    ): Promise<designer.ProcessTableEditResult> {
+        const run = this._editQueue.then(async () => ({
+            applied: await this.applyTableEdit(params.tableChangeInfo),
+        }));
+        this._editQueue = run.then(
+            () => undefined,
+            () => undefined,
+        );
+        return run;
+    }
 
-                this.showRestorePromptAfterClose = true;
+    /**
+     * Applies one edit and sends the new state. Returns false when the edit was not applied.
+     */
+    private async applyTableEdit(edit: designer.DesignerEdit): Promise<boolean> {
+        if (this.isDisposed) {
+            return false;
+        }
+        try {
+            const editResponse = await this._tableDesignerService.processTableEdit(
+                this.state.tableInfo,
+                edit,
+            );
+            sendActionEvent(TelemetryViews.TableDesigner, TelemetryActions.Edit, {
+                ...this.telemetryContext,
+                additionalProps: {
+                    type: edit.type.toString(),
+                    source: edit.source,
+                    correlationId: this._correlationId,
+                },
+            });
 
-                const afterEditState = {
-                    ...state,
-                    view: editResponse.view ? getDesignerView(editResponse.view) : state.view,
-                    model: editResponse.viewModel,
-                    issues: editResponse.issues,
-                    isValid: editResponse.isValid,
-                    apiState: {
-                        ...state.apiState,
-                        editState: designer.LoadState.Loaded,
-                        previewState: designer.LoadState.NotStarted,
-                        publishState: designer.LoadState.NotStarted,
+            if (editResponse.inputValidationError) {
+                // The provider rejected the value and left the view model unchanged.
+                this.state = {
+                    ...this.state,
+                    editError: {
+                        id: ++this._editErrorId,
+                        kind: "inputValidation",
+                        message: editResponse.inputValidationError,
+                        path: edit.path,
                     },
-                    hasUnpublishedChanges: true,
                 };
-
-                return afterEditState;
-            } catch (e) {
-                const error = e instanceof Error ? e : new Error(getErrorMessage(e));
-
-                sendErrorEvent(TelemetryViews.TableDesigner, TelemetryActions.Edit, {
-                    ...this.telemetryContext,
-                    error,
-                    includeErrorMessage: false,
-                });
-                vscode.window.showErrorMessage(getErrorMessage(e));
-                return state;
+                return false;
             }
-        });
+
+            this.showRestorePromptAfterClose = true;
+            this.state = {
+                ...this.state,
+                view: editResponse.view ? getDesignerView(editResponse.view) : this.state.view,
+                model: editResponse.viewModel,
+                issues: editResponse.issues ?? [],
+                isValid: editResponse.isValid,
+                editError: undefined,
+                apiState: {
+                    ...this.state.apiState,
+                    editState: designer.LoadState.Loaded,
+                    previewState: designer.LoadState.NotStarted,
+                    publishState: designer.LoadState.NotStarted,
+                },
+                hasUnpublishedChanges: true,
+            };
+            return true;
+        } catch (e) {
+            const error = e instanceof Error ? e : new Error(getErrorMessage(e));
+            sendErrorEvent(TelemetryViews.TableDesigner, TelemetryActions.Edit, {
+                ...this.telemetryContext,
+                error,
+                includeErrorMessage: false,
+            });
+            this.state = {
+                ...this.state,
+                editError: {
+                    id: ++this._editErrorId,
+                    kind: "failure",
+                    message: getErrorMessage(e),
+                    path: edit.path,
+                },
+            };
+            return false;
+        }
+    }
+
+    private registerRpcHandlers() {
+        this.onRequest(designer.ProcessTableEditRequest.type, (params) =>
+            this.processTableEdit(params),
+        );
 
         this.registerReducer("publishChanges", async (state, payload) => {
             const publishProgressMessages: LoadingLogEntry[] = [];
@@ -426,6 +467,7 @@ export class TableDesignerWebviewController extends WebviewPanelController<
                     tableInfo: publishResponse.newTableInfo,
                     view: getDesignerView(publishResponse.view),
                     model: publishResponse.viewModel,
+                    editError: undefined,
                     apiState: {
                         ...state.apiState,
                         publishState: designer.LoadState.Loaded,
@@ -444,7 +486,7 @@ export class TableDesignerWebviewController extends WebviewPanelController<
                         ...state.apiState,
                         publishState: designer.LoadState.Error,
                     },
-                    publishingError: e.toString(),
+                    publishingError: getErrorMessage(e),
                     publishProgressMessages: this.appendProgressMessage(
                         state.publishProgressMessages,
                         getErrorMessage(e),
@@ -607,21 +649,6 @@ export class TableDesignerWebviewController extends WebviewPanelController<
                 await vscode.window.showInformationMessage(LocConstants.scriptCopiedToClipboard);
             },
         );
-
-        this.registerReducer("setTab", async (state, payload) => {
-            state.tabStates.mainPaneTab = payload.tabId;
-            return state;
-        });
-
-        this.registerReducer("setPropertiesComponents", async (state, payload) => {
-            state.propertiesPaneData = payload.components;
-            return state;
-        });
-
-        this.registerReducer("setResultTab", async (state, payload) => {
-            state.tabStates.resultPaneTab = payload.tabId;
-            return state;
-        });
 
         this.onNotification(designer.CloseDesignerNotification.type, async () => {
             sendActionEvent(TelemetryViews.TableDesigner, TelemetryActions.Close, {

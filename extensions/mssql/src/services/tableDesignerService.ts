@@ -15,8 +15,6 @@ import {
     TableDesignerGenerateScriptRequest,
 } from "../models/contracts/tableDesigner";
 import * as designer from "../sharedInterfaces/tableDesigner";
-import * as vscode from "vscode";
-import { getErrorMessage } from "../utils/utils";
 import { getLogger } from "../models/logger";
 
 const logger = getLogger("TableDesignerService");
@@ -47,7 +45,7 @@ export class TableDesignerService implements designer.ITableDesignerService {
                 request,
             );
         } catch (e) {
-            vscode.window.showErrorMessage(getErrorMessage(e));
+            // The designer shows this error with a retry action; no separate toast.
             logger.error("Failed to initialize table designer", e);
             throw e;
         }
