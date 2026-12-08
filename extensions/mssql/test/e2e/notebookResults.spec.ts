@@ -5,17 +5,10 @@
 
 import type { Frame, Page } from "@playwright/test";
 import { screenshot } from "./utils/screenshotUtils";
-import {
-    addDatabaseConnection,
-    pickQuickInputItem,
-    runCommandFromPalette,
-} from "./utils/testHelpers";
+import { pickQuickInputItem, runCommandFromPalette } from "./utils/testHelpers";
 import {
     getAuthenticationType,
-    getDatabaseName,
     getPassword,
-    getProfileName,
-    getSavePassword,
     getServerName,
     getUserName,
 } from "./utils/envConfigReader";
@@ -23,6 +16,7 @@ import { test, expect } from "./baseFixtures";
 import { useSharedVsCodeLifecycle } from "./utils/testLifecycle";
 
 const RERUN_COUNT = 5;
+const NOTEBOOK_PROFILE_NAME = "e2e-notebook";
 
 interface NotebookOutputState {
     gridRows: number;
@@ -80,18 +74,28 @@ async function readOutputState(frame: Frame): Promise<NotebookOutputState> {
 }
 
 test.describe("MSSQL Extension - SQL Notebook results", async () => {
+    // Seed the connection profile in settings instead of adding it through the connection
+    // dialog, which returns before the profile is saved. With savePassword false the extension
+    // reads the password from settings, so connecting needs no prompt.
     const getContext = useSharedVsCodeLifecycle({
-        afterLaunch: async ({ page: vsCodePage }) => {
-            await addDatabaseConnection(
-                vsCodePage,
-                getServerName(),
-                getDatabaseName(),
-                getAuthenticationType(),
-                getUserName(),
-                getPassword(),
-                getSavePassword(),
-                getProfileName(),
-            );
+        launchOptions: {
+            initialConfig: {
+                "mssql.showChangelogOnUpdate": false,
+                "mssql.connections": [
+                    {
+                        profileName: NOTEBOOK_PROFILE_NAME,
+                        server: getServerName(),
+                        database: "master",
+                        authenticationType:
+                            getAuthenticationType() === "SQL Login" ? "SqlLogin" : "Integrated",
+                        user: getUserName(),
+                        password: getPassword(),
+                        savePassword: false,
+                        trustServerCertificate: true,
+                        connectTimeout: 30,
+                    },
+                ],
+            },
         },
     });
 
@@ -118,7 +122,7 @@ test.describe("MSSQL Extension - SQL Notebook results", async () => {
             await cell.hover();
             await runButton.click();
             if (expectedCount === 1) {
-                await pickQuickInputItem(page, getProfileName() || getServerName());
+                await pickQuickInputItem(page, NOTEBOOK_PROFILE_NAME);
             }
             await expect(executionCount).toHaveText(`[${expectedCount}]`, {
                 timeout: 60 * 1000,
