@@ -75,4 +75,28 @@ suite("DecompressProvider tar", () => {
         expect(failure?.code).to.equal("ENOENT");
         expect(logger.info).not.to.have.been.called;
     });
+
+    test("rejects per-entry write failures without reporting an incomplete install as successful", async () => {
+        const source = path.join(tempDir, "source");
+        await fs.mkdir(source);
+        await fs.writeFile(path.join(source, "service"), "service binary");
+        await tar.create({ file: archive.name, gzip: true, cwd: source }, ["service"]);
+        const conflictingDirectory = path.join(pkg.installPath, "service");
+        await fs.mkdir(conflictingDirectory);
+        await fs.writeFile(path.join(conflictingDirectory, "existing"), "keep");
+        const logger = createStubLogger(sandbox);
+        let failure: NodeJS.ErrnoException | undefined;
+
+        try {
+            await new DecompressProvider().decompress(pkg, logger);
+        } catch (error) {
+            failure = error as NodeJS.ErrnoException;
+        }
+
+        expect(failure?.code).to.equal("ENOTEMPTY");
+        expect(logger.info).not.to.have.been.called;
+        expect(await fs.readFile(path.join(conflictingDirectory, "existing"), "utf8")).to.equal(
+            "keep",
+        );
+    });
 });

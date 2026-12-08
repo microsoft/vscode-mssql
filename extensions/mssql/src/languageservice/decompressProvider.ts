@@ -108,6 +108,7 @@ export default class DecompressProvider implements IDecompressProvider {
         await DecompressTar.extract({
             file: pkg.tmpFile.name,
             cwd: pkg.installPath,
+            strict: true,
             onEntry: () => {
                 totalFiles++;
             },
