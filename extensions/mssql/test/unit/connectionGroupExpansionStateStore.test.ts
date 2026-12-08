@@ -5,7 +5,10 @@
 
 import * as vscode from "vscode";
 import { expect } from "chai";
-import { ConnectionGroupExpansionStateStore } from "../../src/objectExplorer/connectionGroupExpansionStateStore";
+import {
+    ConnectionGroupExpansionStateStore,
+    connectionGroupExpansionStateStorageKey,
+} from "../../src/objectExplorer/connectionGroupExpansionStateStore";
 import { ConnectionGroupNode } from "../../src/objectExplorer/nodes/connectionGroupNode";
 import { createInMemoryMemento } from "./utils";
 
@@ -26,6 +29,29 @@ suite("ConnectionGroupExpansionStateStore", () => {
 
         expect(store.isExpanded("group1")).to.equal(false);
         expect(store.isExpanded("group2")).to.equal(true);
+    });
+
+    test("persists overlapping updates for different groups", async () => {
+        const storage = createInMemoryMemento();
+        const delayedStorage = {
+            keys: () => storage.keys(),
+            get: <T>(key: string, defaultValue?: T) => storage.get(key, defaultValue),
+            update: async (key: string, value: unknown) => {
+                await Promise.resolve();
+                await storage.update(key, value);
+            },
+        } as vscode.Memento;
+        const concurrentStore = new ConnectionGroupExpansionStateStore(delayedStorage);
+
+        await Promise.all([
+            concurrentStore.setExpanded("group1", false),
+            concurrentStore.setExpanded("group2", true),
+        ]);
+
+        expect(storage.get(connectionGroupExpansionStateStorageKey)).to.deep.equal({
+            group1: false,
+            group2: true,
+        });
     });
 
     test("remove clears state only for the specified groups", async () => {

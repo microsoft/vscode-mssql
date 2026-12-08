@@ -15,9 +15,12 @@ type ConnectionGroupExpansionState = Record<string, boolean>;
 /**
  * Persists the expanded/collapsed state of Object Explorer connection groups across sessions,
  * keyed by connection group ID. State is kept in extension storage (e.g. `globalState`) rather
- * than in user-facing settings.
+ * than in user-facing settings. Classic Object Explorer and Object Explorer v2 share this store.
  */
 export class ConnectionGroupExpansionStateStore {
+    private _state: ConnectionGroupExpansionState | undefined;
+    private _pendingUpdate: Promise<void> = Promise.resolve();
+
     constructor(private readonly _storage: vscode.Memento) {}
 
     /**
@@ -25,29 +28,26 @@ export class ConnectionGroupExpansionStateStore {
      * @returns `true` if expanded, `false` if collapsed, or `undefined` if no state has been recorded.
      */
     public isExpanded(groupId: string): boolean | undefined {
-        return this.readState()[groupId];
+        return this.state[groupId];
     }
 
     /**
      * Records whether a connection group is expanded.
      */
     public async setExpanded(groupId: string, isExpanded: boolean): Promise<void> {
-        const state = this.readState();
-        if (state[groupId] === isExpanded) {
+        if (this.state[groupId] === isExpanded) {
             return;
         }
 
-        await this._storage.update(connectionGroupExpansionStateStorageKey, {
-            ...state,
-            [groupId]: isExpanded,
-        });
+        this._state = { ...this.state, [groupId]: isExpanded };
+        await this.persistState();
     }
 
     /**
      * Removes any recorded expansion state for the given connection groups.
      */
     public async remove(groupIds: string[]): Promise<void> {
-        const state = { ...this.readState() };
+        const state = { ...this.state };
         let changed = false;
 
         for (const groupId of groupIds) {
@@ -58,7 +58,8 @@ export class ConnectionGroupExpansionStateStore {
         }
 
         if (changed) {
-            await this._storage.update(connectionGroupExpansionStateStorageKey, state);
+            this._state = state;
+            await this.persistState();
         }
     }
 
@@ -86,12 +87,24 @@ export class ConnectionGroupExpansionStateStore {
         );
     }
 
-    private readState(): ConnectionGroupExpansionState {
-        return (
+    private get state(): ConnectionGroupExpansionState {
+        this._state ??=
             this._storage.get<ConnectionGroupExpansionState>(
                 connectionGroupExpansionStateStorageKey,
-            ) ?? {}
-        );
+            ) ?? {};
+        return this._state;
+    }
+
+    /**
+     * Writes the in-memory state after earlier writes complete, so overlapping updates cannot
+     * overwrite one another with stale snapshots.
+     */
+    private persistState(): Promise<void> {
+        const update = this._pendingUpdate
+            .catch(() => undefined)
+            .then(() => this._storage.update(connectionGroupExpansionStateStorageKey, this.state));
+        this._pendingUpdate = update;
+        return update;
     }
 }
 
