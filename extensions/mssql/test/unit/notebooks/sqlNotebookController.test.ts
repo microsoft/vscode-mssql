@@ -14,6 +14,7 @@ import type { IConnectionInfo } from "vscode-mssql";
 import * as Constants from "../../../src/constants/constants";
 import * as LocalizedConstants from "../../../src/constants/locConstants";
 import { SqlNotebookController } from "../../../src/notebooks/sqlNotebookController";
+import { prettyPrintCellText } from "../../../src/queryStudio/cellDocument";
 import ConnectionManager from "../../../src/controllers/connectionManager";
 import { ConnectionSharingService } from "../../../src/connectionSharing/connectionSharingService";
 import type { HeadlessQueryResult } from "../../../src/queryExecution/headlessQueryExecutor";
@@ -1472,6 +1473,35 @@ suite("SqlNotebookController", () => {
         test("hides the summary status bar item when there is no selection", () => {
             notebookMessage({ type: "selectionSummary", metrics: undefined });
             expect(mockSelectionSummaryStatusBarItem.hide).to.have.been.called;
+        });
+    });
+
+    suite("open cell", () => {
+        test("opens a clicked JSON cell as a formatted document beside the notebook", async () => {
+            const doc = {} as vscode.TextDocument;
+            const openTextDocument = sandbox
+                .stub(vscode.workspace, "openTextDocument")
+                .resolves(doc);
+            const showTextDocument = sandbox
+                .stub(vscode.window, "showTextDocument")
+                .resolves({} as vscode.TextEditor);
+
+            rendererMessageHandler({
+                editor: {} as vscode.NotebookEditor,
+                message: { type: "openCell", content: '{"a":1}', format: "json" },
+            });
+
+            await new Promise((resolve) => setImmediate(resolve));
+            const formatted = prettyPrintCellText('{"a":1}', "json");
+            expect(formatted).to.not.equal('{"a":1}');
+            expect(openTextDocument).to.have.been.calledOnceWith({
+                language: "json",
+                content: formatted,
+            });
+            expect(showTextDocument).to.have.been.calledOnceWith(doc, {
+                preview: true,
+                viewColumn: vscode.ViewColumn.Beside,
+            });
         });
     });
 

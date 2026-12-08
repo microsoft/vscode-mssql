@@ -24,6 +24,11 @@ import {
 import type { FluentResultGridCloseOverlayOptions } from "./fluentResultGridProviderTypes";
 import type { FluentResultGridResizeDialogOverlayState } from "./fluentResultGridOverlays";
 import type { FluentResultGridStrings } from "../types/fluentResultGridStrings";
+import type { FluentResultGridViewportRect } from "../types/fluentResultGridPrimitives";
+import {
+    getFluentResultGridPopupPosition,
+    getFluentResultGridPopupSizeStyle,
+} from "./fluentResultGridViewport";
 import { FLUENT_RESULT_GRID_MIN_COLUMN_WIDTH } from "./fluentResultGridConstants";
 
 const popupWidth = 220;
@@ -85,6 +90,8 @@ export interface FluentResultGridResizeDialogProps {
     overlay: FluentResultGridResizeDialogOverlayState;
     strings: FluentResultGridStrings;
     closeOverlay: (options?: FluentResultGridCloseOverlayOptions) => void;
+    /** Visible area the popup must stay inside. Defaults to the browser viewport. */
+    viewport?: FluentResultGridViewportRect;
 }
 
 function parseColumnWidth(value: string): number {
@@ -96,49 +103,11 @@ function isColumnWidthValid(value: string, minWidth: number): boolean {
     return Number.isFinite(parsedWidth) && parsedWidth >= minWidth;
 }
 
-function getResizeOverlayPosition({
-    anchorRect,
-    popupHeight,
-}: {
-    anchorRect: FluentResultGridResizeDialogOverlayState["anchorRect"];
-    popupHeight: number;
-}) {
-    const horizontalMargin = 8;
-    const verticalMargin = 8;
-    const gap = 4;
-    let left = anchorRect.left;
-    const spaceOnRight = window.innerWidth - anchorRect.left;
-
-    if (spaceOnRight < popupWidth + horizontalMargin) {
-        left = Math.max(horizontalMargin, anchorRect.right - popupWidth);
-    }
-
-    left = Math.max(
-        horizontalMargin,
-        Math.min(left, window.innerWidth - popupWidth - horizontalMargin),
-    );
-
-    const spaceBelow = window.innerHeight - anchorRect.bottom;
-    const spaceAbove = anchorRect.top;
-    let top: number;
-
-    if (spaceBelow >= popupHeight + gap) {
-        top = anchorRect.bottom + gap;
-    } else if (spaceAbove >= popupHeight + gap) {
-        top = anchorRect.top - popupHeight - gap;
-    } else {
-        top = anchorRect.bottom + gap;
-        top = Math.min(top, window.innerHeight - popupHeight - verticalMargin);
-        top = Math.max(top, verticalMargin);
-    }
-
-    return { left, top };
-}
-
 export function FluentResultGridResizeDialog({
     overlay,
     strings,
     closeOverlay,
+    viewport,
 }: FluentResultGridResizeDialogProps) {
     const styles = useStyles();
     const rootRef = useRef<HTMLDivElement | null>(null);
@@ -197,11 +166,13 @@ export function FluentResultGridResizeDialog({
 
     const position = useMemo(
         () =>
-            getResizeOverlayPosition({
+            getFluentResultGridPopupPosition({
                 anchorRect: overlay.anchorRect,
+                popupWidth,
                 popupHeight,
+                viewport,
             }),
-        [overlay.anchorRect, popupHeight],
+        [overlay.anchorRect, popupHeight, viewport],
     );
 
     const handleSubmit = useCallback(async () => {
@@ -238,7 +209,11 @@ export function FluentResultGridResizeDialog({
         <div
             ref={rootRef}
             className={styles.root}
-            style={{ left: position.left, top: position.top }}
+            style={{
+                left: position.left,
+                top: position.top,
+                ...getFluentResultGridPopupSizeStyle(viewport),
+            }}
             role="dialog"
             aria-modal="true"
             aria-label={strings.resizeDialog.title(overlay.columnName)}

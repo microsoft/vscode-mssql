@@ -10,6 +10,7 @@ import type {
 } from "../types/fluentResultGridCommands";
 import type { FluentResultGridStrings } from "../types/fluentResultGridStrings";
 import type { FluentResultGridTheme } from "../types/fluentResultGridTheme";
+import type { FluentResultGridViewportRect } from "../types/fluentResultGridPrimitives";
 import type {
     FluentResultGridActiveOverlayState,
     FluentResultGridOverlayState,
@@ -35,6 +36,14 @@ export interface FluentResultGridProviderProps {
     overlayRootProps?: FluentResultGridOverlayRootProps;
 
     /**
+     * Visible part of the document, in client coordinates, that menus and popups must stay
+     * inside. Defaults to the browser viewport. Pass it when the document is larger than what is
+     * on screen, as in a VS Code notebook output webview, which is as tall as the whole notebook
+     * and is clipped by the editor.
+     */
+    overlayViewport?: FluentResultGridViewportRect;
+
+    /**
      * Defaults inherited by child grids.
      */
     defaultCommands?: FluentResultGridCommandConfiguration;
@@ -49,6 +58,7 @@ export interface FluentResultGridProviderContextValue {
     keyBindings: FluentResultGridKeyBindingMap;
     theme?: FluentResultGridTheme;
     defaultCommands?: FluentResultGridCommandConfiguration;
+    overlayViewport?: FluentResultGridViewportRect;
     overlay: FluentResultGridOverlayState;
     openOverlay: (overlay: FluentResultGridActiveOverlayState) => void;
     closeOverlay: (options?: FluentResultGridCloseOverlayOptions) => void;

@@ -18,6 +18,7 @@ import {
 } from "../../FluentSlickGrid/FluentSlickGrid";
 import { ResultsGridAutoSizeStyle } from "../../../../sharedInterfaces/queryResult";
 import { useFluentResultGridProvider } from "../FluentResultGridProvider";
+import { fitFluentResultGridMenuIntoViewport } from "./fluentResultGridViewport";
 import { FluentResultGridCommand } from "../types/fluentResultGridCommandIds";
 import type {
     FluentResultGridControllerOptions,
@@ -108,8 +109,38 @@ export function useFluentResultGridController({
     onSelectionSummaryChange,
     onInMemoryDataProcessingThresholdExceeded,
 }: FluentResultGridControllerOptions): FluentResultGridControllerResult {
-    const { strings, theme, keyBindings, openOverlay, closeOverlay } =
+    const { strings, theme, keyBindings, openOverlay, closeOverlay, overlayViewport } =
         useFluentResultGridProvider();
+    // Read when SlickGrid's grid menu opens. A ref keeps viewport updates from rebuilding the
+    // grid options.
+    const overlayViewportRef = useRef(overlayViewport);
+    overlayViewportRef.current = overlayViewport;
+    const openGridMenuRef = useRef<
+        { menu: HTMLElement; slickTop: string; anchorTop: number | undefined } | undefined
+    >(undefined);
+
+    /**
+     * Fit the open grid menu into the host viewport. SlickGrid sizes it against the window. The
+     * host viewport can be re-measured after the menu opens (a notebook measures what is on screen
+     * asynchronously), so this runs again whenever the viewport changes.
+     */
+    const fitOpenGridMenu = useCallback(() => {
+        const open = openGridMenuRef.current;
+        const viewport = overlayViewportRef.current;
+        if (!open || !viewport) {
+            return;
+        }
+        if (!open.menu.isConnected) {
+            openGridMenuRef.current = undefined;
+            return;
+        }
+        open.menu.style.top = open.slickTop;
+        fitFluentResultGridMenuIntoViewport(open.menu, viewport, open.anchorTop);
+    }, []);
+
+    useEffect(() => {
+        fitOpenGridMenu();
+    }, [overlayViewport, fitOpenGridMenu]);
     const reactGridRef = useRef<ReactGridInstanceWithSharedService | undefined>(undefined);
     const restoredStateRef = useRef(false);
     const isRestoringInitialStateRef = useRef(false);
@@ -555,6 +586,29 @@ export function useFluentResultGridController({
                 ],
                 hideForceFitButton: true,
                 hideSyncResizeButton: true,
+                onAfterMenuShow: (event, args) => {
+                    const menu = document.body.querySelector<HTMLElement>(
+                        `.slick-grid-menu.slick-menu-level-0.${args.grid.getUID()}`,
+                    );
+                    const button = (event?.target as Element | null)?.closest?.(
+                        ".slick-grid-menu-button",
+                    );
+                    if (!menu) {
+                        openGridMenuRef.current = undefined;
+                        return;
+                    }
+                    // Keep SlickGrid's own placement, so the menu can be fitted again when the
+                    // host viewport is re-measured while it is open.
+                    openGridMenuRef.current = {
+                        menu,
+                        slickTop: menu.style.top,
+                        anchorTop: button?.getBoundingClientRect().top,
+                    };
+                    fitOpenGridMenu();
+                },
+                onMenuClose: () => {
+                    openGridMenuRef.current = undefined;
+                },
                 onColumnsChanged: (_event, args) => {
                     emitStateChange(
                         args.grid,
