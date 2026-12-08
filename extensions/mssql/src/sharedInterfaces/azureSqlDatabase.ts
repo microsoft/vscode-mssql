@@ -59,6 +59,24 @@ export enum ContainerEnginePrerequisite {
     Configuration = "configuration",
 }
 
+/** Detection results keyed by engine; engines unsupported on the host OS are omitted. */
+export type ContainerEngineDetectionResults = Partial<
+    Record<ContainerEngine, ContainerEnginePrerequisiteResult>
+>;
+
+export function getSupportedContainerEngines(platform: string): ContainerEngine[] {
+    return Object.values(ContainerEngine).filter((engine) => {
+        switch (engine) {
+            case ContainerEngine.AppleContainer:
+                return platform === "darwin";
+            case ContainerEngine.WslContainer:
+                return platform === "win32";
+            default:
+                return true;
+        }
+    });
+}
+
 export function getContainerEnginePrerequisites(
     engine: ContainerEngine,
 ): ContainerEnginePrerequisite[] {
@@ -347,7 +365,7 @@ export namespace AzureSqlDatabaseRequests {
 
     export const DetectContainerEngines = new RequestType<
         void,
-        Record<ContainerEngine, ContainerEnginePrerequisiteResult>,
+        ContainerEngineDetectionResults,
         void
     >("deployment/detectContainerEngines");
 

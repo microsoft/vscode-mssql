@@ -13,7 +13,10 @@ import {
     tokens,
 } from "@fluentui/react-components";
 import { Open12Regular, Desktop20Regular } from "@fluentui/react-icons";
-import { AzureSqlDatabaseLinks } from "../../../../sharedInterfaces/azureSqlDatabase";
+import {
+    AzureSqlDatabaseLinks,
+    ContainerEngine,
+} from "../../../../sharedInterfaces/azureSqlDatabase";
 import { CollapsibleSection } from "../../../common/collapsibleSection";
 import { locConstants } from "../../../common/locConstants";
 
@@ -186,34 +189,45 @@ const EngineInstallCard: React.FC<EngineInstallCardProps> = ({
     );
 };
 
-export const ContainerEngineInstallOptions: React.FC = () => {
+interface ContainerEngineInstallOptionsProps {
+    engines: ContainerEngine[];
+}
+
+export const ContainerEngineInstallOptions: React.FC<ContainerEngineInstallOptionsProps> = ({
+    engines,
+}) => {
     const classes = useStyles();
-    const otherEngines: EngineInstallCardProps[] = [
+    const otherEngines: (EngineInstallCardProps & { engine: ContainerEngine })[] = [
         {
+            engine: ContainerEngine.Podman,
             title: locConstants.azureSqlDatabase.podman,
             description: locConstants.azureSqlDatabase.podmanDescription,
             linkLabel: locConstants.azureSqlDatabase.getPodmanDesktop,
             href: AzureSqlDatabaseLinks.podmanDesktop,
         },
         {
+            engine: ContainerEngine.Containerd,
             title: locConstants.azureSqlDatabase.containerd,
             description: locConstants.azureSqlDatabase.containerdDescription,
             linkLabel: locConstants.azureSqlDatabase.getRancherDesktop,
             href: AzureSqlDatabaseLinks.rancherDesktop,
         },
         {
+            engine: ContainerEngine.AppleContainer,
             title: locConstants.azureSqlDatabase.appleContainer,
             description: locConstants.azureSqlDatabase.appleContainerDescription,
             linkLabel: locConstants.azureSqlDatabase.getAppleContainer,
             href: AzureSqlDatabaseLinks.appleContainer,
         },
         {
+            engine: ContainerEngine.WslContainer,
             title: locConstants.azureSqlDatabase.wslContainer,
             description: locConstants.azureSqlDatabase.wslContainerDescription,
             linkLabel: locConstants.azureSqlDatabase.setUpWslContainers,
             href: AzureSqlDatabaseLinks.wslContainers,
         },
     ];
+    const visibleOtherEngines = otherEngines.filter(({ engine }) => engines.includes(engine));
 
     return (
         <div className={classes.outerDiv}>
@@ -241,8 +255,8 @@ export const ContainerEngineInstallOptions: React.FC = () => {
                 panelClassName={classes.otherEnginesPanel}
                 defaultOpen={false}>
                 <div className={classes.cardStack}>
-                    {otherEngines.map((engine) => (
-                        <EngineInstallCard key={engine.title} {...engine} />
+                    {visibleOtherEngines.map(({ engine, ...card }) => (
+                        <EngineInstallCard key={engine} {...card} />
                     ))}
                 </div>
             </CollapsibleSection>
