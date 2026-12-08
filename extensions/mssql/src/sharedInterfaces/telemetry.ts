@@ -222,6 +222,7 @@ export enum TelemetryActions {
     LoadAzureDatabases = "LoadAzureDatabases",
     GetSqlAnalyticsEndpointUrlFromFabric = "GetSqlAnalyticsEndpointUrlFromFabric",
     SurveyFunnel = "SurveyFunnel",
+    SurveyFeatureHint = "SurveyFeatureHint",
     InlineCompletion = "InlineCompletion",
     InlineCompletionSchemaContext = "InlineCompletionSchemaContext",
     SdkProviderInvocation = "SdkProviderInvocation",

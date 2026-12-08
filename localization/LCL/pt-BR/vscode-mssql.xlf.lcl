@@ -23645,7 +23645,7 @@
         <Str Cat="Text">
           <Val><![CDATA[We can't find where Docker Desktop is located on your machine. Please manually start Docker Desktop and try again.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Não conseguimos encontrar onde a Área de Trabalho Docker está localizada no seu computador. Inicie manualmente a Área de Trabalho Docker e tente novamente.]]></Val>
+            <Val><![CDATA[Não conseguimos encontrar onde o Docker Desktop está localizado no seu computador. Inicie manualmente o Docker Desktop e tente novamente.]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />

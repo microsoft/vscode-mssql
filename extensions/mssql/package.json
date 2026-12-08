@@ -223,13 +223,6 @@
                 "label": "%mssql.sharedConnections.authenticationProviderLabel%"
             }
         ],
-        "mcpServerDefinitionProviders": [
-            {
-                "id": "mssql-sqltools-mcp",
-                "when": "config.mssql.copilot.enableSqlToolsMcp",
-                "label": "%mssql.sqlToolsMcp.serverLabel%"
-            }
-        ],
         "viewsContainers": {
             "activitybar": [
                 {
@@ -4116,6 +4109,12 @@
                         "type": "string",
                         "default": "",
                         "description": "%mssql.query.completionSoundFile.description%",
+                        "scope": "window"
+                    },
+                    "mssql.query.errorSoundFile": {
+                        "type": "string",
+                        "default": "",
+                        "description": "%mssql.query.errorSoundFile.description%",
                         "scope": "window"
                     },
                     "mssql.openQueryResultsInTabByDefaultDoNotShowPrompt": {

@@ -12,7 +12,7 @@ import * as chai from "chai";
 
 import { setTimeout } from "timers/promises";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
-import { Answers } from "../../src/sharedInterfaces/userSurvey";
+import { Answers, GetFeatureHintsRequest } from "../../src/sharedInterfaces/userSurvey";
 import {
     FunnelSteps,
     NEVER_KEY,
@@ -34,6 +34,7 @@ import {
     stubVscodeEnv,
 } from "./utils";
 import * as constants from "../../src/constants/constants";
+import { FeatureHintService } from "../../src/nps/featureHints/featureHintService";
 
 chai.use(sinonChai);
 
@@ -313,6 +314,86 @@ suite("UserSurvey Tests", () => {
             expect(openExternalStub.calledOnce).to.be.true;
             expect(openExternalStub.firstCall.args[0].toString()).to.equal(
                 vscode.Uri.parse(expectedReviewUrl).toString(),
+            );
+        });
+
+        test("launches only configured feature hints and reports the action", async () => {
+            const hintController = new UserSurveyWebviewController(
+                context,
+                mockState,
+                new FeatureHintService(
+                    [
+                        {
+                            id: "keymap",
+                            featureName: "Keymap",
+                            description: "Familiar shortcuts.",
+                            docsUrl: "https://example.com/keymap",
+                            tryNow: {
+                                kind: "command",
+                                command: "extension.open",
+                                args: ["publisher.keymap"],
+                            },
+                            match: { mode: "keyword", keywords: ["F5"] },
+                        },
+                    ],
+                    async () => undefined,
+                ),
+            );
+            observeWebviewReady(hintController);
+            const executeCommand = sandbox.stub(vscode.commands, "executeCommand").resolves();
+            const openExternal = stubVscodeEnv(sandbox).openExternal.resolves(true);
+            const reducers = hintController["_reducerHandlers"];
+
+            await reducers.get("tryFeatureHint")(mockState, {
+                hintId: "keymap",
+            });
+            await reducers.get("openFeatureHintDocs")(mockState, { hintId: "keymap" });
+            await reducers.get("tryFeatureHint")(mockState, {
+                hintId: "unknown",
+            });
+
+            expect(executeCommand).to.have.been.calledOnceWithExactly(
+                "extension.open",
+                "publisher.keymap",
+            );
+            expect(openExternal).to.have.been.calledOnce;
+            expect(openExternal.firstCall.args[0].toString()).to.equal(
+                "https://example.com/keymap",
+            );
+            expect(sendActionEvent).to.have.been.calledWith(
+                TelemetryViews.UserSurvey,
+                TelemetryActions.SurveyFeatureHint,
+                { additionalProps: { step: "tryNow", hintId: "keymap", source: "keyword" } },
+            );
+        });
+
+        test("passes dismissed hint ids to the service before hints are reported as shown", async () => {
+            const onRequest = sandbox.stub(UserSurveyWebviewController.prototype, "onRequest");
+            const featureHints = sandbox.createStubInstance(FeatureHintService);
+            featureHints.findHints.resolves([]);
+            const { questions } = getStandardNPSQuestions();
+            new UserSurveyWebviewController(context, { questions }, featureHints);
+            const handler = onRequest
+                .getCalls()
+                .find((call) => call.args[0] === GetFeatureHintsRequest.type).args[1];
+
+            const cancellation = new vscode.CancellationTokenSource();
+            try {
+                await handler(
+                    {
+                        answers: { nps: 4, comments: "F5 should run" },
+                        dismissedHintIds: ["keymap"],
+                    },
+                    cancellation.token,
+                );
+            } finally {
+                cancellation.dispose();
+            }
+
+            expect(featureHints.findHints).to.have.been.calledWith(
+                { score: 4, feedback: "F5 should run" },
+                sinon.match.any,
+                ["keymap"],
             );
         });
     });
