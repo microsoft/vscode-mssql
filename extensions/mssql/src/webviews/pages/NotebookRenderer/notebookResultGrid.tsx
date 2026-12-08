@@ -248,6 +248,8 @@ export function NotebookResultGrid({
                 dataSource={dataSource}
                 heightMode={{ kind: "fill" }}
                 showRowNumberColumn
+                // Every row is already in the renderer, so sort and filter at any size.
+                inMemoryDataProcessingThreshold={Number.POSITIVE_INFINITY}
                 autoSizeColumnsMode={ResultsGridAutoSizeStyle.HeadersAndData}
                 rowHeight={NOTEBOOK_GRID_ROW_HEIGHT}
                 toolbar={{ visible: false }}
