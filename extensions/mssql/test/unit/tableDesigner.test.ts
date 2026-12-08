@@ -184,6 +184,54 @@ suite("TableDesignerWebviewController tests", () => {
         );
     });
 
+    test("should not show the restore prompt when a new table is closed without changes", async () => {
+        const newTableNode = sandbox.createStubInstance(TreeNodeInfo);
+        sandbox.stub(newTableNode, "nodeType").get(() => "Folder");
+        sandbox.stub(newTableNode, "nodePath").get(() => "localhost,1433/Databases/Tables");
+        sandbox.stub(newTableNode, "context").get(() => ({ subType: "Tables" }) as any);
+        sandbox
+            .stub(newTableNode, "connectionProfile")
+            .get(() => treeNode.connectionProfile as any);
+        sandbox.stub(newTableNode, "metadata").get(() => undefined);
+
+        const newTableController = new TableDesignerWebviewController(
+            mockContext,
+            mockTableDesignerService,
+            mockConnectionManager,
+            mockSqlDocumentService,
+            newTableNode,
+        );
+        await (newTableController as any).initialize();
+
+        expect((newTableController as any)._isEdit, "Designer should be in new table mode").to.be
+            .false;
+        expect(
+            (newTableController as any)._options.showRestorePromptAfterClose,
+            "Restore prompt should not show before any change is made",
+        ).to.be.false;
+
+        mockTableDesignerService.processTableEdit.resolves({
+            ...mockResult,
+            isValid: true,
+        });
+        await newTableController["_reducerHandlers"].get("processTableEdit")(
+            newTableController.state,
+            mockPayload,
+        );
+
+        expect(
+            (newTableController as any)._options.showRestorePromptAfterClose,
+            "Restore prompt should show once the new table has changes",
+        ).to.be.true;
+    });
+
+    test("should not show the restore prompt when an existing table is closed without changes", async () => {
+        expect(
+            (controller as any)._options.showRestorePromptAfterClose,
+            "Restore prompt should not show before any change is made",
+        ).to.be.false;
+    });
+
     test("should call processTableEdit in processTableEdit reducer", async () => {
         let editResponse = {
             issues: [],

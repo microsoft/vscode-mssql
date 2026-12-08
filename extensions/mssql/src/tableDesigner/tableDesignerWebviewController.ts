@@ -130,8 +130,6 @@ export class TableDesignerWebviewController extends WebviewPanelController<
                 ? true
                 : false;
 
-        this.showRestorePromptAfterClose = !this._isEdit; // Show restore prompt only for new table creation.
-
         const targetDatabase = this.getDatabaseNameForNode(this._targetNode);
         // get database name from connection string
         const databaseName = targetDatabase ? targetDatabase : "master";
