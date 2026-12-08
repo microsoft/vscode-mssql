@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as path from "path";
+import { Readable } from "stream";
+import type { ReadableStream as NodeReadableStream } from "stream/web";
 import * as tar from "tar";
 import { DockerCommandParams } from "../sharedInterfaces/localContainers";
 import { LocalContainers } from "../constants/locConstants";
@@ -175,14 +177,18 @@ export async function startDabDockerContainer(
         // This allows the temp file to be deleted after container creation
         // The file must be named 'dab-config.json' for proper extraction
         const configDir = path.dirname(configFilePath);
-        const tarStream = tar.create(
-            {
-                gzip: false,
-                cwd: configDir,
-                portable: true,
-            },
-            ["dab-config.json"],
-        ) as unknown as NodeJS.ReadableStream;
+        // tar uses DOM stream types; fromWeb expects Node's equivalent stream types.
+        const tarStream = Readable.fromWeb(
+            tar.create(
+                {
+                    gzip: false,
+                    cwd: configDir,
+                    portable: true,
+                    strict: true,
+                },
+                ["dab-config.json"],
+            ) as NodeReadableStream<Uint8Array>,
+        );
 
         await container.putArchive(tarStream, {
             path: "/App",
