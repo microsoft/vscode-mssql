@@ -200,7 +200,9 @@ suite("TableDesignerWebviewController tests", () => {
             } as td.PublishChangesResult);
         });
 
-        async function openNewTableDesigner(): Promise<TableDesignerWebviewController> {
+        async function openNewTableDesigner(
+            initFails = false,
+        ): Promise<TableDesignerWebviewController> {
             const tablesFolderNode = sandbox.createStubInstance(TreeNodeInfo);
             sandbox.stub(tablesFolderNode, "nodeType").get(() => "Folder");
             sandbox.stub(tablesFolderNode, "nodePath").get(() => "localhost,1433/Databases/Tables");
@@ -218,6 +220,11 @@ suite("TableDesignerWebviewController tests", () => {
                 sandbox.createStubInstance(ObjectExplorerProvider),
                 { reveal: sandbox.stub().resolves() } as unknown as vscode.TreeView<TreeNodeInfo>,
             );
+            if (initFails) {
+                mockTableDesignerService.initializeTableDesigner.rejects(
+                    new Error("initialization failed"),
+                );
+            }
             await newTableController["initialize"]();
             expect(
                 mockTableDesignerService.initializeTableDesigner,
@@ -225,6 +232,10 @@ suite("TableDesignerWebviewController tests", () => {
             ).to.have.been.calledWith(
                 sinon.match({ tableInfo: sinon.match({ isNewTable: true }) }),
             );
+            expect(
+                newTableController.state.apiState.initializeState,
+                "Initialization state should match whether it was set to fail",
+            ).to.equal(initFails ? td.LoadState.Error : td.LoadState.Loaded);
             return newTableController;
         }
 
@@ -265,10 +276,12 @@ suite("TableDesignerWebviewController tests", () => {
 
         const cases: {
             table: "new" | "existing";
+            initFails?: boolean;
             actions: (keyof typeof steps)[];
             expectPrompt: boolean;
         }[] = [
             { table: "new", actions: [], expectPrompt: false },
+            { table: "new", initFails: true, actions: [], expectPrompt: false },
             { table: "new", actions: ["failedEdit"], expectPrompt: false },
             { table: "new", actions: ["edit"], expectPrompt: true },
             { table: "new", actions: ["edit", "failedEdit"], expectPrompt: true },
@@ -278,12 +291,17 @@ suite("TableDesignerWebviewController tests", () => {
             { table: "existing", actions: ["edit"], expectPrompt: true },
         ];
 
-        for (const { table, actions, expectPrompt } of cases) {
-            const after = actions.length ? `after ${actions.join(", ")}` : "without changes";
+        for (const { table, initFails, actions, expectPrompt } of cases) {
+            const after = initFails
+                ? "after initialization fails"
+                : actions.length
+                  ? `after ${actions.join(", ")}`
+                  : "without changes";
             test(`${expectPrompt ? "shows" : "does not show"} the prompt when ${
                 table === "new" ? "a new" : "an existing"
             } table is closed ${after}`, async () => {
-                const designer = table === "new" ? await openNewTableDesigner() : controller;
+                const designer =
+                    table === "new" ? await openNewTableDesigner(initFails) : controller;
                 for (const action of actions) {
                     await steps[action](designer);
                 }
