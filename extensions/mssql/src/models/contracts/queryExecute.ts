@@ -5,6 +5,7 @@
 
 import { RequestType, NotificationType } from "vscode-languageclient";
 import { IDbColumn, ISelectionData, IResultMessage } from "../interfaces";
+import { SqlCmdMode } from "../../constants/constants";
 
 export class ResultSetSummary {
     id: number;
@@ -124,12 +125,10 @@ export class QueryExecuteParams {
     ownerUri: string;
     executionPlanOptions?: ExecutionPlanOptions;
     querySelection: ISelectionData;
-    isSqlCmdMode?: boolean;
     /**
-     * When isSqlCmdMode is not set, enables SQLCMD mode for this execution only if the executed
-     * text contains SQLCMD syntax.
+     * How this execution decides whether to use SQLCMD mode.
      */
-    autoDetectSqlCmdMode?: boolean;
+    sqlCmdMode?: SqlCmdMode;
 }
 
 export class QueryExecuteStatementParams {
@@ -137,12 +136,10 @@ export class QueryExecuteStatementParams {
     line: number;
     column: number;
     executionPlanOptions?: ExecutionPlanOptions;
-    isSqlCmdMode?: boolean;
     /**
-     * When isSqlCmdMode is not set, enables SQLCMD mode for this execution only if the executed
-     * text contains SQLCMD syntax.
+     * How this execution decides whether to use SQLCMD mode.
      */
-    autoDetectSqlCmdMode?: boolean;
+    sqlCmdMode?: SqlCmdMode;
 }
 
 /**

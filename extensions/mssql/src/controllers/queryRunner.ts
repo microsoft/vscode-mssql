@@ -122,8 +122,7 @@ export default class QueryRunner {
     private _isCanceled = false;
     private _totalElapsedMilliseconds: number;
     private _hasCompleted: boolean;
-    private _isSqlCmd: boolean = false;
-    private _autoDetectSqlCmd: boolean = false;
+    private _sqlCmdMode: Constants.SqlCmdMode = Constants.SqlCmdMode.Off;
     private _uriToQueryPromiseMap = new Map<string, Deferred<boolean>>();
     private _uriToQueryStringMap = new Map<string, string>();
     private _queryDocumentText: string | undefined;
@@ -279,24 +278,12 @@ export default class QueryRunner {
         );
     }
 
-    get isSqlCmd(): boolean {
-        return this._isSqlCmd;
+    get sqlCmdMode(): Constants.SqlCmdMode {
+        return this._sqlCmdMode;
     }
 
-    set isSqlCmd(value: boolean) {
-        this._isSqlCmd = value;
-    }
-
-    /**
-     * Whether the service should enable SQLCMD mode for an execution if the executed text
-     * contains SQLCMD syntax. Ignored by the service when isSqlCmd is true.
-     */
-    get autoDetectSqlCmd(): boolean {
-        return this._autoDetectSqlCmd;
-    }
-
-    set autoDetectSqlCmd(value: boolean) {
-        this._autoDetectSqlCmd = value;
+    set sqlCmdMode(value: Constants.SqlCmdMode) {
+        this._sqlCmdMode = value;
     }
 
     get hasCompleted(): boolean {
@@ -435,8 +422,7 @@ export default class QueryRunner {
             line: line,
             column: column,
             executionPlanOptions: executionPlanOptions,
-            isSqlCmdMode: this._isSqlCmd,
-            autoDetectSqlCmdMode: this._autoDetectSqlCmd,
+            sqlCmdMode: this._sqlCmdMode,
         };
 
         const runStatementActivity = startActivity(
@@ -538,8 +524,7 @@ export default class QueryRunner {
                 ownerUri: this._ownerUri,
                 executionPlanOptions: executionPlanOptions,
                 querySelection: selection,
-                isSqlCmdMode: this._isSqlCmd,
-                autoDetectSqlCmdMode: this._autoDetectSqlCmd,
+                sqlCmdMode: this._sqlCmdMode,
             };
 
             // Getting query text

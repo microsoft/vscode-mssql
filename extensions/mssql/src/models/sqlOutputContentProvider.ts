@@ -756,7 +756,7 @@ export class SqlOutputContentProvider {
                 undefined,
                 this._getConnectionTelemetryInfo,
             );
-            SqlOutputContentProvider.applySqlCmdMode(queryRunner, statusView.getSqlCmdMode(uri));
+            queryRunner.sqlCmdMode = statusView.getSqlCmdMode(uri);
             let isLiveRun = false;
 
             const startFailedListener = queryRunner.onStartFailed(async (error) => {
@@ -1650,22 +1650,11 @@ export class SqlOutputContentProvider {
     public setSqlCmdMode(uri: string, sqlCmdMode: Constants.SqlCmdMode): void {
         const queryRunner = this.getQueryRunner(uri);
         if (queryRunner) {
-            SqlOutputContentProvider.applySqlCmdMode(queryRunner, sqlCmdMode);
+            queryRunner.sqlCmdMode = sqlCmdMode;
         }
     }
 
     // PRIVATE HELPERS /////////////////////////////////////////////////////
-
-    /**
-     * Sets the query runner's SQLCMD execution flags to match the editor's SQLCMD mode.
-     */
-    private static applySqlCmdMode(
-        queryRunner: QueryRunner,
-        sqlCmdMode: Constants.SqlCmdMode,
-    ): void {
-        queryRunner.isSqlCmd = sqlCmdMode === Constants.SqlCmdMode.On;
-        queryRunner.autoDetectSqlCmd = sqlCmdMode === Constants.SqlCmdMode.Auto;
-    }
 
     /**
      * Returns which column should be used for a new result pane

@@ -921,80 +921,46 @@ suite("Query Runner tests", () => {
 
     test("SQLCMD mode is off by default", () => {
         const queryRunner = createQueryRunner();
-        expect(queryRunner.isSqlCmd).to.equal(false);
+        expect(queryRunner.sqlCmdMode).to.equal(Constants.SqlCmdMode.Off);
     });
 
-    test("runQuery sends the SQLCMD mode with the execute request", async () => {
-        const queryRunner = createQueryRunner();
-        queryRunner.isSqlCmd = true;
-        testSqlToolsServerClient.sendRequest.resolves();
-        vscodeWorkspace.openTextDocument.resolves({
-            getText: () => "select 1",
-        } as vscode.TextDocument);
+    for (const sqlCmdMode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
+        test(`runQuery sends SQLCMD mode ${sqlCmdMode} with the execute request`, async () => {
+            const queryRunner = createQueryRunner();
+            queryRunner.sqlCmdMode = sqlCmdMode;
+            testSqlToolsServerClient.sendRequest.resolves();
+            vscodeWorkspace.openTextDocument.resolves({
+                getText: () => ":setvar x 1",
+            } as vscode.TextDocument);
 
-        await queryRunner.runQuery(standardSelection);
+            await queryRunner.runQuery(standardSelection);
 
-        expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
-            QueryExecuteContracts.QueryExecuteRequest.type,
-            sinon.match({ ownerUri: standardUri, isSqlCmdMode: true }),
-        );
-    });
+            expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
+                QueryExecuteContracts.QueryExecuteRequest.type,
+                sinon.match({ ownerUri: standardUri, sqlCmdMode }),
+            );
+        });
 
-    test("runStatement sends the SQLCMD mode with the execute request", async () => {
-        const queryRunner = createQueryRunner();
-        queryRunner.isSqlCmd = true;
-        testSqlToolsServerClient.sendRequest.resolves();
-        vscodeWorkspace.openTextDocument.resolves({
-            getText: () => "select 1",
-        } as vscode.TextDocument);
+        test(`runStatement sends SQLCMD mode ${sqlCmdMode} with the execute request`, async () => {
+            const queryRunner = createQueryRunner();
+            queryRunner.sqlCmdMode = sqlCmdMode;
+            testSqlToolsServerClient.sendRequest.resolves();
+            vscodeWorkspace.openTextDocument.resolves({
+                getText: () => ":setvar x 1",
+            } as vscode.TextDocument);
 
-        await queryRunner.runStatement(1, 1);
+            await queryRunner.runStatement(1, 1);
 
-        expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
-            QueryExecuteContracts.QueryExecuteStatementRequest.type,
-            sinon.match({ ownerUri: standardUri, isSqlCmdMode: true }),
-        );
-    });
-
-    test("runQuery requests SQLCMD auto-detection when enabled", async () => {
-        const queryRunner = createQueryRunner();
-        queryRunner.autoDetectSqlCmd = true;
-        testSqlToolsServerClient.sendRequest.resolves();
-        vscodeWorkspace.openTextDocument.resolves({
-            getText: () => ":setvar x 1",
-        } as vscode.TextDocument);
-
-        await queryRunner.runQuery(standardSelection);
-
-        expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
-            QueryExecuteContracts.QueryExecuteRequest.type,
-            sinon.match({
-                ownerUri: standardUri,
-                isSqlCmdMode: false,
-                autoDetectSqlCmdMode: true,
-            }),
-        );
-    });
-
-    test("runStatement requests SQLCMD auto-detection when enabled", async () => {
-        const queryRunner = createQueryRunner();
-        queryRunner.autoDetectSqlCmd = true;
-        testSqlToolsServerClient.sendRequest.resolves();
-        vscodeWorkspace.openTextDocument.resolves({
-            getText: () => ":setvar x 1",
-        } as vscode.TextDocument);
-
-        await queryRunner.runStatement(1, 1);
-
-        expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
-            QueryExecuteContracts.QueryExecuteStatementRequest.type,
-            sinon.match({
-                ownerUri: standardUri,
-                isSqlCmdMode: false,
-                autoDetectSqlCmdMode: true,
-            }),
-        );
-    });
+            expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(
+                QueryExecuteContracts.QueryExecuteStatementRequest.type,
+                sinon.match({ ownerUri: standardUri, sqlCmdMode }),
+            );
+        });
+    }
 
     test("updateQueryRunnerUri migrates internal URI keyed state while query is executing", () => {
         const oldUri = "file:///old.sql";
@@ -1103,8 +1069,7 @@ suite("Query Runner tests", () => {
             line: line,
             column: column,
             executionPlanOptions: executionPlanOptions,
-            isSqlCmdMode: false,
-            autoDetectSqlCmdMode: false,
+            sqlCmdMode: Constants.SqlCmdMode.Off,
         };
 
         expect(testSqlToolsServerClient.sendRequest).to.have.been.calledWith(

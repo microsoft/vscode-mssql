@@ -646,26 +646,20 @@ suite("SqlOutputProvider Tests using mocks", () => {
         expect(contentProvider.getQueryRunner("test_uri")).to.be.undefined;
     });
 
-    const sqlCmdModeRunnerFlags: [Constants.SqlCmdMode, boolean, boolean][] = [
-        [Constants.SqlCmdMode.Off, false, false],
-        [Constants.SqlCmdMode.On, true, false],
-        [Constants.SqlCmdMode.Auto, false, true],
-    ];
-
-    for (const [sqlCmdMode, isSqlCmd, autoDetectSqlCmd] of sqlCmdModeRunnerFlags) {
+    for (const sqlCmdMode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
         test(`setSqlCmdMode ${sqlCmdMode} should update the existing queryRunner`, () => {
-            const queryRunner = {
-                isSqlCmd: !isSqlCmd,
-                autoDetectSqlCmd: !autoDetectSqlCmd,
-            } as QueryRunner;
+            const queryRunner = {} as QueryRunner;
             contentProvider.setResultsMap = new Map([
                 ["test_uri", { queryRunner } as QueryRunnerState],
             ]);
 
             contentProvider.setSqlCmdMode("test_uri", sqlCmdMode);
 
-            expect(queryRunner.isSqlCmd).to.equal(isSqlCmd);
-            expect(queryRunner.autoDetectSqlCmd).to.equal(autoDetectSqlCmd);
+            expect(queryRunner.sqlCmdMode).to.equal(sqlCmdMode);
         });
 
         test(`createQueryRunner should initialize SQLCMD mode ${sqlCmdMode} from the status view`, async () => {
@@ -677,8 +671,7 @@ suite("SqlOutputProvider Tests using mocks", () => {
                 testUri,
             );
 
-            expect(queryRunner?.isSqlCmd).to.equal(isSqlCmd);
-            expect(queryRunner?.autoDetectSqlCmd).to.equal(autoDetectSqlCmd);
+            expect(queryRunner?.sqlCmdMode).to.equal(sqlCmdMode);
         });
     }
 
