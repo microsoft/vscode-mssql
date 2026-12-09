@@ -11,6 +11,7 @@ import * as vscode from "vscode";
 import type { AzureSubscription } from "@microsoft/vscode-azext-azureauth";
 
 import { VsCodeAzureHelper } from "../connectionconfig/azureHelpers";
+import { SqlApps as Loc } from "../constants/locConstants";
 import { FabricHelper } from "../fabric/fabricHelper";
 import type { SqlAppDeploySettings, SqlAppPickOption } from "../sharedInterfaces/sqlAppBuild";
 
@@ -233,8 +234,36 @@ export function withBrokerOff(text: string): string {
 }
 
 /**
+ * True when the extension runs on another machine than the user's browser (Codespaces, a dev
+ * container, SSH, a tunnel). There `az login` cannot get the browser's answer, so it signs in with
+ * a device code instead. WSL is left out: its browser sign-in works.
+ */
+export function useDeviceCodeSignIn(remoteName: string | undefined): boolean {
+    return remoteName !== undefined && remoteName !== "wsl";
+}
+
+/** The page and code from `az login --use-device-code`, once it has printed them. */
+export function deviceCodePrompt(text: string): { url: string; code: string } | undefined {
+    const match = /open the page (\S+) and enter the code (\S+)/i.exec(text);
+    return match ? { url: match[1], code: match[2] } : undefined;
+}
+
+/** Shows the device code, with a button that copies it and opens the sign-in page. */
+async function showDeviceCode(prompt: { url: string; code: string }): Promise<void> {
+    const choice = await vscode.window.showInformationMessage(
+        Loc.azureCliDeviceCode(prompt.code),
+        Loc.azureCliCopyCodeAndOpen,
+    );
+    if (choice === Loc.azureCliCopyCodeAndOpen) {
+        await vscode.env.clipboard.writeText(prompt.code);
+        await vscode.env.openExternal(vscode.Uri.parse(prompt.url));
+    }
+}
+
+/**
  * Signs the SQL Apps Azure CLI profile in to the tenant. `az login` opens the account picker in
- * the browser and returns when the user finishes; cancel stops it.
+ * the browser (or shows a device code, see useDeviceCodeSignIn) and returns when the user
+ * finishes; cancel stops it.
  */
 export async function signInAzureCli(
     tenantId: string | undefined,
@@ -244,12 +273,14 @@ export async function signInAzureCli(
     if (token.isCancellationRequested) {
         throw new vscode.CancellationError();
     }
+    const deviceCode = useDeviceCodeSignIn(vscode.env.remoteName);
     return new Promise((resolve, reject) => {
         const proc = spawn(
             "az",
             [
                 "login",
                 ...(tenantId ? ["--tenant", tenantId] : []),
+                ...(deviceCode ? ["--use-device-code"] : []),
                 "--only-show-errors",
                 "-o",
                 "none",
@@ -261,7 +292,15 @@ export async function signInAzureCli(
             },
         );
         let stderr = "";
-        proc.stderr?.on("data", (d: Buffer) => (stderr += d.toString()));
+        let codeShown = false;
+        proc.stderr?.on("data", (d: Buffer) => {
+            stderr += d.toString();
+            const prompt = deviceCode && !codeShown ? deviceCodePrompt(stderr) : undefined;
+            if (prompt) {
+                codeShown = true;
+                void showDeviceCode(prompt);
+            }
+        });
         const cancel = token.onCancellationRequested(() => proc.kill());
         proc.on("error", (err) => {
             cancel.dispose();
@@ -361,14 +400,22 @@ export async function rayfinTenant(cwd: string): Promise<string | undefined> {
     }
 }
 
-/** Signs the Rayfin CLI in to the tenant (its account picker opens in the browser). */
+/**
+ * Signs the Rayfin CLI in to the tenant (its account picker opens in the browser). Codespaces and
+ * dev containers have no OS keychain, so on Linux Rayfin may keep its tokens in a file when the
+ * keychain is missing.
+ */
 export function signInRayfin(
     tenantId: string,
     cwd: string,
     token: vscode.CancellationToken,
 ): Promise<void> {
+    const args = ["login", "--tenant", tenantId];
+    if (process.platform === "linux") {
+        args.push("--encryption-fallback-enabled");
+    }
     return new Promise((resolve, reject) => {
-        const proc = spawn("rayfin", ["login", "--tenant", tenantId], {
+        const proc = spawn("rayfin", args, {
             cwd,
             shell: process.platform === "win32",
             windowsHide: true,

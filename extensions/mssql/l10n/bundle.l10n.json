@@ -3385,6 +3385,11 @@
     },
     "Sign In": "Sign In",
     "Signing in to the Azure CLI. Finish in your browser.": "Signing in to the Azure CLI. Finish in your browser.",
+    "To sign in to the Azure CLI, open the Microsoft sign-in page and enter {0}./{0} is a one-time sign-in code, e.g. B3K8W99EE": {
+        "message": "To sign in to the Azure CLI, open the Microsoft sign-in page and enter {0}.",
+        "comment": ["{0} is a one-time sign-in code, e.g. B3K8W99EE"]
+    },
+    "Copy Code and Open": "Copy Code and Open",
     "Starting or stopping": "Starting or stopping",
     "Stopping {0} online/{0} is the app name": {
         "message": "Stopping {0} online",

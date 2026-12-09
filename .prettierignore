@@ -18,3 +18,6 @@ package-lock.json
 
 # SQL Apps templates: copied as-is into new apps, and some contain {{placeholders}}
 packages/sql-apps/templates/
+
+# SQL Apps design mocks: a bundled page, kept as exported
+docs/sql-apps/mocks.html

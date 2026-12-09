@@ -6874,6 +6874,13 @@ export class SqlApps {
     public static azureCliSigningIn = l10n.t(
         "Signing in to the Azure CLI. Finish in your browser.",
     );
+    public static azureCliDeviceCode = (code: string) =>
+        l10n.t({
+            message: "To sign in to the Azure CLI, open the Microsoft sign-in page and enter {0}.",
+            args: [code],
+            comment: ["{0} is a one-time sign-in code, e.g. B3K8W99EE"],
+        });
+    public static azureCliCopyCodeAndOpen = l10n.t("Copy Code and Open");
     public static onlineStopped = l10n.t("Stopped");
     public static onlineChanging = l10n.t("Starting or stopping");
     public static stoppingOnline = (name: string) =>

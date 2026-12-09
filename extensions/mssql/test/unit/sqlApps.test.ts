@@ -54,7 +54,12 @@ import {
 } from "../../src/sqlApps/sqlAppBuildWebviewController";
 import { SqlAppBuildTracker, SqlAppRunLogReader } from "../../src/sqlApps/sqlAppBuildTracker";
 import { buildAgentInstructions } from "../../src/sqlApps/sqlAppsAgentLauncher";
-import { allows, withBrokerOff } from "../../src/sqlApps/sqlAppCloudSignIn";
+import {
+    allows,
+    deviceCodePrompt,
+    useDeviceCodeSignIn,
+    withBrokerOff,
+} from "../../src/sqlApps/sqlAppCloudSignIn";
 import {
     SqlAppDeployPanelModel,
     SqlAppDeployPanelServices,
@@ -816,6 +821,24 @@ suite("SQL Apps", () => {
                 `[core]\n${off}\n`,
             );
             expect(withBrokerOff(`[core]\n${off}\n`)).to.equal(`[core]\n${off}\n`);
+        });
+
+        test("signs in with a device code where the browser is on another machine", () => {
+            expect(useDeviceCodeSignIn(undefined)).to.equal(false);
+            expect(useDeviceCodeSignIn("wsl")).to.equal(false);
+            expect(useDeviceCodeSignIn("codespaces")).to.equal(true);
+            expect(useDeviceCodeSignIn("dev-container")).to.equal(true);
+            expect(useDeviceCodeSignIn("ssh-remote")).to.equal(true);
+        });
+
+        test("reads the page and code from az's device code prompt", () => {
+            expect(deviceCodePrompt("")).to.equal(undefined);
+            expect(
+                deviceCodePrompt(
+                    "WARNING: To sign in, use a web browser to open the page " +
+                        "https://login.microsoft.com/device and enter the code B3K8W99EE to authenticate.\n",
+                ),
+            ).to.deep.equal({ url: "https://login.microsoft.com/device", code: "B3K8W99EE" });
         });
     });
 

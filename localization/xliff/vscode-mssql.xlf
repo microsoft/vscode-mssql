@@ -3090,6 +3090,9 @@
     <trans-unit id="++CODE++7a1861e47d92e338be8a74dd8c9e93ebc0002af27499b52996ca43c9a8684555">
       <source xml:lang="en">Copy All</source>
     </trans-unit>
+    <trans-unit id="++CODE++28962ce3dbcbb6ae3308c29e3358228f8594243f93f20277bd79b42a61e8bcae">
+      <source xml:lang="en">Copy Code and Open</source>
+    </trans-unit>
     <trans-unit id="++CODE++96060c7cd5841d631c4c2cf65834a41409b3005fd80c393f48e902ade8901239">
       <source xml:lang="en">Copy Column Name</source>
     </trans-unit>
@@ -14025,6 +14028,10 @@
     <trans-unit id="++CODE++4983cabacdc2d355ad0eeb917d4ca3419d471815b9839f54f2e201b4ac2fd468">
       <source xml:lang="en">To expose this entity, enable {0} in API type.</source>
       <note>{0} is the API type, e.g. REST, GraphQL, or MCP</note>
+    </trans-unit>
+    <trans-unit id="++CODE++05410cdc149ecd8c5083c654a2ba229552fa8e0c80f921404a685e17c76f46ae">
+      <source xml:lang="en">To sign in to the Azure CLI, open the Microsoft sign-in page and enter {0}.</source>
+      <note>{0} is a one-time sign-in code, e.g. B3K8W99EE</note>
     </trans-unit>
     <trans-unit id="++CODE++b6ecb97fd3934d27e281539de8b6f9ab3cd3a6b3ea47ff5664fdc8e9787030f6">
       <source xml:lang="en">To successfully build, update the project to have one pre-deployment script and/or one post-deployment script</source>

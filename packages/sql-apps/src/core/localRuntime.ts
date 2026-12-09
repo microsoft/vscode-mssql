@@ -101,6 +101,15 @@ export async function findAvailablePort(preferredPort: number, maxOffset = 20): 
     );
 }
 
+/**
+ * The local UI's URL for health checks. Vite listens on `localhost`, which is ::1 only on some
+ * Linux machines (dev containers, Codespaces), so the check must not use 127.0.0.1; Node tries
+ * both address families for `localhost`.
+ */
+export function localUiUrl(port: number): string {
+    return `http://localhost:${port}`;
+}
+
 export async function checkHttpHealth(url: string, timeoutMs = 2000): Promise<boolean> {
     return new Promise((resolve) => {
         const req = http.get(url, { timeout: timeoutMs }, (res) => {
@@ -176,7 +185,7 @@ export async function getLocalProcessStatus(
     const [sqlListening, dabHealthy, uiHealthy] = await Promise.all([
         isPortInUse(sqlPort),
         checkHttpHealth(`http://127.0.0.1:${dabPort}/health`),
-        checkHttpHealth(`http://127.0.0.1:${uiPort}`),
+        checkHttpHealth(localUiUrl(uiPort)),
     ]);
 
     // Apps share default ports (5173, 5000): a port that answers is this app only while the
@@ -397,7 +406,7 @@ export async function startLocalHostRuntime(
     uiProc.unref();
     fs.closeSync(uiLogFd);
 
-    const uiReady = await waitForHealth(() => checkHttpHealth(`http://127.0.0.1:${uiPort}`), 45000);
+    const uiReady = await waitForHealth(() => checkHttpHealth(localUiUrl(uiPort)), 45000);
     writeLocalState(appDir, {
         dabPid: dabProc.pid,
         uiPid: uiProc.pid,
@@ -516,7 +525,7 @@ async function startRayfinLocalRuntime(
 
     // The first run provisions a Fabric workspace, backend and database (about a minute).
     const ready = await waitForHealth(
-        async () => exitCode !== undefined || (await checkHttpHealth(`http://127.0.0.1:${uiPort}`)),
+        async () => exitCode !== undefined || (await checkHttpHealth(localUiUrl(uiPort))),
         300000,
         1000,
     );
