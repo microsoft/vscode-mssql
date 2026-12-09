@@ -8546,7 +8546,7 @@
         <Str Cat="Text">
           <Val><![CDATA[SQL Server does not support Windows containers. Please switch to Linux containers in Docker Desktop settings.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[SQL Server 不支持 Windows 容器。请在 Docker 桌面设置中切换到 Linux 容器。]]></Val>
+            <Val><![CDATA[SQL Server 不支持 Windows 容器。请在 Docker Desktop 设置中切换到 Linux 容器。]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -18878,7 +18878,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Docker is not installed or not in PATH. Please install Docker Desktop and try again.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[未安装 Docker 或 Docker 不在 PATH 中。请安装 Docker 桌面，然后重试。]]></Val>
+            <Val><![CDATA[未安装 Docker 或 Docker 不在 PATH 中。请安装 Docker Desktop，然后重试。]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -23645,7 +23645,7 @@
         <Str Cat="Text">
           <Val><![CDATA[We can't find where Docker Desktop is located on your machine. Please manually start Docker Desktop and try again.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[找不到 Docker 桌面在你的计算机上的位置。请手动启动 Docker 桌面，然后重试。]]></Val>
+            <Val><![CDATA[找不到 Docker Desktop 在你的计算机上的位置。请手动启动 Docker Desktop，然后重试。]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
