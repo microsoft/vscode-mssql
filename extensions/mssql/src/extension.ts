@@ -106,6 +106,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<IExten
     Perf.setActivationState("activating");
     Perf.marker("mssql.activate.begin", "begin");
 
+    // TEMP synthetic regression to validate the perf pipeline's A/B diff. Do not merge.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
     try {
         const builder = new InstantiationServiceBuilder();
 
