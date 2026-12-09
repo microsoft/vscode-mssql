@@ -11,9 +11,11 @@ import {
     MenuPopover,
     MenuTrigger,
     tokens,
+    type PositioningImperativeRef,
+    type PositioningShorthand,
     type PositioningVirtualElement,
 } from "@fluentui/react-components";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
     resolveFluentResultGridCommands,
     toFluentResultGridReactElement,
@@ -35,6 +37,7 @@ import {
     type FluentResultGridKeyBindingMap,
 } from "../types/fluentResultGridCommands";
 import type { FluentResultGridStrings } from "../types/fluentResultGridStrings";
+import type { FluentResultGridViewportRect } from "../types/fluentResultGridPrimitives";
 
 const overlayZIndex = 100000;
 const copyAsGroupId = "copyAs";
@@ -58,6 +61,8 @@ export interface FluentResultGridOverlayHostProps {
     keyBindings: FluentResultGridKeyBindingMap;
     defaultCommands?: FluentResultGridCommandConfiguration;
     overlayRootProps?: FluentResultGridOverlayRootProps;
+    /** Visible area the overlays must stay inside. Defaults to the browser viewport. */
+    viewport?: FluentResultGridViewportRect;
 }
 
 type FluentResultGridMenuEntry =
@@ -162,19 +167,21 @@ function renderCopyAsMenuItem({
     overlay,
     className,
     strings,
+    positioning,
 }: {
     entry: Extract<FluentResultGridMenuEntry, { kind: "copyAs" }>;
     closeOverlay: () => void;
     overlay: FluentResultGridMenuOverlayState;
     className: string;
     strings: FluentResultGridStrings;
+    positioning?: PositioningShorthand;
 }): ReactNode {
     const allItemsDisabled = entry.commands.every((command) =>
         getMenuItemDisabled(overlay, command),
     );
 
     return (
-        <Menu key={copyAsGroupId}>
+        <Menu key={copyAsGroupId} positioning={positioning}>
             <MenuTrigger disableButtonEnhancement>
                 <MenuItem className={className} disabled={allItemsDisabled}>
                     {strings.menus.copyAs}
@@ -203,6 +210,7 @@ function FluentResultGridMenuOverlay({
     keyBindings,
     defaultCommands,
     overlayRootProps,
+    viewport,
 }: FluentResultGridOverlayHostProps & { overlay: FluentResultGridMenuOverlayState }) {
     const classes = useStyles();
     const { style: overlayRootStyle, onContextMenu, ...rootProps } = overlayRootProps ?? {};
@@ -210,6 +218,32 @@ function FluentResultGridMenuOverlay({
         () => createVirtualElement(overlay.x, overlay.y),
         [overlay.x, overlay.y],
     );
+    // With a host viewport, the overlay root covers exactly the visible area and doubles as the
+    // menu boundary, so menus flip and shift to stay on screen even when the document is much
+    // larger than what the user can see.
+    const [viewportElement, setViewportElement] = useState<HTMLDivElement | null>(null);
+    const boundary = viewport ? viewportElement : document.body;
+    const positioningRef = useRef<PositioningImperativeRef>(null);
+    useEffect(() => {
+        positioningRef.current?.updatePosition();
+    }, [viewport?.top, viewport?.left, viewport?.right, viewport?.bottom, viewportElement]);
+    const rootPosition: CSSProperties = viewport
+        ? {
+              top: viewport.top,
+              left: viewport.left,
+              width: Math.max(0, viewport.right - viewport.left),
+              height: Math.max(0, viewport.bottom - viewport.top),
+          }
+        : { inset: 0 };
+    const submenuPositioning: PositioningShorthand | undefined = viewport
+        ? {
+              position: "after",
+              align: "top",
+              overflowBoundary: boundary,
+              flipBoundary: boundary,
+              autoSize: "height",
+          }
+        : undefined;
     const commands = useMemo(
         () =>
             resolveFluentResultGridCommands({
@@ -237,10 +271,11 @@ function FluentResultGridMenuOverlay({
                 event.preventDefault();
                 event.stopPropagation();
             }}
+            ref={setViewportElement}
             style={{
                 ...overlayRootStyle,
                 position: "fixed",
-                inset: 0,
+                ...rootPosition,
                 zIndex: overlayZIndex,
             }}>
             <Menu
@@ -250,8 +285,14 @@ function FluentResultGridMenuOverlay({
                     position: "below",
                     align: "start",
                     offset: 4,
-                    overflowBoundary: document.body,
-                    flipBoundary: document.body,
+                    overflowBoundary: boundary,
+                    flipBoundary: boundary,
+                    // In a host viewport, a menu that fits neither below nor above the pointer
+                    // slides over it to use the whole viewport, and scrolls only when even that
+                    // is too small.
+                    autoSize: viewport ? "height" : undefined,
+                    shiftToCoverTarget: !!viewport,
+                    positioningRef,
                 }}
                 onOpenChange={(_, data) => {
                     if (!data.open) {
@@ -273,6 +314,7 @@ function FluentResultGridMenuOverlay({
                                       overlay,
                                       className: classes.menuItem,
                                       strings,
+                                      positioning: submenuPositioning,
                                   })
                                 : renderCommandMenuItem({
                                       command: entry,
@@ -295,6 +337,7 @@ export function FluentResultGridOverlayHost({
     keyBindings,
     defaultCommands,
     overlayRootProps,
+    viewport,
 }: FluentResultGridOverlayHostProps) {
     if (overlay.kind === "menu") {
         return (
@@ -305,6 +348,7 @@ export function FluentResultGridOverlayHost({
                 keyBindings={keyBindings}
                 defaultCommands={defaultCommands}
                 overlayRootProps={overlayRootProps}
+                viewport={viewport}
             />
         );
     }
@@ -315,6 +359,7 @@ export function FluentResultGridOverlayHost({
                 overlay={overlay}
                 strings={strings}
                 closeOverlay={closeOverlay}
+                viewport={viewport}
             />
         );
     }
@@ -325,6 +370,7 @@ export function FluentResultGridOverlayHost({
                 overlay={overlay}
                 strings={strings}
                 closeOverlay={closeOverlay}
+                viewport={viewport}
             />
         );
     }

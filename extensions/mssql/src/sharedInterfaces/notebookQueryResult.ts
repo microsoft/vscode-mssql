@@ -79,7 +79,18 @@ export interface NotebookShowErrorMessage {
     message: string;
 }
 
+/**
+ * Sent by the notebook result renderer when an XML or JSON cell link is clicked. The extension
+ * opens the cell value as a formatted document.
+ */
+export interface NotebookOpenCellMessage {
+    type: "openCell";
+    content: string;
+    format: "xml" | "json";
+}
+
 export type NotebookRendererMessage =
     | NotebookSaveAsMessage
     | NotebookSelectionSummaryMessage
-    | NotebookShowErrorMessage;
+    | NotebookShowErrorMessage
+    | NotebookOpenCellMessage;

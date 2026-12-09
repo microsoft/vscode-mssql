@@ -33,6 +33,11 @@ import type {
 } from "./fluentResultGridOverlays";
 import type { FluentResultGridCloseOverlayOptions } from "./fluentResultGridProviderTypes";
 import type { FluentResultGridStrings } from "../types/fluentResultGridStrings";
+import type { FluentResultGridViewportRect } from "../types/fluentResultGridPrimitives";
+import {
+    getFluentResultGridPopupPosition,
+    getFluentResultGridPopupSizeStyle,
+} from "./fluentResultGridViewport";
 
 const popupWidth = 200;
 const itemHeight = 22;
@@ -184,55 +189,19 @@ const useStyles = makeStyles({
     },
 });
 
-function getFilterOverlayPosition({
-    anchorRect,
-    popupHeight,
-}: {
-    anchorRect: FluentResultGridFilterOverlayState["anchorRect"];
-    popupHeight: number;
-}) {
-    const horizontalMargin = 8;
-    const verticalMargin = 8;
-    const gap = 4;
-    let left = anchorRect.left;
-    const spaceOnRight = window.innerWidth - anchorRect.left;
-
-    if (spaceOnRight < popupWidth + horizontalMargin) {
-        left = Math.max(horizontalMargin, anchorRect.right - popupWidth);
-    }
-
-    left = Math.max(
-        horizontalMargin,
-        Math.min(left, window.innerWidth - popupWidth - horizontalMargin),
-    );
-
-    const spaceBelow = window.innerHeight - anchorRect.bottom;
-    const spaceAbove = anchorRect.top;
-    let top: number;
-
-    if (spaceBelow >= popupHeight + gap) {
-        top = anchorRect.bottom + gap;
-    } else if (spaceAbove >= popupHeight + gap) {
-        top = anchorRect.top - popupHeight - gap;
-    } else {
-        top = anchorRect.bottom + gap;
-        top = Math.min(top, window.innerHeight - popupHeight - verticalMargin);
-        top = Math.max(top, verticalMargin);
-    }
-
-    return { left, top };
-}
-
 export interface FluentResultGridFilterOverlayProps {
     overlay: FluentResultGridFilterOverlayState;
     strings: FluentResultGridStrings;
     closeOverlay: (options?: FluentResultGridCloseOverlayOptions) => void;
+    /** Visible area the popup must stay inside. Defaults to the browser viewport. */
+    viewport?: FluentResultGridViewportRect;
 }
 
 export function FluentResultGridFilterOverlay({
     overlay,
     strings,
     closeOverlay,
+    viewport,
 }: FluentResultGridFilterOverlayProps) {
     const styles = useStyles();
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -383,11 +352,13 @@ export function FluentResultGridFilterOverlay({
 
     const position = useMemo(
         () =>
-            getFilterOverlayPosition({
+            getFluentResultGridPopupPosition({
                 anchorRect: overlay.anchorRect,
+                popupWidth,
                 popupHeight,
+                viewport,
             }),
-        [overlay.anchorRect, popupHeight],
+        [overlay.anchorRect, popupHeight, viewport],
     );
 
     const onToggleSelectAll = useCallback(
@@ -451,7 +422,11 @@ export function FluentResultGridFilterOverlay({
         <div
             ref={rootRef}
             className={styles.root}
-            style={{ left: position.left, top: position.top }}
+            style={{
+                left: position.left,
+                top: position.top,
+                ...getFluentResultGridPopupSizeStyle(viewport),
+            }}
             role="dialog"
             aria-modal="true"
             aria-label={strings.menus.filterOptions}
