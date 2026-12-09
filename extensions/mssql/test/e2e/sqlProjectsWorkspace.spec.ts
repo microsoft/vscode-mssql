@@ -15,6 +15,7 @@ import {
     getProjectsViewToolbar,
     getProjectTreeItem,
     getSqlProjectSettings,
+    openExistingProject,
     openProjectsView,
     readText,
     removeDir,
@@ -40,15 +41,6 @@ async function createProjectFromView(page: Page, name: string, location: string)
         configureDefaultBuild: false,
     });
     await waitForFile(path.join(location, name, `${name}.sqlproj`));
-}
-
-/** Opens an existing project from the Database Projects view's "Open existing" action. */
-async function openExistingFromView(page: Page, projectFile: string): Promise<void> {
-    await openProjectsView(page);
-    await getProjectsViewToolbar(page)
-        .getByRole("button", { name: "Open existing", exact: true })
-        .click();
-    await acceptSimpleDialogPath(page, projectFile);
 }
 
 async function expectProjectInView(page: Page, name: string): Promise<void> {
@@ -108,7 +100,7 @@ test.describe("SQL Database Projects - workspaces", () => {
         test("open an existing project from another folder", testCases(5878847), async () => {
             const { page } = getContext();
             await expect(getProjectTreeItem(page, "NoWsExisting")).toHaveCount(0);
-            await openExistingFromView(page, existingProject);
+            await openExistingProject(page, existingProject);
             await expectProjectInView(page, "NoWsExisting");
             await expectProjectInView(page, "NoWsProj");
         });
@@ -168,7 +160,7 @@ test.describe("SQL Database Projects - workspaces", () => {
             async () => {
                 const { page } = getContext();
                 await expect(getProjectTreeItem(page, "WsOutside")).toHaveCount(0);
-                await openExistingFromView(page, outsideProject);
+                await openExistingProject(page, outsideProject);
                 await expectProjectInView(page, "WsOutside");
                 await expect
                     .poll(() => readWorkspace().folders.map((folder) => folder.path), {
@@ -196,7 +188,7 @@ test.describe("SQL Database Projects - workspaces", () => {
                     .poll(() => readWorkspace().excluded.map((p) => path.normalize(p)))
                     .toEqual([relativeProject]);
 
-                await openExistingFromView(page, projectFile);
+                await openExistingProject(page, projectFile);
                 await expectProjectInView(page, "WsProj");
                 await expect.poll(() => readWorkspace().excluded).toEqual([]);
             },
@@ -316,7 +308,7 @@ test.describe("SQL Database Projects - workspaces", () => {
                 await createProjectFromView(page, "UntitledProj", folder);
                 await expectProjectInView(page, "UntitledProj");
                 await expect(getProjectTreeItem(page, "UntitledOutside")).toHaveCount(0);
-                await openExistingFromView(page, outsideProject);
+                await openExistingProject(page, outsideProject);
                 await expectProjectInView(page, "UntitledOutside");
                 await expectProjectInView(page, "UntitledProj");
                 await expect(page).toHaveTitle(/Untitled \(Workspace\)/);

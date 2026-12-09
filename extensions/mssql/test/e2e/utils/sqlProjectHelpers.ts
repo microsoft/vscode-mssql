@@ -234,6 +234,43 @@ export async function runTreeItemContextMenu(
     }).toPass({ timeout: 90 * 1000 });
 }
 
+/**
+ * Right-clicks a Database Projects tree item, checks that its context menu offers `menuLabel`,
+ * then dismisses the menu without running anything.
+ */
+export async function expectProjectContextMenuItem(
+    page: Page,
+    node: Locator,
+    menuLabel: string,
+): Promise<void> {
+    await openProjectsView(page);
+    await expect(node).toBeVisible({ timeout: 60 * 1000 });
+    const menuItem = page.getByRole("menu").last().getByRole("menuitem", {
+        name: menuLabel,
+        exact: true,
+    });
+    // The tree can re-render and tear down a freshly opened menu, so retry the gesture.
+    await expect(async () => {
+        if ((await page.getByRole("menu").count()) > 0) {
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("menu")).toHaveCount(0);
+        }
+        await node.click({ button: "right", timeout: 5 * 1000 });
+        await expect(menuItem).toBeVisible({ timeout: 5 * 1000 });
+    }).toPass({ timeout: 60 * 1000 });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+/** Opens a project with the Database Projects view's "Open existing" action. */
+export async function openExistingProject(page: Page, projectFile: string): Promise<void> {
+    await openProjectsView(page);
+    await getProjectsViewToolbar(page)
+        .getByRole("button", { name: "Open existing", exact: true })
+        .click();
+    await acceptSimpleDialogPath(page, projectFile);
+}
+
 /** Answers the active input box with `value`, replacing anything prefilled. */
 export async function submitInputBox(page: Page, value: string): Promise<void> {
     const input = getQuickInputBox(page);
@@ -509,10 +546,35 @@ export async function addItemFromTree(
     await runProjectContextAction(page, node, menuLabel, new QuickInput(page).widget);
     await submitInputBox(page, name);
     if (menuLabel !== "Add Folder") {
-        await expect(
-            page.getByRole("tab", { name: new RegExp(`^${escape(name)}\\.sql\\b`) }),
-        ).toHaveAttribute("aria-selected", "true", { timeout: 30 * 1000 });
+        await waitForScriptTab(page, name);
     }
+}
+
+/**
+ * Adds a new script through a tree node's "Add Item..." menu, picking `itemType` (e.g. "External
+ * Streaming Job") from the template list, and waits for the new script to open.
+ */
+export async function addTemplateItemFromTree(
+    page: Page,
+    node: Locator,
+    itemType: string,
+    name: string,
+): Promise<void> {
+    const quickInput = new QuickInput(page);
+    await runProjectContextAction(page, node, "Add Item...", quickInput.widget);
+    // The template list is longer than the quick pick shows, so filter it first.
+    await quickInput.filter(itemType);
+    await quickInput.pick(itemType);
+    await waitForQuickInputTitle(page, `New ${itemType} name:`);
+    await submitInputBox(page, name);
+    await waitForScriptTab(page, name);
+}
+
+/** Waits for the editor tab of a newly added `<name>.sql` script to be the active one. */
+async function waitForScriptTab(page: Page, name: string): Promise<void> {
+    await expect(
+        page.getByRole("tab", { name: new RegExp(`^${escape(name)}\\.sql\\b`) }),
+    ).toHaveAttribute("aria-selected", "true", { timeout: 30 * 1000 });
 }
 
 /** Matches a project-relative path in a .sqlproj, which always uses backslash separators. */

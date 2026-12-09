@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { randomUUID } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { Page } from "@playwright/test";
@@ -13,28 +14,34 @@ import { dropDatabaseIfExists, querySingleValue, uniqueDatabaseName } from "./ut
 import {
     acceptSimpleDialogPath,
     addItemFromTree,
+    addTemplateItemFromTree,
     answerModalDialog,
     buildProjectFromTree,
     choosePublishTarget,
+    clearNotifications,
     closeAllEditors,
     createNewProject,
+    expandProjectTreeItem,
     expectFileNotToContain,
     expectFileToContain,
+    expectProjectContextMenuItem,
     generatePublishScript,
     getDacpacPath,
-    getProjectsViewToolbar,
-    getQuickInputBox,
+    getLabelOnlyTreeItem,
+    getProjectsPane,
     getProjectTreeItem,
     getPublishSqlCmdValue,
+    getQuickInputBox,
     getSqlProjectSettings,
     getTaskTerminal,
     killAllTerminals,
+    openExistingProject,
     openProjectsView,
     openPublishDialog,
     readText,
-    revealProjectTreeItem,
     removeDir,
     reserveTempDir,
+    revealProjectTreeItem,
     runProjectContextAction,
     SQL_PROJECT_FIXTURES,
     sqlCmdVariablePattern,
@@ -42,8 +49,10 @@ import {
     submitInputBox,
     waitForFile,
     waitForFileToBeRemoved,
+    waitForNotification,
     waitForProjectFile,
     waitForQuickInputTitle,
+    writeLegacyProject,
 } from "./utils/sqlProjectHelpers";
 import { testCases } from "./utils/testCases";
 import { useSharedVsCodeLifecycle } from "./utils/testLifecycle";
@@ -688,11 +697,7 @@ test.describe("SQL Database Projects", () => {
                     });
                     const existingFile = path.join(existingDir, `${existingName}.sqlproj`);
 
-                    await openProjectsView(page);
-                    await getProjectsViewToolbar(page)
-                        .getByRole("button", { name: "Open existing", exact: true })
-                        .click();
-                    await acceptSimpleDialogPath(page, existingFile);
+                    await openExistingProject(page, existingFile);
 
                     await revealProjectTreeItem(page, existingName, "dbo/Tables/Inventory.sql");
                     await buildProjectFromTree(page, existingFile);
@@ -700,7 +705,661 @@ test.describe("SQL Database Projects", () => {
             );
         }
     });
+
+    /**
+     * Projects with every kind of content are written to disk and opened, then changed through
+     * the Database Projects tree. Results are checked in the tree and on disk, not in the .sqlproj.
+     */
+    test.describe("Project contents", () => {
+        const legacyName = "ContentsLegacy";
+        const sdkName = "ContentsSdk";
+        const referencedName = "ContentsRef";
+        const remoteName = "ContentsRemote";
+        const legacyDir = path.join(workspaceDir, legacyName);
+        const sdkDir = path.join(workspaceDir, sdkName);
+
+        /** Writes and opens the projects, unless an earlier test in this instance already did. */
+        async function openContentsProjects(): Promise<void> {
+            const { page } = getContext();
+            if (fs.existsSync(legacyDir)) {
+                return;
+            }
+            writeLegacyProject(workspaceDir, referencedName);
+            writeLegacyProject(workspaceDir, remoteName);
+            writeLegacyContentsProject(workspaceDir, legacyName, referencedName);
+            writeSdkContentsProject(workspaceDir, sdkName);
+            for (const name of [legacyName, sdkName, remoteName]) {
+                await openExistingProject(page, path.join(workspaceDir, name, `${name}.sqlproj`));
+                await expect(getProjectTreeItem(page, name)).toBeVisible({ timeout: 60 * 1000 });
+            }
+        }
+
+        /** Runs "Exclude from project" on a node and checks it left the tree but not the disk. */
+        async function excludeFromTree(projectName: string, relativePath: string) {
+            const { page } = getContext();
+            await runProjectContextAction(
+                page,
+                await revealProjectTreeItem(page, projectName, relativePath),
+                "Exclude from project",
+            );
+            await expect(getProjectTreeItem(page, `${projectName}/${relativePath}`)).toHaveCount(0);
+            expect(
+                fs.existsSync(path.join(workspaceDir, projectName, ...relativePath.split("/"))),
+            ).toBe(true);
+        }
+
+        /** Starts "Add Database Reference" on a project and picks the reference type. */
+        async function startAddReference(projectName: string, type: string): Promise<QuickInput> {
+            const { page } = getContext();
+            const quickInput = new QuickInput(page);
+            await runProjectContextAction(
+                page,
+                await revealProjectTreeItem(page, projectName, "Database References"),
+                "Add Database Reference",
+                quickInput.widget,
+            );
+            await waitForQuickInputTitle(page, "Referenced Database type");
+            await quickInput.pick(type);
+            return quickInput;
+        }
+
+        /**
+         * Answers the database and server prompts of a reference on a different server, then
+         * the suppress-errors prompt. The database name defaults to the variable's name.
+         */
+        async function answerDifferentServerPrompts(
+            quickInput: QuickInput,
+            databaseVariable: string,
+            serverVariable: string,
+            names: { database?: string; server?: string } = {},
+        ): Promise<void> {
+            const { page } = getContext();
+            await waitForQuickInputTitle(page, "Database name");
+            await submitInputBox(page, names.database ?? databaseVariable);
+            await waitForQuickInputTitle(page, "Database variable");
+            await submitInputBox(page, databaseVariable);
+            await waitForQuickInputTitle(page, "Server name");
+            await submitInputBox(page, names.server ?? "RemoteServer");
+            await waitForQuickInputTitle(page, "Server variable");
+            await submitInputBox(page, serverVariable);
+            await waitForQuickInputTitle(page, "Suppress errors");
+            await quickInput.pick("No (default)");
+        }
+
+        /** Path of the placeholder dacpac the legacy project references on a different server. */
+        const remoteDacpac = path.join(workspaceDir, "RemoteLib", "RemoteLib.dacpac");
+
+        /** Adds a reference to the RemoteLib dacpac in a database on a different server. */
+        async function addRemoteDacpacReference(names?: {
+            database?: string;
+            server?: string;
+        }): Promise<void> {
+            const { page } = getContext();
+            // Adding a reference only records the dacpac's path, so any file will do.
+            if (!fs.existsSync(remoteDacpac)) {
+                fs.mkdirSync(path.dirname(remoteDacpac), { recursive: true });
+                fs.writeFileSync(remoteDacpac, "");
+            }
+            const quickInput = await startAddReference(
+                legacyName,
+                "Data-tier application (.dacpac)",
+            );
+            await waitForQuickInputTitle(page, "Location");
+            await quickInput.pick("Different database, different server");
+            await waitForQuickInputTitle(page, "Select .dacpac");
+            await quickInput.pick("Browse...");
+            await acceptSimpleDialogPath(page, remoteDacpac);
+            await answerDifferentServerPrompts(quickInput, "RemoteLibDb", "RemoteLibServer", names);
+        }
+
+        /** Checks a SQLCMD variable's default value through its Edit prompt, then cancels it. */
+        async function expectSqlCmdVariableValue(
+            projectName: string,
+            variable: string,
+            value: string,
+        ): Promise<void> {
+            const { page } = getContext();
+            await runProjectContextAction(
+                page,
+                await revealProjectTreeItem(page, projectName, `SQLCMD Variables/${variable}`),
+                "Edit",
+            );
+            await waitForQuickInputTitle(page, "Enter new default value for variable");
+            await expect(getQuickInputBox(page)).toHaveValue(value);
+            await new QuickInput(page).close();
+        }
+
+        test(
+            "Legacy: an opened project shows its folders, scripts, deployment scripts, None items, publish profiles, SQLCMD variables and references",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                for (const item of [
+                    "Tables/Users.sql",
+                    "Tables/Action History.sql",
+                    "Views/Maintenance/Database Performance.sql",
+                    "Views/User/Profile.sql",
+                    "StreamingJob.sql",
+                    "Script.PreDeployment1.sql",
+                    "Script.PostDeployment1.sql",
+                    "Script.PreDeployment2.sql",
+                    "Tables/Script.PostDeployment1.sql",
+                    `${legacyName}_1.publish.xml`,
+                    `${legacyName}_2.publish.xml`,
+                    "SQLCMD Variables/ProdDatabaseName",
+                    "SQLCMD Variables/BackupDatabaseName",
+                    `Database References/${referencedName}`,
+                    "Database References/master",
+                ]) {
+                    await revealProjectTreeItem(page, legacyName, item);
+                }
+                // A script outside the project folder is listed under the project node.
+                await expect(getProjectTreeItem(page, "ContentsShared/Shared.sql")).toBeVisible();
+                // master is referenced twice (for SSDT and for cross-platform builds), but is one reference.
+                await expect(getLabelOnlyTreeItem(page, "master")).toHaveCount(1);
+                await expectProjectContextMenuItem(
+                    page,
+                    getProjectTreeItem(page, `${legacyName}/StreamingJob.sql`),
+                    "Validate External Streaming Job",
+                );
+            },
+        );
+
+        test(
+            "Legacy: add an external streaming job with Add Item",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                await addTemplateItemFromTree(
+                    page,
+                    await revealProjectTreeItem(page, legacyName),
+                    "External Streaming Job",
+                    "EdgeJob",
+                );
+                const job = await waitForProjectFile(legacyDir, "EdgeJob.sql");
+                const jobNode = await revealProjectTreeItem(
+                    page,
+                    legacyName,
+                    path.relative(legacyDir, job).split(path.sep).join("/"),
+                );
+                await expectProjectContextMenuItem(
+                    page,
+                    jobNode,
+                    "Validate External Streaming Job",
+                );
+                await closeAllEditors(page);
+            },
+        );
+
+        test(
+            "Legacy: exclude, add, delete and add back pre-deployment scripts",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                await excludeFromTree(legacyName, "Script.PreDeployment1.sql");
+
+                await addItemFromTree(
+                    page,
+                    await revealProjectTreeItem(page, legacyName),
+                    "Add Pre-Deployment Script",
+                    "PreDeployNew",
+                );
+                const newScript = await waitForProjectFile(legacyDir, "PreDeployNew.sql");
+                const newScriptNode = await revealProjectTreeItem(
+                    page,
+                    legacyName,
+                    "PreDeployNew.sql",
+                );
+                await closeAllEditors(page);
+
+                await runProjectContextAction(page, newScriptNode, "Delete");
+                await answerModalDialog(
+                    page,
+                    "Yes",
+                    "Are you sure you want to delete PreDeployNew.sql?",
+                );
+                await waitForFileToBeRemoved(newScript);
+                await expect(newScriptNode).toHaveCount(0);
+
+                // The excluded script is still on disk, so it can be added back.
+                await runProjectContextAction(
+                    page,
+                    await revealProjectTreeItem(page, legacyName),
+                    "Add Existing Item...",
+                    new QuickInput(page).widget,
+                );
+                await acceptSimpleDialogPath(
+                    page,
+                    path.join(legacyDir, "Script.PreDeployment1.sql"),
+                );
+                await revealProjectTreeItem(page, legacyName, "Script.PreDeployment1.sql");
+            },
+        );
+
+        test(
+            "Legacy: the project reloads after its .sqlproj file changes",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+                const projectFile = path.join(legacyDir, `${legacyName}.sqlproj`);
+
+                await runProjectContextAction(
+                    page,
+                    await revealProjectTreeItem(page, legacyName),
+                    "Edit .sqlproj File",
+                );
+                await expect(
+                    page.getByRole("tab", { name: new RegExp(`^${legacyName}\\.sqlproj\\b`) }),
+                ).toHaveAttribute("aria-selected", "true", { timeout: 30 * 1000 });
+
+                // Edit the project outside VS Code, as another tool would.
+                fs.writeFileSync(
+                    path.join(legacyDir, "Tables", "Reloaded.sql"),
+                    "CREATE TABLE [dbo].[Reloaded]\n(\n  [Id] INT NOT NULL PRIMARY KEY\n)\n",
+                );
+                fs.writeFileSync(
+                    projectFile,
+                    readText(projectFile).replace(
+                        "</Project>",
+                        '  <ItemGroup>\n    <Build Include="Tables\\Reloaded.sql" />\n  </ItemGroup>\n</Project>',
+                    ),
+                );
+
+                const prompt = await waitForNotification(
+                    page,
+                    "Would you like to reload your database project?",
+                );
+                await prompt.getByRole("button", { name: "Yes", exact: true }).click();
+                await revealProjectTreeItem(page, legacyName, "Tables/Reloaded.sql");
+                await closeAllEditors(page);
+            },
+        );
+
+        test(
+            "Legacy: add a msdb reference, and dacpac and project references on a different server",
+            testCases(5878850),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                let quickInput = await startAddReference(legacyName, "System database");
+                await waitForQuickInputTitle(page, "System database");
+                await quickInput.pick("msdb");
+                await waitForQuickInputTitle(page, "Database name");
+                await submitInputBox(page, "msdb");
+                await waitForQuickInputTitle(page, "Suppress errors");
+                await quickInput.pick("No (default)");
+                await revealProjectTreeItem(page, legacyName, "Database References/msdb");
+
+                await addRemoteDacpacReference();
+
+                quickInput = await startAddReference(legacyName, "Project (.sqlproj)");
+                await waitForQuickInputTitle(page, "Database project");
+                await quickInput.pick(remoteName);
+                await waitForQuickInputTitle(page, "Location");
+                await quickInput.pick("Different database, different server");
+                await answerDifferentServerPrompts(quickInput, "RemoteProjDb", "RemoteProjServer");
+
+                for (const item of [
+                    "Database References/RemoteLib",
+                    `Database References/${remoteName}`,
+                    "SQLCMD Variables/RemoteLibDb",
+                    "SQLCMD Variables/RemoteLibServer",
+                    "SQLCMD Variables/RemoteProjDb",
+                    "SQLCMD Variables/RemoteProjServer",
+                ]) {
+                    await revealProjectTreeItem(page, legacyName, item);
+                }
+                await expectSqlCmdVariableValue(legacyName, "RemoteLibDb", "RemoteLibDb");
+                await expectSqlCmdVariableValue(legacyName, "RemoteLibServer", "RemoteServer");
+            },
+        );
+
+        test(
+            "Legacy: adding a deleted reference back with new names updates its SQLCMD variables",
+            testCases(5878850),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+                await expandProjectTreeItem(
+                    await revealProjectTreeItem(page, legacyName, "Database References"),
+                );
+                if ((await getLabelOnlyTreeItem(page, "RemoteLib").count()) === 0) {
+                    await addRemoteDacpacReference();
+                }
+                const referenceNode = await revealProjectTreeItem(
+                    page,
+                    legacyName,
+                    "Database References/RemoteLib",
+                );
+
+                await runProjectContextAction(page, referenceNode, "Delete");
+                await answerModalDialog(
+                    page,
+                    "Yes",
+                    "Are you sure you want to delete the reference to RemoteLib?",
+                );
+                await expect(getLabelOnlyTreeItem(page, "RemoteLib")).toHaveCount(0);
+                // Deleting a reference keeps the SQLCMD variables it added.
+                await revealProjectTreeItem(page, legacyName, "SQLCMD Variables/RemoteLibDb");
+                await revealProjectTreeItem(page, legacyName, "SQLCMD Variables/RemoteLibServer");
+
+                await addRemoteDacpacReference({
+                    database: "RenamedLibDb",
+                    server: "RenamedServer",
+                });
+                await revealProjectTreeItem(page, legacyName, "Database References/RemoteLib");
+                await expectSqlCmdVariableValue(legacyName, "RemoteLibDb", "RenamedLibDb");
+                await expectSqlCmdVariableValue(legacyName, "RemoteLibServer", "RenamedServer");
+            },
+        );
+
+        test(
+            "SDK-style: an opened project shows globbed and explicitly included folders, but not None glob patterns",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                for (const item of [
+                    "Globbed/Top.sql",
+                    "Globbed/Nested/Inner.sql",
+                    ...SDK_EXPLICIT_FOLDERS.map((folder) => `${folder}/${folder}Table.sql`),
+                ]) {
+                    await revealProjectTreeItem(page, sdkName, item);
+                }
+                // None items such as "queries/**" are patterns, not files, so they get no node.
+                await expect(
+                    getProjectsPane(page).getByRole("treeitem", { name: /[*?[\]]/ }),
+                ).toHaveCount(0);
+            },
+        );
+
+        test(
+            "SDK-style: add NuGet package references to the same database, a different database and a different server",
+            testCases(5878850),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+                const packages = [
+                    { name: "Contoso.SameDb", location: "Same database" },
+                    { name: "Contoso.SameServer", location: "Different database, same server" },
+                    {
+                        name: "Contoso.OtherServer",
+                        location: "Different database, different server",
+                    },
+                ];
+
+                for (const nugetPackage of packages) {
+                    const quickInput = await startAddReference(
+                        sdkName,
+                        "Published data-tier application (.nupkg)",
+                    );
+                    await waitForQuickInputTitle(page, "Location");
+                    await quickInput.pick(nugetPackage.location);
+                    await waitForQuickInputTitle(page, "Published data-tier application (.nupkg)");
+                    await submitInputBox(page, nugetPackage.name);
+                    await waitForQuickInputTitle(page, "Version");
+                    await submitInputBox(page, "1.0.0");
+                    if (nugetPackage.location === "Different database, same server") {
+                        await waitForQuickInputTitle(page, "Database name");
+                        await submitInputBox(page, "PkgSameServerDb");
+                        await waitForQuickInputTitle(page, "Database variable");
+                        await submitInputBox(page, "PkgSameServerDb");
+                        await waitForQuickInputTitle(page, "Suppress errors");
+                        await quickInput.pick("No (default)");
+                    } else if (nugetPackage.location === "Different database, different server") {
+                        await answerDifferentServerPrompts(
+                            quickInput,
+                            "PkgOtherServerDb",
+                            "PkgOtherServer",
+                        );
+                    } else {
+                        await waitForQuickInputTitle(page, "Suppress errors");
+                        await quickInput.pick("No (default)");
+                    }
+                    await revealProjectTreeItem(
+                        page,
+                        sdkName,
+                        `Database References/${nugetPackage.name}`,
+                    );
+                }
+                await revealProjectTreeItem(page, sdkName, "SQLCMD Variables/PkgSameServerDb");
+                await revealProjectTreeItem(page, sdkName, "SQLCMD Variables/PkgOtherServer");
+            },
+        );
+
+        test(
+            "SDK-style: exclude pre-deployment, post-deployment and None scripts",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+                const projectNode = await revealProjectTreeItem(page, sdkName);
+
+                await addItemFromTree(page, projectNode, "Add Pre-Deployment Script", "PreDeploy1");
+                await clearNotifications(page);
+                // A second pre-deployment script is added as a None item.
+                await addItemFromTree(page, projectNode, "Add Pre-Deployment Script", "PreDeploy2");
+                await waitForNotification(
+                    page,
+                    "A PreDeploy script already exists. The new script will not be included in build.",
+                );
+                await addItemFromTree(
+                    page,
+                    projectNode,
+                    "Add Post-Deployment Script",
+                    "PostDeploy1",
+                );
+                await closeAllEditors(page);
+
+                for (const script of ["PreDeploy1.sql", "PreDeploy2.sql", "PostDeploy1.sql"]) {
+                    await excludeFromTree(sdkName, script);
+                }
+            },
+        );
+
+        test(
+            "SDK-style: exclude globbed and explicitly included folders, and delete explicitly included folders",
+            testCases(5878849),
+            async () => {
+                const { page } = getContext();
+                await openContentsProjects();
+
+                await excludeFromTree(sdkName, "Globbed/Nested");
+                await revealProjectTreeItem(page, sdkName, "Globbed/Top.sql");
+                await excludeFromTree(sdkName, "Globbed");
+
+                // Explicitly included folders are written both with and without a trailing slash.
+                const [excludeNoSlash, excludeSlash, deleteNoSlash, deleteSlash] =
+                    SDK_EXPLICIT_FOLDERS;
+                await excludeFromTree(sdkName, excludeNoSlash);
+                await excludeFromTree(sdkName, excludeSlash);
+                for (const folder of [deleteNoSlash, deleteSlash]) {
+                    await runProjectContextAction(
+                        page,
+                        await revealProjectTreeItem(page, sdkName, folder),
+                        "Delete",
+                    );
+                    await answerModalDialog(page, "Yes", "and all of its contents?");
+                    await waitForFileToBeRemoved(path.join(sdkDir, folder));
+                    await expect(getProjectTreeItem(page, `${sdkName}/${folder}`)).toHaveCount(0);
+                }
+            },
+        );
+    });
 });
+
+/**
+ * Folders an SDK-style contents project includes explicitly. The ones ending in "Slash" are
+ * written with a trailing backslash in the .sqlproj.
+ */
+const SDK_EXPLICIT_FOLDERS = ["ExcludeNoSlash", "ExcludeSlash", "DeleteNoSlash", "DeleteSlash"];
+
+/** Writes each file, creating its folder first. */
+function writeFiles(root: string, files: Record<string, string>): void {
+    for (const [relativePath, content] of Object.entries(files)) {
+        const file = path.join(root, ...relativePath.split("/"));
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, content);
+    }
+}
+
+function createTableScript(name: string): string {
+    return `CREATE TABLE [dbo].[${name}]\n(\n  [Id] INT NOT NULL PRIMARY KEY\n)\n`;
+}
+
+/**
+ * Writes a legacy-style project with nested folders, a script outside the project folder, an
+ * external streaming job, pre/post-deployment scripts, None items, publish profiles, SQLCMD
+ * variables, a reference to the project `referencedName` and a master reference.
+ */
+function writeLegacyContentsProject(
+    parentDir: string,
+    name: string,
+    referencedName: string,
+): string {
+    const projectFile = writeLegacyProject(parentDir, name);
+    const projectDir = path.dirname(projectFile);
+    const referencedGuid = readText(
+        path.join(parentDir, referencedName, `${referencedName}.sqlproj`),
+    ).match(/<ProjectGuid>([^<]*)<\/ProjectGuid>/)?.[1];
+    const publishProfile =
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">\n' +
+        `  <PropertyGroup>\n    <TargetDatabaseName>${name}</TargetDatabaseName>\n  </PropertyGroup>\n` +
+        "</Project>\n";
+
+    writeFiles(projectDir, {
+        "Tables/Users.sql": createTableScript("Users"),
+        "Tables/Action History.sql": createTableScript("Action History"),
+        "Tables/Script.PostDeployment1.sql": "PRINT N'Not part of the build';\n",
+        "Views/Maintenance/Database Performance.sql":
+            "CREATE VIEW [dbo].[Database Performance] AS SELECT 1 AS [Id]\n",
+        "Views/User/Profile.sql": "CREATE VIEW [dbo].[Profile] AS SELECT 1 AS [Id]\n",
+        "StreamingJob.sql":
+            "EXEC sys.sp_create_streaming_job @name = N'job', @statement = N'SELECT 7'\n",
+        "Script.PreDeployment1.sql": "PRINT N'Pre-deployment';\n",
+        "Script.PreDeployment2.sql": "PRINT N'Not part of the build';\n",
+        "Script.PostDeployment1.sql": "PRINT N'Post-deployment';\n",
+        [`${name}_1.publish.xml`]: publishProfile,
+        [`${name}_2.publish.xml`]: publishProfile,
+    });
+    writeFiles(parentDir, { "ContentsShared/Shared.sql": createTableScript("Shared") });
+
+    const sqlCmdVariable = (variable: string, value: string, index: number) =>
+        `    <SqlCmdVariable Include="${variable}">\n` +
+        `      <DefaultValue>${value}</DefaultValue>\n` +
+        `      <Value>$(SqlCmdVar__${index})</Value>\n` +
+        "    </SqlCmdVariable>\n";
+    const masterReference = (condition: string, include: string) =>
+        `    <ArtifactReference Condition="${condition}" Include="${include}">\n` +
+        "      <SuppressMissingDependenciesErrors>False</SuppressMissingDependenciesErrors>\n" +
+        "      <DatabaseVariableLiteralValue>master</DatabaseVariableLiteralValue>\n" +
+        "    </ArtifactReference>\n";
+    const items =
+        "  <ItemGroup>\n" +
+        '    <Folder Include="Tables" />\n' +
+        '    <Folder Include="Views" />\n' +
+        '    <Folder Include="Views\\Maintenance" />\n' +
+        '    <Folder Include="Views\\User" />\n' +
+        "  </ItemGroup>\n" +
+        "  <ItemGroup>\n" +
+        '    <Build Include="Tables\\Users.sql" />\n' +
+        '    <Build Include="Tables\\Action History.sql" />\n' +
+        '    <Build Include="Views\\Maintenance\\Database Performance.sql" />\n' +
+        '    <Build Include="Views\\User\\Profile.sql" />\n' +
+        '    <Build Include="..\\ContentsShared\\Shared.sql" />\n' +
+        '    <Build Include="StreamingJob.sql" Type="ExternalStreamingJob" />\n' +
+        "  </ItemGroup>\n" +
+        "  <ItemGroup>\n" +
+        '    <PreDeploy Include="Script.PreDeployment1.sql" />\n' +
+        '    <None Include="Script.PreDeployment2.sql" />\n' +
+        '    <PostDeploy Include="Script.PostDeployment1.sql" />\n' +
+        '    <None Include="Tables\\Script.PostDeployment1.sql" />\n' +
+        `    <None Include="${name}_1.publish.xml" />\n` +
+        `    <None Include="${name}_2.publish.xml" />\n` +
+        "  </ItemGroup>\n" +
+        "  <ItemGroup>\n" +
+        sqlCmdVariable("ProdDatabaseName", "MyProdDatabase", 1) +
+        sqlCmdVariable("BackupDatabaseName", "MyBackupDatabase", 2) +
+        "  </ItemGroup>\n" +
+        "  <ItemGroup>\n" +
+        `    <ProjectReference Include="..\\${referencedName}\\${referencedName}.sqlproj">\n` +
+        `      <Name>${referencedName}</Name>\n` +
+        `      <Project>${referencedGuid}</Project>\n` +
+        "      <Private>True</Private>\n" +
+        "      <SuppressMissingDependenciesErrors>False</SuppressMissingDependenciesErrors>\n" +
+        "    </ProjectReference>\n" +
+        "  </ItemGroup>\n" +
+        "  <ItemGroup>\n" +
+        masterReference(
+            "'$(NetCoreBuild)' == 'true'",
+            "$(SystemDacpacsLocation)\\SystemDacpacs\\160\\master.dacpac",
+        ) +
+        masterReference(
+            "'$(NetCoreBuild)' != 'true'",
+            "$(DacPacRootPath)\\Extensions\\Microsoft\\SQLDB\\Extensions\\SqlServer\\160\\SqlSchemas\\master.dacpac",
+        ) +
+        "  </ItemGroup>\n";
+    fs.writeFileSync(
+        projectFile,
+        readText(projectFile).replace(
+            '  <Target Name="BeforeBuild">',
+            `${items}  <Target Name="BeforeBuild">`,
+        ),
+    );
+    return projectFile;
+}
+
+/**
+ * Writes an SDK-style project whose files are globbed, except for SDK_EXPLICIT_FOLDERS, which are
+ * also listed explicitly, and with None items that are glob patterns matching no files.
+ */
+function writeSdkContentsProject(parentDir: string, name: string): string {
+    const projectDir = path.join(parentDir, name);
+    const files: Record<string, string> = {
+        "Globbed/Top.sql": createTableScript("Top"),
+        "Globbed/Nested/Inner.sql": createTableScript("Inner"),
+    };
+    for (const folder of SDK_EXPLICIT_FOLDERS) {
+        files[`${folder}/${folder}Table.sql`] = createTableScript(`${folder}Table`);
+    }
+    writeFiles(projectDir, files);
+
+    const folders = SDK_EXPLICIT_FOLDERS.map(
+        (folder) => `    <Folder Include="${folder}${folder.endsWith("NoSlash") ? "" : "\\"}" />\n`,
+    ).join("");
+    const projectFile = path.join(projectDir, `${name}.sqlproj`);
+    fs.writeFileSync(
+        projectFile,
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+            '<Project DefaultTargets="Build">\n' +
+            '  <Sdk Name="Microsoft.Build.Sql" Version="2.2.0" />\n' +
+            "  <PropertyGroup>\n" +
+            `    <Name>${name}</Name>\n` +
+            `    <ProjectGuid>{${randomUUID().toUpperCase()}}</ProjectGuid>\n` +
+            "    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>\n" +
+            "    <ModelCollation>1033, CI</ModelCollation>\n" +
+            "  </PropertyGroup>\n" +
+            `  <ItemGroup>\n${folders}  </ItemGroup>\n` +
+            "  <ItemGroup>\n" +
+            '    <None Include="queries/**" />\n' +
+            '    <None Include="scripts/file?.sql" />\n' +
+            '    <None Include="Script[123].sql" />\n' +
+            '    <None Include="data[a-z].txt" />\n' +
+            "  </ItemGroup>\n" +
+            "</Project>\n",
+    );
+    return projectFile;
+}
 
 async function showProblems(page: Page): Promise<void> {
     await new QuickInput(page).runCommand(
