@@ -245,7 +245,7 @@ export default class StatusView implements vscode.Disposable {
         bar.connectionId = undefined;
         this.setServerProcessId(fileUri, undefined);
 
-        bar.statusConnection.text = `$(server-environment) ${LocalizedConstants.StatusBar.disconnectedLabel}`;
+        bar.statusConnection.text = `$(plug) ${LocalizedConstants.StatusBar.disconnectedLabel}`;
         bar.statusConnection.tooltip = LocalizedConstants.StatusBar.notConnectedTooltip;
         bar.statusConnection.command = Constants.cmdConnect;
         bar.statusConnection.color = undefined;

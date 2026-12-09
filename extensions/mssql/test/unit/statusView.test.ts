@@ -290,11 +290,11 @@ suite("Status View Tests", () => {
             expect(bar.statusChangeDatabase.command).to.equal(Constants.cmdChangeDatabase);
         });
 
-        test("uses the server icon when disconnected while preserving connecting and error indicators", () => {
+        test("uses distinct icons for disconnected, connecting and error states", () => {
             statusView.setNotConnected(fileUri);
             const bar = statusView["getStatusBar"](fileUri);
             expect(bar.statusConnection.text).to.equal(
-                `$(server-environment) ${LocalizedConstants.StatusBar.disconnectedLabel}`,
+                `$(plug) ${LocalizedConstants.StatusBar.disconnectedLabel}`,
             );
             expect(bar.statusConnection.command).to.equal(Constants.cmdConnect);
 

@@ -84,6 +84,7 @@ suite("SqlCodeLensProvider Tests", () => {
 
         expect(lenses).to.have.lengthOf(1);
         expect(lenses[0].command?.title).to.equal(LocalizedConstants.QueryEditor.codeLensConnect);
+        expect(lenses[0].command?.title).to.match(/^\$\(plug\)/);
         expect(lenses[0].command?.command).to.equal(Constants.cmdConnect);
     });
 
@@ -103,6 +104,22 @@ suite("SqlCodeLensProvider Tests", () => {
             `$(loading~spin) ${LocalizedConstants.StatusBar.connectingLabel}`,
         );
         expect(lenses[0].command?.command).to.equal(Constants.cmdDisconnect);
+    });
+
+    test("shows the error icon and connection details when connecting fails", async () => {
+        connectionManager.getConnectionInfo.returns({
+            errorNumber: 18456,
+            errorMessage: "Login failed",
+        } as ConnectionInfo);
+
+        const lenses = await provider.provideCodeLenses(document, {} as vscode.CancellationToken);
+
+        expect(lenses).to.have.lengthOf(1);
+        expect(lenses[0].command).to.deep.equal({
+            title: `$(error) ${LocalizedConstants.StatusBar.connectErrorLabel}`,
+            tooltip: "18456: Login failed",
+            command: Constants.cmdConnect,
+        });
     });
 
     test("shows server and database code lenses when connected without a matching profile", async () => {
