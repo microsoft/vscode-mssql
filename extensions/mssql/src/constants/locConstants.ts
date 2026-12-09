@@ -3638,7 +3638,7 @@ export class MssqlChatAgent {
 }
 
 export class QueryEditor {
-    public static codeLensConnect = l10n.t("$(plug)  Connect to MSSQL");
+    public static codeLensConnect = l10n.t("$(server-environment)  Connect to MSSQL");
     public static queryCancelFailed(errorMessage: string) {
         return l10n.t({
             message: "Cancel failed: {0}",

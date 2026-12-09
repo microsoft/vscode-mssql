@@ -376,6 +376,8 @@ export const configSelectedAzureSubscriptions = "mssql.selectedAzureSubscription
 export const configSelectedFabricWorkspaces = "mssql.selectedFabricWorkspaces";
 export const configShowActiveConnectionAsCodeLensSuggestion =
     "mssql.query.showActiveConnectionAsCodeLensSuggestion";
+export const configQueryCodeLensShowActiveConnection = "mssql.queryCodeLens.showActiveConnection";
+export const configQueryCodeLensShowSqlCmdMode = "mssql.queryCodeLens.showSqlCmdMode";
 export const configStatusBarConnectionInfoMaxLength = "statusBar.connectionInfoMaxLength";
 export const configStatusBarEnableConnectionColor = "mssql.statusBar.enableConnectionColor";
 export const configStatusBarShowQueryExecutionStatus = "statusBar.showQueryExecutionStatus";

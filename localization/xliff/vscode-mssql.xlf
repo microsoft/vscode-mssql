@@ -37,11 +37,11 @@
     <trans-unit id="++CODE++002a52e58bd2b182607946d3aa69a7120d78fa2207f38665b3b3770d13d410b8">
       <source xml:lang="en">$(circle-slash) MSSQL Diag</source>
     </trans-unit>
-    <trans-unit id="++CODE++18b63db64aa0aff55a9f4784ad62abdc2b70cedb95b5e89d5551996cc9bd25ac">
-      <source xml:lang="en">$(plug)  Connect to MSSQL</source>
-    </trans-unit>
     <trans-unit id="++CODE++966ee31d7caf28da79217666784a2f212b92a2fcee784dddc60e5d3db55123c0">
       <source xml:lang="en">$(record) MSSQL Diag: FULL</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1d15c5b54c5733ed7cfa8be18a7d07fe2e7423f14c8bad0ac9b9351ef03a1888">
+      <source xml:lang="en">$(server-environment)  Connect to MSSQL</source>
     </trans-unit>
     <trans-unit id="++CODE++99bd15f804b37de76ce3bef95d2c846b7887fa416ebb56d4505b10aa909595c1">
       <source xml:lang="en">$(shield) MSSQL Diag: {0}</source>
@@ -17541,6 +17541,12 @@
     <trans-unit id="mssql.objectExplorer.v2.showSystemDatabases.description">
       <source xml:lang="en">Show system databases in Connections (Private Preview).</source>
     </trans-unit>
+    <trans-unit id="mssql.queryCodeLens.showSqlCmdMode">
+      <source xml:lang="en">Show the SQLCMD mode as CodeLens at the top of the editor. Click to toggle the mode for that SQL document.</source>
+    </trans-unit>
+    <trans-unit id="mssql.queryCodeLens.showActiveConnection">
+      <source xml:lang="en">Show the active SQL connection details as CodeLens at the top of the editor. If not explicitly configured, uses the deprecated mssql.query.showActiveConnectionAsCodeLensSuggestion setting.</source>
+    </trans-unit>
     <trans-unit id="mssql.query.showActiveConnectionAsCodeLensSuggestion">
       <source xml:lang="en">Show the active SQL connection details as a CodeLens suggestion at the top of the editor for quick visibility.</source>
     </trans-unit>
@@ -17675,6 +17681,9 @@
     </trans-unit>
     <trans-unit id="mssql.objectExplorer.collapseConnectionGroupsOnStartup.deprecationMessage">
       <source xml:lang="en">This setting is deprecated. Use `mssql.objectExplorer.defaultGroupExpansion` instead. The extension will automatically migrate this setting on startup.</source>
+    </trans-unit>
+    <trans-unit id="mssql.query.showActiveConnectionAsCodeLensSuggestion.deprecationMessage">
+      <source xml:lang="en">This setting is deprecated. Use `mssql.queryCodeLens.showActiveConnection` instead. The existing value is used until the new setting is explicitly configured.</source>
     </trans-unit>
     <trans-unit id="mssql.legacySetting.deprecationMessage">
       <source xml:lang="en">This setting will be removed in a future release.</source>

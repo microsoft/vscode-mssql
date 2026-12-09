@@ -48,6 +48,8 @@ export default class StatusView implements vscode.Disposable {
     private _onDidCloseTextDocumentEvent: vscode.Disposable;
     private _onDidChangeConfigurationEvent: vscode.Disposable;
     private _connectionStore: ConnectionStore;
+    private readonly _onDidChangeSqlCmdMode = new vscode.EventEmitter<string>();
+    public readonly onDidChangeSqlCmdMode = this._onDidChangeSqlCmdMode.event;
 
     constructor() {
         this._statusBars = {};
@@ -118,6 +120,7 @@ export default class StatusView implements vscode.Disposable {
         }
         this._onDidCloseTextDocumentEvent.dispose();
         this._onDidChangeConfigurationEvent.dispose();
+        this._onDidChangeSqlCmdMode.dispose();
     }
 
     public setConnectionStore(connectionStore: ConnectionStore): void {
@@ -242,7 +245,7 @@ export default class StatusView implements vscode.Disposable {
         bar.connectionId = undefined;
         this.setServerProcessId(fileUri, undefined);
 
-        bar.statusConnection.text = `$(plug) ${LocalizedConstants.StatusBar.disconnectedLabel}`;
+        bar.statusConnection.text = `$(server-environment) ${LocalizedConstants.StatusBar.disconnectedLabel}`;
         bar.statusConnection.tooltip = LocalizedConstants.StatusBar.notConnectedTooltip;
         bar.statusConnection.command = Constants.cmdConnect;
         bar.statusConnection.color = undefined;
@@ -321,7 +324,7 @@ export default class StatusView implements vscode.Disposable {
             .getConfiguration(Constants.extensionConfigSectionName)
             .get(Constants.configStatusBarConnectionInfoMaxLength);
         bar.statusConnection.text = this.trimDisplayString(
-            `$(check) ${ConnInfo.generateServerDisplayName(connCreds)}`,
+            `$(server-environment) ${ConnInfo.generateServerDisplayName(connCreds)}`,
             statusBarConnectionInfoMaxLength,
         );
         bar.statusConnection.tooltip = ConnInfo.getTooltip(connCreds, serverInfo);
@@ -477,12 +480,18 @@ export default class StatusView implements vscode.Disposable {
      */
     public sqlCmdModeChanged(fileUri: string, isSqlCmd?: boolean): void {
         let bar = this.getStatusBar(fileUri);
+        const previousMode = bar.isSqlCmd;
         bar.isSqlCmd = isSqlCmd ?? bar.isSqlCmd;
-        bar.sqlCmdMode.text = bar.isSqlCmd
-            ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
-            : LocalizedConstants.StatusBar.sqlCmdModeOffLabel;
+        bar.sqlCmdMode.text = `$(symbol-variable) ${
+            bar.isSqlCmd
+                ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
+                : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
+        }`;
         bar.sqlCmdMode.command = Constants.cmdToggleSqlCmd;
         this.showStatusBarItem(fileUri, bar.sqlCmdMode);
+        if (previousMode !== bar.isSqlCmd) {
+            this._onDidChangeSqlCmdMode.fire(fileUri);
+        }
     }
 
     public updateStatusMessage(

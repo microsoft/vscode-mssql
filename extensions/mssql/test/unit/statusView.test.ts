@@ -11,7 +11,7 @@ import * as sinon from "sinon";
 import StatusView from "../../src/views/statusView";
 import * as Constants from "../../src/constants/constants";
 import * as LocalizedConstants from "../../src/constants/locConstants";
-import { IServerInfo } from "vscode-mssql";
+import { IConnectionInfo, IServerInfo } from "vscode-mssql";
 import { IConnectionGroup, IConnectionProfile } from "../../src/models/interfaces";
 import { ConnectionStore } from "../../src/models/connectionStore";
 import * as vscode from "vscode";
@@ -165,9 +165,11 @@ suite("Status View Tests", () => {
 
             expect(statusView.getSqlCmdMode(fileUri)).to.equal(expected);
             expect(statusView["getStatusBar"](fileUri).sqlCmdMode.text).to.equal(
-                expected
-                    ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
-                    : LocalizedConstants.StatusBar.sqlCmdModeOffLabel,
+                `$(symbol-variable) ${
+                    expected
+                        ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
+                        : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
+                }`,
             );
             statusView.dispose();
         }
@@ -187,7 +189,7 @@ suite("Status View Tests", () => {
 
                 expect(statusView.getSqlCmdMode(typicalConnectionUri)).to.be.true;
                 expect(statusView["getStatusBar"](typicalConnectionUri).sqlCmdMode.text).to.equal(
-                    LocalizedConstants.StatusBar.sqlCmdModeOnLabel,
+                    `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOnLabel}`,
                 );
             } finally {
                 statusView.dispose();
@@ -216,9 +218,101 @@ suite("Status View Tests", () => {
 
             expect(statusView.getSqlCmdMode(fileUri)).to.be.true;
             expect(statusView["getStatusBar"](fileUri).sqlCmdMode.text).to.equal(
-                LocalizedConstants.StatusBar.sqlCmdModeOnLabel,
+                `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOnLabel}`,
             );
             statusView.dispose();
+        });
+
+        test("notifies lenses of per-document mode changes but not status-only refreshes", () => {
+            const statusView = new StatusView();
+            const changed = sandbox.spy();
+            statusView.onDidChangeSqlCmdMode(changed);
+
+            statusView.sqlCmdModeChanged(fileUri);
+            expect(changed).not.to.have.been.called;
+            statusView.sqlCmdModeChanged(fileUri, true);
+            expect(changed).to.have.been.calledWith(fileUri);
+            changed.resetHistory();
+            statusView.setNotConnected(fileUri);
+            expect(changed).not.to.have.been.called;
+            statusView.sqlCmdModeChanged("file:///other.sql", true);
+            expect(changed).to.have.been.calledWith("file:///other.sql");
+            expect(statusView.getSqlCmdMode(fileUri)).to.equal(true);
+            statusView.dispose();
+        });
+
+        test("keeps a single SQLCMD icon through mode updates and status refreshes", () => {
+            const statusView = new StatusView();
+            try {
+                for (const enabled of [true, false]) {
+                    statusView.sqlCmdModeChanged(fileUri, enabled);
+                    statusView.sqlCmdModeChanged(fileUri);
+
+                    const item = statusView["getStatusBar"](fileUri).sqlCmdMode;
+                    expect(item.text).to.equal(
+                        `$(symbol-variable) ${
+                            enabled
+                                ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
+                                : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
+                        }`,
+                    );
+                    expect(item.command).to.equal(Constants.cmdToggleSqlCmd);
+                }
+            } finally {
+                statusView.dispose();
+            }
+        });
+    });
+
+    suite("Connection status icons", () => {
+        const fileUri = "file:///test.sql";
+        const credentials = { server: "testServer", database: "testDatabase" } as IConnectionInfo;
+        let statusView: StatusView;
+
+        setup(() => {
+            sandbox.stub(vscode.window, "createStatusBarItem").callsFake(createMockStatusBarItem);
+            sandbox.stub(vscode.workspace, "getConfiguration").returns({
+                get: (_key: string, defaultValue?: unknown) => defaultValue,
+            } as vscode.WorkspaceConfiguration);
+            statusView = new StatusView();
+        });
+
+        teardown(() => statusView.dispose());
+
+        test("uses the server icon after connecting without changing the database entry", async () => {
+            await statusView.connectSuccess(fileUri, credentials, {} as IServerInfo);
+            await statusView.connectSuccess(fileUri, credentials, {} as IServerInfo);
+
+            const bar = statusView["getStatusBar"](fileUri);
+            expect(bar.statusConnection.text).to.equal("$(server-environment) testServer");
+            expect(bar.statusConnection.command).to.equal(Constants.cmdConnect);
+            expect(bar.statusChangeDatabase.text).to.equal("$(database) testDatabase");
+            expect(bar.statusChangeDatabase.command).to.equal(Constants.cmdChangeDatabase);
+        });
+
+        test("uses the server icon when disconnected while preserving connecting and error indicators", () => {
+            statusView.setNotConnected(fileUri);
+            const bar = statusView["getStatusBar"](fileUri);
+            expect(bar.statusConnection.text).to.equal(
+                `$(server-environment) ${LocalizedConstants.StatusBar.disconnectedLabel}`,
+            );
+            expect(bar.statusConnection.command).to.equal(Constants.cmdConnect);
+
+            statusView.setConnecting(fileUri, credentials);
+            expect(bar.statusConnection.text).to.equal(
+                `$(loading~spin) ${LocalizedConstants.StatusBar.connectingLabel}`,
+            );
+            expect(bar.statusConnection.command).to.equal(Constants.cmdDisconnect);
+
+            statusView.setConnectionError(fileUri, credentials, {
+                errorNumber: 1,
+                errorMessage: "test",
+                messages: "test",
+            });
+            expect(bar.statusConnection.text).to.equal(
+                `$(error) ${LocalizedConstants.StatusBar.connectErrorLabel}`,
+            );
+            expect(bar.statusConnection.command).to.equal(Constants.cmdConnect);
         });
     });
 

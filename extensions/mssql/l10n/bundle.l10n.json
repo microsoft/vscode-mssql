@@ -1978,7 +1978,7 @@
         "comment": ["{0} is the connection display name", "{1} is the connection ID"]
     },
     "Chat command not available in this VS Code version": "Chat command not available in this VS Code version",
-    "$(plug)  Connect to MSSQL": "$(plug)  Connect to MSSQL",
+    "$(server-environment)  Connect to MSSQL": "$(server-environment)  Connect to MSSQL",
     "Cancel failed: {0}/{0} is the error message": {
         "message": "Cancel failed: {0}",
         "comment": ["{0} is the error message"]

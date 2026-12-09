@@ -484,9 +484,9 @@ export default class MainController implements vscode.Disposable {
                     this.onLoadCompletionExtension(params);
                 },
             );
-            this.registerCommand(Constants.cmdToggleSqlCmd);
-            this._event.on(Constants.cmdToggleSqlCmd, () => {
-                this.onToggleSqlCmd();
+            this.registerCommandWithArgs(Constants.cmdToggleSqlCmd);
+            this._event.on(Constants.cmdToggleSqlCmd, (uri?: vscode.Uri) => {
+                this.onToggleSqlCmd(uri);
             });
             this.registerCommand(Constants.cmdAadRemoveAccount);
             this._event.on(Constants.cmdAadRemoveAccount, () =>
@@ -539,11 +539,13 @@ export default class MainController implements vscode.Disposable {
                 migrationController.revealToForeground();
             });
 
+            const sqlCodeLensProvider = new SqlCodeLensProvider(
+                this._connectionMgr,
+                this._statusview,
+            );
             this._context.subscriptions.push(
-                vscode.languages.registerCodeLensProvider(
-                    { language: "sql" },
-                    new SqlCodeLensProvider(this._connectionMgr),
-                ),
+                sqlCodeLensProvider,
+                vscode.languages.registerCodeLensProvider({ language: "sql" }, sqlCodeLensProvider),
             );
 
             this.activateInlineCompletions();
@@ -3048,11 +3050,18 @@ export default class MainController implements vscode.Disposable {
     }
 
     /**
-     * Handles the command to toggle SQLCMD mode
+     * Toggles SQLCMD mode for the requested document, or the active editor when no URI is given.
      */
-    private onToggleSqlCmd(): void {
-        const uri = Utils.getActiveTextEditorUri();
-        if (!uri || !Utils.isEditingSqlFile()) {
+    private onToggleSqlCmd(documentUri?: vscode.Uri): void {
+        const uri = documentUri?.toString() ?? Utils.getActiveTextEditorUri();
+        const isSqlDocument = documentUri
+            ? vscode.workspace.textDocuments.some(
+                  (document) =>
+                      document.uri.toString() === uri &&
+                      document.languageId === Constants.languageId,
+              )
+            : Utils.isEditingSqlFile();
+        if (!uri || !isSqlDocument) {
             vscode.window.showWarningMessage(LocalizedConstants.msgOpenSqlFile);
             return;
         }
