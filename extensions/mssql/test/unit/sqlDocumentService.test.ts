@@ -459,7 +459,7 @@ suite("SqlDocumentService Tests", () => {
         mockUpdateUri.restore();
     });
 
-    test("onWillRenameFiles should skip transfer when renamed file is not connected", async () => {
+    test("onWillRenameFiles should skip transfer for unrelated disconnected files", async () => {
         const mockUpdateUri = sandbox.stub(sqlDocumentService as any, "updateUri").resolves();
         connectionManager.isConnected.returns(false);
 
@@ -480,6 +480,46 @@ suite("SqlDocumentService Tests", () => {
 
         mockUpdateUri.restore();
     });
+
+    for (const mode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
+        test(`onWillRenameFiles preserves SQLCMD mode ${mode} for an unconnected SQL editor`, async () => {
+            connectionManager.isConnected.returns(false);
+            const oldUri = vscode.Uri.parse("file:///disconnected-old.sql");
+            const newUri = vscode.Uri.parse("file:///disconnected-new.sql");
+            const doc = { uri: oldUri, languageId: Constants.languageId } as vscode.TextDocument;
+            sandbox.stub(vscode.workspace, "textDocuments").value([doc]);
+            const statusView = new StatusView();
+            const cancellation = new vscode.CancellationTokenSource();
+            sqlDocumentService["_statusview"] = statusView;
+
+            try {
+                statusView.sqlCmdModeChanged(oldUri.toString(), mode);
+
+                await sqlDocumentService.onWillRenameFiles({
+                    files: [{ oldUri, newUri }],
+                    waitUntil: sandbox.stub(),
+                    token: cancellation.token,
+                });
+
+                expect(statusView.getSqlCmdMode(newUri.toString())).to.equal(mode);
+                expect(connectionManager.transferConnectionToFile).to.not.have.been.called;
+                expect(
+                    mainController["_outputContentProvider"].updateQueryRunnerUri,
+                ).to.have.been.calledWith(oldUri.toString(), newUri.toString());
+                expect(sqlDocumentService["_uriBeingRenamedOrSaved"].has(oldUri.toString())).to.be
+                    .true;
+                expect(sqlDocumentService["_newUriFromRenameOrSave"].has(newUri.toString())).to.be
+                    .true;
+            } finally {
+                cancellation.dispose();
+                statusView.dispose();
+            }
+        });
+    }
 
     test("onWillRenameFiles should handle multiple file renames", async () => {
         const mockUpdateUri = sandbox.stub(sqlDocumentService as any, "updateUri").resolves();

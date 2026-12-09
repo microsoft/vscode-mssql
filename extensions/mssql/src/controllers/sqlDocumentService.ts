@@ -266,8 +266,10 @@ export default class SqlDocumentService implements vscode.Disposable {
         for (const file of event.files) {
             const oldUri = getUriKey(file.oldUri);
             const newUri = getUriKey(file.newUri);
-            // Skip if the renamed file doesn't have an active connection.
-            if (!this._connectionMgr?.isConnected(oldUri)) {
+            const isOpenSqlDocument = vscode.workspace.textDocuments.some(
+                (doc) => getUriKey(doc.uri) === oldUri && doc.languageId === Constants.languageId,
+            );
+            if (!isOpenSqlDocument && !this._connectionMgr?.isConnected(oldUri)) {
                 continue;
             }
             this._logger.debug("Transferring document state during rename", { oldUri, newUri });
@@ -769,8 +771,10 @@ export default class SqlDocumentService implements vscode.Disposable {
         // before the connection transfer so that connect() updates the same status bar in place.
         this._statusview?.associateWithExisting(oldUri, newUri);
 
-        // Transfer the connection to the new URI
-        await this._connectionMgr?.transferConnectionToFile(oldUri, newUri);
+        // Disconnected editors still carry status and query state across a rename/save.
+        if (this._connectionMgr?.isConnected(oldUri)) {
+            await this._connectionMgr.transferConnectionToFile(oldUri, newUri);
+        }
 
         // Update the URI in the output content provider, which will transfer query runner and webview state to the new URI
         await this._outputContentProvider?.updateQueryRunnerUri(oldUri, newUri);
