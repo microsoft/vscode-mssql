@@ -56,6 +56,21 @@ async function pathExists(filePath: string): Promise<boolean> {
     );
 }
 
+async function listStagingDirectories(installDirectory: string): Promise<string[]> {
+    const prefix = `${path.basename(installDirectory)}.installing-`;
+    const entries = await fs.readdir(path.dirname(installDirectory)).catch((): string[] => []);
+    return entries.filter((entry) => entry.startsWith(prefix));
+}
+
+async function removeStagingDirectories(installDirectory: string): Promise<void> {
+    for (const entry of await listStagingDirectories(installDirectory)) {
+        await fs.rm(path.join(path.dirname(installDirectory), entry), {
+            recursive: true,
+            force: true,
+        });
+    }
+}
+
 suite("ServiceDownloadProvider Tests", () => {
     let sandbox: sinon.SinonSandbox;
     let config: sinon.SinonStubbedInstance<ConfigUtils>;
@@ -372,10 +387,10 @@ suite("ServiceDownloadProvider Tests", () => {
                 "MicrosoftSqlToolsServiceLayer.exe",
                 "SqlToolsResourceProviderService.exe",
             ]);
-            expect(await pathExists(`${installDirectory}.installing`)).to.be.false;
+            expect(await listStagingDirectories(installDirectory)).to.be.empty;
         } finally {
             await fs.rm(installDirectory, { recursive: true, force: true });
-            await fs.rm(`${installDirectory}.installing`, { recursive: true, force: true });
+            await removeStagingDirectories(installDirectory);
         }
     });
 
@@ -399,7 +414,7 @@ suite("ServiceDownloadProvider Tests", () => {
             const lockedError = new Error("locked");
             const realRename = fs.rename;
             sandbox.stub(fs, "rename").callsFake(async (source, destination) => {
-                if (source === `${installDirectory}.installing`) {
+                if (String(source).startsWith(`${installDirectory}.installing-`)) {
                     throw lockedError;
                 }
                 return realRename(source, destination);
@@ -422,6 +437,110 @@ suite("ServiceDownloadProvider Tests", () => {
             expect(installError).to.equal(lockedError);
             expect(await fs.readdir(installDirectory)).to.deep.equal(["previous.dll"]);
             expect(await fs.readdir(installRoot)).to.deep.equal(["Windows"]);
+        } finally {
+            await fs.rm(installRoot, { recursive: true, force: true });
+        }
+    });
+
+    function configureWindowsInstall(installDirectory: string): ServiceDownloadProvider {
+        config.getSqlToolsInstallDirectory.returns(installDirectory);
+        config.getSqlToolsConfigValue
+            .withArgs("downloadFileNames")
+            .returns({ Windows_64: "fileName" });
+        config.getSqlToolsServiceDownloadUrl.returns("baseDownloadUrl/{#fileName#}");
+        config.getSqlToolsPackageVersion.returns("1.0.0");
+        testDownloadHelper.downloadFile.resolves();
+        return new ServiceDownloadProvider(
+            config,
+            testLogger,
+            statusView,
+            testDownloadHelper,
+            testDecompressProvider,
+        );
+    }
+
+    test("downloadAndInstallService serializes overlapping installs into the same directory", async () => {
+        const installDirectory = path.join(__dirname, "testServiceSerializedInstall");
+        await fs.rm(installDirectory, { recursive: true, force: true });
+        try {
+            const downloadProvider = configureWindowsInstall(installDirectory);
+            let activeExtractions = 0;
+            let maxActiveExtractions = 0;
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                activeExtractions++;
+                maxActiveExtractions = Math.max(maxActiveExtractions, activeExtractions);
+                await new Promise((resolve) => setImmediate(resolve));
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+                activeExtractions--;
+            });
+
+            await Promise.all([
+                downloadProvider.downloadAndInstallService(Runtime.Windows_64),
+                downloadProvider.downloadAndInstallService(Runtime.Windows_64),
+            ]);
+
+            expect(testDecompressProvider.decompress).to.have.been.calledTwice;
+            expect(maxActiveExtractions).to.equal(1);
+            expect(await downloadProvider.tryGetInstallDirectory(Runtime.Windows_64)).to.equal(
+                installDirectory,
+            );
+            expect(await listStagingDirectories(installDirectory)).to.be.empty;
+        } finally {
+            await fs.rm(installDirectory, { recursive: true, force: true });
+            await removeStagingDirectories(installDirectory);
+        }
+    });
+
+    test("downloadAndInstallService removes staging directories abandoned by exited processes", async () => {
+        const installRoot = path.join(__dirname, "testServiceAbandonedStaging");
+        const installDirectory = path.join(installRoot, "Windows");
+        const abandonedStaging = `${installDirectory}.installing-2147483646-abandoned`;
+        const activeStaging = `${installDirectory}.installing-${process.pid}-active`;
+        await fs.rm(installRoot, { recursive: true, force: true });
+        try {
+            await fs.mkdir(abandonedStaging, { recursive: true });
+            await fs.mkdir(activeStaging, { recursive: true });
+            const downloadProvider = configureWindowsInstall(installDirectory);
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+            });
+
+            await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+
+            expect(await pathExists(abandonedStaging)).to.be.false;
+            expect(await pathExists(activeStaging)).to.be.true;
+        } finally {
+            await fs.rm(installRoot, { recursive: true, force: true });
+        }
+    });
+
+    test("downloadAndInstallService keeps an install completed concurrently by another process", async () => {
+        const installRoot = path.join(__dirname, "testServiceConcurrentCommit");
+        const installDirectory = path.join(installRoot, "Windows");
+        await fs.rm(installRoot, { recursive: true, force: true });
+        try {
+            const downloadProvider = configureWindowsInstall(installDirectory);
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+                // Another process moves the empty install directory aside for its own commit.
+                await fs.rm(installDirectory, { recursive: true, force: true });
+            });
+            const realRename = fs.rename;
+            sandbox.stub(fs, "rename").callsFake(async (source, destination) => {
+                if (String(source).startsWith(`${installDirectory}.installing-`)) {
+                    await fs.mkdir(installDirectory, { recursive: true });
+                    await writeRequiredServiceFiles(installDirectory, Runtime.Windows_64);
+                    await fs.writeFile(path.join(installDirectory, "other-installer.txt"), "");
+                    throw Object.assign(new Error("directory not empty"), { code: "ENOTEMPTY" });
+                }
+                return realRename(source, destination);
+            });
+
+            await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+
+            expect(await fs.readdir(installDirectory)).to.include("other-installer.txt");
+            expect(await fs.readdir(installRoot)).to.deep.equal(["Windows"]);
+            expect(statusView.serviceInstalled).to.have.been.calledOnce;
         } finally {
             await fs.rm(installRoot, { recursive: true, force: true });
         }
@@ -462,11 +581,11 @@ suite("ServiceDownloadProvider Tests", () => {
 
             expect(await downloadProvider.tryGetInstallDirectory(Runtime.Windows_64)).to.be
                 .undefined;
-            expect(await pathExists(`${installDirectory}.installing`)).to.be.false;
+            expect(await listStagingDirectories(installDirectory)).to.be.empty;
             expect(statusView.serviceInstalled).to.not.have.been.called;
         } finally {
             await fs.rm(installDirectory, { recursive: true, force: true });
-            await fs.rm(`${installDirectory}.installing`, { recursive: true, force: true });
+            await removeStagingDirectories(installDirectory);
         }
     });
 
