@@ -5,6 +5,7 @@
 
 import * as path from "path";
 import * as tmp from "tmp";
+import { randomUUID } from "crypto";
 import { Runtime, getRuntimeDisplayName } from "../models/platform";
 import {
     IConfigUtils,
@@ -244,13 +245,45 @@ export default class ServiceDownloadProvider {
                 { ...pkg, installPath: stagingDirectory },
                 this._logger,
             );
-            await fs.rm(installDirectory, { recursive: true, force: true });
-            await fs.rename(stagingDirectory, installDirectory);
+            await this.replaceInstallDirectory(stagingDirectory, installDirectory);
         } catch (err) {
             await fs.rm(stagingDirectory, { recursive: true, force: true }).catch(() => undefined);
             throw err;
         }
 
         this._statusView.serviceInstalled();
+    }
+
+    /**
+     * Moves a fully extracted staging directory into the install directory, restoring the previous
+     * install directory if the move fails.
+     */
+    private async replaceInstallDirectory(
+        stagingDirectory: string,
+        installDirectory: string,
+    ): Promise<void> {
+        const backupDirectory = `${installDirectory}.old-${randomUUID()}`;
+        const hasBackup = await fs.rename(installDirectory, backupDirectory).then(
+            () => true,
+            (err: NodeJS.ErrnoException) => {
+                if (err.code === "ENOENT") {
+                    return false;
+                }
+                throw err;
+            },
+        );
+
+        try {
+            await fs.rename(stagingDirectory, installDirectory);
+        } catch (err) {
+            if (hasBackup) {
+                await fs.rename(backupDirectory, installDirectory).catch(() => undefined);
+            }
+            throw err;
+        }
+
+        if (hasBackup) {
+            await fs.rm(backupDirectory, { recursive: true, force: true }).catch(() => undefined);
+        }
     }
 }

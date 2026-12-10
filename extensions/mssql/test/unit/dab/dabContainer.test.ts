@@ -189,6 +189,7 @@ suite("DAB Container", () => {
         const client = sandbox.createStubInstance(Dockerode);
         const container = new Dockerode().getContainer("test-dab-container");
         const startStub = sandbox.stub(container, "start").resolves();
+        const removeStub = sandbox.stub(container, "remove").resolves();
         client.createContainer.resolves(container);
         sandbox.stub(container, "putArchive").callsFake(async (stream: Readable) => {
             await tar.list({ input: stream });
@@ -207,6 +208,7 @@ suite("DAB Container", () => {
             expect(result.success).to.be.false;
             expect(result.fullErrorText).to.include("ENOENT");
             expect(startStub).not.to.have.been.called;
+            expect(removeStub).to.have.been.calledOnceWith({ force: true });
         } finally {
             fs.rmdirSync(tempDir);
         }
@@ -221,9 +223,11 @@ suite("DAB Container", () => {
                 stream.resume();
             });
         });
+        const removeStub = sandbox.stub().resolves();
         const createContainerStub = sandbox.stub().resolves({
             start: startStub,
             putArchive: putArchiveStub,
+            remove: removeStub,
         });
         const dockerClientMock = createDockerClientMock({
             createContainer: createContainerStub,
@@ -242,6 +246,7 @@ suite("DAB Container", () => {
             expect(result.success).to.be.false;
             expect(result.error).to.include("Failed to start DAB container");
             expect(result.fullErrorText).to.equal("Container exited immediately");
+            expect(removeStub).to.have.been.calledOnceWith({ force: true });
         } finally {
             fs.unlinkSync(configFilePath);
             fs.rmdirSync(tempDir);

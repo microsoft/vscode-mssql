@@ -146,6 +146,7 @@ export async function startDabDockerContainer(
     port: number,
     configFilePath: string,
 ): Promise<DockerCommandParams> {
+    let container: Dockerode.Container | undefined;
     try {
         dockerLogger.info(
             `Starting DAB container: ${containerName} on port ${port} with config ${configFilePath}`,
@@ -171,7 +172,7 @@ export async function startDabDockerContainer(
             },
         };
 
-        const container = await dockerClient.createContainer(createContainerOptions);
+        container = await dockerClient.createContainer(createContainerOptions);
 
         // Copy config file into the container instead of bind-mounting
         // This allows the temp file to be deleted after container creation
@@ -203,6 +204,12 @@ export async function startDabDockerContainer(
         };
     } catch (e) {
         dockerLogger.error(`Failed to start DAB container: ${getErrorMessage(e)}`);
+        // Remove a container that was created but never started so a retry can reuse the name.
+        await container?.remove({ force: true }).catch((removeError: unknown) => {
+            dockerLogger.error(
+                `Failed to remove DAB container ${containerName} after a failed start: ${getErrorMessage(removeError)}`,
+            );
+        });
         return {
             success: false,
             error: LocalContainers.dabStartContainerError,

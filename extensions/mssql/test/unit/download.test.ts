@@ -379,6 +379,54 @@ suite("ServiceDownloadProvider Tests", () => {
         }
     });
 
+    test("downloadAndInstallService restores the previous install when the new one cannot be moved into place", async () => {
+        const installRoot = path.join(__dirname, "testServiceRestoreInstall");
+        const installDirectory = path.join(installRoot, "Windows");
+        await fs.rm(installRoot, { recursive: true, force: true });
+        try {
+            await fs.mkdir(installDirectory, { recursive: true });
+            await fs.writeFile(path.join(installDirectory, "previous.dll"), "");
+            config.getSqlToolsInstallDirectory.returns(installDirectory);
+            config.getSqlToolsConfigValue
+                .withArgs("downloadFileNames")
+                .returns({ Windows_64: "fileName" });
+            config.getSqlToolsServiceDownloadUrl.returns("baseDownloadUrl/{#fileName#}");
+            config.getSqlToolsPackageVersion.returns("1.0.0");
+            testDownloadHelper.downloadFile.resolves();
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+            });
+            const lockedError = new Error("locked");
+            const realRename = fs.rename;
+            sandbox.stub(fs, "rename").callsFake(async (source, destination) => {
+                if (source === `${installDirectory}.installing`) {
+                    throw lockedError;
+                }
+                return realRename(source, destination);
+            });
+            const downloadProvider = new ServiceDownloadProvider(
+                config,
+                testLogger,
+                statusView,
+                testDownloadHelper,
+                testDecompressProvider,
+            );
+
+            let installError: unknown;
+            try {
+                await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+            } catch (err) {
+                installError = err;
+            }
+
+            expect(installError).to.equal(lockedError);
+            expect(await fs.readdir(installDirectory)).to.deep.equal(["previous.dll"]);
+            expect(await fs.readdir(installRoot)).to.deep.equal(["Windows"]);
+        } finally {
+            await fs.rm(installRoot, { recursive: true, force: true });
+        }
+    });
+
     test("downloadAndInstallService leaves no usable install when extraction fails partway", async () => {
         const installDirectory = path.join(__dirname, "testServiceFailedInstall");
         await fs.rm(installDirectory, { recursive: true, force: true });
