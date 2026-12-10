@@ -22,6 +22,7 @@ import { QueryResultWebviewController } from "./queryResultWebViewController";
 import store, { QueryResultSingletonStore } from "./singletonStore";
 import * as LocalizedConstants from "../constants/locConstants";
 import { formatXml } from "../utils/utils";
+import { prettyPrintCellText } from "../queryStudio/cellDocument";
 import { getLogger } from "../models/logger";
 
 export const MAX_VIEW_COLUMN = 9;
@@ -406,13 +407,10 @@ export function registerCommonRequestHandlers(
         } else if (payload.type === Constants.xml) {
             formattedText = formatXml(payload.content);
         } else if (payload.type === Constants.json) {
-            try {
-                // Parse and format the JSON string directly
-                const parsed = JSON.parse(formattedText);
-                formattedText = JSON.stringify(parsed, undefined, 2);
-            } catch {
-                // If parsing fails, use the original text
-            }
+            // Pretty-print the original text without routing numbers through
+            // JavaScript's JSON.parse/stringify, which drops decimal
+            // formatting ("9.00" -> "9") and bigint precision.
+            formattedText = prettyPrintCellText(formattedText, "json");
         }
         // Generate a unique but meaningful name
         let docName = `query-${Date.now()}`;
