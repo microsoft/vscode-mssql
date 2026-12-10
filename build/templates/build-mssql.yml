@@ -21,6 +21,38 @@ steps:
     displayName: MSSQL - Run tests
     workingDirectory: "$(Build.SourcesDirectory)"
 
+  # DIAGNOSTIC ONLY: collect SQL Tools Service install layout and test-host logs.
+  - bash: |
+      set +e
+      svc="$(Build.SourcesDirectory)/extensions/mssql/sqltoolsservice"
+      echo "===== SQL Tools Service install layout ====="
+      for d in "$svc"/*/*; do
+        echo "--- $d: $(find "$d" -type f | wc -l) files, $(du -sh "$d" | cut -f1)"
+        ls -la "$d"/MicrosoftSqlToolsServiceLayer* "$d"/SqlToolsResourceProviderService* 2>&1
+      done
+      out="$(Build.ArtifactStagingDirectory)/tar-v8-diag"
+      mkdir -p "$out"
+      for u in /tmp/vsc-mssql-* /tmp/vsc-sqlproj-*; do
+        [ -d "$u/logs" ] || continue
+        name="$(basename "$u")"
+        cp -R "$u/logs" "$out/$name" 2>/dev/null
+        find "$u/logs" -type f \( -iname '*mssql*' -o -iname '*SQL Tools*' -o -iname 'sqltools*' -o -iname 'resourceprovider*' -o -iname 'exthost.log' \) -print0 |
+          while IFS= read -r -d '' f; do
+            echo "===== $f ====="
+            tail -n 400 "$f"
+          done
+      done
+      exit 0
+    displayName: MSSQL - DIAGNOSTIC dump service logs
+    condition: succeededOrFailed()
+
+  - task: PublishPipelineArtifact@1
+    displayName: MSSQL - DIAGNOSTIC publish service logs
+    inputs:
+      targetPath: "$(Build.ArtifactStagingDirectory)/tar-v8-diag"
+      artifact: tar-v8-diag-$(System.JobAttempt)
+    condition: succeededOrFailed()
+
   - task: PublishTestResults@2
     displayName: MSSQL - Publish test results
     inputs:

@@ -14,11 +14,8 @@ const userDataDirs = [
     fs.mkdtempSync(path.join(tmpBaseDir, "vsc-mssql-")),
     fs.mkdtempSync(path.join(tmpBaseDir, "vsc-sqlproj-")),
 ];
-process.on("exit", () => {
-    for (const userDataDir of userDataDirs) {
-        fs.rmSync(userDataDir, { recursive: true, force: true });
-    }
-});
+// DIAGNOSTIC ONLY: keep user-data dirs so CI can collect extension and SQL Tools Service logs.
+console.log(`[tar-v8-diag] test user-data dirs: ${userDataDirs.join(", ")}`);
 
 export default defineConfig({
     tests: [
@@ -41,7 +38,7 @@ export default defineConfig({
             // unit tests that stub process-global VS Code APIs.
             files: "out/test/unit/databaseProjects/**/*.test.js",
             version: "insiders",
-            launchArgs: ["--user-data-dir", userDataDirs[1]],
+            launchArgs: ["--user-data-dir", userDataDirs[1], "--log", "ms-mssql.mssql:trace"],
             env: {
                 VSCODE_LOG_LEVEL: "error",
             },
