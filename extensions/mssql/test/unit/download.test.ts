@@ -49,6 +49,13 @@ async function writeRequiredServiceFiles(
     );
 }
 
+async function pathExists(filePath: string): Promise<boolean> {
+    return fs.access(filePath).then(
+        () => true,
+        () => false,
+    );
+}
+
 suite("ServiceDownloadProvider Tests", () => {
     let sandbox: sinon.SinonSandbox;
     let config: sinon.SinonStubbedInstance<ConfigUtils>;
@@ -332,6 +339,87 @@ suite("ServiceDownloadProvider Tests", () => {
 
         expect(testDownloadHelper.downloadFile).to.have.been.calledWith(fixture.downloadUrl);
         expect(testDecompressProvider.decompress).to.have.been.called;
+    });
+
+    test("downloadAndInstallService replaces a partial install only after extraction succeeds", async () => {
+        const installDirectory = path.join(__dirname, "testServiceAtomicInstall");
+        await fs.rm(installDirectory, { recursive: true, force: true });
+        try {
+            await fs.mkdir(installDirectory, { recursive: true });
+            await fs.writeFile(path.join(installDirectory, "stale.dll"), "");
+            config.getSqlToolsInstallDirectory.returns(installDirectory);
+            config.getSqlToolsConfigValue
+                .withArgs("downloadFileNames")
+                .returns({ Windows_64: "fileName" });
+            config.getSqlToolsServiceDownloadUrl.returns("baseDownloadUrl/{#fileName#}");
+            config.getSqlToolsPackageVersion.returns("1.0.0");
+            testDownloadHelper.downloadFile.resolves();
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                expect(pkg.installPath).to.not.equal(installDirectory);
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+            });
+            const downloadProvider = new ServiceDownloadProvider(
+                config,
+                testLogger,
+                statusView,
+                testDownloadHelper,
+                testDecompressProvider,
+            );
+
+            await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+
+            expect(await fs.readdir(installDirectory)).to.have.members([
+                "MicrosoftSqlToolsServiceLayer.exe",
+                "SqlToolsResourceProviderService.exe",
+            ]);
+            expect(await pathExists(`${installDirectory}.installing`)).to.be.false;
+        } finally {
+            await fs.rm(installDirectory, { recursive: true, force: true });
+            await fs.rm(`${installDirectory}.installing`, { recursive: true, force: true });
+        }
+    });
+
+    test("downloadAndInstallService leaves no usable install when extraction fails partway", async () => {
+        const installDirectory = path.join(__dirname, "testServiceFailedInstall");
+        await fs.rm(installDirectory, { recursive: true, force: true });
+        try {
+            config.getSqlToolsInstallDirectory.returns(installDirectory);
+            config.getSqlToolsConfigValue
+                .withArgs("downloadFileNames")
+                .returns({ Windows_64: "fileName" });
+            config.getSqlToolsServiceDownloadUrl.returns("baseDownloadUrl/{#fileName#}");
+            config.getSqlToolsPackageVersion.returns("1.0.0");
+            testDownloadHelper.downloadFile.resolves();
+            const extractionError = new Error("extraction interrupted");
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+                throw extractionError;
+            });
+            const downloadProvider = new ServiceDownloadProvider(
+                config,
+                testLogger,
+                statusView,
+                testDownloadHelper,
+                testDecompressProvider,
+            );
+
+            let installError: unknown;
+            try {
+                await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+            } catch (err) {
+                installError = err;
+            }
+
+            expect(installError).to.equal(extractionError);
+
+            expect(await downloadProvider.tryGetInstallDirectory(Runtime.Windows_64)).to.be
+                .undefined;
+            expect(await pathExists(`${installDirectory}.installing`)).to.be.false;
+            expect(statusView.serviceInstalled).to.not.have.been.called;
+        } finally {
+            await fs.rm(installDirectory, { recursive: true, force: true });
+            await fs.rm(`${installDirectory}.installing`, { recursive: true, force: true });
+        }
     });
 
     // @cssuh 10/22 - commented this test because it was throwing some random undefined errors

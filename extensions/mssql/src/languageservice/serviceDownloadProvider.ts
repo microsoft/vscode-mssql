@@ -226,10 +226,31 @@ export default class ServiceDownloadProvider {
         });
     }
 
+    /**
+     * Extracts the package into a staging directory and moves it into the install directory only
+     * after extraction succeeds, so an interrupted or failed extraction is never mistaken for a
+     * complete installation.
+     */
     private async decompressAndInstallPackage(pkg: IPackage): Promise<void> {
         this._logger.info("Installing ...");
         this._statusView.installingService();
-        await this._decompressProvider.decompress(pkg, this._logger);
+
+        const installDirectory = pkg.installPath;
+        const stagingDirectory = `${installDirectory}.installing`;
+        await fs.rm(stagingDirectory, { recursive: true, force: true });
+        await fs.mkdir(stagingDirectory, { recursive: true });
+        try {
+            await this._decompressProvider.decompress(
+                { ...pkg, installPath: stagingDirectory },
+                this._logger,
+            );
+            await fs.rm(installDirectory, { recursive: true, force: true });
+            await fs.rename(stagingDirectory, installDirectory);
+        } catch (err) {
+            await fs.rm(stagingDirectory, { recursive: true, force: true }).catch(() => undefined);
+            throw err;
+        }
+
         this._statusView.serviceInstalled();
     }
 }
