@@ -546,6 +546,39 @@ suite("ServiceDownloadProvider Tests", () => {
         }
     });
 
+    test("downloadAndInstallService keeps a concurrent install and discards its backup of the previous install", async () => {
+        const installRoot = path.join(__dirname, "testServiceConcurrentCommitWithBackup");
+        const installDirectory = path.join(installRoot, "Windows");
+        await fs.rm(installRoot, { recursive: true, force: true });
+        try {
+            await fs.mkdir(installDirectory, { recursive: true });
+            await fs.writeFile(path.join(installDirectory, "previous.dll"), "");
+            const downloadProvider = configureWindowsInstall(installDirectory);
+            testDecompressProvider.decompress.callsFake(async (pkg) => {
+                await writeRequiredServiceFiles(pkg.installPath!, Runtime.Windows_64);
+            });
+            const realRename = fs.rename;
+            sandbox.stub(fs, "rename").callsFake(async (source, destination) => {
+                if (String(source).startsWith(`${installDirectory}.installing-`)) {
+                    await fs.mkdir(installDirectory, { recursive: true });
+                    await writeRequiredServiceFiles(installDirectory, Runtime.Windows_64);
+                    await fs.writeFile(path.join(installDirectory, "other-installer.txt"), "");
+                    throw Object.assign(new Error("directory not empty"), { code: "ENOTEMPTY" });
+                }
+                return realRename(source, destination);
+            });
+
+            await downloadProvider.downloadAndInstallService(Runtime.Windows_64);
+
+            expect(await fs.readdir(installDirectory)).to.include("other-installer.txt");
+            expect(await fs.readdir(installDirectory)).to.not.include("previous.dll");
+            expect(await fs.readdir(installRoot)).to.deep.equal(["Windows"]);
+            expect(statusView.serviceInstalled).to.have.been.calledOnce;
+        } finally {
+            await fs.rm(installRoot, { recursive: true, force: true });
+        }
+    });
+
     test("downloadAndInstallService leaves no usable install when extraction fails partway", async () => {
         const installDirectory = path.join(__dirname, "testServiceFailedInstall");
         await fs.rm(installDirectory, { recursive: true, force: true });

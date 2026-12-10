@@ -329,17 +329,18 @@ export default class ServiceDownloadProvider {
         try {
             await fs.rename(stagingDirectory, installDirectory);
         } catch (err) {
-            if (hasBackup) {
-                await fs.rename(backupDirectory, installDirectory).catch(() => undefined);
-            } else if (await this.hasExpectedServiceFiles(installDirectory, platform)) {
-                // Installs are committed whole, so an install that appeared during this commit
-                // came from a concurrent installer and is complete.
+            // The previous install was moved aside, so an install present now was committed whole
+            // by a concurrent installer and is complete.
+            if (await this.hasExpectedServiceFiles(installDirectory, platform)) {
                 this._logger.debug(
                     `Using SQL Tools Service installed concurrently at ${installDirectory}`,
                 );
-                return;
+            } else {
+                if (hasBackup) {
+                    await fs.rename(backupDirectory, installDirectory).catch(() => undefined);
+                }
+                throw err;
             }
-            throw err;
         }
 
         if (hasBackup) {
