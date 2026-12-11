@@ -53,7 +53,7 @@ suite("SqlCodeLensProvider Tests", () => {
         });
         statusView = sandbox.createStubInstance(StatusView);
         Object.defineProperty(statusView, "onDidChangeSqlCmdMode", { value: modeChanged.event });
-        statusView.getSqlCmdMode.returns(false);
+        statusView.getSqlCmdMode.returns(Constants.SqlCmdMode.Off);
 
         getConnectionById = sandbox.stub().resolves(undefined);
         sandbox.stub(connectionManager, "connectionStore").get(() => ({
@@ -332,29 +332,44 @@ suite("SqlCodeLensProvider Tests", () => {
             .empty;
     });
 
-    test("shows the SQLCMD icon and mode and targets the requested document URI", async () => {
-        getSetting
-            .withArgs(Constants.configShowActiveConnectionAsCodeLensSuggestion)
-            .returns(false);
-        getSetting.withArgs(Constants.configQueryCodeLensShowSqlCmdMode).returns(true);
-        statusView.getSqlCmdMode.withArgs(document.uri.toString()).returns(true);
+    for (const [mode, label] of [
+        [Constants.SqlCmdMode.Off, LocalizedConstants.StatusBar.sqlCmdModeOffLabel],
+        [Constants.SqlCmdMode.On, LocalizedConstants.StatusBar.sqlCmdModeOnLabel],
+        [Constants.SqlCmdMode.Auto, LocalizedConstants.StatusBar.sqlCmdModeAutoLabel],
+    ] as const) {
+        test(`shows SQLCMD mode ${mode} and targets the requested document URI`, async () => {
+            getSetting
+                .withArgs(Constants.configShowActiveConnectionAsCodeLensSuggestion)
+                .returns(false);
+            getSetting.withArgs(Constants.configQueryCodeLensShowSqlCmdMode).returns(true);
+            statusView.getSqlCmdMode.withArgs(document.uri.toString()).returns(mode);
 
-        const lenses = await provider.provideCodeLenses(document, {} as vscode.CancellationToken);
+            const lenses = await provider.provideCodeLenses(
+                document,
+                {} as vscode.CancellationToken,
+            );
 
-        expect(lenses[0].command).to.deep.equal({
-            title: `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOnLabel}`,
-            command: Constants.cmdToggleSqlCmd,
-            arguments: [document.uri],
+            expect(lenses[0].command).to.deep.equal({
+                title: `$(symbol-variable) ${label}`,
+                tooltip:
+                    mode === Constants.SqlCmdMode.Auto
+                        ? LocalizedConstants.StatusBar.sqlCmdModeAutoTooltip
+                        : undefined,
+                command: Constants.cmdToggleSqlCmd,
+                arguments: [document.uri],
+            });
+            statusView.getSqlCmdMode
+                .withArgs(document.uri.toString())
+                .returns(Constants.SqlCmdMode.Off);
+            const updatedLenses = await provider.provideCodeLenses(
+                document,
+                {} as vscode.CancellationToken,
+            );
+            expect(updatedLenses[0].command?.title).to.equal(
+                `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOffLabel}`,
+            );
         });
-        statusView.getSqlCmdMode.withArgs(document.uri.toString()).returns(false);
-        const updatedLenses = await provider.provideCodeLenses(
-            document,
-            {} as vscode.CancellationToken,
-        );
-        expect(updatedLenses[0].command?.title).to.equal(
-            `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOffLabel}`,
-        );
-    });
+    }
 
     test("does not add either lens to notebook cells", async () => {
         getSetting.withArgs(Constants.configQueryCodeLensShowSqlCmdMode).returns(true);

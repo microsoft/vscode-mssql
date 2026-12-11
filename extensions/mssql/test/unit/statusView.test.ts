@@ -158,25 +158,31 @@ suite("Status View Tests", () => {
             } as unknown as vscode.WorkspaceConfiguration);
         });
 
-        function expectInitialSqlCmdMode(expected: boolean): void {
+        const sqlCmdModeLabels = {
+            [Constants.SqlCmdMode.Off]: LocalizedConstants.StatusBar.sqlCmdModeOffLabel,
+            [Constants.SqlCmdMode.On]: LocalizedConstants.StatusBar.sqlCmdModeOnLabel,
+            [Constants.SqlCmdMode.Auto]: LocalizedConstants.StatusBar.sqlCmdModeAutoLabel,
+        };
+
+        function expectSqlCmdMode(statusView: StatusView, expected: Constants.SqlCmdMode): void {
+            expect(statusView.getSqlCmdMode(fileUri)).to.equal(expected);
+            expect(statusView["getStatusBar"](fileUri).sqlCmdMode.text).to.equal(
+                `$(symbol-variable) ${sqlCmdModeLabels[expected]}`,
+            );
+        }
+
+        function expectInitialSqlCmdMode(expected: Constants.SqlCmdMode): void {
             const statusView = new StatusView();
 
             statusView.sqlCmdModeChanged(fileUri);
 
-            expect(statusView.getSqlCmdMode(fileUri)).to.equal(expected);
-            expect(statusView["getStatusBar"](fileUri).sqlCmdMode.text).to.equal(
-                `$(symbol-variable) ${
-                    expected
-                        ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
-                        : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
-                }`,
-            );
+            expectSqlCmdMode(statusView, expected);
             statusView.dispose();
         }
 
         test("editors start with SQLCMD mode on when defaultSqlCmdMode is enabled", () => {
             defaultSqlCmdMode = Constants.DefaultSqlCmdMode.Enabled;
-            expectInitialSqlCmdMode(true);
+            expectInitialSqlCmdMode(Constants.SqlCmdMode.On);
         });
 
         test("SQLCMD mode initializes when the file URI cannot be parsed", () => {
@@ -187,7 +193,9 @@ suite("Status View Tests", () => {
             try {
                 statusView.sqlCmdModeChanged(typicalConnectionUri);
 
-                expect(statusView.getSqlCmdMode(typicalConnectionUri)).to.be.true;
+                expect(statusView.getSqlCmdMode(typicalConnectionUri)).to.equal(
+                    Constants.SqlCmdMode.On,
+                );
                 expect(statusView["getStatusBar"](typicalConnectionUri).sqlCmdMode.text).to.equal(
                     `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOnLabel}`,
                 );
@@ -198,30 +206,56 @@ suite("Status View Tests", () => {
 
         test("editors start with SQLCMD mode off when defaultSqlCmdMode is disabled", () => {
             defaultSqlCmdMode = Constants.DefaultSqlCmdMode.Disabled;
-            expectInitialSqlCmdMode(false);
+            expectInitialSqlCmdMode(Constants.SqlCmdMode.Off);
         });
 
         test("editors start with SQLCMD mode off when defaultSqlCmdMode is not set", () => {
-            expectInitialSqlCmdMode(false);
+            expectInitialSqlCmdMode(Constants.SqlCmdMode.Off);
         });
 
         test("editors start with SQLCMD mode off when defaultSqlCmdMode is unrecognized", () => {
             defaultSqlCmdMode = "detect";
-            expectInitialSqlCmdMode(false);
+            expectInitialSqlCmdMode(Constants.SqlCmdMode.Off);
         });
 
-        test("connection state changes preserve the editor's SQLCMD mode", () => {
+        test("editors start with SQLCMD mode auto when defaultSqlCmdMode is auto", () => {
+            defaultSqlCmdMode = Constants.DefaultSqlCmdMode.Auto;
+            expectInitialSqlCmdMode(Constants.SqlCmdMode.Auto);
+        });
+
+        test("SQLCMD mode auto shows its tooltip", () => {
             const statusView = new StatusView();
-            statusView.sqlCmdModeChanged(fileUri, true);
 
-            statusView.setNotConnected(fileUri);
+            statusView.sqlCmdModeChanged(fileUri, Constants.SqlCmdMode.Auto);
 
-            expect(statusView.getSqlCmdMode(fileUri)).to.be.true;
-            expect(statusView["getStatusBar"](fileUri).sqlCmdMode.text).to.equal(
-                `$(symbol-variable) ${LocalizedConstants.StatusBar.sqlCmdModeOnLabel}`,
+            expect(statusView["getStatusBar"](fileUri).sqlCmdMode.tooltip).to.equal(
+                LocalizedConstants.StatusBar.sqlCmdModeAutoTooltip,
             );
             statusView.dispose();
         });
+
+        test("SQLCMD mode can change from auto to an explicit mode", () => {
+            defaultSqlCmdMode = Constants.DefaultSqlCmdMode.Auto;
+            const statusView = new StatusView();
+
+            statusView.sqlCmdModeChanged(fileUri, Constants.SqlCmdMode.Off);
+
+            expectSqlCmdMode(statusView, Constants.SqlCmdMode.Off);
+            expect(statusView["getStatusBar"](fileUri).sqlCmdMode.tooltip).to.be.undefined;
+            statusView.dispose();
+        });
+
+        for (const sqlCmdMode of Object.values(Constants.SqlCmdMode)) {
+            test(`connection state changes preserve SQLCMD mode ${sqlCmdMode}`, () => {
+                const statusView = new StatusView();
+                statusView.sqlCmdModeChanged(fileUri, sqlCmdMode);
+
+                statusView.setNotConnected(fileUri);
+
+                expectSqlCmdMode(statusView, sqlCmdMode);
+                statusView.dispose();
+            });
+        }
 
         test("notifies lenses of per-document mode changes but not status-only refreshes", () => {
             const statusView = new StatusView();
@@ -230,32 +264,26 @@ suite("Status View Tests", () => {
 
             statusView.sqlCmdModeChanged(fileUri);
             expect(changed).not.to.have.been.called;
-            statusView.sqlCmdModeChanged(fileUri, true);
+            statusView.sqlCmdModeChanged(fileUri, Constants.SqlCmdMode.Auto);
             expect(changed).to.have.been.calledWith(fileUri);
             changed.resetHistory();
             statusView.setNotConnected(fileUri);
             expect(changed).not.to.have.been.called;
-            statusView.sqlCmdModeChanged("file:///other.sql", true);
+            statusView.sqlCmdModeChanged("file:///other.sql", Constants.SqlCmdMode.On);
             expect(changed).to.have.been.calledWith("file:///other.sql");
-            expect(statusView.getSqlCmdMode(fileUri)).to.equal(true);
+            expect(statusView.getSqlCmdMode(fileUri)).to.equal(Constants.SqlCmdMode.Auto);
             statusView.dispose();
         });
 
         test("keeps a single SQLCMD icon through mode updates and status refreshes", () => {
             const statusView = new StatusView();
             try {
-                for (const enabled of [true, false]) {
-                    statusView.sqlCmdModeChanged(fileUri, enabled);
+                for (const mode of Object.values(Constants.SqlCmdMode)) {
+                    statusView.sqlCmdModeChanged(fileUri, mode);
                     statusView.sqlCmdModeChanged(fileUri);
 
                     const item = statusView["getStatusBar"](fileUri).sqlCmdMode;
-                    expect(item.text).to.equal(
-                        `$(symbol-variable) ${
-                            enabled
-                                ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
-                                : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
-                        }`,
-                    );
+                    expect(item.text).to.equal(`$(symbol-variable) ${sqlCmdModeLabels[mode]}`);
                     expect(item.command).to.equal(Constants.cmdToggleSqlCmd);
                 }
             } finally {

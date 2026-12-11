@@ -190,7 +190,7 @@
         "shallow-equal": "^3.1.0",
         "sql-core": "file:../../packages/sql-core",
         "strip-json-comments": "^5.0.1",
-        "tar": "^7.5.21",
+        "tar": "^8.0.2",
         "tmp": "^0.2.7",
         "vscode-jsonrpc": "^9.0.0",
         "vscode-languageclient": "10.0.0",
@@ -4085,11 +4085,13 @@
                         "default": "disabled",
                         "enum": [
                             "disabled",
-                            "enabled"
+                            "enabled",
+                            "auto"
                         ],
                         "enumDescriptions": [
                             "%mssql.query.defaultSqlCmdMode.disabled.description%",
-                            "%mssql.query.defaultSqlCmdMode.enabled.description%"
+                            "%mssql.query.defaultSqlCmdMode.enabled.description%",
+                            "%mssql.query.defaultSqlCmdMode.auto.description%"
                         ],
                         "description": "%mssql.query.defaultSqlCmdMode.description%",
                         "scope": "resource"

@@ -640,32 +640,40 @@ suite("SqlOutputProvider Tests using mocks", () => {
     });
 
     test("setSqlCmdMode should do nothing if no queryRunner exists", () => {
-        expect(() => contentProvider.setSqlCmdMode("test_uri", true)).to.not.throw();
+        expect(() =>
+            contentProvider.setSqlCmdMode("test_uri", Constants.SqlCmdMode.On),
+        ).to.not.throw();
         expect(contentProvider.getQueryRunner("test_uri")).to.be.undefined;
     });
 
-    test("setSqlCmdMode should update the existing queryRunner", () => {
-        const queryRunner = { isSqlCmd: false } as QueryRunner;
-        contentProvider.setResultsMap = new Map([
-            ["test_uri", { queryRunner } as QueryRunnerState],
-        ]);
+    for (const sqlCmdMode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
+        test(`setSqlCmdMode ${sqlCmdMode} should update the existing queryRunner`, () => {
+            const queryRunner = {} as QueryRunner;
+            contentProvider.setResultsMap = new Map([
+                ["test_uri", { queryRunner } as QueryRunnerState],
+            ]);
 
-        contentProvider.setSqlCmdMode("test_uri", true);
+            contentProvider.setSqlCmdMode("test_uri", sqlCmdMode);
 
-        expect(queryRunner.isSqlCmd).to.be.true;
-    });
+            expect(queryRunner.sqlCmdMode).to.equal(sqlCmdMode);
+        });
 
-    test("createQueryRunner should initialize SQLCMD mode from the status view", async () => {
-        statusView.getSqlCmdMode.withArgs(testUri).returns(true);
+        test(`createQueryRunner should initialize SQLCMD mode ${sqlCmdMode} from the status view`, async () => {
+            statusView.getSqlCmdMode.withArgs(testUri).returns(sqlCmdMode);
 
-        const queryRunner = await contentProvider.createQueryRunner(
-            statusViewInstance,
-            testUri,
-            testUri,
-        );
+            const queryRunner = await contentProvider.createQueryRunner(
+                statusViewInstance,
+                testUri,
+                testUri,
+            );
 
-        expect(queryRunner?.isSqlCmd).to.be.true;
-    });
+            expect(queryRunner?.sqlCmdMode).to.equal(sqlCmdMode);
+        });
+    }
 
     test("Test queryResultsMap getters and setters", () => {
         let queryResultsMap = contentProvider.getResultsMap;

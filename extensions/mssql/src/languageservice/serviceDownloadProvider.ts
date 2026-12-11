@@ -5,6 +5,7 @@
 
 import * as path from "path";
 import * as tmp from "tmp";
+import { randomUUID } from "crypto";
 import { Runtime, getRuntimeDisplayName } from "../models/platform";
 import {
     IConfigUtils,
@@ -18,6 +19,18 @@ import * as fs from "fs/promises";
 import { ILogger } from "../sharedInterfaces/logger";
 import DownloadHelper from "./downloadHelper";
 import { getServiceExecutablePath, ServiceExecutable } from "./serviceExecutablePaths";
+
+const stagingDirectorySuffix = ".installing-";
+const installsInProgress = new Map<string, Promise<void>>();
+
+function isProcessRunning(pid: number): boolean {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (err) {
+        return (err as NodeJS.ErrnoException).code === "EPERM";
+    }
+}
 
 /*
  * Service Download Provider class which handles downloading the SQL tools service.
@@ -158,7 +171,7 @@ export default class ServiceDownloadProvider {
             await this._downloadHelper.downloadFile(pkg.url, pkg, this._logger, this._statusView);
             this._logger.debug(`Downloaded to ${pkg.tmpFile.name}...`);
             this._logger.info(" Done!");
-            await this.decompressAndInstallPackage(pkg);
+            await this.decompressAndInstallPackage(pkg, platform);
         } catch (err) {
             this._logger.info(`[ERROR] ${err}`);
             throw err;
@@ -192,7 +205,7 @@ export default class ServiceDownloadProvider {
         try {
             await fs.copyFile(packagePath, pkg.tmpFile.name);
             this._logger.debug(`Copied package to ${pkg.tmpFile.name}...`);
-            await this.decompressAndInstallPackage(pkg);
+            await this.decompressAndInstallPackage(pkg, platform);
         } catch (err) {
             this._logger.info(`[ERROR] ${err}`);
             throw err;
@@ -226,10 +239,112 @@ export default class ServiceDownloadProvider {
         });
     }
 
-    private async decompressAndInstallPackage(pkg: IPackage): Promise<void> {
+    /**
+     * Installs a downloaded package. Installs into the same directory are serialized within this
+     * process; installs from other processes are isolated by unique staging directories.
+     */
+    private async decompressAndInstallPackage(pkg: IPackage, platform: Runtime): Promise<void> {
+        const installDirectory = pkg.installPath;
+        const previousInstall = installsInProgress.get(installDirectory) ?? Promise.resolve();
+        const install = previousInstall.then(() => this.stageAndCommitPackage(pkg, platform));
+        const queueTail = install.catch(() => undefined);
+        installsInProgress.set(installDirectory, queueTail);
+        try {
+            await install;
+        } finally {
+            if (installsInProgress.get(installDirectory) === queueTail) {
+                installsInProgress.delete(installDirectory);
+            }
+        }
+    }
+
+    /**
+     * Extracts the package into a staging directory and moves it into the install directory only
+     * after extraction succeeds, so an interrupted or failed extraction is never mistaken for a
+     * complete installation.
+     */
+    private async stageAndCommitPackage(pkg: IPackage, platform: Runtime): Promise<void> {
         this._logger.info("Installing ...");
         this._statusView.installingService();
-        await this._decompressProvider.decompress(pkg, this._logger);
+
+        const installDirectory = pkg.installPath;
+        await this.removeAbandonedStagingDirectories(installDirectory);
+        const stagingDirectory = `${installDirectory}${stagingDirectorySuffix}${process.pid}-${randomUUID()}`;
+        await fs.mkdir(stagingDirectory, { recursive: true });
+        try {
+            await this._decompressProvider.decompress(
+                { ...pkg, installPath: stagingDirectory },
+                this._logger,
+            );
+            await this.replaceInstallDirectory(stagingDirectory, installDirectory, platform);
+        } finally {
+            await fs.rm(stagingDirectory, { recursive: true, force: true }).catch(() => undefined);
+        }
+
         this._statusView.serviceInstalled();
+    }
+
+    /**
+     * Removes staging directories left behind by installs whose process has exited.
+     */
+    private async removeAbandonedStagingDirectories(installDirectory: string): Promise<void> {
+        const parentDirectory = path.dirname(installDirectory);
+        const stagingPrefix = `${path.basename(installDirectory)}${stagingDirectorySuffix}`;
+        const entries = await fs.readdir(parentDirectory).catch((): string[] => []);
+        for (const entry of entries) {
+            if (!entry.startsWith(stagingPrefix)) {
+                continue;
+            }
+            const ownerPid = Number.parseInt(entry.slice(stagingPrefix.length), 10);
+            if (Number.isInteger(ownerPid) && isProcessRunning(ownerPid)) {
+                continue;
+            }
+            await fs
+                .rm(path.join(parentDirectory, entry), { recursive: true, force: true })
+                .catch(() => undefined);
+        }
+    }
+
+    /**
+     * Moves a fully extracted staging directory into the install directory, restoring the previous
+     * install directory if the move fails. If another process completed an install first, that
+     * install is kept.
+     */
+    private async replaceInstallDirectory(
+        stagingDirectory: string,
+        installDirectory: string,
+        platform: Runtime,
+    ): Promise<void> {
+        const backupDirectory = `${installDirectory}.old-${randomUUID()}`;
+        const hasBackup = await fs.rename(installDirectory, backupDirectory).then(
+            () => true,
+            (err: NodeJS.ErrnoException) => {
+                if (err.code === "ENOENT") {
+                    return false;
+                }
+                throw err;
+            },
+        );
+
+        try {
+            await fs.rename(stagingDirectory, installDirectory);
+        } catch (err) {
+            // The previous install was moved aside, so an install present now was committed whole
+            // by a concurrent installer and is complete.
+            if (await this.hasExpectedServiceFiles(installDirectory, platform)) {
+                this._logger.debug(
+                    `Using SQL Tools Service installed concurrently at ${installDirectory}`,
+                );
+            } else {
+                if (hasBackup) {
+                    await fs.rename(backupDirectory, installDirectory).catch(() => undefined);
+                }
+                throw err;
+            }
+        }
+
+        if (hasBackup) {
+            await fs.rm(backupDirectory, { recursive: true, force: true }).catch(() => undefined);
+        }
     }
 }

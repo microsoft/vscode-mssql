@@ -103,23 +103,20 @@ export default class DecompressProvider implements IDecompressProvider {
         });
     }
 
-    private decompressTar(pkg: IPackage, logger: ILogger): Promise<void> {
+    private async decompressTar(pkg: IPackage, logger: ILogger): Promise<void> {
         let totalFiles = 0;
-        return DecompressTar.extract(
-            {
-                file: pkg.tmpFile.name,
-                cwd: pkg.installPath,
-                onentry: () => {
-                    totalFiles++;
-                },
-                onwarn: (warn) => {
-                    logger.warn(`[ERROR] ${warn}`);
-                },
+        await DecompressTar.extract({
+            file: pkg.tmpFile.name,
+            cwd: pkg.installPath,
+            strict: true,
+            onEntry: () => {
+                totalFiles++;
             },
-            () => {
-                logger.info(`Done! ${totalFiles} files unpacked.\n`);
+            onwarn: (warn) => {
+                logger.warn(`[ERROR] ${warn}`);
             },
-        );
+        });
+        logger.info(`Done! ${totalFiles} files unpacked.\n`);
     }
 
     public decompress(pkg: IPackage, logger: ILogger): Promise<void> {

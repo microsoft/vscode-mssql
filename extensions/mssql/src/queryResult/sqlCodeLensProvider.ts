@@ -77,13 +77,20 @@ export class SqlCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
             ? await this.provideConnectionCodeLenses(document)
             : [];
         if (config.get<boolean>(Constants.configQueryCodeLensShowSqlCmdMode, true)) {
+            const mode = this._statusView.getSqlCmdMode(document.uri.toString());
+            const label =
+                mode === Constants.SqlCmdMode.Auto
+                    ? LocalizedConstants.StatusBar.sqlCmdModeAutoLabel
+                    : mode === Constants.SqlCmdMode.On
+                      ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
+                      : LocalizedConstants.StatusBar.sqlCmdModeOffLabel;
             lenses.push(
                 new vscode.CodeLens(connectionCodeLensRange, {
-                    title: `$(symbol-variable) ${
-                        this._statusView.getSqlCmdMode(document.uri.toString())
-                            ? LocalizedConstants.StatusBar.sqlCmdModeOnLabel
-                            : LocalizedConstants.StatusBar.sqlCmdModeOffLabel
-                    }`,
+                    title: `$(symbol-variable) ${label}`,
+                    tooltip:
+                        mode === Constants.SqlCmdMode.Auto
+                            ? LocalizedConstants.StatusBar.sqlCmdModeAutoTooltip
+                            : undefined,
                     command: Constants.cmdToggleSqlCmd,
                     arguments: [document.uri],
                 }),
