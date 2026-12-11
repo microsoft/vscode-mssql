@@ -652,31 +652,20 @@ async function readSkillFiles(
 ): Promise<Map<string, Map<string, string>>> {
     const wanted = new Set(pluginNames);
     const files = new Map<string, Map<string, string>>();
-    const reads: Promise<void>[] = [];
     await tar.t({
         file: archivePath,
-        onReadEntry: (entry: tar.ReadEntry) => {
+        onEntry: async (entry: tar.ReadEntry) => {
             const match = SKILL_FILE_IN_ARCHIVE.exec(entry.path);
             if (entry.type !== "File" || !match || !wanted.has(match[1])) {
                 return;
             }
             const [, pluginName, skill] = match;
-            const chunks: Buffer[] = [];
-            reads.push(
-                new Promise((resolve, reject) => {
-                    entry.on("data", (chunk: Buffer) => chunks.push(chunk));
-                    entry.on("end", () => {
-                        const skills = files.get(pluginName) ?? new Map<string, string>();
-                        skills.set(skill, Buffer.concat(chunks).toString("utf8"));
-                        files.set(pluginName, skills);
-                        resolve();
-                    });
-                    entry.on("error", reject);
-                }),
-            );
+            const markdown = await entry.text();
+            const skills = files.get(pluginName) ?? new Map<string, string>();
+            skills.set(skill, markdown);
+            files.set(pluginName, skills);
         },
     });
-    await Promise.all(reads);
     return files;
 }
 
