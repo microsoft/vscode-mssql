@@ -240,6 +240,8 @@ export interface RequestSecurityTokenParams {
     provider: string;
     authority: string;
     resource: string;
+    /** Organization host derived by STS from the client's Dataverse connection target. */
+    dataverseHost?: string;
     scopes: string[];
     /** Entra account ID. Populated when STS is in RequestMfaTokenFromClient mode; absent for MSAL callers. */
     accountId?: string;

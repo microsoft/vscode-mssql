@@ -5534,6 +5534,7 @@
                     },
                     "mssql.customEnvironment": {
                         "type": "object",
+                        "restricted": true,
                         "description": "%mssql.customEnvironment%",
                         "default": null,
                         "properties": {

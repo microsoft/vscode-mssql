@@ -42,6 +42,7 @@ import {
     getUseMsalEntraMfaAuthConfig,
 } from "../azure/utils";
 import { serviceName } from "../azure/constants";
+import { getCloudProviderSettings } from "../azure/providerSettings";
 import { sendActionEvent, sendErrorEvent } from "extension-toolkit/vscode";
 import { TelemetryActions, TelemetryViews } from "../sharedInterfaces/telemetry";
 import { PrivatePreviewFeature, previewService } from "../previews/previewService";
@@ -740,12 +741,33 @@ export default class SqlToolsServiceClient {
         args.push("--parallel-message-processing-limit");
         args.push(String(100));
 
+        // STS also runs outside VS Code. Supply the cloud selected by this host explicitly.
+        // An incomplete custom cloud must still allow the service to start for SQL-password connections.
+        let sqlResource: string | undefined;
+        let dataverseSuffix: string | undefined;
+        try {
+            const cloud = getCloudProviderSettings();
+            sqlResource = cloud.settings.sqlResource?.endpoint;
+            dataverseSuffix = cloud.dataverse.dynamicsCrmDnsSuffix;
+        } catch (error) {
+            logger.warn(
+                `Unable to read the SQL authentication cloud settings: ${getErrorMessage(error)}`,
+            );
+        }
+
         // run the service host using dotnet.exe from the path
         return {
             command,
             args,
             transport: TransportKind.stdio,
-            options: { env: { ...process.env, ...getStsDiagEnvironment() } },
+            options: {
+                env: {
+                    ...process.env,
+                    ...getStsDiagEnvironment(),
+                    MSSQL_ENTRA_SQL_RESOURCE: sqlResource || "unconfigured",
+                    MSSQL_ENTRA_DATAVERSE_DNS_SUFFIX: dataverseSuffix ?? "",
+                },
+            },
         };
     }
 

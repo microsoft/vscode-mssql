@@ -644,7 +644,7 @@ suite("ConnectionManager Tests", () => {
             );
         });
 
-        test("Should acquire token for the resource specified by STS when one is supplied (e.g. Dynamics/Dataverse)", async () => {
+        test("Should acquire a token for the selected Dataverse organization", async () => {
             const expiresOn = Math.floor(Date.now() / 1000) + 3600;
             acquireTokenStub.resolves({ token: { token: "dataverse-token", expiresOn } });
 
@@ -652,6 +652,7 @@ suite("ConnectionManager Tests", () => {
                 accountId: "account-id",
                 tenantId: "tenant-id",
                 resource: "https://org6603e467.crm.dynamics.com/",
+                dataverseHost: "org6603e467.crm.dynamics.com",
                 provider: "",
                 authority: "",
                 scopes: [],
@@ -670,6 +671,28 @@ suite("ConnectionManager Tests", () => {
                 "tenant-id",
             );
         });
+
+        for (const [resource, dataverseHost] of [
+            ["https://management.azure.com/", undefined],
+            ["https://graph.microsoft.com/", "graph.microsoft.com"],
+            ["https://vault.azure.net/", undefined],
+            ["https://other.crm.dynamics.com/", "selected.crm.dynamics.com"],
+            ["https://selected.crm.dynamics.com/", undefined],
+        ]) {
+            test(`rejects ${resource} with target ${dataverseHost} before calling the broker`, async () => {
+                const result = await connectionManager["handleSecurityTokenRequest"]({
+                    resource,
+                    dataverseHost,
+                    accountId: "account-id",
+                    tenantId: "tenant-id",
+                    authority: "",
+                    provider: "Azure",
+                    scopes: [],
+                });
+                expect(result).to.deep.equal({ accountKey: "", token: "", expiresOn: 0 });
+                expect(acquireTokenStub).not.to.have.been.called;
+            });
+        }
 
         test("should return empty token on failure", async () => {
             acquireTokenStub.rejects(new Error("auth failed"));
