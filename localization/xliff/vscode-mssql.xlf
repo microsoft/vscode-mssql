@@ -13259,6 +13259,9 @@
     <trans-unit id="++CODE++a376f4b95da7d2693ee72fe3cf08dd0798dad371c880df2428c67aff5f7ee13c">
       <source xml:lang="en">The recent period is the time range at the top of the page.</source>
     </trans-unit>
+    <trans-unit id="++CODE++635838b7bfda97932e932008f5863485e9fecce40ff3fc29bb23c8a6476a0e43">
+      <source xml:lang="en">The requested token audience does not match the configured SQL resource or the selected Dataverse organization.</source>
+    </trans-unit>
     <trans-unit id="++CODE++19edb2921020d6d5903fd3e186755e4237736ae2697694fc51568c369a4f7263">
       <source xml:lang="en">The result data is no longer available in full. The export could not be completed.</source>
     </trans-unit>
