@@ -2201,7 +2201,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Ensuring Docker Desktop is running]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Docker デスクトップが実行されていることを確認する]]></Val>
+            <Val><![CDATA[Docker Desktop が実行されていることを確認する]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -26507,7 +26507,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Starting Docker Desktop]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Docker デスクトップを起動しています]]></Val>
+            <Val><![CDATA[Docker Desktop を起動しています]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
