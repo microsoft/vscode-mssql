@@ -53,6 +53,7 @@ import * as notebookController from "../../src/notebooks/sqlNotebookController";
 import * as notebookCopyOutput from "../../src/notebooks/notebookCopyOutputProvider";
 import * as deploymentController from "../../src/deployment/deploymentWebviewController";
 import type { ContainerConnectAdapter } from "../../src/deployment/containerConnectAdapter";
+import StatusView from "../../src/views/statusView";
 
 chai.use(sinonChai);
 
@@ -80,6 +81,7 @@ type MainControllerTestAccess = {
     initializeBackgroundTasks(): void;
     initializeRecentSqlFiles(): void;
     initializeAgentPlugins(): void;
+    onToggleSqlCmd(uri?: vscode.Uri): void;
 };
 
 function accessMainController(controller: MainController): MainControllerTestAccess {
@@ -287,7 +289,7 @@ suite("MainController Tests", function () {
         const testUri = "file:///test/query.sql";
         const document = { uri: vscode.Uri.parse(testUri) } as vscode.TextDocument;
         type ToggleSqlCmdAccess = {
-            onToggleSqlCmd(): void;
+            onToggleSqlCmd(uri?: vscode.Uri): void;
             _outputContentProvider: { setSqlCmdMode: sinon.SinonStub };
             _statusview: { getSqlCmdMode: sinon.SinonStub; sqlCmdModeChanged: sinon.SinonStub };
             _sqlCmdLanguageFlavorTracker: { update: sinon.SinonStub };
@@ -344,6 +346,48 @@ suite("MainController Tests", function () {
             );
             expect(controllerAccess._outputContentProvider.setSqlCmdMode).to.not.have.been.called;
             expect(controllerAccess._sqlCmdLanguageFlavorTracker.update).to.not.have.been.called;
+        });
+
+        for (const [currentMode, nextMode] of sqlCmdModeCycle) {
+            test(`toggles a nonactive SQL document from ${currentMode} without changing the active editor`, () => {
+                const target = createMockTextEditor("file:///other.sql").document;
+                sandbox.stub(vscode.workspace, "textDocuments").value([target]);
+                sandbox.stub(Utils, "isEditingSqlFile").returns(false);
+                controllerAccess._statusview.getSqlCmdMode
+                    .withArgs(target.uri.toString())
+                    .returns(currentMode);
+
+                controllerAccess.onToggleSqlCmd(target.uri);
+
+                expect(
+                    controllerAccess._outputContentProvider.setSqlCmdMode,
+                ).to.have.been.calledWith(target.uri.toString(), nextMode);
+                expect(controllerAccess._statusview.sqlCmdModeChanged).to.have.been.calledWith(
+                    target.uri.toString(),
+                    nextMode,
+                );
+                expect(
+                    controllerAccess._sqlCmdLanguageFlavorTracker.update,
+                ).to.have.been.calledWith(target, nextMode);
+                expect(
+                    controllerAccess._sqlCmdLanguageFlavorTracker.update,
+                ).not.to.have.been.calledWith(document, sinon.match.any);
+                expect(
+                    controllerAccess._outputContentProvider.setSqlCmdMode,
+                ).not.to.have.been.calledWith(testUri, sinon.match.any);
+            });
+        }
+
+        test("does not fall back to the active editor when a lens document has closed", () => {
+            sandbox.stub(vscode.workspace, "textDocuments").value([]);
+            sandbox.stub(Utils, "isEditingSqlFile").returns(true);
+
+            controllerAccess.onToggleSqlCmd(vscode.Uri.parse("file:///closed.sql"));
+
+            expect(messageBoxes.showWarningMessage).to.have.been.calledWith(
+                LocalizedConstants.msgOpenSqlFile,
+            );
+            expect(controllerAccess._sqlCmdLanguageFlavorTracker.update).not.to.have.been.called;
         });
     });
 
@@ -777,6 +821,9 @@ suite("MainController Tests", function () {
         setup(async () => {
             const controllerAccess = accessMainController(mainController);
             sandbox.stub(controllerAccess, "initialize").resolves(true);
+            const statusView = new StatusView();
+            controllerAccess._statusview = statusView;
+            context.subscriptions.push(statusView);
             sandbox.stub(controllerAccess, "initializeQueryHistory");
             sandbox.stub(controllerAccess, "initializeBackgroundTasks");
             sandbox.stub(controllerAccess, "initializeRecentSqlFiles");
@@ -803,6 +850,18 @@ suite("MainController Tests", function () {
                 .returns(disposable);
             sandbox.stub(vscode.workspace, "onDidChangeConfiguration").returns(disposable);
             await mainController.activate();
+        });
+
+        test("the SQLCMD command forwards a CodeLens document URI to the shared toggle handler", () => {
+            const toggle = sandbox.stub(accessMainController(mainController), "onToggleSqlCmd");
+            const registration = (vscode.commands.registerCommand as sinon.SinonStub).args.find(
+                ([command]) => command === Constants.cmdToggleSqlCmd,
+            );
+            const uri = vscode.Uri.parse("file:///nonactive.sql");
+
+            registration[1](uri);
+
+            expect(toggle).to.have.been.calledWith(uri);
         });
 
         teardown(() => {

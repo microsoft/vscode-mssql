@@ -5470,7 +5470,20 @@
                     "mssql.query.showActiveConnectionAsCodeLensSuggestion": {
                         "type": "boolean",
                         "default": true,
-                        "description": "%mssql.query.showActiveConnectionAsCodeLensSuggestion%"
+                        "description": "%mssql.query.showActiveConnectionAsCodeLensSuggestion%",
+                        "deprecationMessage": "%mssql.query.showActiveConnectionAsCodeLensSuggestion.deprecationMessage%"
+                    },
+                    "mssql.queryCodeLens.showActiveConnection": {
+                        "type": "boolean",
+                        "default": true,
+                        "scope": "resource",
+                        "description": "%mssql.queryCodeLens.showActiveConnection%"
+                    },
+                    "mssql.queryCodeLens.showSqlCmdMode": {
+                        "type": "boolean",
+                        "default": true,
+                        "scope": "resource",
+                        "description": "%mssql.queryCodeLens.showSqlCmdMode%"
                     },
                     "mssql.ignorePlatformWarning": {
                         "type": "boolean",

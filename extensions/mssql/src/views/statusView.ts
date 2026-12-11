@@ -48,6 +48,8 @@ export default class StatusView implements vscode.Disposable {
     private _onDidCloseTextDocumentEvent: vscode.Disposable;
     private _onDidChangeConfigurationEvent: vscode.Disposable;
     private _connectionStore: ConnectionStore;
+    private readonly _onDidChangeSqlCmdMode = new vscode.EventEmitter<string>();
+    public readonly onDidChangeSqlCmdMode = this._onDidChangeSqlCmdMode.event;
 
     constructor() {
         this._statusBars = {};
@@ -118,6 +120,7 @@ export default class StatusView implements vscode.Disposable {
         }
         this._onDidCloseTextDocumentEvent.dispose();
         this._onDidChangeConfigurationEvent.dispose();
+        this._onDidChangeSqlCmdMode.dispose();
     }
 
     public setConnectionStore(connectionStore: ConnectionStore): void {
@@ -328,7 +331,7 @@ export default class StatusView implements vscode.Disposable {
             .getConfiguration(Constants.extensionConfigSectionName)
             .get(Constants.configStatusBarConnectionInfoMaxLength);
         bar.statusConnection.text = this.trimDisplayString(
-            `$(check) ${ConnInfo.generateServerDisplayName(connCreds)}`,
+            `$(server-environment) ${ConnInfo.generateServerDisplayName(connCreds)}`,
             statusBarConnectionInfoMaxLength,
         );
         bar.statusConnection.tooltip = ConnInfo.getTooltip(connCreds, serverInfo);
@@ -484,6 +487,7 @@ export default class StatusView implements vscode.Disposable {
      */
     public sqlCmdModeChanged(fileUri: string, sqlCmdMode?: Constants.SqlCmdMode): void {
         let bar = this.getStatusBar(fileUri);
+        const previousMode = bar.currentSqlCmdMode;
         bar.currentSqlCmdMode = sqlCmdMode ?? bar.currentSqlCmdMode;
         switch (bar.currentSqlCmdMode) {
             case Constants.SqlCmdMode.On:
@@ -499,8 +503,12 @@ export default class StatusView implements vscode.Disposable {
                 bar.sqlCmdMode.tooltip = undefined;
                 break;
         }
+        bar.sqlCmdMode.text = `$(symbol-variable) ${bar.sqlCmdMode.text}`;
         bar.sqlCmdMode.command = Constants.cmdToggleSqlCmd;
         this.showStatusBarItem(fileUri, bar.sqlCmdMode);
+        if (previousMode !== bar.currentSqlCmdMode) {
+            this._onDidChangeSqlCmdMode.fire(fileUri);
+        }
     }
 
     public updateStatusMessage(
