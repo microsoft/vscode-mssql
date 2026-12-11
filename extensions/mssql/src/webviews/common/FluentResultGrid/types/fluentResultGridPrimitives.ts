@@ -39,6 +39,17 @@ export interface FluentResultGridPoint {
     y: number;
 }
 
+/**
+ * Area of the document, in client coordinates, that is actually visible to the user. Grid
+ * overlays (menus and popups) are kept inside it.
+ */
+export interface FluentResultGridViewportRect {
+    top: number;
+    left: number;
+    right: number;
+    bottom: number;
+}
+
 export interface FluentResultGridAnchorRect {
     top: number;
     right: number;

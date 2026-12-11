@@ -350,7 +350,7 @@ suite("Agent Plugins Installer", () => {
             await writeArchiveFile("plugins/microsoft-sql-vscode/skills/bulk-load/SKILL.md", [
                 "---",
                 "name: bulk-load",
-                'description: "Loads data fast."',
+                'description: "Loads caf\u00e9 data fast."',
                 "---",
             ]);
             await writeArchiveFile(
@@ -366,6 +366,7 @@ suite("Agent Plugins Installer", () => {
             // is part of the catalog.
             await writeArchiveFile("plugins/microsoft-sql-vscode/README.md", [
                 "## Included skills",
+                "Ignored archive content.".repeat(10_000),
             ]);
             await writeArchiveFile("plugins/microsoft-sql-vscode/skills/bulk-load/refs/SKILL.md", [
                 "---",
@@ -416,7 +417,7 @@ suite("Agent Plugins Installer", () => {
                     skills: [
                         {
                             id: "bulk-load",
-                            description: "Loads data fast.",
+                            description: "Loads caf\u00e9 data fast.",
                             repositoryUrl: skillUrl("microsoft-sql-vscode", "bulk-load"),
                         },
                         {

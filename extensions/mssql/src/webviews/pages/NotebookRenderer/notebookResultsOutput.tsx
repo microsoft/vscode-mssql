@@ -40,6 +40,7 @@ export function NotebookResultsOutput({
                                     columnInfo={block.columnInfo}
                                     rows={block.rows}
                                     rowCount={block.rowCount}
+                                    resultSetIndex={resultSetIndex}
                                     copyAsCsvOptions={copyAsCsvOptions}
                                     postMessage={postMessage}
                                 />

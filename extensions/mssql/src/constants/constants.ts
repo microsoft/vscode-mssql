@@ -11,8 +11,6 @@ export const extensionConfigSectionName = "mssql";
 export const telemetryConfigSectionName = "telemetry";
 export const configProfilerEventBufferSize = "profiler.eventBufferSize";
 export const mssqlProviderName = "MSSQL";
-export const azureSqlContainerEngineEdition = -978196525;
-export const mssqlChatParticipantName = "mssql"; // must be the same as the one in package.json
 export const noneProviderName = "None";
 export const objectExplorerId = "objectExplorer";
 export const objectExplorerFilterEncryptionKeySecretStorageKey =
@@ -75,7 +73,6 @@ export const cmdCancelBackgroundTask = "mssql.cancelBackgroundTask";
 export const cmdBackgroundTaskAction = "mssql.backgroundTaskAction";
 export const backgroundTaskLogUriScheme = "mssql-background-task-log";
 export const cmdNewQuery = "mssql.newQuery";
-export const cmdCopilotNewQueryWithConnection = "mssql.copilot.newQueryWithConnection";
 export const cmdSchemaCompare = "mssql.schemaCompare";
 export const cmdTableExplorer = "mssql.tableExplorer";
 export const cmdSearchDatabase = "mssql.searchDatabase";
@@ -103,11 +100,7 @@ export const cmdObjectExplorerNewQuery = "mssql.objectExplorerNewQuery";
 export const cmdCreateDatabase = "mssql.createDatabase";
 export const cmdDropDatabase = "mssql.dropDatabase";
 export const cmdRenameDatabase = "mssql.renameDatabase";
-export const cmdChatWithDatabase = "mssql.objectExplorerChatWithDatabase";
 export const cmdChatWithDatabaseInAgentMode = "mssql.objectExplorerChatWithDatabaseInAgentMode";
-export const cmdExplainQuery = "mssql.copilot.explainQuery";
-export const cmdRewriteQuery = "mssql.copilot.rewriteQuery";
-export const cmdAnalyzeQueryPerformance = "mssql.copilot.analyzeQueryPerformance";
 export const cmdRemoveObjectExplorerNode = "mssql.removeObjectExplorerNode";
 export const cmdRefreshObjectExplorerNode = "mssql.refreshObjectExplorerNode";
 export const cmdDisconnectObjectExplorerNode = "mssql.disconnectObjectExplorerNode";
@@ -120,8 +113,6 @@ export const cmdObjectExplorerEnableGroupBySchemaCommand =
     "mssql.objectExplorer.enableGroupBySchema";
 export const cmdObjectExplorerDisableGroupBySchemaCommand =
     "mssql.objectExplorer.disableGroupBySchema";
-export const cmdObjectExplorerCollapseOrExpandByDefault =
-    "objectExplorer.collapseConnectionGroupsOnStartup";
 export const cmdEnableExperimentalFeatures = "mssql.enableExperimentalFeatures";
 export const cmdScriptSelect = "mssql.scriptSelect";
 export const cmdScriptCreate = "mssql.scriptCreate";
@@ -366,6 +357,7 @@ export const configEnableQueryHistoryFeature = "enableQueryHistoryFeature";
 export const configDefaultSqlCmdMode = "query.defaultSqlCmdMode";
 export const configQueryCompletionSoundEnabled = "query.playCompletionSound";
 export const configQueryCompletionSoundFile = "query.completionSoundFile";
+export const configQueryErrorSoundFile = "query.errorSoundFile";
 export const configEnableExperimentalFeatures = "mssql.enableExperimentalFeatures";
 export const configUseMsalEntraMfaAuth = "mssql.useMsalEntraMfaAuth";
 export const configOpenQueryResultsInTabByDefault = "mssql.openQueryResultsInTabByDefault";
@@ -380,7 +372,6 @@ export const configResultsGridShowGridLines = "resultsGrid.showGridLines";
 export const configResultsGridRowPadding = "resultsGrid.rowPadding";
 export const configResultsGridRightAlignNumbers = "resultsGrid.rightAlignNumbers";
 export const configAutoDisableNonTSqlLanguageService = "mssql.autoDisableNonTSqlLanguageService";
-export const copilotDebugLogging = "mssql.copilotDebugLogging";
 export const configSelectedAzureSubscriptions = "mssql.selectedAzureSubscriptions";
 export const configSelectedFabricWorkspaces = "mssql.selectedFabricWorkspaces";
 export const configShowActiveConnectionAsCodeLensSuggestion =
@@ -405,6 +396,23 @@ export const configShowChangelogOnUpdate = "mssql.showChangelogOnUpdate";
 export const configTransferActiveEditorConnections = "mssql.transferActiveEditorConnections";
 export const configNewEditorConnectionBehavior = "mssql.newEditorConnectionBehavior";
 export const configDefaultConnectionId = "mssql.defaultConnectionId";
+/** @deprecated Use configObjectExplorerDefaultGroupExpansion instead. */
+export const configObjectExplorerCollapseConnectionGroupsOnStartup =
+    "mssql.objectExplorer.collapseConnectionGroupsOnStartup";
+export const configObjectExplorerDefaultGroupExpansion =
+    "mssql.objectExplorer.defaultGroupExpansion";
+
+/**
+ * Controls whether Object Explorer connection groups are expanded or collapsed when they are loaded.
+ */
+export enum DefaultGroupExpansion {
+    /** Always expand connection groups. */
+    Expanded = "expanded",
+    /** Always collapse connection groups. */
+    Collapsed = "collapsed",
+    /** Restore each group's last expanded/collapsed state; groups without saved state are expanded. */
+    Preserved = "preserved",
+}
 
 /**
  * Controls how new SQL editor windows and opened SQL files are automatically connected.
@@ -427,6 +435,23 @@ export enum DefaultSqlCmdMode {
     Disabled = "disabled",
     /** Editors open with SQLCMD mode enabled. */
     Enabled = "enabled",
+    /**
+     * Editors open with SQLCMD mode auto-detected: each execution uses SQLCMD mode only if the
+     * executed text contains SQLCMD syntax.
+     */
+    Auto = "auto",
+}
+
+/**
+ * SQLCMD mode of a SQL editor. The Toggle SQLCMD Mode command cycles Off → On → Auto → Off.
+ */
+export enum SqlCmdMode {
+    /** Executions never use SQLCMD mode. */
+    Off = "off",
+    /** Executions always use SQLCMD mode. */
+    On = "on",
+    /** Each execution uses SQLCMD mode only if the executed text contains SQLCMD syntax. */
+    Auto = "auto",
 }
 
 // Built into VS Code

@@ -19,12 +19,14 @@ import { IDbColumn, ISelectionData } from "../../src/models/interfaces";
 import {
     BatchSummary,
     ExecutionPlanOptions,
+    QueryExecuteCompleteNotificationResult,
     QueryExecuteSubsetResult,
 } from "../../src/models/contracts/queryExecute";
 import { ExecutionPlanGraph } from "../../src/sharedInterfaces/executionPlan";
 import { QueryResultPaneTabs } from "../../src/sharedInterfaces/queryResult";
 import { Deferred } from "../../src/protocol";
 import { ExecutionPlanService } from "../../src/services/executionPlanService";
+import { QueryCompletionSoundService } from "../../src/services/queryCompletionSoundService";
 import SqlToolsServiceClient from "../../src/languageservice/serviceclient";
 import QueryRunner, { QueryExecutionCompleteEvent } from "../../src/controllers/queryRunner";
 import ResultsSerializer from "../../src/models/resultsSerializer";
@@ -344,6 +346,48 @@ suite("SqlOutputProvider Tests using mocks", () => {
         expect(contentProvider.getResultsMap.get(newUri)?.queryRunner).to.equal(listedRunner);
     });
 
+    suite("query completion sound", () => {
+        let playStub: sinon.SinonStub;
+        let queryRunner: QueryRunner;
+
+        setup(async () => {
+            const soundService = sandbox.createStubInstance(QueryCompletionSoundService);
+            playStub = soundService.play.resolves();
+            contentProvider = new SqlOutputContentProvider(
+                context,
+                statusViewInstance,
+                executionPlanService as unknown as ExecutionPlanService,
+                soundService as unknown as QueryCompletionSoundService,
+            );
+            queryRunner = await contentProvider.createQueryRunner(
+                statusViewInstance,
+                testUri,
+                "title",
+            );
+        });
+
+        function completeQuery(batchErrors: boolean[]): void {
+            queryRunner.handleQueryComplete({
+                ownerUri: testUri,
+                batchSummaries: batchErrors.map(
+                    (hasError, id) => ({ id, hasError }) as unknown as BatchSummary,
+                ),
+            } as QueryExecuteCompleteNotificationResult);
+        }
+
+        test("plays the error sound once when any batch has an error", () => {
+            completeQuery([false, true, false]);
+
+            expect(playStub).to.have.been.calledOnceWithExactly(true);
+        });
+
+        test("plays the completion sound once when all batches succeed", () => {
+            completeQuery([false, false, false]);
+
+            expect(playStub).to.have.been.calledOnceWithExactly(false);
+        });
+    });
+
     suite("cleanupRunner for a running query", () => {
         const uri = "file:///cancelled.sql";
         let completeEmitter: vscode.EventEmitter<QueryExecutionCompleteEvent>;
@@ -596,32 +640,40 @@ suite("SqlOutputProvider Tests using mocks", () => {
     });
 
     test("setSqlCmdMode should do nothing if no queryRunner exists", () => {
-        expect(() => contentProvider.setSqlCmdMode("test_uri", true)).to.not.throw();
+        expect(() =>
+            contentProvider.setSqlCmdMode("test_uri", Constants.SqlCmdMode.On),
+        ).to.not.throw();
         expect(contentProvider.getQueryRunner("test_uri")).to.be.undefined;
     });
 
-    test("setSqlCmdMode should update the existing queryRunner", () => {
-        const queryRunner = { isSqlCmd: false } as QueryRunner;
-        contentProvider.setResultsMap = new Map([
-            ["test_uri", { queryRunner } as QueryRunnerState],
-        ]);
+    for (const sqlCmdMode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
+        test(`setSqlCmdMode ${sqlCmdMode} should update the existing queryRunner`, () => {
+            const queryRunner = {} as QueryRunner;
+            contentProvider.setResultsMap = new Map([
+                ["test_uri", { queryRunner } as QueryRunnerState],
+            ]);
 
-        contentProvider.setSqlCmdMode("test_uri", true);
+            contentProvider.setSqlCmdMode("test_uri", sqlCmdMode);
 
-        expect(queryRunner.isSqlCmd).to.be.true;
-    });
+            expect(queryRunner.sqlCmdMode).to.equal(sqlCmdMode);
+        });
 
-    test("createQueryRunner should initialize SQLCMD mode from the status view", async () => {
-        statusView.getSqlCmdMode.withArgs(testUri).returns(true);
+        test(`createQueryRunner should initialize SQLCMD mode ${sqlCmdMode} from the status view`, async () => {
+            statusView.getSqlCmdMode.withArgs(testUri).returns(sqlCmdMode);
 
-        const queryRunner = await contentProvider.createQueryRunner(
-            statusViewInstance,
-            testUri,
-            testUri,
-        );
+            const queryRunner = await contentProvider.createQueryRunner(
+                statusViewInstance,
+                testUri,
+                testUri,
+            );
 
-        expect(queryRunner?.isSqlCmd).to.be.true;
-    });
+            expect(queryRunner?.sqlCmdMode).to.equal(sqlCmdMode);
+        });
+    }
 
     test("Test queryResultsMap getters and setters", () => {
         let queryResultsMap = contentProvider.getResultsMap;

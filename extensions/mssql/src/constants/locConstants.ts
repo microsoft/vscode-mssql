@@ -2695,6 +2695,55 @@ export class UserSurvey {
     public static writeReview = l10n.t("Write a review");
 }
 
+/** Display strings for the survey feature hints defined in src/nps/featureHints/featureHints.config.ts */
+export class FeatureHints {
+    public static copilotJustification = l10n.t(
+        "Copilot checks whether your survey feedback describes an MSSQL extension feature that already exists.",
+    );
+    public static keymapName = l10n.t("MSSQL Database Management Keymap");
+    public static keymapDescription = l10n.t(
+        "Use familiar SQL Server Management Studio keyboard shortcuts, such as F5 to run a query, in the MSSQL extension.",
+    );
+    public static viewExtension = l10n.t("View extension");
+    public static schemaCompareName = l10n.t("Schema Compare");
+    public static schemaCompareDescription = l10n.t(
+        "Compare the schemas of two databases, SQL projects, or .dacpac files, review the differences, and apply or script the changes.",
+    );
+    public static openSchemaCompare = l10n.t("Open Schema Compare");
+    public static openObjectExplorer = l10n.t("Open Object Explorer");
+    public static editDataName = l10n.t("Edit Data");
+    public static editDataDescription = l10n.t(
+        "View and edit table rows in a grid, then review and save your changes. Right-click a table in Object Explorer and select Edit Table Data.",
+    );
+    public static tableDesignerName = l10n.t("Table Designer");
+    public static tableDesignerDescription = l10n.t(
+        "Create or change tables, columns, keys, indexes, and constraints visually, and preview the generated script. Right-click Tables or a table in Object Explorer and select New Table or Modify Table Structure.",
+    );
+    public static schemaDesignerName = l10n.t("Schema Designer");
+    public static schemaDesignerDescription = l10n.t(
+        "View your database as an interactive entity relationship diagram, and design tables and relationships visually. Right-click a database in Object Explorer and select Visualize and Design Schema.",
+    );
+    public static localContainerName = l10n.t("Local SQL Server containers");
+    public static localContainerDescription = l10n.t(
+        "Create, start, and connect to a SQL Server instance running in a local Docker container.",
+    );
+    public static createContainer = l10n.t("Create a container");
+    public static objectSearchName = l10n.t("Database object search");
+    public static objectSearchDescription = l10n.t(
+        "Find tables, views, stored procedures, and functions by name across a server or database. Right-click a server or database in Object Explorer and select Search Database Objects.",
+    );
+    public static dacpacName = l10n.t("Data-tier applications (.dacpac and .bacpac)");
+    public static dacpacDescription = l10n.t(
+        "Deploy or extract a .dacpac file, and import or export a .bacpac file, without leaving VS Code.",
+    );
+    public static openDataTierApplication = l10n.t("Open data-tier application");
+    public static localToCloudName = l10n.t("Deploy a local database to Azure SQL");
+    public static localToCloudDescription = l10n.t(
+        "Move a database from a local SQL Server container to Azure SQL Database with a guided wizard that checks compatibility, then deploys the schema, or schema and data.",
+    );
+    public static startDeployment = l10n.t("Start deployment");
+}
+
 export class Webview {
     public static webviewRestorePrompt = (webviewName: string) =>
         l10n.t({
@@ -2713,13 +2762,6 @@ export class Webview {
         "Webview was disposed before it became ready",
     );
 }
-
-export const designerPublishingDisabled = l10n.t(
-    "Publishing changes to Azure SQL containers is not currently supported, and will be available in a future release.",
-);
-export const designerPublishingEditionCheckFailed = l10n.t(
-    "Unable to determine the server edition. Changes have not been published. Reconnect and try again.",
-);
 
 export class TableDesigner {
     public static General = l10n.t("General");
@@ -2985,6 +3027,10 @@ export class StatusBar {
     public static connectErrorLabel = l10n.t("Connection error"); // {0} is the server name
     public static sqlCmdModeOnLabel = l10n.t("SQLCMD: On");
     public static sqlCmdModeOffLabel = l10n.t("SQLCMD: Off");
+    public static sqlCmdModeAutoLabel = l10n.t("SQLCMD: Auto");
+    public static sqlCmdModeAutoTooltip = l10n.t(
+        "SQLCMD mode is enabled for an execution only if the executed text contains SQLCMD syntax.",
+    );
     public static serverProcessIdLabel = (serverProcessId: string) => {
         return l10n.t({
             message: "SPID: {0}",
@@ -3167,105 +3213,6 @@ export class Connection {
 }
 
 export class MssqlChatAgent {
-    public static noModelFound = l10n.t("No model found.");
-    public static noToolsToProcess = l10n.t("No tools to process.");
-    public static notConnected = l10n.t("You are not connected to any database.");
-    public static connectedTo = l10n.t("Connected to:");
-    public static server = (serverName: string) => {
-        return l10n.t({
-            message: "Server - {0}",
-            args: [serverName],
-            comment: ["{0} is the server name"],
-        });
-    };
-    public static database = (databaseName: string) => {
-        return l10n.t({
-            message: "Database - {0}",
-            args: [databaseName],
-            comment: ["{0} is the database name"],
-        });
-    };
-    public static usingModel = (modelName: string, canSendRequest: boolean | undefined) => {
-        return l10n.t({
-            message: "Using {0} ({1})...",
-            args: [modelName, canSendRequest],
-            comment: ["{0} is the model name", "{1} is whether the model can send requests"],
-        });
-    };
-    public static toolLookupFor = (partName: string, partInput: string) => {
-        return l10n.t({
-            message: "Tool lookup for: {0} - {1}.",
-            args: [partName, partInput],
-            comment: ["{0} is the part name", "{1} is the part input"],
-        });
-    };
-    public static gotInvalidToolUseParameters = (partInput: string, errorMessage: string) => {
-        return l10n.t({
-            message: 'Got invalid tool use parameters: "{0}". ({1})',
-            args: [partInput, errorMessage],
-            comment: ["{0} is the part input", "{1} is the error message"],
-        });
-    };
-    public static callingTool = (toolFunctionName: string, sqlToolParameters: string) => {
-        return l10n.t({
-            message: "Calling tool: {0} with {1}.",
-            args: [toolFunctionName, sqlToolParameters],
-            comment: ["{0} is the tool function name", "{1} is the SQL tool parameters"],
-        });
-    };
-    public static modelNotFoundError = l10n.t(
-        "The requested model could not be found. Please check model availability or try a different model.",
-    );
-    public static noPermissionError = l10n.t(
-        "Access denied. Please ensure you have the necessary permissions to use this tool or model.",
-    );
-    public static quoteLimitExceededError = l10n.t(
-        "Usage limits exceeded. Try again later, or consider optimizing your requests.",
-    );
-    public static offTopicError = l10n.t(
-        "I'm sorry, I can only assist with SQL-related questions.",
-    );
-    public static unexpectedError = l10n.t(
-        "An unexpected error occurred with the language model. Please try again.",
-    );
-    public static usingModelToProcessRequest = (modelName: string) => {
-        return l10n.t({
-            message: "Using {0} to process your request...",
-            args: [modelName],
-            comment: ["{0} is the model name that will be processing the request"],
-        });
-    };
-    public static languageModelDidNotReturnAnyOutput = l10n.t(
-        "The language model did not return any output.",
-    );
-    public static errorOccurredWhileProcessingRequest = l10n.t(
-        "An error occurred while processing your request.",
-    );
-    public static errorOccurredWith = (errorMessage: string) => {
-        return l10n.t({
-            message: "An error occurred: {0}",
-            args: [errorMessage],
-            comment: ["{0} is the error message"],
-        });
-    };
-    public static unknownErrorOccurred = l10n.t("An unknown error occurred. Please try again.");
-    public static messageCouldNotBeProcessed = l10n.t(
-        "This message couldn't be processed. If this issue persists, please check the logs and open an issue on GitHub.",
-    );
-    public static connect = l10n.t("Connect");
-    public static openSqlEditorAndConnect = l10n.t("Open SQL editor and connect");
-    public static connectionRequiredMessage = (buttonText: string) => {
-        return l10n.t({
-            message:
-                'An active connection is required for GitHub Copilot to understand your database schema and proceed.\nSelect "{0}" to establish a connection.',
-            args: [buttonText],
-            comment: ["{0} is the button text (e.g., 'Connect' or 'Open SQL editor and connect')"],
-        });
-    };
-    // Follow-up questions
-    public static followUpConnectToDatabase = l10n.t("Connect to a database");
-    public static followUpShowRandomTableDefinition = l10n.t("Show a random table definition");
-    public static followUpCountTables = l10n.t("How many tables are in this database?");
     public static listServersToolConfirmationTitle = l10n.t("List Connections");
     public static listServersToolConfirmationMessage = l10n.t(
         "List all connections registered with the mssql extension?",
@@ -3689,98 +3636,8 @@ export class MssqlChatAgent {
         });
     };
 
-    // Chat Commands localization strings
-    public static connectedSuccessfully = l10n.t("Connected successfully");
-    public static failedToConnect = l10n.t("Failed to connect");
-    public static disconnectedSuccessfully = l10n.t("Disconnected successfully");
-    public static databaseChangedSuccessfully = l10n.t("Database changed successfully");
-    public static failedToChangeDatabase = l10n.t("Failed to change database");
-    public static noActiveConnectionForDatabaseChange = l10n.t(
-        "No active connection for database change",
-    );
-    public static connectionDetails = l10n.t("Connection Details");
-    public static serverLabel = l10n.t("Server");
-    public static databaseLabel = l10n.t("Database");
-    public static authentication = l10n.t("Authentication");
-    public static sqlLogin = l10n.t("SQL Login");
-    public static serverVersion = l10n.t("Server Version");
-    public static serverEdition = l10n.t("Server Edition");
-    public static cloud = l10n.t("Cloud");
-    public static yes = l10n.t("Yes");
-    public static no = l10n.t("No");
-    public static user = l10n.t("User");
-    public static noConnectionInformationFound = l10n.t("No connection information found");
-    public static noActiveConnection = l10n.t("No active connection");
-    public static openingSchemaDesigner = l10n.t("Opening schema designer...");
-    public static noConnectionCredentialsFound = l10n.t("No connection credentials found");
-    public static noActiveConnectionForSchemaView = l10n.t("No active connection for schema view");
-    public static availableServers = l10n.t("Available Servers");
-    public static noSavedConnectionProfilesFound = l10n.t("No saved connection profiles found.");
-    public static useConnectToCreateNewConnection = (connectCommand: string) => {
-        return l10n.t({
-            message: "Use {0} to create a new connection.",
-            args: [connectCommand],
-            comment: ["{0} is the connect command"],
-        });
-    };
-    public static unnamedProfile = l10n.t("Unnamed Profile");
-    public static default = l10n.t("Default");
-    public static foundSavedConnectionProfiles = (count: number) => {
-        return l10n.t({
-            message: "Found {0} saved connection profile(s).",
-            args: [count],
-            comment: ["{0} is the number of connection profiles"],
-        });
-    };
-    public static errorRetrievingServerList = (errorMessage: string) => {
-        return l10n.t({
-            message: "Error retrieving server list: {0}",
-            args: [errorMessage],
-            comment: ["{0} is the error message"],
-        });
-    };
-    public static unknownError = l10n.t("Unknown error");
-    public static noActiveDatabaseConnection = l10n.t(
-        "No active database connection in the current editor. Please establish a connection to continue.",
-    );
     public static chatCommandNotAvailable = l10n.t(
         "Chat command not available in this VS Code version",
-    );
-
-    // Help command strings
-    public static helpWelcome = l10n.t(
-        "👋 I'm GitHub Copilot for MSSQL extension, your intelligent SQL development assistant in Visual Studio Code. I help you connect, explore, design, and evolve your SQL databases directly from VS Code.",
-    );
-    public static helpWhatICanDo = l10n.t("What I can do for you:");
-    public static helpCapabilityExploreDesign = l10n.t(
-        "Explore, design, and evolve database schemas using intelligent, code-first or data-first guidance",
-    );
-    public static helpCapabilityContextualSuggestions = l10n.t(
-        "Apply contextual suggestions for SQL syntax, relationships, and constraints",
-    );
-    public static helpCapabilityWriteOptimize = l10n.t(
-        "Write, optimize, and troubleshoot SQL queries with AI-recommended improvements",
-    );
-    public static helpCapabilityGenerateMockData = l10n.t(
-        "Generate mock data and seed scripts to support testing and development environments",
-    );
-    public static helpCapabilityAccelerateSchema = l10n.t(
-        "Accelerate schema evolution by autogenerating ORM migrations or T-SQL change scripts",
-    );
-    public static helpCapabilityUnderstandDocument = l10n.t(
-        "Understand and document business logic embedded in stored procedures, views, and functions",
-    );
-    public static helpCapabilitySecurityRecommendations = l10n.t(
-        "Get security-related recommendations, such as avoiding SQL injection or excessive permissions",
-    );
-    public static helpCapabilityNaturalLanguage = l10n.t(
-        "Receive natural language explanations to help developers unfamiliar with T-SQL understand code",
-    );
-    public static helpCapabilityReverseEngineer = l10n.t(
-        "Reverse-engineer existing databases by explaining SQL schemas and relationships",
-    );
-    public static helpCapabilityScaffoldComponents = l10n.t(
-        "Scaffold backend components (e.g., data-access layers) based on your current database context",
     );
 }
 
@@ -5269,6 +5126,48 @@ export class SqlMoveToSchema {
     public static moveFileRejected = l10n.t("The move was rejected or could not be completed.");
     public static sqlprojUpdateFailed = (message: string): string =>
         l10n.t("Failed to update the .sqlproj after moving the file: {0}", message);
+}
+export class SpatialBasemap {
+    public static privateNetworkConsent = (name: string) =>
+        l10n.t(
+            "Allow map layer {0} to connect to private or local network addresses, including services on this machine? Only enable this for a provider you trust.",
+            name,
+        );
+    public static noCredentialSources = l10n.t(
+        "Configure a map layer with a credentialRef in mssql.queryStudio.spatial.basemap.sources first.",
+    );
+    public static selectCredentialSource = l10n.t(
+        "Select the map layer whose credential you want to set",
+    );
+    public static credentialPrompt = l10n.t(
+        "Enter the map provider bearer token. Leave empty to remove the stored credential.",
+    );
+    public static invalidCredential = l10n.t("The credential cannot contain line breaks.");
+    public static credentialSaved = l10n.t("Map layer credential updated.");
+    public static addOpenStreetMap = l10n.t("Add OpenStreetMap");
+    public static dontAskAgain = l10n.t("Don't Ask Again");
+    public static setupOfferMessage = l10n.t(
+        "Spatial results can draw your data over a world map. Add OpenStreetMap as a map layer? The tile provider receives only the tile coordinates of the area you view — never your query results.",
+    );
+    public static setupConfirmation = l10n.t(
+        "OpenStreetMap added. Pick it from the Layers dropdown in the spatial results pane.",
+    );
+    public static enable = l10n.t("Enable");
+    public static viewProviderTerms = l10n.t("View provider terms");
+    public static consentPrompt = (displayName: string, attributionText: string) =>
+        l10n.t({
+            message:
+                'Enable online map layer "{0}"? The provider ({1}) will receive tile coordinates that reveal the approximate area you view. Query results, labels, SQL text, and credentials are not sent as map data.',
+            args: [displayName, attributionText],
+            comment: [
+                "{0} is the configured display name of the map layer",
+                "{1} is the provider attribution text",
+            ],
+        });
+    public static tileCacheCleared = l10n.t("Spatial map tile cache cleared.");
+    public static consentCleared = l10n.t(
+        "Spatial map layer consent cleared. Online layers will ask again before their next use.",
+    );
 }
 
 /** Strings for the Projects workspace surface (src/dataWorkspace). */
@@ -6877,6 +6776,37 @@ export const QueryStudioCore = {
     couldNotSwitchToDatabase0USEFailed: (value0: string) =>
         l10n.t('Could not switch to database "{0}" (USE failed).', value0),
 };
+
+export class SpatialResults {
+    public static disabled = l10n.t(
+        "Spatial results are disabled. Enable the Query Studio spatial preview to use this view.",
+    );
+    public static transformedSnapshot = l10n.t(
+        "Transformed snapshots cannot be mapped — pin the original result set instead.",
+    );
+    public static noresultstoreisavailableforthisdocument = l10n.t(
+        "No result store is available for this document.",
+    );
+    public static theresultsetisnolongeravailable = l10n.t(
+        "The result set is no longer available.",
+    );
+    public static spatialanalysiswaitsuntiltheresultsetiscomplete = l10n.t(
+        "Spatial analysis waits until the result set is complete.",
+    );
+    public static theselectedcolumnwasnottransportedastypedspatial = l10n.t(
+        "The selected column was not transported as typed spatial WKB.",
+    );
+    public static aselectedlabelorcolorcolumnisoutsidethe = l10n.t(
+        "A selected label or color column is outside the result schema.",
+    );
+    public static theresultstoreisclosingrerunthequeryto = l10n.t(
+        "The result store is closing; rerun the query to inspect it.",
+    );
+    public static theSpatialsessionhasexpired = l10n.t("The Spatial session has expired.");
+    public static staleoroutoforderSpatialchunkrequest = l10n.t(
+        "Stale or out-of-order Spatial chunk request.",
+    );
+}
 
 export class NativeSqlProvider {
     public static strictUnsupported = l10n.t(

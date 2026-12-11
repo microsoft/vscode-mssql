@@ -17,7 +17,7 @@ import * as Constants from "../constants/constants";
 import * as LocalizedConstants from "../constants/locConstants";
 import { CloudDeployService } from "../cloudDeploy/cloudDeployService";
 import SqlToolsServerClient from "../languageservice/serviceclient";
-import { changeSqlCmdModeForFile } from "../languageservice/utils";
+import { SqlCmdLanguageFlavorTracker } from "../languageservice/sqlCmdLanguageFlavorTracker";
 import { Perf } from "../perf/perfTelemetry";
 import * as ConnInfo from "../models/connectionInfo";
 import {
@@ -30,6 +30,8 @@ import * as Utils from "../models/utils";
 import { AccountSignInTreeNode } from "../objectExplorer/nodes/accountSignInTreeNode";
 import { ConnectTreeNode } from "../objectExplorer/nodes/connectTreeNode";
 import { ObjectExplorerProvider } from "../objectExplorer/objectExplorerProvider";
+import { ConnectionGroupExpansionStateStore } from "../objectExplorer/connectionGroupExpansionStateStore";
+import { initializeSpatialBasemapHost } from "../queryResults/spatialBasemap/spatialBasemapHost";
 import { activateObjectExplorerV2 } from "../objectExplorer/v2/activation";
 import {
     ContainerConnectAdapter,
@@ -102,7 +104,6 @@ import { SchemaDesignerWebviewManager } from "../schemaDesigner/schemaDesignerWe
 import { PublishProjectWebViewController } from "../publishProject/publishProjectWebViewController";
 import { CodeAnalysisWebViewController } from "../codeAnalysis/codeAnalysisWebViewController";
 import { ConnectionNode } from "../objectExplorer/nodes/connectionNode";
-import { CopilotService } from "../services/copilotService";
 import * as Prompts from "../copilot/prompts";
 import {
     CancelableLoadingNode,
@@ -155,7 +156,10 @@ import {
     VerifyForcedPlanTool,
     WaitStatsTool,
 } from "../copilot/tools/queryStoreTools";
-import { ConnectionGroupNode } from "../objectExplorer/nodes/connectionGroupNode";
+import {
+    ConnectionGroupNode,
+    getConnectionGroupIdsInSubtree,
+} from "../objectExplorer/nodes/connectionGroupNode";
 import { ConnectionGroupWebviewController } from "./connectionGroupWebviewController";
 import { DeploymentWebviewController } from "../deployment/deploymentWebviewController";
 import {
@@ -224,11 +228,13 @@ export default class MainController implements vscode.Disposable {
     private _event: events.EventEmitter = new events.EventEmitter();
     private _outputContentProvider: SqlOutputContentProvider;
     private _statusview: StatusView;
+    private _sqlCmdLanguageFlavorTracker: SqlCmdLanguageFlavorTracker;
     private _connectionMgr: ConnectionManager;
     private _prompter: IPrompter;
     private _initialized: boolean = false;
     private _sqlDocumentService: SqlDocumentService;
     private _objectExplorerProvider: ObjectExplorerProvider;
+    private _groupExpansionStateStore: ConnectionGroupExpansionStateStore | undefined;
     private _queryHistoryProvider: QueryHistoryProvider;
     private _overviewController: OverviewWebviewController | undefined;
     private _recentSqlFilesStore: RecentSqlFilesStore;
@@ -256,7 +262,6 @@ export default class MainController implements vscode.Disposable {
     public azureResourceService: AzureResourceService;
     public azureBlobService: AzureBlobService;
     public tableDesignerService: TableDesignerService;
-    public copilotService: CopilotService;
     public configuration: vscode.WorkspaceConfiguration;
     public objectExplorerTree: vscode.TreeView<TreeNodeInfo>;
     public executionPlanService: ExecutionPlanService;
@@ -358,6 +363,7 @@ export default class MainController implements vscode.Disposable {
         this._shortcutsConfigurationController?.dispose();
         this._shortcutsConfigurationController = undefined;
         this._statusview.dispose();
+        this._sqlCmdLanguageFlavorTracker?.dispose();
     }
 
     /**
@@ -574,113 +580,6 @@ export default class MainController implements vscode.Disposable {
                     .update(Constants.cmdObjectExplorerGroupBySchemaFlagName, false, true);
             });
 
-            const launchEditorChatWithPrompt = async (
-                prompt: string,
-                selectionPrompt: string | undefined = undefined,
-            ) => {
-                const activeEditor = vscode.window.activeTextEditor;
-                const uri = activeEditor?.document.uri.toString();
-                const promptToUse =
-                    activeEditor?.selection.isEmpty || !selectionPrompt ? prompt : selectionPrompt;
-                if (!uri) {
-                    // No active editor, so don't open chat
-                    // TODO: Show a message to the user
-                    return;
-                }
-                // create new connection
-                if (!this.connectionManager.isConnected(uri)) {
-                    await this.promptToConnect();
-                    sendActionEvent(
-                        TelemetryViews.QueryEditor,
-                        TelemetryActions.CreateConnection,
-                        getConnectionTelemetryInfo(this._connectionMgr, uri),
-                    );
-                }
-
-                // Open chat window
-                vscode.commands.executeCommand("workbench.action.chat.open", promptToUse);
-            };
-
-            this.registerCommandWithArgs(Constants.cmdChatWithDatabase);
-            this._event.on(Constants.cmdChatWithDatabase, async (treeNodeInfo: TreeNodeInfo) => {
-                const databaseName = ObjectExplorerUtils.getDatabaseName(treeNodeInfo);
-                sendActionEvent(
-                    TelemetryViews.MssqlCopilot,
-                    TelemetryActions.ChatWithDatabase,
-                    getConnectionTelemetryInfo(
-                        this._connectionMgr,
-                        treeNodeInfo.connectionProfile,
-                        databaseName === LocalizedConstants.defaultDatabaseLabel
-                            ? ""
-                            : (databaseName ?? ""),
-                    ),
-                );
-
-                const connectionCredentials = Object.assign({}, treeNodeInfo.connectionProfile);
-                if (
-                    databaseName !== connectionCredentials.database &&
-                    databaseName !== LocalizedConstants.defaultDatabaseLabel
-                ) {
-                    connectionCredentials.database = databaseName;
-                } else if (databaseName === LocalizedConstants.defaultDatabaseLabel) {
-                    connectionCredentials.database = "";
-                }
-
-                // Check if the active document already has this database as a connection.
-                var alreadyActive = false;
-                let activeEditor = vscode.window.activeTextEditor;
-                if (activeEditor) {
-                    const uri = activeEditor.document.uri.toString();
-                    const connection = this._connectionMgr.getConnectionInfo(uri);
-                    if (connection) {
-                        if (
-                            connection.credentials.user === connectionCredentials.user &&
-                            connection.credentials.database === connectionCredentials.database
-                        ) {
-                            alreadyActive = true;
-                        }
-                    }
-                }
-
-                if (!alreadyActive) {
-                    treeNodeInfo.updateConnectionProfile(connectionCredentials);
-                    await this.sqlDocumentService.newQuery({
-                        connectionStrategy: ConnectionStrategy.CopyConnectionFromInfo,
-                        connectionInfo: connectionCredentials,
-                    });
-
-                    // Check if the new editor was created
-                    activeEditor = vscode.window.activeTextEditor;
-                    if (activeEditor) {
-                        const documentText = activeEditor.document.getText();
-                        if (documentText.length === 0) {
-                            // The editor is empty; safe to insert text
-                            const server = connectionCredentials.server;
-                            await activeEditor.edit((editBuilder) => {
-                                editBuilder.insert(
-                                    new vscode.Position(0, 0),
-                                    `-- @${Constants.mssqlChatParticipantName} Chat Query Editor (${server}:${connectionCredentials.database}:${connectionCredentials.user})\n`,
-                                );
-                            });
-                        } else {
-                            // The editor already contains text
-                            this._logger.error("Chat with database: unable to open editor");
-                        }
-                    } else {
-                        // The editor was somehow not created
-                        vscode.window.showErrorMessage("Chat with database: unable to open editor");
-                    }
-                }
-
-                if (activeEditor) {
-                    // Open chat window
-                    vscode.commands.executeCommand(
-                        "workbench.action.chat.open",
-                        `@${Constants.mssqlChatParticipantName} Hello!`,
-                    );
-                }
-            });
-
             this.registerCommandWithArgs(Constants.cmdChatWithDatabaseInAgentMode);
             this._event.on(
                 Constants.cmdChatWithDatabaseInAgentMode,
@@ -733,17 +632,6 @@ export default class MainController implements vscode.Disposable {
                 },
             );
 
-            // -- NEW QUERY WITH CONNECTION (Copilot) --
-            this.registerCommandWithArgs(Constants.cmdCopilotNewQueryWithConnection);
-            this._event.on(
-                Constants.cmdCopilotNewQueryWithConnection,
-                (args?: { forceNewEditor?: boolean; forceConnect?: boolean }) => {
-                    void this.runAndLogErrors(
-                        this.onNewQueryWithConnection(args?.forceNewEditor, args?.forceConnect),
-                    );
-                },
-            );
-
             // -- PUBLISH PROJECT --
             this._context.subscriptions.push(
                 vscode.commands.registerCommand(
@@ -762,60 +650,6 @@ export default class MainController implements vscode.Disposable {
                         await this.onConfigureCodeAnalysisSettings(projectFilePath);
                     },
                 ),
-            );
-
-            // -- EXPLAIN QUERY --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdExplainQuery, async () => {
-                    sendActionEvent(
-                        TelemetryViews.MssqlCopilot,
-                        TelemetryActions.ExplainQuery,
-                        getConnectionTelemetryInfo(
-                            this._connectionMgr,
-                            Utils.getActiveTextEditorUri(),
-                        ),
-                    );
-
-                    await launchEditorChatWithPrompt(
-                        Prompts.explainQueryPrompt,
-                        Prompts.explainQuerySelectionPrompt,
-                    );
-                }),
-            );
-
-            // -- REWRITE QUERY --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdRewriteQuery, async () => {
-                    sendActionEvent(
-                        TelemetryViews.MssqlCopilot,
-                        TelemetryActions.RewriteQuery,
-                        getConnectionTelemetryInfo(
-                            this._connectionMgr,
-                            Utils.getActiveTextEditorUri(),
-                        ),
-                    );
-
-                    await launchEditorChatWithPrompt(
-                        Prompts.rewriteQueryPrompt,
-                        Prompts.rewriteQuerySelectionPrompt,
-                    );
-                }),
-            );
-
-            // -- ANALYZE QUERY PERFORMANCE --
-            this._context.subscriptions.push(
-                vscode.commands.registerCommand(Constants.cmdAnalyzeQueryPerformance, async () => {
-                    sendActionEvent(
-                        TelemetryViews.MssqlCopilot,
-                        TelemetryActions.AnalyzeQueryPerformance,
-                        getConnectionTelemetryInfo(
-                            this._connectionMgr,
-                            Utils.getActiveTextEditorUri(),
-                        ),
-                    );
-
-                    await launchEditorChatWithPrompt(Prompts.analyzeQueryPerformancePrompt);
-                }),
             );
 
             this.initializeQueryHistory();
@@ -853,7 +687,6 @@ export default class MainController implements vscode.Disposable {
             this.azureBlobService = new AzureBlobService(SqlToolsServerClient.instance);
 
             this.tableDesignerService = new TableDesignerService(SqlToolsServerClient.instance);
-            this.copilotService = new CopilotService(SqlToolsServerClient.instance);
             this.schemaDesignerService = new SchemaDesignerService(SqlToolsServerClient.instance);
 
             // Initialize profiler service and session manager
@@ -1219,6 +1052,7 @@ export default class MainController implements vscode.Disposable {
         await SqlToolsServerClient.instance.initialize(this._context);
         // Init status bar
         this._statusview = new StatusView();
+        this._sqlCmdLanguageFlavorTracker = new SqlCmdLanguageFlavorTracker();
 
         // Init CodeAdapter for use when user response to questions is needed
         this._prompter = new CodeAdapter();
@@ -1259,6 +1093,7 @@ export default class MainController implements vscode.Disposable {
             this._sqlDocumentService;
 
         await this.migrateTransferActiveEditorConnectionsSetting();
+        await this.migrateCollapseConnectionGroupsOnStartupSetting();
 
         void this.showOnLaunchPrompts();
 
@@ -1861,8 +1696,12 @@ export default class MainController implements vscode.Disposable {
         objectExplorerProvider?: ObjectExplorerProvider,
     ): Promise<void> {
         // Register the object explorer tree provider
+        this._groupExpansionStateStore = new ConnectionGroupExpansionStateStore(
+            this._context.globalState,
+        );
         this._objectExplorerProvider =
-            objectExplorerProvider ?? new ObjectExplorerProvider(this._connectionMgr);
+            objectExplorerProvider ??
+            new ObjectExplorerProvider(this._connectionMgr, this._groupExpansionStateStore);
 
         const overviewVisibilityChanged = new vscode.EventEmitter<boolean>();
         this._context.subscriptions.push(overviewVisibilityChanged);
@@ -1909,6 +1748,11 @@ export default class MainController implements vscode.Disposable {
             ),
         });
         this._context.subscriptions.push(this.objectExplorerTree);
+        this._context.subscriptions.push(
+            this._groupExpansionStateStore.trackTreeView(this.objectExplorerTree, (element) =>
+                element instanceof ConnectionGroupNode ? element.connectionGroup?.id : undefined,
+            ),
+        );
 
         const objectExplorerV2Enabled = () =>
             previewService.isPrivatePreviewEnabled(
@@ -1942,6 +1786,7 @@ export default class MainController implements vscode.Disposable {
                 legacyConnections: this._connectionMgr,
                 groupConfig: () => this._connectionMgr.connectionStore.connectionConfig,
                 isEnabled: objectExplorerV2Enabled,
+                groupExpansionState: this._groupExpansionStateStore,
                 overviewVisibility: {
                     isVisible: () =>
                         this._context.globalState.get<boolean>(
@@ -1952,6 +1797,8 @@ export default class MainController implements vscode.Disposable {
                 },
             });
         }
+
+        initializeSpatialBasemapHost(this._context);
 
         // Register command for table node double-click action
         let lastTableClickTime = 0;
@@ -2460,15 +2307,9 @@ export default class MainController implements vscode.Disposable {
                 result === LocalizedConstants.ObjectExplorer.ConnectionGroupDeleteContents ||
                 result === LocalizedConstants.Common.delete
             ) {
-                void this.connectionManager.connectionStore.connectionConfig.removeGroup(
-                    node.connectionGroup.id,
-                    "delete",
-                );
+                void this.removeConnectionGroup(node, "delete");
             } else if (result === LocalizedConstants.ObjectExplorer.ConnectionGroupMoveContents) {
-                void this.connectionManager.connectionStore.connectionConfig.removeGroup(
-                    node.connectionGroup.id,
-                    "move",
-                );
+                void this.removeConnectionGroup(node, "move");
             }
         });
 
@@ -3210,7 +3051,8 @@ export default class MainController implements vscode.Disposable {
     }
 
     /**
-     * Handles the command to toggle SQLCMD mode
+     * Handles the command to toggle SQLCMD mode, which cycles the editor's mode
+     * Off → On → Auto → Off
      */
     private onToggleSqlCmd(): void {
         const uri = Utils.getActiveTextEditorUri();
@@ -3218,10 +3060,24 @@ export default class MainController implements vscode.Disposable {
             vscode.window.showWarningMessage(LocalizedConstants.msgOpenSqlFile);
             return;
         }
-        const isSqlCmd = !this._statusview.getSqlCmdMode(uri);
-        this._outputContentProvider.setSqlCmdMode(uri, isSqlCmd);
-        this._statusview.sqlCmdModeChanged(uri, isSqlCmd);
-        changeSqlCmdModeForFile(SqlToolsServerClient.instance, uri, isSqlCmd);
+        const sqlCmdMode = MainController.getNextSqlCmdMode(this._statusview.getSqlCmdMode(uri));
+        this._outputContentProvider.setSqlCmdMode(uri, sqlCmdMode);
+        this._statusview.sqlCmdModeChanged(uri, sqlCmdMode);
+        this._sqlCmdLanguageFlavorTracker.update(Utils.getActiveTextEditor().document, sqlCmdMode);
+    }
+
+    /**
+     * Gets the SQLCMD mode that follows the given mode when SQLCMD mode is toggled.
+     */
+    private static getNextSqlCmdMode(sqlCmdMode: Constants.SqlCmdMode): Constants.SqlCmdMode {
+        switch (sqlCmdMode) {
+            case Constants.SqlCmdMode.Off:
+                return Constants.SqlCmdMode.On;
+            case Constants.SqlCmdMode.On:
+                return Constants.SqlCmdMode.Auto;
+            default:
+                return Constants.SqlCmdMode.Off;
+        }
     }
 
     /**
@@ -3350,65 +3206,6 @@ export default class MainController implements vscode.Disposable {
             }
         }
         return false;
-    }
-
-    /**
-     * Opens a new SQL editor and/or prompts for a connection based on current state and parameters
-     * @param forceNewEditor If true, always creates a new editor. If false, uses current editor if it's a SQL file
-     * @param forceConnect If true, always prompts for connection even if already connected
-     */
-    public async onNewQueryWithConnection(
-        forceNewEditor?: boolean,
-        forceConnect?: boolean,
-    ): Promise<boolean> {
-        const activeEditor = vscode.window.activeTextEditor;
-        const activeUri = activeEditor?.document.uri.toString();
-        const isSqlEditor = activeEditor?.document.languageId === Constants.languageId;
-        const isConnected = activeUri ? this.connectionManager.isConnected(activeUri) : false;
-
-        sendActionEvent(
-            TelemetryViews.MssqlCopilot,
-            TelemetryActions.CopilotNewQueryWithConnection,
-            {
-                ...getConnectionTelemetryInfo(
-                    this._connectionMgr,
-                    isSqlEditor && !forceNewEditor ? activeUri : undefined,
-                ),
-                additionalProps: {
-                    forceNewEditor: forceNewEditor?.toString() ?? "false",
-                    forceConnect: forceConnect?.toString() ?? "false",
-                    isSqlEditor: isSqlEditor.toString(),
-                    isConnected: isConnected.toString(),
-                },
-            },
-        );
-
-        // Determine if we need to open a new editor
-        const shouldOpenNewEditor = forceNewEditor || !isSqlEditor;
-
-        // Determine if we need to connect
-        const shouldConnect = forceConnect || !isConnected;
-
-        // If already connected to a SQL editor and not forcing changes, do nothing
-        if (isSqlEditor && isConnected && !forceNewEditor && !forceConnect) {
-            return true;
-        }
-
-        // Open new editor if needed
-        if (shouldOpenNewEditor) {
-            const document = await vscode.workspace.openTextDocument({
-                language: "sql",
-                content: "",
-            });
-            await vscode.window.showTextDocument(document);
-        }
-
-        // Connect if needed
-        if (shouldConnect) {
-            return await this.promptToConnect();
-        }
-
-        return true;
     }
 
     public onDeployNewDatabase(
@@ -3822,6 +3619,10 @@ export default class MainController implements vscode.Disposable {
 
     public get statusview(): StatusView {
         return this._statusview;
+    }
+
+    public get sqlCmdLanguageFlavorTracker(): SqlCmdLanguageFlavorTracker {
+        return this._sqlCmdLanguageFlavorTracker;
     }
 
     public get sqlDocumentService(): SqlDocumentService {
@@ -4380,14 +4181,84 @@ export default class MainController implements vscode.Disposable {
     }
 
     /**
+     * Removes a connection group and clears the saved Object Explorer expansion state for every
+     * group that was removed as a result.
+     * @param node The connection group node to remove
+     * @param contentAction Whether to delete the group's contents or move them to the root group
+     */
+    private async removeConnectionGroup(
+        node: ConnectionGroupNode,
+        contentAction: "delete" | "move",
+    ): Promise<void> {
+        const removed = await this.connectionManager.connectionStore.connectionConfig.removeGroup(
+            node.connectionGroup.id,
+            contentAction,
+        );
+
+        if (!removed) {
+            return;
+        }
+
+        const removedGroupIds =
+            contentAction === "delete"
+                ? getConnectionGroupIdsInSubtree(node)
+                : [node.connectionGroup.id];
+        await this._groupExpansionStateStore?.remove(removedGroupIds);
+    }
+
+    /**
      * Migrates the deprecated `mssql.transferActiveEditorConnections` boolean setting to
      * `mssql.newEditorConnectionBehavior` and removes the old setting.
      * This runs once on activation. If the old setting was never explicitly set, it is a no-op.
      */
     private async migrateTransferActiveEditorConnectionsSetting(): Promise<void> {
+        await this.migrateDeprecatedBooleanSetting(
+            // eslint-disable-next-line @typescript-eslint/no-deprecated
+            Constants.configTransferActiveEditorConnections,
+            Constants.configNewEditorConnectionBehavior,
+            (value) =>
+                value
+                    ? Constants.NewEditorConnectionBehavior.TransferActive
+                    : Constants.NewEditorConnectionBehavior.None,
+            TelemetryActions.MigrateEditorConnectionBehavior,
+        );
+    }
+
+    /**
+     * Migrates the deprecated `mssql.objectExplorer.collapseConnectionGroupsOnStartup` boolean
+     * setting to `mssql.objectExplorer.defaultGroupExpansion` and removes the old setting.
+     * This runs once on activation. If the old setting was never explicitly set, it is a no-op,
+     * leaving the new setting's default (`preserved`) in effect.
+     */
+    private async migrateCollapseConnectionGroupsOnStartupSetting(): Promise<void> {
+        await this.migrateDeprecatedBooleanSetting(
+            // eslint-disable-next-line @typescript-eslint/no-deprecated
+            Constants.configObjectExplorerCollapseConnectionGroupsOnStartup,
+            Constants.configObjectExplorerDefaultGroupExpansion,
+            (value) =>
+                value
+                    ? Constants.DefaultGroupExpansion.Collapsed
+                    : Constants.DefaultGroupExpansion.Expanded,
+            TelemetryActions.MigrateObjectExplorerDefaultGroupExpansion,
+        );
+    }
+
+    /**
+     * Migrates an explicitly-set deprecated boolean setting to its replacement setting at the
+     * Global and Workspace scopes, then removes the deprecated setting from those scopes.
+     * @param oldSettingName Full name of the deprecated boolean setting
+     * @param newSettingName Full name of the replacement setting
+     * @param mapValue Maps the deprecated setting's value to the replacement setting's value
+     * @param telemetryAction Telemetry action used to report each migration
+     */
+    private async migrateDeprecatedBooleanSetting<TNew>(
+        oldSettingName: string,
+        newSettingName: string,
+        mapValue: (oldValue: boolean) => TNew,
+        telemetryAction: TelemetryActions,
+    ): Promise<void> {
         const config = vscode.workspace.getConfiguration();
-        // eslint-disable-next-line @typescript-eslint/no-deprecated
-        const inspected = config.inspect<boolean>(Constants.configTransferActiveEditorConnections);
+        const inspected = config.inspect<boolean>(oldSettingName);
 
         const targets: Array<{
             value: boolean | undefined;
@@ -4408,46 +4279,31 @@ export default class MainController implements vscode.Disposable {
                 continue;
             }
 
-            const newBehavior = value
-                ? Constants.NewEditorConnectionBehavior.TransferActive
-                : Constants.NewEditorConnectionBehavior.None;
+            const newValue = mapValue(value);
 
             const scopeName =
                 configLocation === vscode.ConfigurationTarget.Global ? "global" : "workspace";
 
             try {
-                await config.update(
-                    Constants.configNewEditorConnectionBehavior,
-                    newBehavior,
-                    configLocation,
-                );
+                await config.update(newSettingName, newValue, configLocation);
 
                 // unset old setting
                 await config.update(
-                    // eslint-disable-next-line @typescript-eslint/no-deprecated
-                    Constants.configTransferActiveEditorConnections,
+                    oldSettingName,
                     undefined, // value
                     configLocation,
                 );
 
-                sendActionEvent(
-                    TelemetryViews.General,
-                    TelemetryActions.MigrateEditorConnectionBehavior,
-                    { additionalProps: { migratedValue: newBehavior, scope: scopeName } },
-                );
+                sendActionEvent(TelemetryViews.General, telemetryAction, {
+                    additionalProps: { migratedValue: String(newValue), scope: scopeName },
+                });
             } catch (err) {
-                this._logger.error(
-                    `Failed to migrate transferActiveEditorConnections setting: ${err}`,
-                );
-                sendErrorEvent(
-                    TelemetryViews.General,
-                    TelemetryActions.MigrateEditorConnectionBehavior,
-                    {
-                        error: err instanceof Error ? err : new Error(String(err)),
-                        includeErrorMessage: false,
-                        additionalProps: { scope: scopeName },
-                    },
-                );
+                this._logger.error(`Failed to migrate ${oldSettingName} setting: ${err}`);
+                sendErrorEvent(TelemetryViews.General, telemetryAction, {
+                    error: err instanceof Error ? err : new Error(String(err)),
+                    includeErrorMessage: false,
+                    additionalProps: { scope: scopeName },
+                });
             }
         }
     }

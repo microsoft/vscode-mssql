@@ -7,10 +7,10 @@ import * as vscode from "vscode";
 import ConnectionManager, { ConnectionSuccessfulEvent } from "./connectionManager";
 import { SqlOutputContentProvider } from "../models/sqlOutputContentProvider";
 import StatusView from "../views/statusView";
+import { SqlCmdLanguageFlavorTracker } from "../languageservice/sqlCmdLanguageFlavorTracker";
 import { uriOwnershipCoordinator } from "../extension";
 import store from "../queryResult/singletonStore";
 import SqlToolsServerClient from "../languageservice/serviceclient";
-import { changeSqlCmdModeForFile } from "../languageservice/utils";
 import { removeUndefinedProperties, getUriKey, uuid } from "../utils/utils";
 import * as Utils from "../models/utils";
 import * as Constants from "../constants/constants";
@@ -60,12 +60,14 @@ export default class SqlDocumentService implements vscode.Disposable {
     private _connectionMgr: ConnectionManager | undefined;
     private _outputContentProvider: SqlOutputContentProvider | undefined;
     private _statusview: StatusView | undefined;
+    private _sqlCmdLanguageFlavorTracker: SqlCmdLanguageFlavorTracker | undefined;
 
     constructor(private _mainController: MainController) {
         // In unit tests mocks may provide an undefined main controller; guard initialization.
         this._connectionMgr = this._mainController?.connectionManager;
         this._outputContentProvider = this._mainController?.outputContentProvider;
         this._statusview = this._mainController?.statusview;
+        this._sqlCmdLanguageFlavorTracker = this._mainController?.sqlCmdLanguageFlavorTracker;
         this.setupListeners();
     }
 
@@ -264,8 +266,10 @@ export default class SqlDocumentService implements vscode.Disposable {
         for (const file of event.files) {
             const oldUri = getUriKey(file.oldUri);
             const newUri = getUriKey(file.newUri);
-            // Skip if the renamed file doesn't have an active connection.
-            if (!this._connectionMgr?.isConnected(oldUri)) {
+            const isOpenSqlDocument = vscode.workspace.textDocuments.some(
+                (doc) => getUriKey(doc.uri) === oldUri && doc.languageId === Constants.languageId,
+            );
+            if (!isOpenSqlDocument && !this._connectionMgr?.isConnected(oldUri)) {
                 continue;
             }
             this._logger.debug("Transferring document state during rename", { oldUri, newUri });
@@ -370,12 +374,13 @@ export default class SqlDocumentService implements vscode.Disposable {
         await new Promise((resolve) => setTimeout(resolve, waitTimeMsOnOpenAfterSaveOrRename));
 
         // By now any rename/save transfer has moved the editor's SQLCMD mode to this URI.
+        const sqlCmdMode = this._statusview?.getSqlCmdMode(docUri);
         if (
             !doc.isClosed &&
-            this._statusview?.getSqlCmdMode(docUri) &&
+            sqlCmdMode !== undefined &&
             !uriOwnershipCoordinator?.isOwnedByCoordinatingExtension(doc.uri)
         ) {
-            changeSqlCmdModeForFile(SqlToolsServerClient.instance, docUri, true);
+            this._sqlCmdLanguageFlavorTracker?.update(doc, sqlCmdMode);
         }
 
         if (this._newUriFromRenameOrSave.has(docUri)) {
@@ -766,8 +771,10 @@ export default class SqlDocumentService implements vscode.Disposable {
         // before the connection transfer so that connect() updates the same status bar in place.
         this._statusview?.associateWithExisting(oldUri, newUri);
 
-        // Transfer the connection to the new URI
-        await this._connectionMgr?.transferConnectionToFile(oldUri, newUri);
+        // Disconnected editors still carry status and query state across a rename/save.
+        if (this._connectionMgr?.isConnected(oldUri)) {
+            await this._connectionMgr.transferConnectionToFile(oldUri, newUri);
+        }
 
         // Update the URI in the output content provider, which will transfer query runner and webview state to the new URI
         await this._outputContentProvider?.updateQueryRunnerUri(oldUri, newUri);

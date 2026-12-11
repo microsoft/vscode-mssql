@@ -11,9 +11,11 @@ import * as os from "os";
 import * as dabContainer from "../../../src/dab/dabContainer";
 import * as dockerodeClient from "../../../src/docker/dockerodeClient";
 import { Dab } from "../../../src/sharedInterfaces/dab";
-import { PassThrough } from "stream";
+import { PassThrough, Readable } from "stream";
+import * as tar from "tar";
 import * as fs from "fs";
 import * as path from "path";
+import Dockerode = require("dockerode");
 
 chai.use(sinonChai);
 
@@ -101,13 +103,14 @@ suite("DAB Container", () => {
 
     test("startDabDockerContainer: should start a DAB container successfully", async () => {
         const startStub = sandbox.stub().resolves();
-        // putArchive must consume the stream before resolving to avoid ENOENT errors
-        // when the temp file is cleaned up before tar finishes reading
-        const putArchiveStub = sandbox.stub().callsFake((stream: NodeJS.ReadableStream) => {
-            return new Promise<void>((resolve) => {
-                stream.on("end", resolve);
-                stream.on("error", resolve);
-                stream.resume(); // Consume the stream
+        const archivedFiles = new Map<string, string>();
+        const putArchiveStub = sandbox.stub().callsFake(async (stream: Readable) => {
+            expect(stream).to.be.instanceOf(Readable);
+            await tar.list({
+                input: stream,
+                onEntry: async (entry) => {
+                    archivedFiles.set(entry.path, await entry.text());
+                },
             });
         });
         const createContainerStub = sandbox.stub().resolves({
@@ -134,6 +137,12 @@ suite("DAB Container", () => {
             expect(startStub).to.have.been.calledOnce;
             expect(result.success).to.be.true;
             expect(result.port).to.equal(5000);
+            expect([...archivedFiles]).to.deep.equal([
+                ["dab-config.json", JSON.stringify({ test: true })],
+            ]);
+            expect(putArchiveStub).to.have.been.calledWith(sinon.match.instanceOf(Readable), {
+                path: "/App",
+            });
 
             // Verify the container creation options
             const createOptions = createContainerStub.firstCall.args[0];
@@ -176,6 +185,35 @@ suite("DAB Container", () => {
         }
     });
 
+    test("startDabDockerContainer: should not start when the config cannot be archived", async () => {
+        const client = sandbox.createStubInstance(Dockerode);
+        const container = new Dockerode().getContainer("test-dab-container");
+        const startStub = sandbox.stub(container, "start").resolves();
+        const removeStub = sandbox.stub(container, "remove").resolves();
+        client.createContainer.resolves(container);
+        sandbox.stub(container, "putArchive").callsFake(async (stream: Readable) => {
+            await tar.list({ input: stream });
+            return new PassThrough();
+        });
+        sandbox.stub(dockerodeClient, "getDockerodeClient").returns(client);
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "dab-missing-config-"));
+
+        try {
+            const result = await dabContainer.startDabDockerContainer(
+                "test-dab-container",
+                5000,
+                path.join(tempDir, "dab-config.json"),
+            );
+
+            expect(result.success).to.be.false;
+            expect(result.fullErrorText).to.include("ENOENT");
+            expect(startStub).not.to.have.been.called;
+            expect(removeStub).to.have.been.calledOnceWith({ force: true });
+        } finally {
+            fs.rmdirSync(tempDir);
+        }
+    });
+
     test("startDabDockerContainer: should return full error text when start fails", async () => {
         const startStub = sandbox.stub().rejects(new Error("Container exited immediately"));
         const putArchiveStub = sandbox.stub().callsFake((stream: NodeJS.ReadableStream) => {
@@ -185,9 +223,11 @@ suite("DAB Container", () => {
                 stream.resume();
             });
         });
+        const removeStub = sandbox.stub().resolves();
         const createContainerStub = sandbox.stub().resolves({
             start: startStub,
             putArchive: putArchiveStub,
+            remove: removeStub,
         });
         const dockerClientMock = createDockerClientMock({
             createContainer: createContainerStub,
@@ -206,6 +246,7 @@ suite("DAB Container", () => {
             expect(result.success).to.be.false;
             expect(result.error).to.include("Failed to start DAB container");
             expect(result.fullErrorText).to.equal("Container exited immediately");
+            expect(removeStub).to.have.been.calledOnceWith({ force: true });
         } finally {
             fs.unlinkSync(configFilePath);
             fs.rmdirSync(tempDir);

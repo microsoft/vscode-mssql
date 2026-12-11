@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject } from "react";
 import { SlickRange } from "@slickgrid-universal/common";
 import type { Column, SlickGrid } from "slickgrid-react";
+import { returnFocusToFluentResultGrid } from "./fluentResultGridFocus";
 import {
     SortProperties,
     type ColumnFilterMap,
@@ -234,7 +235,7 @@ export function useFluentResultGridCommandController({
             grid.setColumns(resizedColumns);
             grid.invalidate();
             emitStateChange(grid);
-            grid.focus();
+            returnFocusToFluentResultGrid(grid);
         },
         [emitStateChange],
     );
@@ -259,7 +260,7 @@ export function useFluentResultGridCommandController({
                 anchorRect: toFluentResultGridAnchorRect(headerNode.getBoundingClientRect()),
                 initialWidth: column.width ?? FLUENT_RESULT_GRID_DEFAULT_COLUMN_WIDTH,
                 minWidth: FLUENT_RESULT_GRID_MIN_COLUMN_WIDTH,
-                onDismiss: () => grid.focus(),
+                onDismiss: () => returnFocusToFluentResultGrid(grid),
                 onSubmit: (newWidth: number) => resizeColumn(grid, columnId, newWidth),
             });
         },
@@ -352,7 +353,7 @@ export function useFluentResultGridCommandController({
             grid.invalidate();
             updateHeaderButtonStates(grid);
             emitStateChange(grid, columnsToShow);
-            grid.focus();
+            returnFocusToFluentResultGrid(grid);
         },
         [emitStateChange, updateHeaderButtonStates],
     );
@@ -467,7 +468,7 @@ export function useFluentResultGridCommandController({
             if (activeFilterColumnRef.current === columnId) {
                 activeFilterColumnRef.current = undefined;
                 closeOverlay();
-                grid.focus();
+                returnFocusToFluentResultGrid(grid);
                 return;
             }
 
@@ -509,16 +510,16 @@ export function useFluentResultGridCommandController({
                 onApply: async (selected) => {
                     await updateFilterForColumn(grid, column, selected, filterItems);
                     activeFilterColumnRef.current = undefined;
-                    grid.focus();
+                    returnFocusToFluentResultGrid(grid);
                 },
                 onClear: async () => {
                     await updateFilterForColumn(grid, column, []);
                     activeFilterColumnRef.current = undefined;
-                    grid.focus();
+                    returnFocusToFluentResultGrid(grid);
                 },
                 onDismiss: () => {
                     activeFilterColumnRef.current = undefined;
-                    grid.focus();
+                    returnFocusToFluentResultGrid(grid);
                 },
             });
         },

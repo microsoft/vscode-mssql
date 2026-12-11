@@ -756,7 +756,7 @@ export class SqlOutputContentProvider {
                 undefined,
                 this._getConnectionTelemetryInfo,
             );
-            queryRunner.isSqlCmd = statusView.getSqlCmdMode(uri);
+            queryRunner.sqlCmdMode = statusView.getSqlCmdMode(uri);
             let isLiveRun = false;
 
             const startFailedListener = queryRunner.onStartFailed(async (error) => {
@@ -930,7 +930,7 @@ export class SqlOutputContentProvider {
                         hasError,
                     );
                     if (isFullExecutionComplete) {
-                        void this._queryCompletionSoundService.play();
+                        void this._queryCompletionSoundService.play(hasError);
                     }
                 }
 
@@ -1645,12 +1645,12 @@ export class SqlOutputContentProvider {
      * Sets SQLCMD mode on the editor's query runner, if one exists. Editors without a query runner
      * pick up their SQLCMD mode from the status view when their runner is created.
      * @param uri URI of the editor
-     * @param isSqlCmd whether SQLCMD mode should be enabled
+     * @param sqlCmdMode the editor's new SQLCMD mode
      */
-    public setSqlCmdMode(uri: string, isSqlCmd: boolean): void {
+    public setSqlCmdMode(uri: string, sqlCmdMode: Constants.SqlCmdMode): void {
         const queryRunner = this.getQueryRunner(uri);
         if (queryRunner) {
-            queryRunner.isSqlCmd = isSqlCmd;
+            queryRunner.sqlCmdMode = sqlCmdMode;
         }
     }
 

@@ -15,8 +15,8 @@ import MainController from "../../src/controllers/mainController";
 import ConnectionManager, { ConnectionInfo } from "../../src/controllers/connectionManager";
 import SqlDocumentService, { ConnectionStrategy } from "../../src/controllers/sqlDocumentService";
 import SqlToolsServerClient from "../../src/languageservice/serviceclient";
-import { LanguageFlavorChangedNotification } from "../../src/models/contracts/languageService";
 import StatusView from "../../src/views/statusView";
+import { SqlCmdLanguageFlavorTracker } from "../../src/languageservice/sqlCmdLanguageFlavorTracker";
 import { IConnectionInfo, IServerInfo } from "vscode-mssql";
 import { TreeNodeInfo } from "../../src/objectExplorer/nodes/treeNodeInfo";
 import { IConnectionProfile } from "../../src/models/interfaces";
@@ -459,7 +459,7 @@ suite("SqlDocumentService Tests", () => {
         mockUpdateUri.restore();
     });
 
-    test("onWillRenameFiles should skip transfer when renamed file is not connected", async () => {
+    test("onWillRenameFiles should skip transfer for unrelated disconnected files", async () => {
         const mockUpdateUri = sandbox.stub(sqlDocumentService as any, "updateUri").resolves();
         connectionManager.isConnected.returns(false);
 
@@ -480,6 +480,46 @@ suite("SqlDocumentService Tests", () => {
 
         mockUpdateUri.restore();
     });
+
+    for (const mode of [
+        Constants.SqlCmdMode.Off,
+        Constants.SqlCmdMode.On,
+        Constants.SqlCmdMode.Auto,
+    ]) {
+        test(`onWillRenameFiles preserves SQLCMD mode ${mode} for an unconnected SQL editor`, async () => {
+            connectionManager.isConnected.returns(false);
+            const oldUri = vscode.Uri.parse("file:///disconnected-old.sql");
+            const newUri = vscode.Uri.parse("file:///disconnected-new.sql");
+            const doc = { uri: oldUri, languageId: Constants.languageId } as vscode.TextDocument;
+            sandbox.stub(vscode.workspace, "textDocuments").value([doc]);
+            const statusView = new StatusView();
+            const cancellation = new vscode.CancellationTokenSource();
+            sqlDocumentService["_statusview"] = statusView;
+
+            try {
+                statusView.sqlCmdModeChanged(oldUri.toString(), mode);
+
+                await sqlDocumentService.onWillRenameFiles({
+                    files: [{ oldUri, newUri }],
+                    waitUntil: sandbox.stub(),
+                    token: cancellation.token,
+                });
+
+                expect(statusView.getSqlCmdMode(newUri.toString())).to.equal(mode);
+                expect(connectionManager.transferConnectionToFile).to.not.have.been.called;
+                expect(
+                    mainController["_outputContentProvider"].updateQueryRunnerUri,
+                ).to.have.been.calledWith(oldUri.toString(), newUri.toString());
+                expect(sqlDocumentService["_uriBeingRenamedOrSaved"].has(oldUri.toString())).to.be
+                    .true;
+                expect(sqlDocumentService["_newUriFromRenameOrSave"].has(newUri.toString())).to.be
+                    .true;
+            } finally {
+                cancellation.dispose();
+                statusView.dispose();
+            }
+        });
+    }
 
     test("onWillRenameFiles should handle multiple file renames", async () => {
         const mockUpdateUri = sandbox.stub(sqlDocumentService as any, "updateUri").resolves();
@@ -737,53 +777,42 @@ suite("SqlDocumentService Tests", () => {
     }).timeout(5000);
 
     suite("SQLCMD mode on open", () => {
-        let sendNotificationStub: sinon.SinonStub;
+        let updateSqlCmdLanguage: sinon.SinonStub;
 
-        function stubSqlCmdMode(isSqlCmd: boolean): void {
+        function stubSqlCmdMode(sqlCmdMode: Constants.SqlCmdMode): void {
             sqlDocumentService["_statusview"] = {
                 languageFlavorChanged: sandbox.stub(),
-                getSqlCmdMode: sandbox.stub().returns(isSqlCmd),
+                getSqlCmdMode: sandbox.stub().returns(sqlCmdMode),
             } as unknown as StatusView;
         }
 
         setup(() => {
-            sendNotificationStub = sandbox.stub();
-            (SqlToolsServerClient.instance as unknown as Record<string, unknown>).sendNotification =
-                sendNotificationStub;
+            updateSqlCmdLanguage = sandbox.stub();
+            sqlDocumentService["_sqlCmdLanguageFlavorTracker"] = {
+                update: updateSqlCmdLanguage,
+            } as unknown as SqlCmdLanguageFlavorTracker;
             sandbox.stub(sqlDocumentService, "waitForOngoingCreates").resolves();
         });
 
-        test("sends the SQLCMD language flavor when the editor is in SQLCMD mode", async () => {
-            stubSqlCmdMode(true);
-            const doc = mockTextDocument("file:///sqlcmd.sql");
+        for (const sqlCmdMode of Object.values(Constants.SqlCmdMode)) {
+            test(`updates the SQLCMD language flavor for SQLCMD mode ${sqlCmdMode}`, async () => {
+                stubSqlCmdMode(sqlCmdMode);
+                const doc = mockTextDocument("file:///query.sql");
 
-            await openSqlDocumentAfterSaveOrRenameDelay(doc);
+                await openSqlDocumentAfterSaveOrRenameDelay(doc);
 
-            expect(sendNotificationStub).to.have.been.calledWith(
-                LanguageFlavorChangedNotification.type,
-                sinon.match({ uri: doc.uri.toString(), language: "sqlcmd" }),
-            );
-        });
+                expect(updateSqlCmdLanguage).to.have.been.calledWith(doc, sqlCmdMode);
+            });
+        }
 
-        test("does not send a language flavor when the editor is not in SQLCMD mode", async () => {
-            stubSqlCmdMode(false);
-
-            await openSqlDocumentAfterSaveOrRenameDelay(mockTextDocument("file:///plain.sql"));
-
-            expect(sendNotificationStub).to.not.have.been.called;
-        });
-
-        test("sends the SQLCMD language flavor for documents transferred by rename or save", async () => {
-            stubSqlCmdMode(true);
+        test("updates the SQLCMD language flavor for documents transferred by rename or save", async () => {
+            stubSqlCmdMode(Constants.SqlCmdMode.Auto);
             const doc = mockTextDocument("file:///saved.sql");
             sqlDocumentService["_newUriFromRenameOrSave"].add(doc.uri.toString());
 
             await openSqlDocumentAfterSaveOrRenameDelay(doc);
 
-            expect(sendNotificationStub).to.have.been.calledWith(
-                LanguageFlavorChangedNotification.type,
-                sinon.match({ uri: doc.uri.toString(), language: "sqlcmd" }),
-            );
+            expect(updateSqlCmdLanguage).to.have.been.calledWith(doc, Constants.SqlCmdMode.Auto);
         });
     });
 

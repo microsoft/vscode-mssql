@@ -46,6 +46,7 @@ export function FluentResultGridProvider({
     keyBindings = emptyKeyBindings,
     theme,
     overlayRootProps,
+    overlayViewport,
     defaultCommands,
 }: FluentResultGridProviderProps) {
     const [overlay, setOverlay] = useState<FluentResultGridOverlayState>(noOverlay);
@@ -72,11 +73,21 @@ export function FluentResultGridProvider({
             keyBindings,
             theme,
             defaultCommands,
+            overlayViewport,
             overlay,
             openOverlay,
             closeOverlay,
         }),
-        [closeOverlay, defaultCommands, keyBindings, openOverlay, overlay, strings, theme],
+        [
+            closeOverlay,
+            defaultCommands,
+            keyBindings,
+            openOverlay,
+            overlay,
+            overlayViewport,
+            strings,
+            theme,
+        ],
     );
 
     return (
@@ -88,6 +99,7 @@ export function FluentResultGridProvider({
                 strings={strings}
                 keyBindings={keyBindings}
                 overlayRootProps={overlayRootProps}
+                viewport={overlayViewport}
                 defaultCommands={defaultCommands}
             />
         </FluentResultGridContext.Provider>
