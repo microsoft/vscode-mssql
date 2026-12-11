@@ -8,6 +8,7 @@ import * as vscode from "vscode";
 import {
     areCompatibleEntraAccountIds,
     getVscodeEntraAccountOptions,
+    getCloudResourceEndpoint,
     getSqlLoginResource,
     acquireTokenFromVscodeAccountForResource,
     clearVscodeEntraTokenCache,
@@ -56,6 +57,10 @@ suite("vscodeEntraMfaUtils", () => {
                     ...cloud.settings.sqlResource,
                     endpoint: "https://identity.private.example/SQL",
                 },
+                azureKeyVaultResource: {
+                    ...cloud.settings.azureKeyVaultResource,
+                    endpoint: "https://vault.private.example",
+                },
             },
             dataverse: { dynamicsCrmDnsSuffix: ".crm.private.example" },
         });
@@ -63,9 +68,27 @@ suite("vscodeEntraMfaUtils", () => {
             "https://identity.private.example/SQL/",
         );
         const host = "selected.crm.private.example";
+        expect(getCloudResourceEndpoint("azureKeyVaultResource")).to.equal(
+            "https://vault.private.example/",
+        );
         expect(getSqlLoginResource(`https://${host}/`, host)).to.equal(`https://${host}/`);
         expect(() => getSqlLoginResource("https://other.crm.private.example/", host)).to.throw();
     });
+
+    for (const domain of [
+        "crm.dynamics.com",
+        "crm4.dynamics.com",
+        "crm.microsoftdynamics.us",
+        "crm.microsoftdynamics.de",
+        "crm.appsplatform.us",
+        "crm.dynamics.cn",
+    ]) {
+        test(`binds a Dataverse login on ${domain} to the selected organization`, () => {
+            const host = `selected.${domain}`;
+            expect(getSqlLoginResource(`https://${host}/`, host)).to.equal(`https://${host}/`);
+            expect(() => getSqlLoginResource(`https://other.${domain}/`, host)).to.throw();
+        });
+    }
 
     test("gets account options without enumerating tenants", async () => {
         const getAccounts = sandbox

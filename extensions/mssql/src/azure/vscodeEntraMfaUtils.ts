@@ -329,7 +329,8 @@ export function getCloudResourceEndpoint(endpoint: keyof IProviderResources): st
     }
 
     // The VS Code Azure authentication helper appends ".default" directly to the resource.
-    return endpoint === "sqlResource" && !resource.endpoint.endsWith("/")
+    return (endpoint === "sqlResource" || endpoint === "azureKeyVaultResource") &&
+        !resource.endpoint.endsWith("/")
         ? resource.endpoint + "/"
         : resource.endpoint;
 }
@@ -346,7 +347,7 @@ export function getSqlLoginResource(requested: string, dataverseHost?: string): 
             .toLowerCase();
         if (
             !domain ||
-            match[0] !== host ||
+            // Keep the built-in domains in sync with SqlTokenAudience in SQL Tools Service.
             (domain !== customDomain &&
                 !/^(?:crm[0-9]*\.dynamics\.com|crm\.microsoftdynamics\.(?:us|de)|crm\.appsplatform\.us|crm\.dynamics\.cn)$/.test(
                     domain,
