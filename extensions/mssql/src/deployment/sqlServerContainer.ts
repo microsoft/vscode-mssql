@@ -22,7 +22,15 @@ import { diag, diagnosticErrorClass } from "../diagnostics/diagnosticsCore";
 import { ContainerHostAdapter } from "../docker/containerHostAdapter";
 import type Dockerode from "dockerode";
 import { getDockerodeClient } from "../docker/dockerodeClient";
-import { startContainer } from "../docker/containerEngine";
+import {
+    executeContainerEngineCommand,
+    getContainerEngineExecutable,
+    getContainerImagePullCommand,
+    getSqlContainerRunCommand,
+    startContainer,
+} from "../docker/containerEngine";
+import { ContainerEngine } from "../sharedInterfaces/azureSqlDatabase";
+import { setTimeout } from "node:timers/promises";
 import { getSqlPasswordValidationError, SqlPasswordValidationError } from "../utils/sqlStringUtils";
 import {
     DockerCommand,
@@ -64,7 +72,7 @@ const sqlServerLogMonitorBufferLength = 32 * 1024;
 /**
  * The steps for the Docker container deployment process.
  */
-export function initializeDockerSteps(): DockerStep[] {
+export function initializeDockerSteps(engine?: ContainerEngine): DockerStep[] {
     return [
         {
             loadState: ApiStatus.NotStarted,
@@ -96,21 +104,36 @@ export function initializeDockerSteps(): DockerStep[] {
             argNames: ["version"],
             headerText: LocalContainers.pullImageHeader,
             bodyText: LocalContainers.pullImageBody,
-            stepAction: pullSqlServerContainerImage,
+            stepAction: (version: string) => pullSqlServerContainerImage(version, engine),
         },
         {
             loadState: ApiStatus.NotStarted,
             argNames: ["containerName", "password", "version", "hostname", "port"],
             headerText: LocalContainers.creatingContainerHeader,
             bodyText: LocalContainers.creatingContainerBody,
-            stepAction: startSqlServerDockerContainer,
+            stepAction: (
+                containerName: string,
+                password: string,
+                version: string,
+                hostname: string,
+                port: number,
+            ) =>
+                startSqlServerDockerContainer(
+                    containerName,
+                    password,
+                    version,
+                    hostname,
+                    port,
+                    engine,
+                ),
         },
         {
             loadState: ApiStatus.NotStarted,
             argNames: ["containerName"],
             headerText: LocalContainers.settingUpContainerHeader,
             bodyText: LocalContainers.settingUpContainerBody,
-            stepAction: checkIfSqlServerContainerIsReadyForConnections,
+            stepAction: (containerName: string) =>
+                checkIfSqlServerContainerIsReadyForConnections(containerName, undefined, engine),
         },
         {
             loadState: ApiStatus.NotStarted,
@@ -167,9 +190,27 @@ export function validateSqlServerPassword(password: string): string {
 /**
  * Pulls the SQL Server container image for the specified version.
  */
-export async function pullSqlServerContainerImage(version: string): Promise<DockerCommandParams> {
+export async function pullSqlServerContainerImage(
+    version: string,
+    engine?: ContainerEngine,
+): Promise<DockerCommandParams> {
     const imageTag = constructVersionTag(version);
     const imageName = getSqlServerImageName(imageTag);
+    if (engine && engine !== ContainerEngine.Docker) {
+        try {
+            await executeContainerEngineCommand(
+                getContainerImagePullCommand(engine, imageName, "linux/amd64"),
+                600_000,
+            );
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                error: LocalContainers.pullSqlServerContainerImageError,
+                fullErrorText: getErrorMessage(error),
+            };
+        }
+    }
     return pullContainerImage(imageName, LocalContainers.pullSqlServerContainerImageError);
 }
 
@@ -182,13 +223,35 @@ export async function startSqlServerDockerContainer(
     version: string,
     hostname: string,
     port: number,
+    engine?: ContainerEngine,
 ): Promise<DockerCommandParams> {
     try {
-        const dockerClient = getDockerodeClient();
         const safeContainerName = sanitizeContainerInput(containerName);
         const safeHostname = hostname ? sanitizeContainerInput(hostname) : undefined;
         const imageTag = constructVersionTag(version);
         const imageName = getSqlServerImageName(imageTag);
+        if (engine && engine !== ContainerEngine.Docker) {
+            await executeContainerEngineCommand(
+                getSqlContainerRunCommand(
+                    engine,
+                    imageName,
+                    {
+                        containerName: safeContainerName,
+                        password,
+                        port,
+                        hostname: safeHostname ?? "",
+                    },
+                    {
+                        platform: "linux/amd64",
+                        // Apple runs a separate VM per container; SQL Server needs at least 2 GB.
+                        ...(engine === ContainerEngine.AppleContainer ? { memory: "4g" } : {}),
+                    },
+                ),
+                120_000,
+            );
+            return { success: true, port };
+        }
+        const dockerClient = getDockerodeClient();
         const sqlContainerPort = `${defaultPortNumber}/tcp`;
         const hostPort = `${port}`;
         const containerEnvironment = ["ACCEPT_EULA=Y", `SA_PASSWORD=${password}`];
@@ -221,7 +284,9 @@ export async function startSqlServerDockerContainer(
             success: false,
             error: LocalContainers.startSqlServerContainerError,
             port: undefined,
-            fullErrorText: getErrorMessage(e),
+            fullErrorText: password
+                ? getErrorMessage(e).replaceAll(password, "******")
+                : getErrorMessage(e),
         };
     }
 }
@@ -422,6 +487,7 @@ export async function restartSqlServerContainer(
 export async function checkIfSqlServerContainerIsReadyForConnections(
     containerName: string,
     cancellationToken?: vscode.CancellationToken,
+    engine?: ContainerEngine,
 ): Promise<DockerCommandParams> {
     const timeoutMs = 300_000; // 5 minutes
     const readyMessage = SQL_SERVER_COMMANDS.CHECK_CONTAINER_READY;
@@ -429,6 +495,31 @@ export async function checkIfSqlServerContainerIsReadyForConnections(
     dockerLogger.info(`Checking if container ${containerName} is ready for connections...`);
 
     try {
+        if (engine && engine !== ContainerEngine.Docker) {
+            const deadline = Date.now() + timeoutMs;
+            while (Date.now() < deadline && !cancellationToken?.isCancellationRequested) {
+                const result = await executeContainerEngineCommand(
+                    {
+                        executable: getContainerEngineExecutable(engine),
+                        args: [
+                            ...(engine === ContainerEngine.WslContainer ? ["container"] : []),
+                            "logs",
+                            containerName,
+                        ],
+                    },
+                    Math.max(1, Math.min(15_000, deadline - Date.now())),
+                );
+                if (`${result.stdout}\n${result.stderr}`.includes(readyMessage)) {
+                    return { success: true };
+                }
+                await setTimeout(Math.min(2_000, Math.max(0, deadline - Date.now())));
+            }
+            return {
+                success: false,
+                canceled: cancellationToken?.isCancellationRequested,
+                error: LocalContainers.containerFailedToStartWithinTimeout,
+            };
+        }
         const container = await getContainerByName(containerName);
         if (!container) {
             return {
@@ -462,6 +553,11 @@ export async function checkIfSqlServerContainerIsReadyForConnections(
         dockerLogger.info(
             `Error while checking readiness for ${containerName}: ${getErrorMessage(e)}`,
         );
+        return {
+            success: false,
+            error: LocalContainers.containerFailedToStartWithinTimeout,
+            fullErrorText: getErrorMessage(e),
+        };
     }
 
     return {

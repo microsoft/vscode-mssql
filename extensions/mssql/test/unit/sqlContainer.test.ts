@@ -21,6 +21,7 @@ import * as vscode from "vscode";
 import * as containerEngine from "../../src/docker/containerEngine";
 import { ContainerEngine } from "../../src/sharedInterfaces/azureSqlDatabase";
 import { ContainerHostAdapter } from "../../src/docker/containerHostAdapter";
+import { DockerStepOrder } from "../../src/sharedInterfaces/localContainers";
 
 chai.use(sinonChai);
 
@@ -143,6 +144,166 @@ suite("SQL Server Container", () => {
 
     teardown(() => {
         sandbox.restore();
+    });
+
+    for (const [engine, executable] of [
+        [ContainerEngine.Podman, "podman"],
+        [ContainerEngine.Containerd, "nerdctl"],
+        [ContainerEngine.AppleContainer, "container"],
+        [ContainerEngine.WslContainer, "wslc"],
+    ] as const) {
+        test(`provisions a SQL Server container with ${engine} without Docker`, async () => {
+            const execute = sandbox
+                .stub(containerEngine, "executeContainerEngineCommand")
+                .resolves({ stdout: "SQL Server is now ready for client connections", stderr: "" });
+            const docker = sandbox.stub(dockerodeClient, "getDockerodeClient").throws();
+            const steps = sqlServerContainer.initializeDockerSteps(engine);
+            const password = "TestOnly!123";
+            const image = "mcr.microsoft.com/mssql/server:2022-latest";
+
+            expect(await steps[DockerStepOrder.pullImage].stepAction("2022")).to.deep.equal({
+                success: true,
+            });
+            expect(
+                await steps[DockerStepOrder.startContainer].stepAction(
+                    "sql-test",
+                    password,
+                    "2022",
+                    "sql-host",
+                    1450,
+                ),
+            ).to.deep.equal({ success: true, port: 1450 });
+            expect(
+                await steps[DockerStepOrder.checkContainer].stepAction("sql-test"),
+            ).to.deep.equal({
+                success: true,
+            });
+
+            expect(execute).to.have.been.calledWith(
+                {
+                    executable,
+                    args: [
+                        ...(engine === ContainerEngine.AppleContainer
+                            ? ["image", "pull"]
+                            : ["pull"]),
+                        ...(engine === ContainerEngine.WslContainer
+                            ? []
+                            : ["--platform", "linux/amd64"]),
+                        image,
+                    ],
+                },
+                600_000,
+            );
+            expect(execute).to.have.been.calledWith(
+                {
+                    executable,
+                    args: [
+                        "run",
+                        engine === ContainerEngine.AppleContainer ? "--detach" : "-d",
+                        "--name",
+                        "sql-test",
+                        "-e",
+                        "ACCEPT_EULA=Y",
+                        "-e",
+                        "MSSQL_SA_PASSWORD",
+                        "-p",
+                        "1450:1433",
+                        "--hostname",
+                        "sql-host",
+                        ...(engine === ContainerEngine.WslContainer
+                            ? []
+                            : ["--platform", "linux/amd64"]),
+                        ...(engine === ContainerEngine.AppleContainer ? ["--memory", "4g"] : []),
+                        image,
+                    ],
+                    env: { MSSQL_SA_PASSWORD: password },
+                },
+                120_000,
+            );
+            expect(execute).to.have.been.calledWith(
+                {
+                    executable,
+                    args: [
+                        ...(engine === ContainerEngine.WslContainer ? ["container"] : []),
+                        "logs",
+                        "sql-test",
+                    ],
+                },
+                sinon.match.number,
+            );
+            expect(docker).not.to.have.been.called;
+        });
+    }
+
+    test("reports an engine pull failure without falling back to Docker", async () => {
+        sandbox
+            .stub(containerEngine, "executeContainerEngineCommand")
+            .rejects(new Error("Engine unavailable"));
+        const docker = sandbox.stub(dockerodeClient, "getDockerodeClient").throws();
+
+        expect(
+            await sqlServerContainer.pullSqlServerContainerImage("2025", ContainerEngine.Podman),
+        ).to.deep.equal({
+            success: false,
+            error: LocalContainers.pullSqlServerContainerImageError,
+            fullErrorText: "Engine unavailable",
+        });
+        expect(docker).not.to.have.been.called;
+    });
+
+    test("redacts passwords from engine creation failures", async () => {
+        const password = "TestOnly!123";
+        sandbox
+            .stub(containerEngine, "executeContainerEngineCommand")
+            .rejects(new Error(`Failed with ${password}`));
+        expect(
+            await sqlServerContainer.startSqlServerDockerContainer(
+                "sql-test",
+                password,
+                "2025",
+                "",
+                1433,
+                ContainerEngine.Podman,
+            ),
+        ).to.deep.equal({
+            success: false,
+            error: LocalContainers.startSqlServerContainerError,
+            port: undefined,
+            fullErrorText: "Failed with ******",
+        });
+    });
+
+    test("waits for the selected engine's SQL Server readiness message", async () => {
+        const clock = sandbox.useFakeTimers();
+        const execute = sandbox.stub(containerEngine, "executeContainerEngineCommand");
+        execute.onFirstCall().resolves({ stdout: "Starting SQL Server", stderr: "" });
+        execute
+            .onSecondCall()
+            .resolves({ stdout: "", stderr: "SQL Server is now ready for client connections" });
+        const pending = sqlServerContainer.checkIfSqlServerContainerIsReadyForConnections(
+            "sql-test",
+            undefined,
+            ContainerEngine.Containerd,
+        );
+        await clock.tickAsync(2_000);
+        expect(await pending).to.deep.equal({ success: true });
+    });
+
+    test("reports selected engine readiness failures with their details", async () => {
+        sandbox
+            .stub(containerEngine, "executeContainerEngineCommand")
+            .rejects(new Error("Container not found"));
+        expect(
+            await sqlServerContainer.checkIfSqlServerContainerIsReadyForConnections(
+                "sql-test",
+                undefined,
+                ContainerEngine.Podman,
+            ),
+        ).to.deep.equal({
+            success: false,
+            error: LocalContainers.containerFailedToStartWithinTimeout,
+            fullErrorText: "Container not found",
+        });
     });
 
     test("reconnect starts the saved engine rather than invoking Docker", async () => {

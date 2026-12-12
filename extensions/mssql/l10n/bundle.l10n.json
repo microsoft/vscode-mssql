@@ -5703,7 +5703,7 @@
     "Local SQL Server database container": "Local SQL Server database container",
     "Create a Local Docker SQL Server": "Create a Local Docker SQL Server",
     "SQL Server container": "SQL Server container",
-    "Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.": "Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.",
+    "Runs SQL Server in a local container, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.": "Runs SQL Server in a local container, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.",
     "Create a SQL database in Fabric": "Create a SQL database in Fabric",
     "SQL database in Fabric": "SQL database in Fabric",
     "A fully managed database that auto-scales, auto-tunes, and copies your data to OneLake automatically. Best for apps whose data also powers analytics and reporting in Microsoft Fabric.": "A fully managed database that auto-scales, auto-tunes, and copies your data to OneLake automatically. Best for apps whose data also powers analytics and reporting in Microsoft Fabric.",

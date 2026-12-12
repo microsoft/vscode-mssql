@@ -23,6 +23,7 @@ import * as containerEngine from "../../src/docker/containerEngine";
 import * as dockerUtils from "../../src/docker/dockerUtils";
 import { DeploymentWebviewController } from "../../src/deployment/deploymentWebviewController";
 import { stubTelemetry } from "./utils";
+import { DeploymentType, DeploymentWebviewState } from "../../src/sharedInterfaces/deployment";
 
 use(sinonChai);
 
@@ -35,6 +36,37 @@ suite("Container engine prerequisites", () => {
     });
 
     teardown(() => sandbox.restore());
+
+    test("preserves SQL Server-specific Docker configuration checks in the shared engine page", async () => {
+        const controller = sandbox.createStubInstance(DeploymentWebviewController);
+        sandbox.stub(controller, "workflowCorrelationId").get(() => "container-workflow");
+        controller.state = new DeploymentWebviewState();
+        controller.state.deploymentType = DeploymentType.LocalContainers;
+        const legacyCheck = sandbox.stub(dockerUtils, "checkEngine").resolves({
+            success: false,
+            error: "SQL Server requires Rosetta",
+        });
+        const execute = sandbox.stub(containerEngine, "executeContainerEngineCommand");
+        registerAzureSqlRpcHandlers(controller);
+        const check = controller.onRequest.withArgs(
+            AzureSqlDatabaseRequests.CheckContainerEnginePrerequisite,
+        ).firstCall.args[1];
+
+        expect(
+            await check(
+                {
+                    engine: ContainerEngine.Docker,
+                    prerequisite: ContainerEnginePrerequisite.Configuration,
+                },
+                CancellationToken.None,
+            ),
+        ).to.deep.equal({
+            success: false,
+            error: "SQL Server requires Rosetta",
+        });
+        expect(legacyCheck).to.have.been.called;
+        expect(execute).not.to.have.been.called;
+    });
 
     for (const platform of ["win32", "darwin", "linux"] as const) {
         test(`accepts ARM64 Docker prerequisites through the Azure SQL RPC on ${platform}`, async () => {

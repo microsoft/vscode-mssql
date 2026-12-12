@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Button } from "@fluentui/react-components";
 import { Wizard, WizardPageDefinition } from "../../../common/wizard";
 import { locConstants } from "../../../common/locConstants";
@@ -18,7 +18,11 @@ import {
     LocalContainersState,
 } from "../../../../sharedInterfaces/localContainers";
 import { LocalContainersDeploymentInfoPage } from "./localContainersDeploymentInfoPage";
-import { LocalContainersPrereqPage } from "./localContainersPrereqPage";
+import {
+    AzureSqlDatabaseContainerEnginePage,
+    getContainerEngineDisplayName,
+} from "../AzureSqlDatabase/azureSqlDatabaseContainerEnginePage";
+import { ContainerEngine } from "../../../../sharedInterfaces/azureSqlDatabase";
 import { LocalContainersDeploymentFormPage } from "./localContainersDeploymentFormPage";
 import { LocalContainersDeploymentProvisioningPage } from "./localContainersDeploymentProvisioningPage";
 import { checkStepErrored, isLastStepLoaded } from "./localContainersDeploymentUtils";
@@ -31,6 +35,9 @@ export const LocalContainersDeploymentWizard: React.FC<LocalContainersDeployment
     onBackToStart,
 }) => {
     const context = useContext(DeploymentContext);
+    const [engine, setEngine] = useState<ContainerEngine>();
+    const [detectedEngineCount, setDetectedEngineCount] = useState<number>();
+    const [prerequisitesReady, setPrerequisitesReady] = useState(false);
     const loadState = useLocalContainersDeploymentSelector((s) => s.loadState);
     const dockerSteps = useLocalContainersDeploymentSelector((s) => s.dockerSteps);
     const currentDockerStep = useLocalContainersDeploymentSelector((s) => s.currentDockerStep);
@@ -86,7 +93,7 @@ export const LocalContainersDeploymentWizard: React.FC<LocalContainersDeployment
     const pages: WizardPageDefinition[] = [
         {
             id: "local-info",
-            title: locConstants.deployment.dockerSqlServerHeader,
+            title: locConstants.deployment.sqlServerContainerHeader,
             render: () => <LocalContainersDeploymentInfoPage />,
             nextLabel: locConstants.common.next,
             canGoNext: () => isLocalContainersStateReady,
@@ -97,16 +104,30 @@ export const LocalContainersDeploymentWizard: React.FC<LocalContainersDeployment
         },
         {
             id: "local-prereqs",
-            title: locConstants.localContainers.gettingDockerReady,
-            render: () => <LocalContainersPrereqPage />,
-            canGoNext: () =>
-                isLastStepLoaded(localContainersWrappedState, DockerStepOrder.checkDockerEngine),
-            extraFooterActions: () =>
-                checkStepErrored(localContainersWrappedState) ? (
-                    <Button appearance="secondary" onClick={() => context.resetDockerStepState()}>
-                        {locConstants.common.retry}
-                    </Button>
-                ) : undefined,
+            title:
+                detectedEngineCount === 0
+                    ? locConstants.azureSqlDatabase.noContainerEngineFound
+                    : locConstants.azureSqlDatabase.gettingContainerEngineReady(
+                          engine
+                              ? getContainerEngineDisplayName(engine)
+                              : locConstants.azureSqlDatabase.containerEngine,
+                      ),
+            render: () => (
+                <AzureSqlDatabaseContainerEnginePage
+                    engine={engine}
+                    onEngineChange={setEngine}
+                    onDetectionComplete={setDetectedEngineCount}
+                    onReadyChange={setPrerequisitesReady}
+                />
+            ),
+            canGoNext: prerequisitesReady,
+            onNext: () => {
+                if (!engine) {
+                    return false;
+                }
+                context.selectContainerEngine(engine);
+                return true;
+            },
         },
         {
             id: "local-form",
@@ -118,7 +139,9 @@ export const LocalContainersDeploymentWizard: React.FC<LocalContainersDeployment
             ),
             nextLabel: locConstants.localContainers.createContainer,
             canGoNext: () =>
-                isLocalContainersFormValid && formValidationLoadState !== ApiStatus.Loading,
+                isLocalContainersFormValid &&
+                formState?.containerEngine === engine &&
+                formValidationLoadState !== ApiStatus.Loading,
             onNext: () => {
                 context.checkDockerProfile();
                 return false;
