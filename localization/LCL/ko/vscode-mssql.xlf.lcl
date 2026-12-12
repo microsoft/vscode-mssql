@@ -311,7 +311,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Rosetta is required to run SQL Server container images on Apple Silicon. Enable "Use Rosetta for x86_64/amd64 emulation on Apple Silicon" in Docker Desktop > Settings > General.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Apple Silicon에서 SQL Server 컨테이너 이미지를 실행하려면 Rosetta가 필요합니다. Docker 데스크톱 > 설정 > 일반으로 이동해 "Apple Silicon에서 x86_64/amd64 에뮬레이션에 Rosetta 사용"을 사용하도록 설정합니다.]]></Val>
+            <Val><![CDATA[Apple Silicon에서 SQL Server 컨테이너 이미지를 실행하려면 Rosetta가 필요합니다. Docker Desktop > 설정 > 일반으로 이동해 "Apple Silicon에서 x86_64/amd64 에뮬레이션에 Rosetta 사용"을 사용하도록 설정합니다.]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -13352,7 +13352,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Configure Rosetta in Docker Desktop]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Docker 데스크톱에서 Rosetta 구성]]></Val>
+            <Val><![CDATA[Docker Desktop에서 Rosetta 구성]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -26507,7 +26507,7 @@
         <Str Cat="Text">
           <Val><![CDATA[Starting Docker Desktop]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Docker 데스크톱을 시작하는 중]]></Val>
+            <Val><![CDATA[Docker Desktop을 시작하는 중]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
