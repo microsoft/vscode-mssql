@@ -6721,6 +6721,9 @@ export class SqlApp {
     public static boardSqlAccess = l10n.t(
         "This also runs a disposable SQL Server container. Running this test accepts the SQL Server container license terms in the project README.",
     );
+    public static boardDevelopmentAccess = l10n.t(
+        "This builds the app and Data API builder. Review the SQL Server license and confirm in the terminal before starting a disposable database. Keep the app port private and use synthetic data only.",
+    );
     public static boardTaskAccept = l10n.t("Run task");
     public static boardTaskError = l10n.t(
         "Could not start the task. Check Workspace Trust, Node.js and the project files.",

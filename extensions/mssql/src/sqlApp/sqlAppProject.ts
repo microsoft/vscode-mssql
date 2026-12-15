@@ -236,7 +236,9 @@ export class SqlAppProject implements vscode.Disposable {
     }
 
     public stopBoard(): void {
-        if (this.boardExecution) {
+        // Terminating the shell can strand its container on Windows. The
+        // dev server accepts "stop" in its dedicated task terminal instead.
+        if (this.boardExecution && this.boardTask?.task !== "devSql") {
             this.boardStopping = true;
             this.boardExecution.terminate();
         }

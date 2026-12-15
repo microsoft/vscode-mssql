@@ -239,6 +239,13 @@ export async function readBoard(folder: string): Promise<BoardImport | undefined
         await readMetadata(folder, "model/app.json"),
         await readMetadata(folder, ".azuresql/receipt.json"),
     );
+    if (result.kind === "ready") {
+        // Older exports have the SQL test only. This is a capability hint,
+        // never a command to copy from an untrusted project.
+        const pkg = await readMetadata(folder, "package.json");
+        if (object(pkg) && object(pkg.scripts) && pkg.scripts["dev:sql"] === "node scripts/dev.ts")
+            result.localSqlAvailable = true;
+    }
     if (result.kind === "ready" && result.receipt.kind === "record" && vscode.workspace.isTrusted) {
         try {
             // Use an already active Git provider. Never spawn a repository command.
@@ -278,6 +285,8 @@ export function boardCommand(task: BoardTask): string | undefined {
             return "npm run check";
         case "sql":
             return "npm run test:sql";
+        case "devSql":
+            return "npm run dev:sql";
         default:
             return undefined;
     }
@@ -286,16 +295,17 @@ export function boardCommand(task: BoardTask): string | undefined {
 export async function confirmProjectCode(
     title: string,
     detail: string,
-    sql = false,
+    task?: BoardTask,
 ): Promise<boolean> {
     if (!vscode.workspace.isTrusted) return false;
+    const details = [detail, Loc.boardTaskAccess];
+    if (task === "sql") details.push(Loc.boardSqlAccess);
+    if (task === "devSql") details.push(Loc.boardDevelopmentAccess);
     const selected = await vscode.window.showWarningMessage(
         title,
         {
             modal: true,
-            detail: [detail, Loc.boardTaskAccess, ...(sql ? [Loc.boardSqlAccess] : [])].join(
-                "\n\n",
-            ),
+            detail: details.join("\n\n"),
         },
         Loc.boardTaskAccept,
     );
@@ -310,14 +320,13 @@ export async function prepareBoardTask(
     if (!command || !vscode.workspace.isTrusted) return undefined;
     const uri = vscode.Uri.file(folder);
     const scope = vscode.workspace.getWorkspaceFolder(uri);
-    if (
-        !scope ||
-        scope.uri.toString() !== uri.toString() ||
-        (await readBoard(folder))?.kind !== "ready"
-    )
+    if (!scope || scope.uri.toString() !== uri.toString()) return undefined;
+    const board = await readBoard(folder);
+    if (board?.kind !== "ready" || (task === "devSql" && !board.localSqlAvailable))
         return undefined;
     await boardFile(folder, "package.json");
-    if (!(await confirmProjectCode(Loc.boardTaskTitle, folder + "\n" + command, task === "sql")))
+    if (task === "devSql") await boardFile(folder, "scripts/dev.ts");
+    if (!(await confirmProjectCode(Loc.boardTaskTitle, folder + "\n" + command, task)))
         return undefined;
     const result = new vscode.Task(
         { type: "shell", sqlApp: "board", task },
@@ -329,6 +338,7 @@ export async function prepareBoardTask(
     result.presentationOptions = {
         reveal: vscode.TaskRevealKind.Always,
         panel: vscode.TaskPanelKind.Dedicated,
+        focus: task === "devSql",
     };
     return result;
 }

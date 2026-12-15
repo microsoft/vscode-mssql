@@ -49,6 +49,7 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
         dev: loc.boardDev,
         check: loc.boardChecks,
         sql: loc.boardSql,
+        devSql: loc.boardDevSql,
     };
     const task = project.boardTask;
     const running = task?.result === "running";
@@ -92,12 +93,19 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                     {button("check")}
                     {button("sql")}
                 </div>
+                {board.localSqlAvailable && (
+                    <>
+                        <p className={classes.detail}>{loc.boardDevSqlHint}</p>
+                        <div className={classes.group}>{button("devSql")}</div>
+                    </>
+                )}
                 {task && (
                     <div className={classes.group} role="status">
                         <strong>
                             {loc.boardResult(labels[task.task], loc.boardResults[task.result])}
                         </strong>
-                        {running && (
+                        {running && task.task === "devSql" && <span>{loc.boardDevSqlStop}</span>}
+                        {running && task.task !== "devSql" && (
                             <Button onClick={() => action("stopBoard", {})}>{loc.boardStop}</Button>
                         )}
                     </div>

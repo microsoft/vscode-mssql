@@ -6295,6 +6295,9 @@
     <trans-unit id="++CODE++4dee0b3f5cf474cbedf84d1aca0c4c6232058c78aca9ace0a598ef7fa658a93b">
       <source xml:lang="en">Folder structure</source>
     </trans-unit>
+    <trans-unit id="++CODE++e2ea9f545a272bdedc7d840a1986829020c1eac7a504ee7aaead84ea45841ec5">
+      <source xml:lang="en">For a real development database, keep the app port private. Follow the task terminal prompts and enter the code from your browser there. Use synthetic data only. The database lasts until you type stop in the terminal.</source>
+    </trans-unit>
     <trans-unit id="++CODE++b4cc90c268f942a68a50a15d5c4fd79dab1a2c0af25934bc113de09a056e7455">
       <source xml:lang="en">For best results, install plugin before using these prompts.</source>
     </trans-unit>
@@ -11197,9 +11200,6 @@
     <trans-unit id="++CODE++a28ec84e59a23904c60d0abf7bf2ebf32938819f4be027bfa7cc79eff9f7f150">
       <source xml:lang="en">Run locally</source>
     </trans-unit>
-    <trans-unit id="++CODE++1df71b3df285565bc7318332cc6f561944ffeac691d7a387371632a18860ba94">
-      <source xml:lang="en">Run locally with sample data</source>
-    </trans-unit>
     <trans-unit id="++CODE++2c757183a36d594602187e88cad67e8e38ab92dd5c9c01ca69eb4c67f465b8e3">
       <source xml:lang="en">Run query on connection &apos;{0}&apos; (ID: {1})?&#10;&#10;Query: {2}</source>
       <note>{0} is the connection display name
@@ -11220,6 +11220,9 @@
     </trans-unit>
     <trans-unit id="++CODE++892a973cb132b0cf6be6f2c3715197e7af964daf85dc8d6bf1bd00481c50b7dc">
       <source xml:lang="en">Run the API in a Docker container on this machine.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++217d2fac9d5c6094bd8187aa117a17a444412aed669399aaed764ae5934360ac">
+      <source xml:lang="en">Run the app in this workspace</source>
     </trans-unit>
     <trans-unit id="++CODE++4da9216545080e8a99bac954b2109da175d7047b97e8a483d4a225951d97b7f5">
       <source xml:lang="en">Run the cart across a profile x schema config matrix.</source>
@@ -12814,6 +12817,9 @@
     <trans-unit id="++CODE++a78c1dbf13ba92d5ffade2c17450557067765a3b86bfd0953d61ae57f7d22a98">
       <source xml:lang="en">Start with</source>
     </trans-unit>
+    <trans-unit id="++CODE++93ef229a7979701653a6b2f15ba14c6924c6e712549a0d147360365ddd5ea7f8">
+      <source xml:lang="en">Start with disposable SQL</source>
+    </trans-unit>
     <trans-unit id="++CODE++f98d8beeeedee01c720a55b91742e6560515ae435c07a7fbfb8151f445e428ec">
       <source xml:lang="en">Start with the core pieces to develop and publish schemas for Azure SQL Edge Database</source>
     </trans-unit>
@@ -13872,6 +13878,9 @@
     <trans-unit id="++CODE++4138b1f3b9dc6dbc789031c41708c59fb746fd011c6f0263d60a7ee361631999">
       <source xml:lang="en">This app has no run command yet. Copilot records it in .azuresql/quickstart.json when the app runs.</source>
     </trans-unit>
+    <trans-unit id="++CODE++1b63c9eaac1628762c2465f7213bcc89ee3c05c282d199edb2b2dcb1359ec649">
+      <source xml:lang="en">This builds the app and Data API builder. Review the SQL Server license and confirm in the terminal before starting a disposable database. Keep the app port private and use synthetic data only.</source>
+    </trans-unit>
     <trans-unit id="++CODE++00492bfa439a40de15872d8f30d4015c585e0c7875e7d475a8b76d1c4dfbf922">
       <source xml:lang="en">This can execute repository code with your local permissions. Review the scripts and package dependencies first.</source>
     </trans-unit>
@@ -14267,6 +14276,9 @@
       <source xml:lang="en">Type at least {0} characters to build.</source>
       <note>{0} is the minimum number of characters</note>
     </trans-unit>
+    <trans-unit id="++CODE++b6e066ddcde18316d9930693b6d0862577ffea517d3e96cf5228641b242fdf8d">
+      <source xml:lang="en">Type stop in the task terminal to remove the database.</source>
+    </trans-unit>
     <trans-unit id="++CODE++eab9bd4ed6506f418e00977a0a7bcc445774cac844a2f6debffeff1efc0b75f2">
       <source xml:lang="en">TypeORM</source>
     </trans-unit>
@@ -14600,8 +14612,8 @@
     <trans-unit id="++CODE++b5561dc4caff598b3f5a9190b224cd34587621b1d44cb0f024a6308777d211df">
       <source xml:lang="en">Use Microsoft Entra ID authentication to provision and connect to this database.</source>
     </trans-unit>
-    <trans-unit id="++CODE++26ce5d314b7765aa4839fe9a7cf6a9c21373241938e5a977f02642e3611d123e">
-      <source xml:lang="en">Use Node.js 24. Install the project and UI packages, then start the preview. Open the address shown by Vite in the task terminal. Local sample changes reset on refresh.</source>
+    <trans-unit id="++CODE++e3cbc1b0ce47eca3c2fc18fb57be02d4a759fee39c0406dd0e847d8c4ccfaa20">
+      <source xml:lang="en">Use Node.js 24. Install the project and UI packages, then start the sample preview. Open the address shown by Vite in the task terminal. Local sample changes reset on refresh.</source>
     </trans-unit>
     <trans-unit id="++CODE++78651c0e93c0ad6baf965a9c39a603425c45f989e391c49a6724d98de8583a85">
       <source xml:lang="en">Use SQL Authentication with a valid username and password.</source>

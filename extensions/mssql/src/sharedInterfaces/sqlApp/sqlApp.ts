@@ -132,7 +132,7 @@ export interface ShipStepState {
     result?: string;
 }
 
-export type BoardTask = "install" | "setup" | "dev" | "check" | "sql";
+export type BoardTask = "install" | "setup" | "dev" | "check" | "sql" | "devSql";
 export type BoardReceipt =
     | { kind: "missing" | "invalid" }
     | {
@@ -145,7 +145,14 @@ export type BoardReceipt =
       };
 export type BoardImport =
     | { kind: "unsupported" }
-    | { kind: "ready"; release: string; business: string; fields: number; receipt: BoardReceipt };
+    | {
+          kind: "ready";
+          release: string;
+          business: string;
+          fields: number;
+          localSqlAvailable?: boolean;
+          receipt: BoardReceipt;
+      };
 
 export interface ProjectState {
     /** Optional unprivileged view of an exported browser project. */

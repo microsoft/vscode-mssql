@@ -6468,9 +6468,9 @@ export class LocConstants {
                 l10n.t("{0} · Custom fields {1}", release, count),
             boardGuide: l10n.t("Read setup instructions"),
             boardModel: l10n.t("View app model"),
-            boardLocal: l10n.t("Run locally with sample data"),
+            boardLocal: l10n.t("Run the app in this workspace"),
             boardIntro: l10n.t(
-                "Use Node.js 24. Install the project and UI packages, then start the preview. Open the address shown by Vite in the task terminal. Local sample changes reset on refresh.",
+                "Use Node.js 24. Install the project and UI packages, then start the sample preview. Open the address shown by Vite in the task terminal. Local sample changes reset on refresh.",
             ),
             boardTrust: l10n.t(
                 "Review this repository before granting Workspace Trust. Tasks are disabled in Restricted Mode.",
@@ -6480,6 +6480,11 @@ export class LocConstants {
             boardDev: l10n.t("Start local preview"),
             boardChecks: l10n.t("Run local checks"),
             boardSql: l10n.t("Test SQL and Data API builder"),
+            boardDevSql: l10n.t("Start with disposable SQL"),
+            boardDevSqlHint: l10n.t(
+                "For a real development database, keep the app port private. Follow the task terminal prompts and enter the code from your browser there. Use synthetic data only. The database lasts until you type stop in the terminal.",
+            ),
+            boardDevSqlStop: l10n.t("Type stop in the task terminal to remove the database."),
             boardTests: l10n.t(
                 "Run checks after stopping the preview. The SQL test requires .NET 10 and Docker or Podman. It uses a disposable SQL Server container.",
             ),

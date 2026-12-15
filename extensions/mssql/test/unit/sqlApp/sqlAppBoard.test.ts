@@ -43,6 +43,45 @@ suite("SQL app browser project", () => {
         await fs.rm(folder, { recursive: true, force: true });
     });
 
+    // Optional, read-only check against the Hub's actual Playwright ZIP.
+    // Only the Hub test extracts it. Do not run any exported code here.
+    const exported = process.env.SQLAPP_BOARD_FIXTURE;
+    if (exported)
+        test("opens the personalized browser export and simulated release in Restricted Mode", async () => {
+            sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+            const execute = sandbox.stub(vscode.tasks, "executeTask");
+            const prompt = sandbox.stub(vscode.window, "showWarningMessage");
+            const project = await SqlAppProject.load(
+                exported,
+                () => catalogSnapshot,
+                () => undefined,
+            );
+            try {
+                expect(project?.board).to.deep.include({
+                    kind: "ready",
+                    business: "Desktop handoff",
+                    fields: 1,
+                    localSqlAvailable: true,
+                });
+                if (project?.board?.kind !== "ready") return;
+                expect(project.board.receipt).to.deep.include({
+                    kind: "record",
+                    environment: "simulation",
+                    local: "unknown",
+                });
+                expect(project.record.options.businessName).to.equal("Desktop handoff");
+                expect(project.record.tasks).to.deep.equal({});
+                expect(project.record.appUrl).to.equal(null);
+                expect(project.databaseRecord).to.deep.equal({});
+                await project.runBoard("devSql");
+                await project.runBoard("check");
+                expect(prompt).not.to.have.been.called;
+                expect(execute).not.to.have.been.called;
+            } finally {
+                project?.dispose();
+            }
+        });
+
     test("the exported project roundtrips to the existing quickstart record", async () => {
         const board = await readBoard(folder);
         expect(board?.kind).to.equal("ready");
@@ -155,6 +194,52 @@ suite("SQL app browser project", () => {
         ]) {
             expect(status({ ...receipt, ...change })?.kind).to.equal("invalid");
         }
+    });
+
+    test("only offers interactive SQL on capable boards, with terminal approval and a fixed command", async () => {
+        const prompt = sandbox.stub(vscode.window, "showWarningMessage");
+        const uri = vscode.Uri.file(folder);
+        sandbox
+            .stub(vscode.workspace, "getWorkspaceFolder")
+            .returns({ uri, name: "board", index: 0 });
+        let trusted = true;
+        sandbox.stub(vscode.workspace, "isTrusted").get(() => trusted);
+        const pkg = (script: string) =>
+            fs.writeFile(
+                path.join(folder, "package.json"),
+                JSON.stringify({ scripts: { "dev:sql": script } }),
+            );
+        const available = async () => {
+            const info = await readBoard(folder);
+            return info?.kind === "ready" && !!info.localSqlAvailable;
+        };
+        expect(await available()).to.equal(false);
+        expect(await prepareBoardTask(folder, "devSql")).to.equal(undefined);
+        await fs.mkdir(path.join(folder, "scripts"));
+        await fs.writeFile(path.join(folder, "scripts", "dev.ts"), "throw Error()");
+        await pkg("node scripts/dev.ts --accept-sql-license");
+        expect(await available()).to.equal(false);
+        expect(await prepareBoardTask(folder, "devSql")).to.equal(undefined);
+        await pkg("node scripts/dev.ts");
+        expect(await available()).to.equal(true);
+        trusted = false;
+        expect(await prepareBoardTask(folder, "devSql")).to.equal(undefined);
+        expect(prompt).not.to.have.been.called;
+        trusted = true;
+        prompt.resolves(undefined);
+        expect(await prepareBoardTask(folder, "devSql")).to.equal(undefined);
+        prompt.resolves(SqlApp.boardTaskAccept as unknown as vscode.MessageItem);
+        const dev = await prepareBoardTask(folder, "devSql");
+        expect((dev?.execution as vscode.ShellExecution).commandLine).to.equal("npm run dev:sql");
+        expect(dev?.presentationOptions.focus).to.equal(true);
+        expect(prompt).to.have.been.calledWith(
+            SqlApp.boardTaskTitle,
+            sinon.match({
+                modal: true,
+                detail: sinon.match((v: string) => v.includes(SqlApp.boardDevelopmentAccess)),
+            }),
+            SqlApp.boardTaskAccept,
+        );
     });
 
     test("trust and explicit consent are required even for a fixed task", async () => {
