@@ -18,6 +18,7 @@ import {
 } from "../connectionconfig/azureHelpers";
 import {
     acquireTokenFromVscodeAccountForResource,
+    getSqlLoginResource,
     clearVscodeEntraTokenCache,
     getCloudResourceEndpoint,
     initializeVscodeEntraTokenCacheState,
@@ -2407,7 +2408,7 @@ export default class ConnectionManager {
      *
      * 1. **Entra MFA via VS Code accounts** (`params.accountId` present): STS is running in
      *    `--request-mfa-token-from-client` mode (`useVscodeAccountsForEntraMFA` enabled) and
-     *    needs an access token for the given Entra account + tenant + resource.
+     *    needs an access token for the configured SQL resource or the selected Dataverse organization.
      *
      * 2. **Always Encrypted / Azure Key Vault** (`params.accountId` absent): STS needs a token
      *    for `https://vault.azure.net/` to decrypt a Column Encryption Key protected by an
@@ -2424,7 +2425,7 @@ export default class ConnectionManager {
                 `VS Code accounts token request received for ${params.resource} with accountId '${params.accountId}' and tenantId '${params.tenantId}'`,
             );
             try {
-                const resourceEndpoint = params.resource || getCloudResourceEndpoint("sqlResource");
+                const resourceEndpoint = getSqlLoginResource(params.resource, params.dataverseHost);
                 const tokenInfo = await acquireTokenFromVscodeAccountForResource(
                     resourceEndpoint,
                     params.accountId,

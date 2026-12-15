@@ -1658,6 +1658,9 @@ export class DatabaseHub {
 }
 
 export class Azure {
+    public static unexpectedSqlTokenAudience = l10n.t(
+        "The requested token audience does not match the configured SQL resource or the selected Dataverse organization.",
+    );
     public static systemDatabaseNotInFabricDatabaseHub(databaseName: string): string {
         return l10n.t({
             message: "'{0}' is a system database, so it isn't tracked in the Fabric Database Hub.",

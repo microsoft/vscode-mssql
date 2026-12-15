@@ -319,7 +319,7 @@ export function getCloudResourceEndpoint(endpoint: keyof IProviderResources): st
     const cloudSettings = getCloudProviderSettings();
     const resource = cloudSettings.settings[endpoint];
 
-    if (!resource) {
+    if (!resource?.endpoint) {
         throw new Error(
             locConstants.Azure.noResourceConfiguredForCurrentCloud(
                 endpoint,
@@ -328,7 +328,45 @@ export function getCloudResourceEndpoint(endpoint: keyof IProviderResources): st
         );
     }
 
-    return resource.endpoint;
+    // The VS Code Azure authentication helper appends ".default" directly to the resource.
+    return (endpoint === "sqlResource" || endpoint === "azureKeyVaultResource") &&
+        !resource.endpoint.endsWith("/")
+        ? resource.endpoint + "/"
+        : resource.endpoint;
+}
+
+/** Select an audience independently of the SQL server's challenge. */
+export function getSqlLoginResource(requested: string, dataverseHost?: string): string {
+    let endpoint: string;
+    if (dataverseHost) {
+        const host = dataverseHost.toLowerCase();
+        const match = /^[a-z0-9-]+\.([a-z0-9-]+(?:\.[a-z0-9-]+)*)$/.exec(host);
+        const domain = match?.[1];
+        const customDomain = getCloudProviderSettings()
+            .dataverse.dynamicsCrmDnsSuffix?.replace(/^\.|\.$/g, "")
+            .toLowerCase();
+        if (
+            !domain ||
+            // Keep the built-in domains in sync with SqlTokenAudience in SQL Tools Service.
+            (domain !== customDomain &&
+                !/^(?:crm[0-9]*\.dynamics\.com|crm\.microsoftdynamics\.(?:us|de)|crm\.appsplatform\.us|crm\.dynamics\.cn)$/.test(
+                    domain,
+                ))
+        ) {
+            throw new Error(locConstants.Azure.unexpectedSqlTokenAudience);
+        }
+        endpoint = `https://${host}/`;
+    } else {
+        // Older services supply no trusted Dataverse target.
+        endpoint = getCloudResourceEndpoint("sqlResource");
+    }
+    if (
+        (requested || dataverseHost) &&
+        requested?.replace(/\/$/, "") !== endpoint.replace(/\/$/, "")
+    ) {
+        throw new Error(locConstants.Azure.unexpectedSqlTokenAudience);
+    }
+    return endpoint;
 }
 
 /**

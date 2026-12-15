@@ -9,6 +9,8 @@ import * as chai from "chai";
 import { expect } from "chai";
 import * as vscode from "vscode";
 import * as Constants from "../../src/constants/constants";
+import * as providerSettings from "../../src/azure/providerSettings";
+import * as utils from "../../src/models/utils";
 import {
     Common as CommonLoc,
     Formatter as FormatterLoc,
@@ -499,6 +501,32 @@ suite("Service Client tests", () => {
     });
 
     suite("launchCommandAndArgs", () => {
+        test("passes the selected cloud's SQL audience and Dataverse suffix to STS", async () => {
+            const cloud = providerSettings.publicAzureProviderSettings;
+            sandbox.stub(providerSettings, "getCloudProviderSettings").returns({
+                ...cloud,
+                settings: {
+                    ...cloud.settings,
+                    sqlResource: {
+                        ...cloud.settings.sqlResource,
+                        endpoint: "https://sql.private.example/",
+                    },
+                },
+                dataverse: { dynamicsCrmDnsSuffix: ".crm.private.example" },
+            });
+            sandbox.stub(utils, "getCommonLaunchArgsAndCleanupOldLogFiles").returns([]);
+            const launch =
+                await createServiceClient()["generateSqlToolsServiceServerOptions"]("service.exe");
+            expect(launch).to.have.nested.property(
+                "options.env.MSSQL_ENTRA_SQL_RESOURCE",
+                "https://sql.private.example/",
+            );
+            expect(launch).to.have.nested.property(
+                "options.env.MSSQL_ENTRA_DATAVERSE_DNS_SUFFIX",
+                ".crm.private.example",
+            );
+        });
+
         test("uses the acquired dotnet runtime for dll services", async () => {
             const serviceClient = createServiceClient();
             dotnetRuntimeProvider.acquireDotnetRuntime.resolves("/usr/local/bin/dotnet");

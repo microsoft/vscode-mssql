@@ -964,6 +964,7 @@
         "message": "'{0}' isn't connected to Azure Arc, so Database Hub can't show it. Connect it to Azure Arc to review its findings in Database Hub.",
         "comment": ["{0} is the name of a SQL Server machine"]
     },
+    "The requested token audience does not match the configured SQL resource or the selected Dataverse organization.": "The requested token audience does not match the configured SQL resource or the selected Dataverse organization.",
     "'{0}' is a system database, so it isn't tracked in the Fabric Database Hub./{0} is the name of the system database, such as 'master'": {
         "message": "'{0}' is a system database, so it isn't tracked in the Fabric Database Hub.",
         "comment": ["{0} is the name of the system database, such as 'master'"]
