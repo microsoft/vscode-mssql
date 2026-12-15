@@ -19,7 +19,7 @@
         "better-sqlite3": "^12.4.1",
         "commander": "^14.0.0",
         "jsonc-parser": "^3.3.1",
-        "mssql": "^12.6.0",
+        "mssql": "^12.8.4",
         "ws": "^8.23.0"
     },
     "devDependencies": {
