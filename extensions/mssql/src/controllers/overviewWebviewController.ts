@@ -1381,7 +1381,12 @@ export class OverviewWebviewController extends WebviewPanelController<
                 // Not empty, or already gone: either way there is nothing safe to remove.
                 return;
             }
-            const relative = path.relative(created.root, directory);
+            // Recursive mkdir can return a namespaced path on Windows. Compare both
+            // paths in that form so we stop at the first directory we created.
+            const relative = path.relative(
+                path.toNamespacedPath(created.root),
+                path.toNamespacedPath(directory),
+            );
             if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
                 return;
             }

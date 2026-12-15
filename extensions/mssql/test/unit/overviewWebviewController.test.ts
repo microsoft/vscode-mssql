@@ -127,7 +127,8 @@ suite("Overview Webview Controller", () => {
     async function createTemporaryDirectory(prefix: string): Promise<string> {
         const directory = await fs.promises.mkdtemp(path.join(os.tmpdir(), prefix));
         temporaryDirectories.push(directory);
-        return directory;
+        // Match the drive casing VS Code returns from file pickers on Windows.
+        return vscode.Uri.file(directory).fsPath;
     }
 
     function stubTemplateApplication(files: Record<string, string>): sinon.SinonStub {

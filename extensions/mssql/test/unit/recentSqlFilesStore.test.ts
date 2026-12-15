@@ -23,6 +23,10 @@ suite("Recent SQL Files Store", () => {
      */
     let deferUpdates: boolean;
 
+    function workFile(name: string) {
+        return vscode.Uri.file(`/work/${name}`).fsPath;
+    }
+
     function createDocument(fsPath: string, languageId = "sql", scheme = "file") {
         return {
             languageId,
@@ -71,34 +75,40 @@ suite("Recent SQL Files Store", () => {
     });
 
     test("records opened SQL files most recent first", async () => {
-        existingFiles.set("/work/a.sql", 1);
-        existingFiles.set("/work/b.sql", 1);
+        existingFiles.set(workFile("a.sql"), 1);
+        existingFiles.set(workFile("b.sql"), 1);
 
-        await store.recordOpen(createDocument("/work/a.sql"));
-        await store.recordOpen(createDocument("/work/b.sql"));
+        await store.recordOpen(createDocument(workFile("a.sql")));
+        await store.recordOpen(createDocument(workFile("b.sql")));
 
         const files = await store.getRecentFiles(5);
-        expect(files.map((file) => file.fsPath)).to.deep.equal(["/work/b.sql", "/work/a.sql"]);
+        expect(files.map((file) => file.fsPath)).to.deep.equal([
+            workFile("b.sql"),
+            workFile("a.sql"),
+        ]);
     });
 
     test("moves a reopened file back to the front without duplicating it", async () => {
-        existingFiles.set("/work/a.sql", 1);
-        existingFiles.set("/work/b.sql", 1);
+        existingFiles.set(workFile("a.sql"), 1);
+        existingFiles.set(workFile("b.sql"), 1);
 
-        await store.recordOpen(createDocument("/work/a.sql"));
-        await store.recordOpen(createDocument("/work/b.sql"));
-        await store.recordOpen(createDocument("/work/a.sql"));
+        await store.recordOpen(createDocument(workFile("a.sql")));
+        await store.recordOpen(createDocument(workFile("b.sql")));
+        await store.recordOpen(createDocument(workFile("a.sql")));
 
         const files = await store.getRecentFiles(5);
-        expect(files.map((file) => file.fsPath)).to.deep.equal(["/work/a.sql", "/work/b.sql"]);
+        expect(files.map((file) => file.fsPath)).to.deep.equal([
+            workFile("a.sql"),
+            workFile("b.sql"),
+        ]);
     });
 
     test("ignores documents that are not SQL files on disk", async () => {
-        existingFiles.set("/work/notes.md", 1);
-        existingFiles.set("/work/untitled.sql", 1);
+        existingFiles.set(workFile("notes.md"), 1);
+        existingFiles.set(workFile("untitled.sql"), 1);
 
-        await store.recordOpen(createDocument("/work/notes.md", "markdown"));
-        await store.recordOpen(createDocument("/work/untitled.sql", "sql", "untitled"));
+        await store.recordOpen(createDocument(workFile("notes.md"), "markdown"));
+        await store.recordOpen(createDocument(workFile("untitled.sql"), "sql", "untitled"));
 
         // No workspace is open, so nothing tops up the empty list.
         sandbox.stub(vscode.workspace, "workspaceFolders").value(undefined);
@@ -106,24 +116,24 @@ suite("Recent SQL Files Store", () => {
     });
 
     test("drops tracked files that no longer exist", async () => {
-        existingFiles.set("/work/a.sql", 1);
-        existingFiles.set("/work/gone.sql", 1);
+        existingFiles.set(workFile("a.sql"), 1);
+        existingFiles.set(workFile("gone.sql"), 1);
 
-        await store.recordOpen(createDocument("/work/a.sql"));
-        await store.recordOpen(createDocument("/work/gone.sql"));
-        existingFiles.delete("/work/gone.sql");
+        await store.recordOpen(createDocument(workFile("a.sql")));
+        await store.recordOpen(createDocument(workFile("gone.sql")));
+        existingFiles.delete(workFile("gone.sql"));
 
         sandbox.stub(vscode.workspace, "workspaceFolders").value(undefined);
         const files = await store.getRecentFiles(5);
-        expect(files.map((file) => file.fsPath)).to.deep.equal(["/work/a.sql"]);
+        expect(files.map((file) => file.fsPath)).to.deep.equal([workFile("a.sql")]);
     });
 
     test("tops up a short list from the workspace, newest modified first", async () => {
-        existingFiles.set("/work/opened.sql", 10);
-        existingFiles.set("/work/old.sql", 1);
-        existingFiles.set("/work/new.sql", 5);
+        existingFiles.set(workFile("opened.sql"), 10);
+        existingFiles.set(workFile("old.sql"), 1);
+        existingFiles.set(workFile("new.sql"), 5);
 
-        await store.recordOpen(createDocument("/work/opened.sql"));
+        await store.recordOpen(createDocument(workFile("opened.sql")));
 
         sandbox
             .stub(vscode.workspace, "workspaceFolders")
@@ -131,23 +141,23 @@ suite("Recent SQL Files Store", () => {
         sandbox
             .stub(vscode.workspace, "findFiles")
             .resolves([
-                vscode.Uri.file("/work/old.sql"),
-                vscode.Uri.file("/work/new.sql"),
-                vscode.Uri.file("/work/opened.sql"),
+                vscode.Uri.file(workFile("old.sql")),
+                vscode.Uri.file(workFile("new.sql")),
+                vscode.Uri.file(workFile("opened.sql")),
             ]);
 
         const files = await store.getRecentFiles(5);
         expect(files.map((file) => file.fsPath)).to.deep.equal([
-            "/work/opened.sql",
-            "/work/new.sql",
-            "/work/old.sql",
+            workFile("opened.sql"),
+            workFile("new.sql"),
+            workFile("old.sql"),
         ]);
     });
 
     test("does not scan the workspace once enough files are tracked", async () => {
         for (const name of ["a", "b", "c"]) {
-            existingFiles.set(`/work/${name}.sql`, 1);
-            await store.recordOpen(createDocument(`/work/${name}.sql`));
+            existingFiles.set(workFile(`${name}.sql`), 1);
+            await store.recordOpen(createDocument(workFile(`${name}.sql`)));
         }
         const findFilesStub = sandbox.stub(vscode.workspace, "findFiles").resolves([]);
 
@@ -164,16 +174,16 @@ suite("Recent SQL Files Store", () => {
         deferUpdates = true;
 
         await Promise.all([
-            store.recordOpen(createDocument("/work/a.sql")),
-            store.recordOpen(createDocument("/work/b.sql")),
-            store.recordOpen(createDocument("/work/c.sql")),
+            store.recordOpen(createDocument(workFile("a.sql"))),
+            store.recordOpen(createDocument(workFile("b.sql"))),
+            store.recordOpen(createDocument(workFile("c.sql"))),
         ]);
 
         const entries = globalStateValues["overview/recentSqlFiles"] as { fsPath: string }[];
         expect(entries.map((entry) => entry.fsPath)).to.have.members([
-            "/work/a.sql",
-            "/work/b.sql",
-            "/work/c.sql",
+            workFile("a.sql"),
+            workFile("b.sql"),
+            workFile("c.sql"),
         ]);
     });
 
@@ -182,7 +192,7 @@ suite("Recent SQL Files Store", () => {
         // the extension, so without this the file that caused activation is the one missing.
         sandbox
             .stub(vscode.window, "activeTextEditor")
-            .value({ document: createDocument("/work/already-open.sql") });
+            .value({ document: createDocument(workFile("already-open.sql")) });
         const openEvent = new vscode.EventEmitter<vscode.TextEditor | undefined>();
         sandbox.stub(vscode.window, "onDidChangeActiveTextEditor").value(openEvent.event);
 
@@ -191,9 +201,9 @@ suite("Recent SQL Files Store", () => {
             // register() starts the write without awaiting it.
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            existingFiles.set("/work/already-open.sql", 1_000);
+            existingFiles.set(workFile("already-open.sql"), 1_000);
             const files = await store.getRecentFiles(5);
-            expect(files.map((file) => file.fsPath)).to.include("/work/already-open.sql");
+            expect(files.map((file) => file.fsPath)).to.include(workFile("already-open.sql"));
         } finally {
             openEvent.dispose();
             store.dispose();
@@ -204,18 +214,18 @@ suite("Recent SQL Files Store", () => {
         sandbox.stub(vscode.window, "activeTextEditor").value(undefined);
         const activeEditorEvent = new vscode.EventEmitter<vscode.TextEditor | undefined>();
         sandbox.stub(vscode.window, "onDidChangeActiveTextEditor").value(activeEditorEvent.event);
-        existingFiles.set("/work/switched-to.sql", 1_000);
+        existingFiles.set(workFile("switched-to.sql"), 1_000);
 
         try {
             store.register();
             activeEditorEvent.fire({
-                document: createDocument("/work/switched-to.sql"),
+                document: createDocument(workFile("switched-to.sql")),
             } as unknown as vscode.TextEditor);
             activeEditorEvent.fire(undefined);
             await new Promise((resolve) => setTimeout(resolve, 0));
 
             const files = await store.getRecentFiles(5);
-            expect(files[0]?.fsPath).to.equal("/work/switched-to.sql");
+            expect(files[0]?.fsPath).to.equal(workFile("switched-to.sql"));
         } finally {
             activeEditorEvent.dispose();
         }
@@ -225,7 +235,7 @@ suite("Recent SQL Files Store", () => {
         const failure = new Error("storage unavailable");
         sandbox
             .stub(vscode.window, "activeTextEditor")
-            .value({ document: createDocument("/work/already-open.sql") });
+            .value({ document: createDocument(workFile("already-open.sql")) });
         const openEvent = new vscode.EventEmitter<vscode.TextEditor | undefined>();
         sandbox.stub(vscode.window, "onDidChangeActiveTextEditor").value(openEvent.event);
         sandbox.stub(store, "recordOpen").rejects(failure);
@@ -246,7 +256,7 @@ suite("Recent SQL Files Store", () => {
     test("does not record a non-SQL active editor at registration", async () => {
         sandbox
             .stub(vscode.window, "activeTextEditor")
-            .value({ document: createDocument("/work/notes.md", "markdown") });
+            .value({ document: createDocument(workFile("notes.md"), "markdown") });
         const openEvent = new vscode.EventEmitter<vscode.TextEditor | undefined>();
         sandbox.stub(vscode.window, "onDidChangeActiveTextEditor").value(openEvent.event);
 
@@ -254,9 +264,9 @@ suite("Recent SQL Files Store", () => {
             store.register();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            existingFiles.set("/work/notes.md", 1_000);
+            existingFiles.set(workFile("notes.md"), 1_000);
             const files = await store.getRecentFiles(5);
-            expect(files.map((file) => file.fsPath)).to.not.include("/work/notes.md");
+            expect(files.map((file) => file.fsPath)).to.not.include(workFile("notes.md"));
         } finally {
             openEvent.dispose();
             store.dispose();
@@ -268,10 +278,10 @@ suite("Recent SQL Files Store", () => {
         const subscription = store.onDidChange(listener);
 
         try {
-            await store.recordOpen(createDocument("/work/opened.sql"));
+            await store.recordOpen(createDocument(workFile("opened.sql")));
             expect(listener).to.have.been.calledOnce;
 
-            await store.recordOpen(createDocument("/work/untitled.sql", "sql", "untitled"));
+            await store.recordOpen(createDocument(workFile("untitled.sql"), "sql", "untitled"));
             expect(listener).to.have.been.calledOnce;
         } finally {
             subscription.dispose();
