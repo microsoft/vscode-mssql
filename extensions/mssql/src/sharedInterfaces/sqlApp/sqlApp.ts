@@ -132,7 +132,25 @@ export interface ShipStepState {
     result?: string;
 }
 
+export type BoardTask = "install" | "setup" | "dev" | "check" | "sql";
+export type BoardReceipt =
+    | { kind: "missing" | "invalid" }
+    | {
+          kind: "record";
+          environment: "azure" | "simulation";
+          sha: string;
+          observedAt: string;
+          runId: string;
+          local: "same" | "changed" | "unknown";
+      };
+export type BoardImport =
+    | { kind: "unsupported" }
+    | { kind: "ready"; release: string; business: string; fields: number; receipt: BoardReceipt };
+
 export interface ProjectState {
+    /** Optional unprivileged view of an exported browser project. */
+    board?: BoardImport;
+    boardTask?: { task: BoardTask; result: "running" | "passed" | "failed" | "stopped" };
     /** Absolute path of the project folder. */
     folder: string;
     record: QuickstartRecord;
@@ -196,6 +214,7 @@ export interface SqlAppWebviewState {
      * assumes x64. Templates with requires.x64Only show "Needs a cloud database on this machine".
      */
     hostArch?: string;
+    workspaceAvailable?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -218,6 +237,8 @@ export interface SqlAppReducers {
     // Project panel
     openApp: {};
     runAndDebug: {};
+    runBoard: { task: BoardTask };
+    stopBoard: {};
     stopApp: {};
     startDatabase: {};
     refreshStatus: {};
@@ -271,6 +292,9 @@ export type SqlAppToolId =
     | "deploymentWizard"
     | "localToCloud"
     | "openTerminal"
+    | "openWorkspace"
+    | "boardGuide"
+    | "boardModel"
     | "openBrief"
     | "openRecord"
     | "openFolder"

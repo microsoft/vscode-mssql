@@ -6,6 +6,7 @@
 // The "Build a SQL app" panel: gallery, template detail, the Build panel and build progress.
 
 import * as vscode from "vscode";
+import { boardWorkspaceUrl } from "./sqlAppBoard";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -83,6 +84,7 @@ export class SqlAppGalleryController extends WebviewPanelController<
                 thumbnailBaseUri: "",
                 routeNonce: 1,
                 hostArch: process.arch,
+                workspaceAvailable: !!boardWorkspaceUrl("task-board"),
                 ...(options.route ? { initialRoute: options.route } : {}),
                 ...(options.deepLink ? { deepLink: options.deepLink } : {}),
             },

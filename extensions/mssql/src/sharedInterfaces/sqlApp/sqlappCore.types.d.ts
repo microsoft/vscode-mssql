@@ -70,7 +70,18 @@ export interface TemplateTasks {
     check?: string;
     appUrl?: string;
 }
+export interface BrowserVariant {
+    id: "react-dab";
+    release: "task-board/react-dab/1.0.0";
+    stack: string;
+    evidenceId: string;
+}
+export function browserVariant(descriptor: unknown, templateId: string): BrowserVariant | null;
+export function withBrowser(catalog: Catalog, descriptor: unknown): Catalog;
+export function workspaceLink(origin: string, descriptor: unknown, templateId: string, intent?: "edit" | "agent"): string | null;
+
 export interface Template {
+    browser?: BrowserVariant;
     id: string;
     kind: "app";
     title: string;
@@ -165,6 +176,7 @@ export type FacetId =
     | "framework"
     | "sqlFeature"
     | "start"
+    | "browser"
     | "runsOn"
     | "deploysTo"
     | "verifiedWith";

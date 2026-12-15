@@ -74,6 +74,7 @@ export class SqlAppTreeProvider implements vscode.TreeDataProvider<Node>, vscode
             return [{ kind: "title" }];
         }
         if (node.kind === "title") {
+            if (project.board) return [{ kind: "openProject" }];
             return [
                 { kind: "database" },
                 { kind: "app" },
@@ -183,10 +184,12 @@ export class SqlAppStatusBar implements vscode.Disposable {
         }
         const icon = needsAttention(project) ? "$(warning)" : "$(database)";
         this._item.text = `${icon} ${Loc.statusBarText(project.title)}`;
-        this._item.tooltip = Loc.statusBarTooltip(
-            statusText(project.database.status),
-            statusText(project.app.status),
-        );
+        this._item.tooltip = project.board
+            ? Loc.boardTitle
+            : Loc.statusBarTooltip(
+                  statusText(project.database.status),
+                  statusText(project.app.status),
+              );
         this._item.show();
     }
 

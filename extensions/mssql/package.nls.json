@@ -630,5 +630,6 @@
     "mssql.sqlApp.openProject": "Open SQL App Project Page",
     "mssql.sqlApp.viewName": "SQL app",
     "mssql.sqlApp.enabled.description": "(Preview) Show Build a SQL app: the command, the Connections view button, the SQL app side bar section, and the status bar item.",
+    "mssql.sqlApp.workspaceOrigin.description": "Trusted HTTPS origin for the SQL app browser workspace. Leave empty to hide browser launch. For local development use a loopback origin such as `http://127.0.0.1:4173`. Files and credentials stay in VS Code.",
     "mssql.sqlApp.remoteCatalogUrl.description": "HTTPS URL of a Build a SQL app catalog to load instead of the built-in set. Leave empty to use the catalog that ships with the extension, for example in restricted environments."
 }

@@ -286,7 +286,8 @@ export const DetailPage: React.FC<{ templateId: string; anchor?: "prompt" }> = (
     const catalog = useSqlAppSelector((s) => s.catalog);
     const baseUri = useSqlAppSelector((s) => s.thumbnailBaseUri);
     const deepLink = useSqlAppSelector((s) => s.deepLink);
-    const { layout, action, openExternal, rememberOpener } = useSqlApp();
+    const { layout, action, openExternal, rememberOpener, runTool } = useSqlApp();
+    const workspaceAvailable = useSqlAppSelector((s) => s.workspaceAvailable);
     const { navigate } = useRouter();
     // eslint-disable-next-line no-restricted-syntax -- React refs start as null
     const heading = useRef<HTMLHeadingElement>(null);
@@ -404,6 +405,15 @@ export const DetailPage: React.FC<{ templateId: string; anchor?: "prompt" }> = (
                                 )}
                             </div>
                         </header>
+
+                        {workspaceAvailable && item.id === "task-board" && (
+                            <div className={shared.row}>
+                                <Button onClick={() => runTool("openWorkspace", item.id)}>
+                                    {loc.boardInBrowser}
+                                </Button>
+                                <span className={shared.muted}>{loc.boardSample}</span>
+                            </div>
+                        )}
 
                         {!wide && summary}
 

@@ -6713,6 +6713,20 @@ export class NativeSqlProvider {
 }
 
 export class SqlApp {
+    public static boardTitle = l10n.t("SQL app browser project");
+    public static boardTaskTitle = l10n.t("Run a task from this repository?");
+    public static boardTaskAccess = l10n.t(
+        "This can execute repository code with your local permissions. Review the scripts and package dependencies first.",
+    );
+    public static boardSqlAccess = l10n.t(
+        "This also runs a disposable SQL Server container. Running this test accepts the SQL Server container license terms in the project README.",
+    );
+    public static boardTaskAccept = l10n.t("Run task");
+    public static boardTaskError = l10n.t(
+        "Could not start the task. Check Workspace Trust, Node.js and the project files.",
+    );
+    public static boardDebug = l10n.t("Start the first debug configuration from this folder?");
+    public static boardRun = l10n.t("Run this command from the SQL app project?");
     public static galleryTitle = l10n.t("Build a SQL app (Preview)");
     public static projectTitle = (title: string) =>
         l10n.t({

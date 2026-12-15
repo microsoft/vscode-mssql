@@ -24,6 +24,7 @@ import type { SqlAppCatalogService } from "./sqlAppCatalogService";
 import type { SqlAppConnections } from "./sqlAppConnections";
 import type { SqlAppProject } from "./sqlAppProject";
 import { bundledBriefFileName, recordFileName, recordFolder } from "./sqlAppModel";
+import { boardFile, boardWorkspaceUrl } from "./sqlAppBoard";
 import { sendToCopilot } from "./sqlAppCopilot";
 import { cmdDeployNewDatabase } from "../constants/constants";
 import { DeploymentType } from "../sharedInterfaces/deployment";
@@ -209,6 +210,27 @@ export async function runSqlAppTool(
                     deploymentType: DeploymentType.LocalToCloud,
                 });
                 return;
+            case "openWorkspace": {
+                const url = boardWorkspaceUrl(arg ?? "");
+                if (url) {
+                    await vscode.env.openExternal(vscode.Uri.parse(url));
+                    sendSqlAppEvent(TelemetryActions.SqlAppOpened, {
+                        source: "browser",
+                        template: "task-board",
+                    });
+                }
+                return;
+            }
+            case "boardGuide":
+            case "boardModel": {
+                if (project?.board?.kind !== "ready") return;
+                const file = await boardFile(
+                    project.folder,
+                    tool === "boardGuide" ? "README.md" : "model/app.json",
+                );
+                await vscode.window.showTextDocument(vscode.Uri.file(file));
+                return;
+            }
             case "openTerminal": {
                 const cwd = project?.folder ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
                 vscode.window.createTerminal({ name: Loc.outputChannelName, cwd }).show();

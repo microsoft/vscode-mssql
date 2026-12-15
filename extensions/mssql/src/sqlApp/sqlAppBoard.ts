@@ -1,0 +1,334 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+// A hosted export is untrusted project data. Never adopt its commands, URLs,
+// database settings, connections or ship flags. Keep v1 desktop records separate.
+import * as fs from "fs/promises";
+import * as path from "path";
+import { isDeepStrictEqual } from "util";
+import * as vscode from "vscode";
+import { SqlApp as Loc } from "../constants/locConstants";
+import type { BoardImport, BoardReceipt, BoardTask } from "../sharedInterfaces/sqlApp/sqlApp";
+import { boardProject, browserSnapshot } from "../sharedInterfaces/sqlApp/browser.generated";
+import { catalogSnapshot } from "../sharedInterfaces/sqlApp/catalog.generated";
+import core, { QuickstartRecord } from "../sharedInterfaces/sqlApp/sqlAppCore";
+
+export function boardWorkspaceUrl(template: string): string | undefined {
+    const origin = vscode.workspace.getConfiguration().get<string>("mssql.sqlApp.workspaceOrigin");
+    return origin
+        ? (core.workspaceLink(origin, browserSnapshot, template) ?? undefined)
+        : undefined;
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function visible(value: unknown, limit: number): value is string {
+    return (
+        typeof value === "string" &&
+        !!value.trim() &&
+        Array.from(value).length <= limit &&
+        !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value)
+    );
+}
+function matches(value: unknown, re: RegExp): value is string {
+    return typeof value === "string" && re.test(value);
+}
+
+export function importBoard(project: unknown, model: unknown, receipt?: unknown): BoardImport {
+    const invalid = { kind: "unsupported" } as const;
+    if (
+        !isDeepStrictEqual(project, boardProject) ||
+        !object(model) ||
+        model.schema !== 1 ||
+        model.template !== boardProject.template ||
+        !visible(model.businessName, 72) ||
+        !visible(model.cardLabel, 60) ||
+        !["ocean", "forest", "grape", "clay", "slate"].includes(
+            typeof model.theme === "string" ? model.theme : "",
+        ) ||
+        typeof model.showDue !== "boolean" ||
+        typeof model.showMember !== "boolean" ||
+        !Array.isArray(model.fields) ||
+        model.fields.length > 12 ||
+        Object.keys(model).length !== 8
+    )
+        return invalid;
+    const ids = new Set([
+        "id",
+        "title",
+        "status",
+        "memberid",
+        "projectid",
+        "priority",
+        "duedate",
+        "version",
+        "requestid",
+        "action",
+        "payload",
+        "tenantid",
+        "actorid",
+        "member",
+        "project",
+        "due",
+        "constructor",
+        "prototype",
+        "then",
+        "tostring",
+        "valueof",
+        "hasownproperty",
+        "tojson",
+    ]);
+    const labels = new Set(["title", "status", "priority", "member", "project", "due date"]);
+    for (const field of model.fields) {
+        if (
+            !object(field) ||
+            Object.keys(field).length !== 4 ||
+            !matches(field.id, /^[a-zA-Z][a-zA-Z0-9_]{0,59}$/) ||
+            !visible(field.label, 60) ||
+            typeof field.card !== "boolean" ||
+            typeof field.kind !== "string" ||
+            !["shortText", "integer", "date", "boolean"].includes(field.kind)
+        )
+            return invalid;
+        const id = field.id.toLowerCase();
+        const label = field.label.trim().normalize("NFC").toLowerCase();
+        if (ids.has(id) || labels.has(label)) return invalid;
+        ids.add(id);
+        labels.add(label);
+    }
+    return {
+        kind: "ready",
+        release: boardProject.release,
+        business: model.businessName,
+        fields: model.fields.length,
+        receipt: inspectReceipt(receipt),
+    };
+}
+
+// The local record only reports a prior action. It cannot qualify a cloud target.
+function inspectReceipt(r: unknown): BoardReceipt {
+    if (r === undefined) return { kind: "missing" };
+    const id = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
+    const number = /^[1-9][0-9]{0,19}$/;
+    const keys = [
+        "schema",
+        "release",
+        "repoId",
+        "sha",
+        "digest",
+        "operationId",
+        "runId",
+        "activeAppVersionId",
+        "activeDeploymentId",
+        "observedAt",
+        "environment",
+        "previousAppVersionId",
+        "previousDeploymentId",
+        "requestId",
+    ];
+    if (
+        !object(r) ||
+        Object.keys(r).some((k) => !keys.includes(k)) ||
+        r.schema !== 1 ||
+        r.release !== boardProject.release ||
+        !matches(r.repoId, number) ||
+        !matches(r.runId, number) ||
+        !matches(r.sha, /^[0-9a-f]{40}$/) ||
+        !matches(r.digest, /^sha256:[0-9a-f]{64}$/) ||
+        !matches(r.operationId, id) ||
+        !matches(r.activeAppVersionId, id) ||
+        !matches(r.activeDeploymentId, id) ||
+        (r.previousAppVersionId !== undefined && !matches(r.previousAppVersionId, id)) ||
+        (r.previousDeploymentId !== undefined && !matches(r.previousDeploymentId, id)) ||
+        (r.requestId !== undefined && !matches(r.requestId, /^rq_[a-f0-9]{32}$/)) ||
+        !matches(r.observedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) ||
+        !Number.isFinite(Date.parse(r.observedAt)) ||
+        new Date(r.observedAt).toISOString() !== r.observedAt ||
+        (r.environment !== "simulation" && r.environment !== "azure")
+    )
+        return { kind: "invalid" };
+    return {
+        kind: "record",
+        environment: r.environment,
+        sha: r.sha,
+        runId: r.runId,
+        observedAt: r.observedAt,
+        local: "unknown",
+    };
+}
+
+export function boardRecord(board: BoardImport): QuickstartRecord {
+    const template = core.getItem(catalogSnapshot, boardProject.template)!;
+    return {
+        schema: 1,
+        template: {
+            id: template.id,
+            title: template.title,
+            version: boardProject.compiler,
+            mode: "starter",
+        },
+        options: {
+            start: "starter",
+            database: "local",
+            businessName: board.kind === "ready" ? board.business : "",
+            addons: [],
+            stack: "typescript",
+        },
+        tasks: {},
+        appUrl: null,
+        journey: { setup: "done", build: "done", sent: [], done: [] },
+    };
+}
+
+export async function boardFile(folder: string, relative: string): Promise<string> {
+    let file = folder;
+    const parts = relative.split("/");
+    for (const [index, name] of parts.entries()) {
+        if (!/^[a-zA-Z0-9_.-]+$/.test(name) || name === "." || name === "..")
+            throw new Error("Invalid file");
+        file = path.join(file, name);
+        const stat = await fs.lstat(file);
+        if (
+            stat.isSymbolicLink() ||
+            (index === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())
+        )
+            throw new Error("Invalid file");
+    }
+    return file;
+}
+
+async function readMetadata(folder: string, relative: string): Promise<unknown> {
+    try {
+        const file = await boardFile(folder, relative);
+        const handle = await fs.open(file, "r");
+        try {
+            const bytes = Buffer.alloc(32769);
+            const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
+            if (bytesRead >= bytes.length) return null;
+            return JSON.parse(bytes.toString("utf8", 0, bytesRead));
+        } finally {
+            await handle.close();
+        }
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === "ENOENT" ? undefined : null;
+    }
+}
+
+interface GitApi {
+    getAPI(version: number): {
+        repositories: {
+            rootUri: vscode.Uri;
+            state: {
+                HEAD?: { commit?: string };
+                workingTreeChanges: { uri: vscode.Uri }[];
+                indexChanges: unknown[];
+                mergeChanges: unknown[];
+            };
+        }[];
+    };
+}
+
+export async function readBoard(folder: string): Promise<BoardImport | undefined> {
+    const project = await readMetadata(folder, ".azuresql/project.json");
+    if (project === undefined) return undefined;
+    const result = importBoard(
+        project,
+        await readMetadata(folder, "model/app.json"),
+        await readMetadata(folder, ".azuresql/receipt.json"),
+    );
+    if (result.kind === "ready" && result.receipt.kind === "record" && vscode.workspace.isTrusted) {
+        try {
+            // Use an already active Git provider. Never spawn a repository command.
+            const git = vscode.extensions.getExtension<GitApi>("vscode.git");
+            const status =
+                git?.isActive &&
+                git.exports.getAPI(1).repositories.find((repo) => repo.rootUri.fsPath === folder)
+                    ?.state;
+            if (status && status.HEAD?.commit) {
+                const modified = status.workingTreeChanges.some(
+                    ({ uri }) => uri.fsPath !== path.join(folder, ".azuresql", "receipt.json"),
+                );
+                result.receipt.local =
+                    status.HEAD.commit === result.receipt.sha &&
+                    !modified &&
+                    !status.indexChanges.length &&
+                    !status.mergeChanges.length
+                        ? "same"
+                        : "changed";
+            }
+        } catch {
+            /* Git status is an optional local hint. */
+        }
+    }
+    return result;
+}
+
+export function boardCommand(task: BoardTask): string | undefined {
+    switch (task) {
+        case "install":
+            return "npm ci";
+        case "setup":
+            return "npm run setup";
+        case "dev":
+            return "npm run dev";
+        case "check":
+            return "npm run check";
+        case "sql":
+            return "npm run test:sql";
+        default:
+            return undefined;
+    }
+}
+
+export async function confirmProjectCode(
+    title: string,
+    detail: string,
+    sql = false,
+): Promise<boolean> {
+    if (!vscode.workspace.isTrusted) return false;
+    const selected = await vscode.window.showWarningMessage(
+        title,
+        {
+            modal: true,
+            detail: [detail, Loc.boardTaskAccess, ...(sql ? [Loc.boardSqlAccess] : [])].join(
+                "\n\n",
+            ),
+        },
+        Loc.boardTaskAccept,
+    );
+    return selected === Loc.boardTaskAccept && vscode.workspace.isTrusted;
+}
+
+export async function prepareBoardTask(
+    folder: string,
+    task: BoardTask,
+): Promise<vscode.Task | undefined> {
+    const command = boardCommand(task);
+    if (!command || !vscode.workspace.isTrusted) return undefined;
+    const uri = vscode.Uri.file(folder);
+    const scope = vscode.workspace.getWorkspaceFolder(uri);
+    if (
+        !scope ||
+        scope.uri.toString() !== uri.toString() ||
+        (await readBoard(folder))?.kind !== "ready"
+    )
+        return undefined;
+    await boardFile(folder, "package.json");
+    if (!(await confirmProjectCode(Loc.boardTaskTitle, folder + "\n" + command, task === "sql")))
+        return undefined;
+    const result = new vscode.Task(
+        { type: "shell", sqlApp: "board", task },
+        scope,
+        command,
+        Loc.outputChannelName,
+        new vscode.ShellExecution(command, { cwd: folder }),
+    );
+    result.presentationOptions = {
+        reveal: vscode.TaskRevealKind.Always,
+        panel: vscode.TaskPanelKind.Dedicated,
+    };
+    return result;
+}

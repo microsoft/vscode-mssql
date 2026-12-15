@@ -261,7 +261,7 @@ export class SqlAppManager implements SqlAppHost, vscode.Disposable {
                 (line) => this.output.appendLine(line),
             );
             this.setProject(project);
-            if (project && peekResume(this.context.globalState, folder)) {
+            if (project && !project.board && peekResume(this.context.globalState, folder)) {
                 // The build continues here after the reload: open the page, start Copilot.
                 await this.openProject({ source: "build" });
                 void this._projectPanel?.startCopilotSetup();

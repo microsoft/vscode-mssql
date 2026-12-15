@@ -12,7 +12,7 @@ import * as https from "https";
 import * as net from "net";
 import * as path from "path";
 import sqlAppCore, { Catalog, QuickstartRecord } from "../sharedInterfaces/sqlApp/sqlAppCore";
-import type { ProjectCheckItem, ProjectState } from "../sharedInterfaces/sqlApp/sqlApp";
+import type { BoardTask, ProjectCheckItem, ProjectState } from "../sharedInterfaces/sqlApp/sqlApp";
 import {
     appDatabaseName,
     checkCounts,
@@ -31,6 +31,7 @@ import {
     withoutManualChecks,
 } from "./sqlAppModel";
 import { containerState, parseEngine, queryTables, startProjectContainer } from "./sqlAppDatabase";
+import { boardRecord, readBoard, prepareBoardTask } from "./sqlAppBoard";
 import { SqlApp as Loc } from "../constants/locConstants";
 import { getErrorMessage } from "../utils/utils";
 import { TelemetryActions } from "../sharedInterfaces/telemetry";
@@ -61,7 +62,10 @@ export async function readRecord(folder: string): Promise<QuickstartRecord | und
 /** The first workspace folder with a run record. */
 export async function findProjectFolder(): Promise<string | undefined> {
     for (const folder of vscode.workspace.workspaceFolders ?? []) {
-        if (folder.uri.scheme === "file" && (await readRecord(folder.uri.fsPath))) {
+        if (
+            folder.uri.scheme === "file" &&
+            ((await readBoard(folder.uri.fsPath)) || (await readRecord(folder.uri.fsPath)))
+        ) {
             return folder.uri.fsPath;
         }
     }
@@ -115,6 +119,11 @@ export class SqlAppProject implements vscode.Disposable {
     private _checksFile: ChecksFile | undefined;
     private _refreshing: Promise<void> | undefined;
 
+    public board?: ProjectState["board"];
+    public boardTask?: ProjectState["boardTask"];
+    private boardExecution?: vscode.TaskExecution;
+    private boardPending = false;
+    private boardStopping = false;
     public database: ProjectState["database"] = { status: "unknown" };
     public app: ProjectState["app"] = { status: "unknown" };
     public tables: ProjectState["tables"] = { names: [], source: "none" };
@@ -129,7 +138,10 @@ export class SqlAppProject implements vscode.Disposable {
         private readonly _log: (line: string) => void,
     ) {
         const watcher = vscode.workspace.createFileSystemWatcher(
-            new vscode.RelativePattern(vscode.Uri.file(folder), `${recordFolder}/*.json`),
+            new vscode.RelativePattern(
+                vscode.Uri.file(folder),
+                `{${recordFolder}/*.json,model/app.json}`,
+            ),
         );
         const onFile = () => this.scheduleReload();
         this._disposables.push(
@@ -146,17 +158,88 @@ export class SqlAppProject implements vscode.Disposable {
         catalog: () => Catalog,
         log: (line: string) => void,
     ): Promise<SqlAppProject | undefined> {
-        const record = await readRecord(folder);
+        const board = await readBoard(folder);
+        const record = board ? boardRecord(board) : await readRecord(folder);
         if (!record) {
             return undefined;
         }
         const project = new SqlAppProject(folder, record, catalog, log);
+        if (board) {
+            project.setBoard(board);
+            sendSqlAppEvent(TelemetryActions.SqlAppBuildStep, {
+                step: "boardImport",
+                status: board.kind,
+            });
+            return project;
+        }
         await project.readChecksFile();
         project.database = project.initialDatabaseState();
         project.app = project.record.appUrl
             ? { status: "unknown", url: project.record.appUrl }
             : { status: "notBuilt" };
         return project;
+    }
+
+    private setBoard(board: NonNullable<ProjectState["board"]>): void {
+        this.board = board;
+        this.record = boardRecord(board);
+        this.database = { status: "unknown" };
+        this.app = { status: "unknown" };
+        this.tables = { names: [], source: "none" };
+        this._checksFile = undefined;
+        this.setPolling(false, this._visible);
+    }
+
+    public async runBoard(task: BoardTask): Promise<void> {
+        if (this.board?.kind !== "ready" || this.boardPending || this.boardExecution) return;
+        this.boardPending = true;
+        try {
+            const prepared = await prepareBoardTask(this.folder, task);
+            if (!prepared || !vscode.workspace.isTrusted || this.board?.kind !== "ready") return;
+            const startedAt = Date.now();
+            this.boardStopping = false;
+            this.boardExecution = await vscode.tasks.executeTask(prepared);
+            this.boardTask = { task, result: "running" };
+            this._onDidChange.fire();
+            sendSqlAppEvent(TelemetryActions.SqlAppBuildStep, {
+                step: "boardTask",
+                task,
+                status: "running",
+            });
+            const listener = vscode.tasks.onDidEndTaskProcess((event) => {
+                if (event.execution !== this.boardExecution) return;
+                listener.dispose();
+                this.boardExecution = undefined;
+                this.boardTask = {
+                    task,
+                    result: this.boardStopping
+                        ? "stopped"
+                        : event.exitCode === 0
+                          ? "passed"
+                          : "failed",
+                };
+                sendSqlAppEvent(
+                    TelemetryActions.SqlAppBuildStep,
+                    { step: "boardTask", task, status: this.boardTask.result },
+                    { seconds: Math.round((Date.now() - startedAt) / 1000) },
+                );
+                this._onDidChange.fire();
+            });
+            this._disposables.push(listener);
+        } catch {
+            this.boardTask = { task, result: "failed" };
+            this._onDidChange.fire();
+            void vscode.window.showErrorMessage(Loc.boardTaskError);
+        } finally {
+            this.boardPending = false;
+        }
+    }
+
+    public stopBoard(): void {
+        if (this.boardExecution) {
+            this.boardStopping = true;
+            this.boardExecution.terminate();
+        }
     }
 
     public get title(): string {
@@ -201,6 +284,13 @@ export class SqlAppProject implements vscode.Disposable {
 
     /** Re-reads the record and checks.json after a change on disk. */
     public async reload(): Promise<void> {
+        const board = await readBoard(this.folder);
+        // Losing the manifest while the editor is open never enables legacy commands.
+        if (board || this.board) {
+            this.setBoard(board ?? { kind: "unsupported" });
+            this._onDidChange.fire();
+            return;
+        }
         const record = await readRecord(this.folder);
         if (record) {
             const wasRecorded = isAppRecorded(this.record);
@@ -234,6 +324,7 @@ export class SqlAppProject implements vscode.Disposable {
     public async updateRecord(
         change: (record: QuickstartRecord) => QuickstartRecord,
     ): Promise<void> {
+        if (this.board || !vscode.workspace.isTrusted) return;
         const current = (await readRecord(this.folder)) ?? this.record;
         const next = change(current);
         await fs.mkdir(path.dirname(recordPath(this.folder)), { recursive: true });
@@ -276,7 +367,7 @@ export class SqlAppProject implements vscode.Disposable {
             clearInterval(this._timer);
             this._timer = undefined;
         }
-        if (!enabled) {
+        if (!enabled || this.board) {
             return;
         }
         this._timer = setInterval(() => void this.refreshStatus(), this._visible ? 5_000 : 30_000);
@@ -291,6 +382,7 @@ export class SqlAppProject implements vscode.Disposable {
     }
 
     private async doRefreshStatus(): Promise<void> {
+        if (this.board || !vscode.workspace.isTrusted) return;
         const before = JSON.stringify([this.database, this.app]);
         const db = this.databaseRecord;
         const engine = parseEngine(db.engine);
@@ -334,6 +426,7 @@ export class SqlAppProject implements vscode.Disposable {
     }
 
     public async refreshTables(): Promise<void> {
+        if (this.board) return;
         const db = this.databaseRecord;
         const engine = parseEngine(db.engine);
         const databaseName = db.databaseName ?? appDatabaseName;
@@ -356,6 +449,7 @@ export class SqlAppProject implements vscode.Disposable {
     }
 
     public async startDatabase(): Promise<void> {
+        if (this.board || !vscode.workspace.isTrusted) return;
         const db = this.databaseRecord;
         const engine = parseEngine(db.engine);
         if (!this.isLocal || !engine || !db.containerName) {
@@ -379,6 +473,7 @@ export class SqlAppProject implements vscode.Disposable {
      * .azuresql/checks.json. Returns false when there is no check command.
      */
     public async runChecks(): Promise<boolean> {
+        if (this.board || !vscode.workspace.isTrusted) return false;
         const command = this.record.tasks?.check;
         if (!command || this.checksRunning) {
             return false;

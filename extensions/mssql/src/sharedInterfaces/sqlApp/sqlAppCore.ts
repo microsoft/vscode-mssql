@@ -23,6 +23,7 @@ export type {
     SqlFeatureDetail,
     TemplateDetail,
     TemplateTasks,
+    BrowserVariant,
     Template,
     PromptInput,
     FollowUpPrompt,

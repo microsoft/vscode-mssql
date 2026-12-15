@@ -6455,6 +6455,60 @@ export class LocConstants {
     }
     public get sqlApp() {
         return {
+            boardInBrowser: l10n.t("Try in browser"),
+            boardSample: l10n.t(
+                "React and Data API builder with sample data. Opens a separate browser draft.",
+            ),
+            boardTitle: l10n.t("SQL app browser project"),
+            boardUnsupported: l10n.t(
+                "This project format or model is unsupported. Check .azuresql/project.json and model/app.json before running any code.",
+            ),
+            boardName: (business: string) => l10n.t("Task board for {0}", business),
+            boardVersion: (release: string, count: number) =>
+                l10n.t("{0} · Custom fields {1}", release, count),
+            boardGuide: l10n.t("Read setup instructions"),
+            boardModel: l10n.t("View app model"),
+            boardLocal: l10n.t("Run locally with sample data"),
+            boardIntro: l10n.t(
+                "Use Node.js 24. Install the project and UI packages, then start the preview. Open the address shown by Vite in the task terminal. Local sample changes reset on refresh.",
+            ),
+            boardTrust: l10n.t(
+                "Review this repository before granting Workspace Trust. Tasks are disabled in Restricted Mode.",
+            ),
+            boardInstall: l10n.t("Install project packages"),
+            boardSetup: l10n.t("Install UI packages"),
+            boardDev: l10n.t("Start local preview"),
+            boardChecks: l10n.t("Run local checks"),
+            boardSql: l10n.t("Test SQL and Data API builder"),
+            boardTests: l10n.t(
+                "Run checks after stopping the preview. The SQL test requires .NET 10 and Docker or Podman. It uses a disposable SQL Server container.",
+            ),
+            boardStop: l10n.t("Stop task"),
+            boardResults: {
+                running: l10n.t("Running"),
+                stopped: l10n.t("Stopped"),
+                failed: l10n.t("Failed. Review the task terminal."),
+                passed: l10n.t("Completed successfully"),
+            },
+            boardResult: (task: string, status: string) => l10n.t("{0} · {1}", task, status),
+            boardRelease: l10n.t("Deployment history"),
+            boardReceiptGuide: l10n.t(
+                "Save an exported receipt as .azuresql/receipt.json to compare it with the current checkout. A local record cannot verify the deployed app or grant access.",
+            ),
+            boardMissing: l10n.t("No deployment receipt in this folder."),
+            boardInvalid: l10n.t(
+                "Unable to read the local receipt. Check the release and file format.",
+            ),
+            boardSimulation: l10n.t("Simulation only"),
+            boardReported: l10n.t("Reported Azure release, unverified"),
+            boardRecord: (sha: string, run: string, date: string) =>
+                l10n.t("Commit {0} · Run {1} · {2}", sha, run, date),
+            boardComparison: {
+                unknown: l10n.t("Local Git status unavailable."),
+                same: l10n.t("Local Git status matches this commit."),
+                changed: l10n.t("This checkout has other commits or local changes."),
+            },
+            boardRefresh: l10n.t("Refresh project status"),
             // Gallery
             pageTitle: l10n.t("Build a SQL app"),
             preview: l10n.t("Preview"),

@@ -17,6 +17,7 @@ import {
 } from "../sharedInterfaces/sqlApp/sqlApp";
 import { SqlAppHost, registerSqlAppRequests, runSqlAppTool } from "./sqlAppHost";
 import { SqlAppProject } from "./sqlAppProject";
+import { boardWorkspaceUrl, confirmProjectCode } from "./sqlAppBoard";
 import {
     computeCurrentStage,
     fixCheckPrompt,
@@ -157,6 +158,8 @@ export class SqlAppProjectController extends WebviewPanelController<
         return {
             folder: project.folder,
             record,
+            board: project.board,
+            boardTask: project.boardTask,
             database: project.database,
             app: project.app,
             ...(this._setup ? { setup: { steps: this._setup } } : {}),
@@ -191,6 +194,7 @@ export class SqlAppProjectController extends WebviewPanelController<
             catalog: this.catalog,
             catalogStatus: this._host.catalogService.current.status,
             project: this.projectState(),
+            workspaceAvailable: !!boardWorkspaceUrl("task-board"),
         };
         return this.state;
     }
@@ -210,7 +214,7 @@ export class SqlAppProjectController extends WebviewPanelController<
      * chat command, then sends the short VS Code prompt to Copilot (D8).
      */
     public async startCopilotSetup(): Promise<void> {
-        if (this._settingUp) {
+        if (this._settingUp || this._project.board) {
             return;
         }
         this._settingUp = true;
@@ -286,6 +290,7 @@ export class SqlAppProjectController extends WebviewPanelController<
     }
 
     private async sendPrompt(text: string, promptId: string, stage: string): Promise<boolean> {
+        if (this._project.board || !vscode.workspace.isTrusted) return false;
         const sent = await sendToCopilot(text);
         sendSqlAppEvent(TelemetryActions.SqlAppPromptRun, {
             promptId,
@@ -317,6 +322,7 @@ export class SqlAppProjectController extends WebviewPanelController<
     }
 
     private async runAndDebug(): Promise<void> {
+        if (!vscode.workspace.isTrusted || this._project.board) return;
         const folderUri = vscode.Uri.file(this._project.folder);
         const workspaceFolder = vscode.workspace.getWorkspaceFolder(folderUri);
         const configurations =
@@ -324,7 +330,10 @@ export class SqlAppProjectController extends WebviewPanelController<
                 .getConfiguration("launch", folderUri)
                 .get<vscode.DebugConfiguration[]>("configurations") ?? [];
         if (configurations.length > 0 && workspaceFolder) {
-            await vscode.debug.startDebugging(workspaceFolder, configurations[0]);
+            const config = configurations[0];
+            if (await confirmProjectCode(Loc.boardDebug, config.name)) {
+                await vscode.debug.startDebugging(workspaceFolder, config);
+            }
             return;
         }
         const run = this._project.record.tasks?.run;
@@ -332,6 +341,7 @@ export class SqlAppProjectController extends WebviewPanelController<
             void vscode.window.showInformationMessage(Loc.noRunCommand);
             return;
         }
+        if (typeof run !== "string" || !(await confirmProjectCode(Loc.boardRun, run))) return;
         this._terminal?.dispose();
         this._terminal = vscode.window.createTerminal({
             name: Loc.outputChannelName,
@@ -353,6 +363,14 @@ export class SqlAppProjectController extends WebviewPanelController<
     }
 
     private registerReducers(): void {
+        this.registerReducer("runBoard", async (_state, { task }) => {
+            await this._project.runBoard(task);
+            return this.render();
+        });
+        this.registerReducer("stopBoard", async () => {
+            this._project.stopBoard();
+            return this.render();
+        });
         this.registerReducer("openApp", async () => {
             await this.openApp();
             return this.state;
@@ -372,7 +390,9 @@ export class SqlAppProjectController extends WebviewPanelController<
             return this.render();
         });
         this.registerReducer("refreshStatus", async () => {
-            if (vscode.workspace.isTrusted) {
+            if (this._project.board) {
+                await this._project.reload();
+            } else if (vscode.workspace.isTrusted) {
                 await this._project.reload();
                 await this._project.refreshStatus();
                 void this._project.refreshTables();
@@ -387,7 +407,14 @@ export class SqlAppProjectController extends WebviewPanelController<
                 void vscode.window.showInformationMessage(Loc.noCheckCommand);
                 return this.state;
             }
-            void this._project.runChecks();
+            const check = this._project.record.tasks.check;
+            if (
+                !this._project.board &&
+                typeof check === "string" &&
+                (await confirmProjectCode(Loc.boardRun, check)) &&
+                check === this._project.record.tasks.check
+            )
+                void this._project.runChecks();
             return this.render();
         });
         this.registerReducer("setCheckStatus", async (_state, { index, status }) => {
@@ -476,6 +503,7 @@ export class SqlAppProjectController extends WebviewPanelController<
     }
 
     private async startShipStep(step: ShipStepId): Promise<void> {
+        if (this._project.board || !vscode.workspace.isTrusted) return;
         const state = shipSteps(this._project.record).find((s) => s.id === step);
         if (!state || state.status === "disabled") {
             return;

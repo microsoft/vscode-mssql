@@ -40,6 +40,7 @@ import { ProgressStepper } from "./progressStepper";
 import { BuildingCard, ChecksCard, JourneyRail, StatusPill, ToolsCard } from "./projectParts";
 import { PromptCard } from "./promptCard";
 import { ShipStage } from "./shipStage";
+import { BoardProject } from "./boardProject";
 import {
     borderColor,
     chipBorderColor,
@@ -290,6 +291,8 @@ export const ProjectPage: React.FC = () => {
     if (!project) {
         return <div className={classes.root} />;
     }
+
+    if (project.board) return <BoardProject project={project} />;
 
     const record = project.record;
     const title = record.template.title;
