@@ -225,7 +225,10 @@ export class SqlAppProject implements vscode.Disposable {
             const prepared = await prepareBoardTask(this.folder, task);
             if (!prepared || !vscode.workspace.isTrusted || this.board?.kind !== "ready") return;
             const startedAt = Date.now();
-            if (this.board.receipt.kind === "record") delete this.board.receipt.comparison;
+            if (this.board.receipt.kind === "record") {
+                delete this.board.receipt.comparison;
+                delete this.board.receipt.brief;
+            }
             this.boardStopping = false;
             this.boardExecution = await vscode.tasks.executeTask(prepared);
             this.boardTask = { task, result: "running" };

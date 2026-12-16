@@ -133,6 +133,7 @@ export interface ShipStepState {
 }
 
 export type BoardTask = "install" | "setup" | "dev" | "check" | "sql" | "devSql";
+export type BoardBrief = "ui" | "add-field" | "unmatched";
 export type BoardComparison = "match" | "different" | "unavailable";
 export type BoardReceipt =
     | { kind: "missing" | "invalid" }
@@ -144,6 +145,7 @@ export type BoardReceipt =
           runId: string;
           local: "same" | "changed" | "unknown";
           comparison?: BoardComparison;
+          brief?: BoardBrief;
       };
 export type BoardImport =
     | { kind: "unsupported" }
@@ -304,6 +306,7 @@ export type SqlAppToolId =
     | "openTerminal"
     | "openWorkspace"
     | "boardGuide"
+    | "boardBrief"
     | "boardModel"
     | "openBrief"
     | "openRecord"

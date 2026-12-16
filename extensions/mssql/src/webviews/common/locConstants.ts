@@ -6514,6 +6514,21 @@ export class LocConstants {
                 changed: l10n.t("This checkout has other commits or local changes."),
             },
             boardCompareFiles: l10n.t("Compare extracted files"),
+            boardReadBrief: l10n.t("Read agent brief"),
+            boardBrief: {
+                ui: l10n.t(
+                    "At the last check, BRIEF.md matched one local request for a user interface change.",
+                ),
+                "add-field": l10n.t(
+                    "At the last check, BRIEF.md matched one local request that allowed a new task field.",
+                ),
+                unmatched: l10n.t(
+                    "Could not match BRIEF.md to one request in this project. Compare the original ZIP with the private repository.",
+                ),
+            },
+            boardBriefGuide: l10n.t(
+                "Review the request and changes in GitHub. Local files cannot confirm who acted or whether an agent ran.",
+            ),
             boardCompareHint: l10n.t(
                 "Use a fresh ZIP extraction before installing packages. This reads the files on disk locally without running project code.",
             ),

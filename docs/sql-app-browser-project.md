@@ -18,6 +18,12 @@ The extension hashes the names, byte lengths and contents of recognized source f
 
 A match describes the last check on disk. Unsaved editor changes are outside this comparison. Save changes and compare again to check a different revision. A mismatch can mean missing files, changed line endings or the wrong receipt. Anyone able to change both files and receipt can produce a match. Verify the commit and digest in a trusted release record before relying on them. The optional comparison event carries only a fixed step and result.
 
+### Compare an agent brief
+
+If the saved project has agent work, **Compare extracted files** also checks whether `BRIEF.md` matches one local request in `.azuresql/requests/`. It checks the request ID in the heading and file name, the repository number in the local receipt, the release and the SHA-256 digest of the brief. A match identifies whether the request allowed a new field or only UI changes. Select **Read agent brief** to inspect its instructions as text. That action opens the fixed local file. It cannot send a prompt or run a task.
+
+The file comparison and brief result are separate. Even with a matching ZIP digest, a missing, malformed, ambiguous or unrelated record can prevent a match. Request records are limited to 32 KiB each. Check the approved revision and provider history in GitHub. Local files alone cannot establish who acted, what ran or whether the proposed scope was respected. Neither the brief nor its identifiers are included in the comparison event.
+
 ## Run after review
 
 Review scripts, dependencies, dev container features, tasks and source. In Restricted Mode the board is read-only. In a trusted workspace each command still needs an explicit confirmation. The task terminal runs with the permissions of the user in that workspace.
@@ -38,4 +44,6 @@ npm run build -- --target mssql
 npm test -- --target mssql --grep SQL.app.browser.project --coverage-reporter text-summary
 ```
 
-The optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without that environment variable the regular tests use local fixtures only.
+For a second optional fixture, run the Hub's **Browser release to SQL** check from `hosted/docs/validation.md`. After the real local SQL check succeeds it prints `SQLAPP_AGENT_FIXTURE`. Set that variable to the extracted project path before the same extension test command. The two fixture variables work together or separately. The second case opens the reviewed Equipment loans project, confirms its independent name edit and checks its brief against the additive field request. Both fixtures use synthetic approval data.
+
+Each optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without that environment variable the regular tests use local fixtures only.

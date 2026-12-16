@@ -1016,6 +1016,12 @@
     <trans-unit id="++CODE++6b17def22e3775d608a7cdc7f600aa9fd107e2209e657a6d358a5687f9f7c7bd">
       <source xml:lang="en">At least one API type must be selected.</source>
     </trans-unit>
+    <trans-unit id="++CODE++38c00d38e6c732e63916aa94c7cbe2575ce935e38472cd1c7d9585bbe5a83946">
+      <source xml:lang="en">At the last check, BRIEF.md matched one local request for a user interface change.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++306ac6349f3f37c92ba11410f9128090f3d53d8c988ddf8d6374a997e75a0d3a">
+      <source xml:lang="en">At the last check, BRIEF.md matched one local request that allowed a new task field.</source>
+    </trans-unit>
     <trans-unit id="++CODE++93f2d326d2830bfbb6f1af7d315d36e31029e8f88a8bc863f128c294965b6bf5">
       <source xml:lang="en">At the last check, the extracted files matched the digest in this local receipt. Check the receipt against a trusted release record.</source>
     </trans-unit>
@@ -3294,6 +3300,9 @@
     </trans-unit>
     <trans-unit id="++CODE++bf321839118e22f821a0f493287df71ea564ee52d460fe99989baf3835bdcc4f">
       <source xml:lang="en">Could not load the latest templates. Showing the built-in set.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d5f3ed1a2fbaac5d1913a092d3c8e878c32cb396cf8d2d654aefbb48c85d6f9f">
+      <source xml:lang="en">Could not match BRIEF.md to one request in this project. Compare the original ZIP with the private repository.</source>
     </trans-unit>
     <trans-unit id="++CODE++d4070eb2fff9aa0f0689255d0dff6ba4b8d26f8fcb8d5618858807567bf7bcec">
       <source xml:lang="en">Could not open the folder.</source>
@@ -10452,6 +10461,9 @@
     <trans-unit id="++CODE++9b9a8d05a7ec353bda84f9c1bb3178c299de3001b5e970508ddc889c487f92ca">
       <source xml:lang="en">Read</source>
     </trans-unit>
+    <trans-unit id="++CODE++4795df0ca1ae72402f98830dac60a296355b4adf8e2fd0b778dd32b08ff4f259">
+      <source xml:lang="en">Read agent brief</source>
+    </trans-unit>
     <trans-unit id="++CODE++c386185bf02fec23ab41b4dbcc29406839df6efd9fd1cb03660aa0c2e5640617">
       <source xml:lang="en">Read docs on Microsoft Learn</source>
     </trans-unit>
@@ -11076,6 +11088,9 @@
     </trans-unit>
     <trans-unit id="++CODE++982f3495fde2658d90d9d60868303778d57b60490da31febf5c02ac6476e47ea">
       <source xml:lang="en">Review the Azure settings, credentials, and tags before deploying. A sample database cannot be used as a migration target.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c027dacea27c3e403f56591a37bcafce270344337736a19d41a6bdd0f1aee4f0">
+      <source xml:lang="en">Review the request and changes in GitHub. Local files cannot confirm who acted or whether an agent ran.</source>
     </trans-unit>
     <trans-unit id="++CODE++7105362e264c29ff6d1a4a3715d0ebd2dd7828a22542315704297ea698d4d9e5">
       <source xml:lang="en">Review the validation details and retry the compatibility check.</source>

@@ -10,7 +10,7 @@ import { constants, type BigIntStats } from "fs";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { boardProject } from "../sharedInterfaces/sqlApp/browser.generated";
-import type { BoardComparison } from "../sharedInterfaces/sqlApp/sqlApp";
+import type { BoardComparison, BoardBrief } from "../sharedInterfaces/sqlApp/sqlApp";
 
 const directories = new Set([
     ".azuresql",
@@ -99,10 +99,67 @@ export async function readBoardBytes(file: string, limit: number): Promise<Buffe
     }
 }
 
+type Snapshot = { comparison: BoardComparison; brief?: BoardBrief };
+type Request = { name: string; digest: string; scope: "ui" | "add-field" };
+
+// Match the exported brief to a local record. Never forward its text, account,
+// prompt, provider details or project identifiers to the webview or telemetry.
+function requestRecord(name: string, bytes: Buffer, repoId: string): Request | undefined {
+    if (bytes.length > 32768) return;
+    try {
+        const r = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+        if (
+            r?.schema === 1 &&
+            Object.keys(r).length === 12 &&
+            r.costDisclosure === "1" &&
+            typeof r.actor === "string" &&
+            /^[1-9][0-9]{0,19}$/.test(r.actor) &&
+            typeof r.baseSha === "string" &&
+            /^[a-f0-9]{40}$/.test(r.baseSha) &&
+            typeof r.baseBranch === "string" &&
+            r.baseBranch.length <= 180 &&
+            /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*(?:\/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)*$/.test(r.baseBranch) &&
+            typeof r.confirmedAt === "string" &&
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.confirmedAt) &&
+            new Date(r.confirmedAt).toISOString() === r.confirmedAt &&
+            ["github", "github-copilot", "claude", "codex", "manual"].includes(r.provider) &&
+            r.release === boardProject.release &&
+            r.repoId === repoId &&
+            typeof r.requestId === "string" &&
+            name === ".azuresql/requests/" + r.requestId + ".json" &&
+            typeof r.briefDigest === "string" &&
+            /^sha256:[a-f0-9]{64}$/.test(r.briefDigest) &&
+            (r.scope === "ui" || r.scope === "add-field")
+        )
+            return { name: r.requestId, digest: r.briefDigest, scope: r.scope };
+    } catch {
+        // Inconsistent records do not change the independent file comparison.
+    }
+    return;
+}
+
+function compareBrief(
+    requests: (Request | undefined)[],
+    brief?: { heading: string; digest: string },
+): BoardBrief | undefined {
+    if (!requests.length && !brief?.heading.startsWith("# Task board change · rq_")) return;
+    if (!brief || requests.includes(undefined)) return "unmatched";
+    const matching = requests.filter((r) => r?.digest === brief.digest);
+    const request = matching[0];
+    return matching.length === 1 &&
+        request &&
+        brief.heading === "# Task board change · " + request.name
+        ? request.scope
+        : "unmatched";
+}
+
 export async function compareBoardSnapshot(
     folder: string,
     expected: string,
-): Promise<BoardComparison> {
+    repoId: string,
+): Promise<Snapshot> {
+    const requests: (Request | undefined)[] = [];
+    let brief: { heading: string; digest: string } | undefined;
     const entries: Entry[] = [];
     const names = new Set<string>();
     let total = 0;
@@ -133,8 +190,16 @@ export async function compareBoardSnapshot(
                 return false;
             const bytes = await readBoardBytes(file, Math.min(maxFile, 5 * 1024 * 1024 - total));
             total += bytes.length;
+            const digest = hash(bytes);
+            if (relative === ".azuresql/requests")
+                requests.push(requestRecord(name, bytes, repoId));
+            if (name === "BRIEF.md")
+                brief = {
+                    heading: bytes.subarray(0, 128).toString("utf8").split("\n", 1)[0],
+                    digest,
+                };
             entries.push({
-                digest: hash(bytes),
+                digest,
                 mode: "100644",
                 path: name,
                 size: bytes.length,
@@ -143,13 +208,16 @@ export async function compareBoardSnapshot(
         return unchanged(info, await fs.lstat(current, { bigint: true }));
     }
     try {
-        if (!(await visit("")) || !receipt || !entries.length) return "unavailable";
+        if (!(await visit("")) || !receipt || !entries.length) return { comparison: "unavailable" };
         // The browser sorts ASCII paths and canonical object keys. ZIP
         // entries use the regular Git mode regardless of extraction platform.
         entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
         const digest = hash(JSON.stringify({ files: entries, release: boardProject.release }));
-        return digest === expected ? "match" : "different";
+        const result: Snapshot = { comparison: digest === expected ? "match" : "different" };
+        const match = compareBrief(requests, brief);
+        if (match) result.brief = match;
+        return result;
     } catch {
-        return "unavailable";
+        return { comparison: "unavailable" };
     }
 }

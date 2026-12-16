@@ -194,7 +194,7 @@ export async function boardFile(folder: string, relative: string): Promise<strin
         const stat = await fs.lstat(file);
         if (
             stat.isSymbolicLink() ||
-            (index === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())
+            (index === parts.length - 1 ? !stat.isFile() || stat.nlink !== 1 : !stat.isDirectory())
         )
             throw new Error("Invalid file");
     }
@@ -239,15 +239,14 @@ export async function readBoard(
         result.kind === "ready" &&
         result.receipt.kind === "record" &&
         object(receipt) &&
-        typeof receipt.digest === "string"
+        typeof receipt.digest === "string" &&
+        typeof receipt.repoId === "string"
     ) {
-        const comparison = await compareBoardSnapshot(folder, receipt.digest);
-        result.receipt.comparison = isDeepStrictEqual(
-            receipt,
-            await readMetadata(folder, receiptPath),
-        )
-            ? comparison
-            : "unavailable";
+        const resultAtRead = await compareBoardSnapshot(folder, receipt.digest, receipt.repoId);
+        if (isDeepStrictEqual(receipt, await readMetadata(folder, receiptPath))) {
+            result.receipt.comparison = resultAtRead.comparison;
+            if (resultAtRead.brief) result.receipt.brief = resultAtRead.brief;
+        } else result.receipt.comparison = "unavailable";
     }
     if (result.kind === "ready") {
         // Older exports have the SQL test only. This is a capability hint,

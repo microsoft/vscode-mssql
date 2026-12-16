@@ -221,14 +221,28 @@ export async function runSqlAppTool(
                 }
                 return;
             }
+            case "boardBrief":
             case "boardGuide":
             case "boardModel": {
                 if (project?.board?.kind !== "ready") return;
-                const file = await boardFile(
-                    project.folder,
-                    tool === "boardGuide" ? "README.md" : "model/app.json",
-                );
-                await vscode.window.showTextDocument(vscode.Uri.file(file));
+                const { receipt } = project.board;
+                if (
+                    tool === "boardBrief" &&
+                    (receipt.kind !== "record" || !receipt.brief || receipt.brief === "unmatched")
+                )
+                    return;
+                const names = {
+                    boardGuide: "README.md",
+                    boardModel: "model/app.json",
+                    boardBrief: "BRIEF.md",
+                };
+                try {
+                    const file = await boardFile(project.folder, names[tool]);
+                    await vscode.window.showTextDocument(vscode.Uri.file(file));
+                } catch {
+                    // File errors can include the path to a private project.
+                    void vscode.window.showErrorMessage(Loc.toolFailed);
+                }
                 return;
             }
             case "openTerminal": {

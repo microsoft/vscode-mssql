@@ -141,6 +141,17 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                                 <span role="status">{loc.boardFileResult[receipt.comparison]}</span>
                             )}
                         </div>
+                        {receipt.brief && (
+                            <div>
+                                <p role="status">{loc.boardBrief[receipt.brief]}</p>
+                                <p className={shared.muted}>{loc.boardBriefGuide}</p>
+                                {receipt.brief !== "unmatched" && (
+                                    <Button onClick={() => runTool("boardBrief")}>
+                                        {loc.boardReadBrief}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </>
                 ) : (
                     <strong>

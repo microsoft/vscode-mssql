@@ -23,6 +23,7 @@ import {
     prepareBoardTask,
     readBoard,
 } from "../../../src/sqlApp/sqlAppBoard";
+import { runSqlAppTool, type SqlAppHost } from "../../../src/sqlApp/sqlAppHost";
 import { SqlAppProject } from "../../../src/sqlApp/sqlAppProject";
 import { parseRecord } from "../../../src/sqlApp/sqlAppModel";
 import { SqlApp } from "../../../src/constants/locConstants";
@@ -76,7 +77,7 @@ suite("SQL app browser project", () => {
         return events;
     }
 
-    async function writeReceipt() {
+    async function writeReceipt(extra: string[] = []) {
         const hash = (bytes: Buffer | string) =>
             "sha256:" + createHash("sha256").update(bytes).digest("hex");
         const files = [];
@@ -85,7 +86,8 @@ suite("SQL app browser project", () => {
             "README.md",
             "model/app.json",
             "package.json",
-        ]) {
+            ...extra,
+        ].sort()) {
             const data = await fs.readFile(path.join(folder, name));
             files.push({ digest: hash(data), mode: "100644", path: name, size: data.byteLength });
         }
@@ -208,52 +210,176 @@ suite("SQL app browser project", () => {
         expect(await compare()).to.equal("different");
     });
 
-    // Optional, read-only check against the Hub's actual Playwright ZIP.
-    // Only the Hub test extracts it. Do not run any exported code here.
-    const exported = process.env.SQLAPP_BOARD_FIXTURE;
-    if (exported)
-        test("opens the personalized browser export and simulated release in Restricted Mode", async () => {
-            sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
-            const execute = sandbox.stub(vscode.tasks, "executeTask");
-            const prompt = sandbox.stub(vscode.window, "showWarningMessage");
-            const project = await SqlAppProject.load(
-                exported,
-                () => catalogSnapshot,
-                () => undefined,
-            );
-            try {
-                expect(project?.board).to.deep.include({
-                    kind: "ready",
-                    business: "Desktop handoff",
-                    fields: 1,
-                    localSqlAvailable: true,
-                });
-                if (project?.board?.kind !== "ready") return;
-                expect(project.board.receipt).to.deep.include({
-                    kind: "record",
-                    environment: "simulation",
-                    local: "unknown",
-                });
-                expect(project.board.receipt).not.to.have.property("comparison");
+    test("links one request to the current brief without carrying identifiers, text or authority", async () => {
+        sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+        const execute = sandbox.stub(vscode.tasks, "executeTask");
+        const show = sandbox.stub(vscode.window, "showTextDocument");
+        const { sendActionEvent } = stubTelemetry(sandbox);
+        watchFixture();
+        const dir = path.join(folder, ".azuresql", "requests");
+        await fs.mkdir(dir);
+        const id = "rq_" + "a".repeat(32);
+        const old = "rq_" + "b".repeat(32);
+        const brief = "# Task board change · " + id + "\n\nLocal private goal\n";
+        const file = path.join(folder, "BRIEF.md");
+        await fs.writeFile(file, brief);
+        await fs.writeFile(path.join(folder, "README.md"), "guide");
+        const request = {
+            schema: 1,
+            requestId: id,
+            repoId: sampleReceipt.repoId,
+            release: sample.project.release,
+            baseBranch: "main",
+            baseSha: "1".repeat(40),
+            briefDigest: "sha256:" + createHash("sha256").update(brief).digest("hex"),
+            actor: "45801",
+            provider: "codex",
+            scope: "ui",
+            confirmedAt: sampleReceipt.observedAt,
+            costDisclosure: "1",
+        };
+        const record = path.join(dir, id + ".json");
+        const prior = path.join(dir, old + ".json");
+        await fs.writeFile(record, JSON.stringify(request));
+        await fs.writeFile(
+            prior,
+            JSON.stringify({ ...request, requestId: old, briefDigest: "sha256:" + "5".repeat(64) }),
+        );
+        const extras = [
+            "BRIEF.md",
+            ...[id, old].map((key) => ".azuresql/requests/" + key + ".json"),
+        ];
+        await writeReceipt(extras);
+        const project = await SqlAppProject.load(
+            folder,
+            () => catalogSnapshot,
+            () => undefined,
+        );
+        try {
+            if (project?.board?.kind !== "ready") throw new Error("Expected a supported board");
+            const host = { project: () => project } as SqlAppHost;
+            expect(project.board.receipt).not.to.have.property("brief");
+            await runSqlAppTool(host, "boardBrief");
+            expect(show).not.to.have.been.called;
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({ comparison: "match", brief: "ui" });
+            expect(
+                JSON.stringify([project.board, sendActionEvent.getCalls().map((c) => c.args)]),
+            ).not.to.match(/rq_|codex|private goal|45801|BRIEF\.md/i);
+            await runSqlAppTool(host, "boardBrief", "other.txt");
+            expect(show).to.have.been.calledWith(vscode.Uri.file(file));
+            show.resetHistory();
+            await fs.appendFile(file, "edited");
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({
+                comparison: "different",
+                brief: "unmatched",
+            });
+            await runSqlAppTool(host, "boardBrief");
+            expect(show).not.to.have.been.called;
+            await fs.writeFile(file, brief);
+            await fs.writeFile(prior, JSON.stringify({ ...request, requestId: old }));
+            await writeReceipt(extras);
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({
+                comparison: "match",
+                brief: "unmatched",
+            });
+            await fs.unlink(prior);
+            for (const value of [
+                "{",
+                JSON.stringify({ ...request, scope: "deployment" }),
+                JSON.stringify({ ...request, requestId: old }),
+                JSON.stringify({ ...request, repoId: "43" }),
+                JSON.stringify({ ...request, release: "other" }),
+                JSON.stringify({ ...request, schema: 2 }),
+                JSON.stringify({ ...request, provider: "unexpected" }),
+                JSON.stringify({ ...request, command: "dev" }),
+                JSON.stringify(request) + " ".repeat(32768),
+                Buffer.of(0xff),
+            ]) {
+                await fs.writeFile(record, value);
                 await project.compareBoard();
                 expect(project.board.receipt).to.deep.include({
-                    kind: "record",
-                    environment: "simulation",
-                    local: "unknown",
-                    comparison: "match",
+                    comparison: "different",
+                    brief: "unmatched",
                 });
-                expect(project.record.options.businessName).to.equal("Desktop handoff");
-                expect(project.record.tasks).to.deep.equal({});
-                expect(project.record.appUrl).to.equal(null);
-                expect(project.databaseRecord).to.deep.equal({});
-                await project.runBoard("devSql");
-                await project.runBoard("check");
-                expect(prompt).not.to.have.been.called;
-                expect(execute).not.to.have.been.called;
-            } finally {
-                project?.dispose();
             }
-        });
+            await fs.unlink(record);
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({ brief: "unmatched" });
+            await fs.writeFile(record, JSON.stringify({ ...request, scope: "add-field" }));
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({ brief: "add-field" });
+            await fs.link(file, path.join(folder, "copy.txt"));
+            const warn = sandbox.stub(vscode.window, "showErrorMessage");
+            await runSqlAppTool(host, "boardBrief");
+            expect(warn).to.have.been.calledWith(SqlApp.toolFailed);
+            expect(show).not.to.have.been.called;
+            await project.compareBoard();
+            expect(project.board.receipt).not.to.have.property("brief");
+            expect(execute).not.to.have.been.called;
+        } finally {
+            project?.dispose();
+        }
+    });
+
+    // Optional, read-only check against the Hub's actual Playwright ZIP.
+    // Only the Hub test extracts it. Do not run any exported code here.
+    for (const [exported, business, agent] of [
+        [process.env.SQLAPP_BOARD_FIXTURE, "Desktop handoff", false],
+        [process.env.SQLAPP_AGENT_FIXTURE, "Hilltop equipment", true],
+    ] as const) {
+        if (!exported) continue;
+        test(
+            "opens the " + business + " export and simulated release in Restricted Mode",
+            async () => {
+                sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+                const execute = sandbox.stub(vscode.tasks, "executeTask");
+                const prompt = sandbox.stub(vscode.window, "showWarningMessage");
+                const project = await SqlAppProject.load(
+                    exported,
+                    () => catalogSnapshot,
+                    () => undefined,
+                );
+                try {
+                    expect(project?.board).to.deep.include({
+                        kind: "ready",
+                        business,
+                        fields: 1,
+                        localSqlAvailable: true,
+                    });
+                    if (project?.board?.kind !== "ready") return;
+                    expect(project.board.receipt).to.deep.include({
+                        kind: "record",
+                        environment: "simulation",
+                        local: "unknown",
+                    });
+                    expect(project.board.receipt).not.to.have.property("comparison");
+                    await project.compareBoard();
+                    expect(project.board.receipt).to.deep.include({
+                        kind: "record",
+                        environment: "simulation",
+                        local: "unknown",
+                        comparison: "match",
+                    });
+                    if (agent)
+                        expect(project.board.receipt).to.deep.include({ brief: "add-field" });
+                    else expect(project.board.receipt).not.to.have.property("brief");
+                    expect(project.record.options.businessName).to.equal(business);
+                    expect(project.record.tasks).to.deep.equal({});
+                    expect(project.record.appUrl).to.equal(null);
+                    expect(project.databaseRecord).to.deep.equal({});
+                    await project.runBoard("devSql");
+                    await project.runBoard("check");
+                    expect(prompt).not.to.have.been.called;
+                    expect(execute).not.to.have.been.called;
+                } finally {
+                    project?.dispose();
+                }
+            },
+        );
+    }
 
     test("the exported project roundtrips to the existing quickstart record", async () => {
         const board = await readBoard(folder);
