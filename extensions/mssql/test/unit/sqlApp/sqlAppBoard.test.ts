@@ -24,6 +24,7 @@ import {
     readBoard,
 } from "../../../src/sqlApp/sqlAppBoard";
 import { runSqlAppTool, type SqlAppHost } from "../../../src/sqlApp/sqlAppHost";
+import * as boardSnapshot from "../../../src/sqlApp/sqlAppBoardSnapshot";
 import { SqlAppProject } from "../../../src/sqlApp/sqlAppProject";
 import { parseRecord } from "../../../src/sqlApp/sqlAppModel";
 import { SqlApp } from "../../../src/constants/locConstants";
@@ -164,6 +165,74 @@ suite("SQL app browser project", () => {
             project?.dispose();
         }
     });
+
+    for (const change of [
+        "unchanged",
+        "source",
+        "receipt",
+        "digest",
+        "model",
+        "repeated",
+    ] as const) {
+        test("a metadata reload during file comparison handles " + change + " inputs", async () => {
+            sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+            watchFixture();
+            const readme = path.join(folder, "README.md");
+            await fs.writeFile(readme, "Initial");
+            await writeReceipt();
+            const project = await SqlAppProject.load(
+                folder,
+                () => catalogSnapshot,
+                () => undefined,
+            );
+            if (project?.board?.kind !== "ready") throw new Error("Expected a board");
+            try {
+                const scan = boardSnapshot.compareBoardSnapshot;
+                let scans = 0;
+                sandbox.stub(boardSnapshot, "compareBoardSnapshot").callsFake(async (...args) => {
+                    const result = await scan(...args);
+                    if (++scans === 1 || change === "repeated") {
+                        if (change === "source") await fs.writeFile(readme, "Another version");
+                        if (change === "model") {
+                            await fs.writeFile(
+                                path.join(folder, "model", "app.json"),
+                                JSON.stringify({ ...sample.model, showDue: !sample.model.showDue }),
+                            );
+                        }
+                        if (change === "digest") {
+                            // Same display metadata, different private comparison input.
+                            await fs.writeFile(
+                                path.join(folder, ".azuresql", "receipt.json"),
+                                JSON.stringify(sampleReceipt),
+                            );
+                        }
+                        if (change === "receipt") {
+                            await fs.writeFile(
+                                path.join(folder, ".azuresql", "receipt.json"),
+                                JSON.stringify({ ...sampleReceipt, runId: "22" }),
+                            );
+                        }
+                        await project.reload();
+                    }
+                    return result;
+                });
+                await project.compareBoard();
+                const receipt = project.board.receipt;
+                if (receipt.kind !== "record") throw new Error("Expected a recorded receipt");
+                expect(receipt.runId).to.equal(change === "receipt" ? "22" : "21");
+                expect(receipt.comparison).to.equal(
+                    change === "unchanged"
+                        ? "match"
+                        : change === "source"
+                          ? "different"
+                          : undefined,
+                );
+                expect(scans).to.equal(["receipt", "model", "digest"].includes(change) ? 1 : 2);
+            } finally {
+                project.dispose();
+            }
+        });
+    }
 
     test("declines an expanded, over-limit, or linked tree", async () => {
         const readme = path.join(folder, "README.md");
@@ -343,6 +412,14 @@ suite("SQL app browser project", () => {
             "add-field",
             false,
         ],
+        [
+            process.env.SQLAPP_MIGRATION_FIXTURE,
+            "decimal migration",
+            "Northwind Launch",
+            3,
+            undefined,
+            true,
+        ],
         [process.env.SQLAPP_UPDATE_FIXTURE, "Due soon update", "Cedar workshop", 0, "ui", true],
         [process.env.SQLAPP_RESTORED_FIXTURE, "restored app", "Cedar workshop", 0, undefined, true],
     ] as const) {
@@ -373,6 +450,12 @@ suite("SQL app browser project", () => {
                     });
                     expect(project.board.receipt).not.to.have.property("comparison");
                     await project.compareBoard();
+                    if (project.board.receipt.kind !== "record")
+                        throw new Error("The recorded release changed during comparison");
+                    expect(
+                        project.board.receipt.comparison,
+                        "Export comparison for " + label,
+                    ).to.equal("match");
                     expect(project.board.receipt).to.deep.include({
                         kind: "record",
                         environment: "simulation",
@@ -452,6 +535,21 @@ suite("SQL app browser project", () => {
         bytes[bytes.indexOf("Marker")] = 255;
         await fs.writeFile(file, bytes);
         expect((await readBoard(folder))?.kind).to.equal("unsupported");
+    });
+
+    test("accept the bounded decimal kind and decline ad hoc SQL or field options", () => {
+        const amount = { id: "estimate", label: "Estimate", kind: "decimal", card: true };
+        const inspect = (field: unknown) =>
+            importBoard(sample.project, { ...sample.model, fields: [field] });
+        expect(inspect(amount)).to.deep.include({ kind: "ready", fields: 1 });
+        for (const field of [
+            { ...amount, kind: "decimal(18,2)" },
+            { ...amount, precision: 18 },
+            { ...amount, scale: 2 },
+            { ...amount, value: "999.99" },
+        ]) {
+            expect(inspect(field).kind).to.equal("unsupported");
+        }
     });
 
     test("accept a generated additive model, reject malformed fields and release drift", async () => {

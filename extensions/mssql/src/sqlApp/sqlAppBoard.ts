@@ -5,6 +5,7 @@
 
 // A hosted export is untrusted project data. Never adopt its commands, URLs,
 // database settings, connections or ship flags. Keep v1 desktop records separate.
+import { createHash } from "crypto";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { isDeepStrictEqual } from "util";
@@ -91,7 +92,7 @@ export function importBoard(project: unknown, model: unknown, receipt?: unknown)
             !visible(field.label, 60) ||
             typeof field.card !== "boolean" ||
             typeof field.kind !== "string" ||
-            !["shortText", "integer", "date", "boolean"].includes(field.kind)
+            !["shortText", "integer", "date", "decimal", "boolean"].includes(field.kind)
         )
             return invalid;
         const id = field.id.toLowerCase();
@@ -227,6 +228,15 @@ interface GitApi {
     };
 }
 
+// A watcher can refresh the project while an explicit comparison is in
+// flight. The public record intentionally omits the expected digest, so its
+// display fields alone cannot establish that a retry is still for this ZIP.
+const comparisonInputs = new WeakMap<BoardImport, string>();
+export function sameBoardInputs(previous: BoardImport, next: BoardImport | undefined): boolean {
+    const original = comparisonInputs.get(previous);
+    return !!original && !!next && original === comparisonInputs.get(next);
+}
+
 export async function readBoard(
     folder: string,
     compareFiles = false,
@@ -235,7 +245,16 @@ export async function readBoard(
     if (project === undefined) return undefined;
     const receiptPath = ".azuresql/receipt.json";
     const receipt = await readMetadata(folder, receiptPath);
-    const result = importBoard(project, await readMetadata(folder, "model/app.json"), receipt);
+    const model = await readMetadata(folder, "model/app.json");
+    const result = importBoard(project, model, receipt);
+    if (result.kind === "ready" && result.receipt.kind === "record") {
+        comparisonInputs.set(
+            result,
+            createHash("sha256")
+                .update(JSON.stringify([project, model, receipt]))
+                .digest("hex"),
+        );
+    }
     if (
         compareFiles &&
         result.kind === "ready" &&

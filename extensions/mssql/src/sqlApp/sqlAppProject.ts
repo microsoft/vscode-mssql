@@ -31,7 +31,7 @@ import {
     withoutManualChecks,
 } from "./sqlAppModel";
 import { containerState, parseEngine, queryTables, startProjectContainer } from "./sqlAppDatabase";
-import { boardRecord, readBoard, prepareBoardTask } from "./sqlAppBoard";
+import { boardRecord, readBoard, prepareBoardTask, sameBoardInputs } from "./sqlAppBoard";
 import { SqlApp as Loc } from "../constants/locConstants";
 import { getErrorMessage } from "../utils/utils";
 import { TelemetryActions } from "../sharedInterfaces/telemetry";
@@ -202,8 +202,15 @@ export class SqlAppProject implements vscode.Disposable {
             return;
         this.boardPending = true;
         try {
-            const board = await readBoard(this.folder, true);
-            if (this.board !== original) return;
+            let board = await readBoard(this.folder, true);
+            const current = this.board;
+            if (current !== original) {
+                // Discard the interrupted result. A redundant metadata refresh
+                // permits one new scan. Further changes require a new request.
+                if (!sameBoardInputs(original, current)) return;
+                board = await readBoard(this.folder, true);
+                if (this.board !== current || !sameBoardInputs(original, board)) return;
+            }
             this.setBoard(board ?? { kind: "unsupported" });
             this._onDidChange.fire();
             sendSqlAppEvent(TelemetryActions.SqlAppBuildStep, {
