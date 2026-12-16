@@ -42,7 +42,7 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                 <div>{refresh}</div>
             </main>
         );
-    const { receipt } = board;
+    const { receipt, starter } = board;
     const labels: Record<BoardTask, string> = {
         install: loc.boardInstall,
         setup: loc.boardSetup,
@@ -75,6 +75,37 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                     {refresh}
                 </div>
             </header>
+            {receipt.kind === "missing" && (
+                <section
+                    className={mergeClasses(shared.card, shared.section)}
+                    aria-labelledby="board-starter">
+                    <h2 id="board-starter" className={shared.sectionHeading}>
+                        {loc.boardStarterTitle}
+                    </h2>
+                    <p className={classes.detail}>{loc.boardStarterHint}</p>
+                    <div className={classes.group}>
+                        <Button disabled={running} onClick={() => action("compareStarter", {})}>
+                            {loc.boardCompareStarter}
+                        </Button>
+                        {starter && (
+                            <span role="status">
+                                {starter.comparison === "unavailable"
+                                    ? loc.boardStarterUnavailable
+                                    : starter.comparison === "match"
+                                      ? loc.boardStarterMatch(starter.same)
+                                      : loc.boardStarterDifference(
+                                            starter.changed,
+                                            starter.missing,
+                                            starter.extra,
+                                        )}
+                            </span>
+                        )}
+                    </div>
+                    {starter?.comparison === "different" && (
+                        <p className={shared.muted}>{loc.boardStarterChanges}</p>
+                    )}
+                </section>
+            )}
             <section
                 className={mergeClasses(shared.card, shared.section)}
                 aria-labelledby="board-local">

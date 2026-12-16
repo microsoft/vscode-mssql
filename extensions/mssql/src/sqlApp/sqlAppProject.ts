@@ -191,34 +191,38 @@ export class SqlAppProject implements vscode.Disposable {
     }
 
     /** Read-only and user initiated. Never evaluate the exported snapshot script. */
-    public async compareBoard(): Promise<void> {
+    public async compareBoard(target: "receipt" | "starter" = "receipt"): Promise<void> {
         const original = this.board;
         if (
             original?.kind !== "ready" ||
-            original.receipt.kind !== "record" ||
+            original.receipt.kind !== (target === "starter" ? "missing" : "record") ||
             this.boardPending ||
             this.boardExecution
         )
             return;
         this.boardPending = true;
         try {
-            let board = await readBoard(this.folder, true);
+            let board = await readBoard(this.folder, target);
             const current = this.board;
             if (current !== original) {
                 // Discard the interrupted result. A redundant metadata refresh
                 // permits one new scan. Further changes require a new request.
                 if (!sameBoardInputs(original, current)) return;
-                board = await readBoard(this.folder, true);
+                board = await readBoard(this.folder, target);
                 if (this.board !== current || !sameBoardInputs(original, board)) return;
             }
             this.setBoard(board ?? { kind: "unsupported" });
             this._onDidChange.fire();
             sendSqlAppEvent(TelemetryActions.SqlAppBuildStep, {
-                step: "boardComparison",
+                step: target === "starter" ? "boardStarterComparison" : "boardComparison",
                 status:
-                    board?.kind === "ready" && board.receipt.kind === "record"
-                        ? (board.receipt.comparison ?? "unavailable")
-                        : "unavailable",
+                    board?.kind !== "ready"
+                        ? "unavailable"
+                        : target === "starter"
+                          ? (board.starter?.comparison ?? "unavailable")
+                          : board.receipt.kind === "record"
+                            ? (board.receipt.comparison ?? "unavailable")
+                            : "unavailable",
             });
         } finally {
             this.boardPending = false;
@@ -232,6 +236,7 @@ export class SqlAppProject implements vscode.Disposable {
             const prepared = await prepareBoardTask(this.folder, task);
             if (!prepared || !vscode.workspace.isTrusted || this.board?.kind !== "ready") return;
             const startedAt = Date.now();
+            delete this.board.starter;
             if (this.board.receipt.kind === "record") {
                 delete this.board.receipt.comparison;
                 delete this.board.receipt.brief;

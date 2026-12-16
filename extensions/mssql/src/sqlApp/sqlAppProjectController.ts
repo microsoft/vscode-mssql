@@ -367,6 +367,10 @@ export class SqlAppProjectController extends WebviewPanelController<
             await this._project.runBoard(task);
             return this.render();
         });
+        this.registerReducer("compareStarter", async () => {
+            await this._project.compareBoard("starter");
+            return this.render();
+        });
         this.registerReducer("compareBoard", async () => {
             await this._project.compareBoard();
             return this.render();

@@ -10,7 +10,12 @@ import { constants, type BigIntStats } from "fs";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { boardProject } from "../sharedInterfaces/sqlApp/browser.generated";
-import type { BoardComparison, BoardBrief } from "../sharedInterfaces/sqlApp/sqlApp";
+import { boardStarter } from "./boardStarter.generated";
+import type {
+    BoardComparison,
+    BoardBrief,
+    BoardStarterComparison,
+} from "../sharedInterfaces/sqlApp/sqlApp";
 
 const directories = new Set([
     ".azuresql",
@@ -153,18 +158,18 @@ function compareBrief(
         : "unmatched";
 }
 
-export async function compareBoardSnapshot(
-    folder: string,
-    expected: string,
-    repoId: string,
-): Promise<Snapshot> {
+// Both comparisons use the same path and size limits. Only a recorded
+// revision needs the request documents. An original starter comparison
+// merely counts supported additions and never opens their contents.
+async function scanFiles(folder: string, repoId?: string) {
+    const original = repoId === undefined;
+    let extra = 0;
     const requests: (Request | undefined)[] = [];
     let brief: { heading: string; digest: string } | undefined;
     const entries: Entry[] = [];
     const names = new Set<string>();
     let total = 0;
-    // The receipt is excluded from the recorded source. Require the receipt
-    // to be present and unchanged across the scan in the calling reader.
+    // A starter has no receipt. The caller rechecks the metadata after the scan.
     let receipt = false;
     async function visit(relative: string): Promise<boolean> {
         const current = path.join(folder, relative);
@@ -183,17 +188,26 @@ export async function compareBoardSnapshot(
             if (!entry.isFile()) return false;
             const file = path.join(folder, name);
             if (name === ".azuresql/receipt.json") {
+                if (original) return false;
                 receipt = true;
                 continue;
             }
-            if (!sources.some((pattern) => pattern.test(name)) || entries.length >= 200)
+            if (!sources.some((pattern) => pattern.test(name)) || entries.length + extra >= 200)
                 return false;
-            const bytes = await readBoardBytes(file, Math.min(maxFile, 5 * 1024 * 1024 - total));
+            const limit = Math.min(maxFile, 5 * 1024 * 1024 - total);
+            if (original && !Object.prototype.hasOwnProperty.call(boardStarter, name)) {
+                const stat = await fs.lstat(file);
+                if (!stat.isFile() || stat.nlink !== 1 || stat.size > limit) return false;
+                total += stat.size;
+                extra++;
+                continue;
+            }
+            const bytes = await readBoardBytes(file, limit);
             total += bytes.length;
             const digest = hash(bytes);
-            if (relative === ".azuresql/requests")
+            if (repoId !== undefined && relative === ".azuresql/requests")
                 requests.push(requestRecord(name, bytes, repoId));
-            if (name === "BRIEF.md")
+            if (!original && name === "BRIEF.md")
                 brief = {
                     heading: bytes.subarray(0, 128).toString("utf8").split("\n", 1)[0],
                     digest,
@@ -208,16 +222,43 @@ export async function compareBoardSnapshot(
         return unchanged(info, await fs.lstat(current, { bigint: true }));
     }
     try {
-        if (!(await visit("")) || !receipt || !entries.length) return { comparison: "unavailable" };
-        // The browser sorts ASCII paths and canonical object keys. ZIP
-        // entries use the regular Git mode regardless of extraction platform.
-        entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-        const digest = hash(JSON.stringify({ files: entries, release: boardProject.release }));
-        const result: Snapshot = { comparison: digest === expected ? "match" : "different" };
-        const match = compareBrief(requests, brief);
-        if (match) result.brief = match;
-        return result;
+        if (!(await visit("")) || (!original && !receipt) || !entries.length) return;
+        return { entries, extra, requests, brief };
     } catch {
-        return { comparison: "unavailable" };
+        return;
     }
+}
+
+export async function compareBoardStarter(folder: string): Promise<BoardStarterComparison> {
+    const result = await scanFiles(folder);
+    if (!result) return { comparison: "unavailable" };
+    const { entries, extra } = result;
+    const same = entries.filter(({ path, digest }) => boardStarter[path] === digest).length;
+    const changed = entries.length - same;
+    const missing = Object.keys(boardStarter).length - entries.length;
+    return {
+        comparison: changed || missing || extra ? "different" : "match",
+        same,
+        changed,
+        missing,
+        extra,
+    };
+}
+
+export async function compareBoardSnapshot(
+    folder: string,
+    expected: string,
+    repoId: string,
+): Promise<Snapshot> {
+    const scan = await scanFiles(folder, repoId);
+    if (!scan) return { comparison: "unavailable" };
+    const { entries, requests, brief } = scan;
+    // The browser sorts ASCII paths and canonical object keys. ZIP
+    // entries use the regular Git mode regardless of extraction platform.
+    entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const digest = hash(JSON.stringify({ files: entries, release: boardProject.release }));
+    const result: Snapshot = { comparison: digest === expected ? "match" : "different" };
+    const match = compareBrief(requests, brief);
+    if (match) result.brief = match;
+    return result;
 }

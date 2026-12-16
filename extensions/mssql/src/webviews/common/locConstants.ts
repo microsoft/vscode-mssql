@@ -6516,6 +6516,26 @@ export class LocConstants {
                 same: l10n.t("Local Git status matches this commit."),
                 changed: l10n.t("This checkout has other commits or local changes."),
             },
+            boardStarterTitle: l10n.t("Original starter files"),
+            boardStarterHint: l10n.t(
+                "Before installing packages, check the extracted files against the starter included with this extension. This local check runs no project code and grants no trust.",
+            ),
+            boardCompareStarter: l10n.t("Compare with bundled starter"),
+            boardStarterUnavailable: l10n.t(
+                "Could not compare this folder. Extract the ZIP to a new empty folder and check for links, extra files or installed packages.",
+            ),
+            boardStarterMatch: (files: number) =>
+                l10n.t("At the last check, all {0} files matched the bundled starter.", files),
+            boardStarterDifference: (changed: number, missing: number, extra: number) =>
+                l10n.t(
+                    "Differences at the last check · {0} changed · {1} missing · {2} added",
+                    changed,
+                    missing,
+                    extra,
+                ),
+            boardStarterChanges: l10n.t(
+                "A different starter version, line endings or edits to the draft can explain differences. Review the files before running tasks.",
+            ),
             boardCompareFiles: l10n.t("Compare extracted files"),
             boardReadBrief: l10n.t("Read agent brief"),
             boardBrief: {

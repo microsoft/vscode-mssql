@@ -20,6 +20,14 @@ The browser keeps a saved project and a deployment receipt separately. A restore
 
 Keep the two ZIPs in separate, empty folders. The app commit identifies the source to compare. The deployment run can have a different commit after a restore. The receipt alone cannot establish what is currently running or which columns the database has. Before applying any SQL, check the current schema, migration history and reviewed branch. To try an older UI locally, use a disposable database.
 
+## Check the original starter
+
+On the Team task board template page, choose **Browser** and **Starter ZIP and checksum**. Download the original starter and compare the ZIP checksum on that page. Extract to a new empty folder, including dotfiles. Open the SQL app project page in Restricted Mode before installing packages.
+
+If this is a browser project without a receipt, choose **Compare with bundled starter**. The extension checks files on disk against the original starter included with your version of MS SQL. A match means that the supported files matched those bytes at the last check. A locally edited draft, changed line endings or a newer starter can all produce differences. Inspect changes before trusting or running code.
+
+The result shows counts of changed, missing and added files. Supported additions are counted without reading their contents. A link, a dependency folder, an unexpected path or a size limit can prevent comparison. Use a separate fresh extraction if you already installed dependencies. The check runs locally, never starts project tasks and never grants trust. It sends no file names, hashes, counts or source in the comparison telemetry. It cannot verify a deployment. If the folder includes an unreadable receipt, check the receipt separately.
+
 ## Compare a saved ZIP
 
 If you included a receipt, first extract the ZIP to an empty folder. Select **Compare extracted files** before installing packages or adding editor settings. This works in Restricted Mode. It reads saved files on demand without running project code. An ordinary draft ZIP without a receipt has no recorded release to compare.

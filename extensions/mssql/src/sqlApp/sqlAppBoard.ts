@@ -10,7 +10,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { isDeepStrictEqual } from "util";
 import * as vscode from "vscode";
-import { compareBoardSnapshot, readBoardBytes } from "./sqlAppBoardSnapshot";
+import { compareBoardSnapshot, compareBoardStarter, readBoardBytes } from "./sqlAppBoardSnapshot";
 import { SqlApp as Loc } from "../constants/locConstants";
 import type { BoardImport, BoardReceipt, BoardTask } from "../sharedInterfaces/sqlApp/sqlApp";
 import { boardProject, browserSnapshot } from "../sharedInterfaces/sqlApp/browser.generated";
@@ -239,7 +239,7 @@ export function sameBoardInputs(previous: BoardImport, next: BoardImport | undef
 
 export async function readBoard(
     folder: string,
-    compareFiles = false,
+    compareTo?: "receipt" | "starter",
 ): Promise<BoardImport | undefined> {
     const project = await readMetadata(folder, ".azuresql/project.json");
     if (project === undefined) return undefined;
@@ -247,7 +247,7 @@ export async function readBoard(
     const receipt = await readMetadata(folder, receiptPath);
     const model = await readMetadata(folder, "model/app.json");
     const result = importBoard(project, model, receipt);
-    if (result.kind === "ready" && result.receipt.kind === "record") {
+    if (result.kind === "ready" && result.receipt.kind !== "invalid") {
         comparisonInputs.set(
             result,
             createHash("sha256")
@@ -255,8 +255,19 @@ export async function readBoard(
                 .digest("hex"),
         );
     }
+    if (compareTo === "starter" && result.kind === "ready" && result.receipt.kind === "missing") {
+        const compared = await compareBoardStarter(folder);
+        const unchanged =
+            (await readMetadata(folder, receiptPath)) === undefined &&
+            isDeepStrictEqual(project, await readMetadata(folder, ".azuresql/project.json")) &&
+            isDeepStrictEqual(model, await readMetadata(folder, "model/app.json"));
+        // Present the current metadata even if its watcher has not fired yet.
+        // The refresh cannot start a second comparison against a new target.
+        if (!unchanged) return readBoard(folder);
+        result.starter = compared;
+    }
     if (
-        compareFiles &&
+        compareTo === "receipt" &&
         result.kind === "ready" &&
         result.receipt.kind === "record" &&
         object(receipt) &&

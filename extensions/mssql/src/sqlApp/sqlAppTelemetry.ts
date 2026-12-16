@@ -100,6 +100,7 @@ const fields = new Map<TelemetryActions, EventFields>([
                     "appRecorded",
                     "boardImport",
                     "boardComparison",
+                    "boardStarterComparison",
                     "boardTask",
                 ),
                 task: oneOf("install", "setup", "dev", "check", "sql", "devSql"),

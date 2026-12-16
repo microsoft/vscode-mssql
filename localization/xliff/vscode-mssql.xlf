@@ -299,6 +299,9 @@
     <trans-unit id="++CODE++c8de997b7629be28d0a23b5051675226cd94e8dbce3b837e10491b7d60dc9903">
       <source xml:lang="en">A database with this name already exists on the server</source>
     </trans-unit>
+    <trans-unit id="++CODE++e5b354fc9bd1239960899ff6387b31d1134dde7af838f5967b2828994c595801">
+      <source xml:lang="en">A different starter version, line endings or edits to the draft can explain differences. Review the files before running tasks.</source>
+    </trans-unit>
     <trans-unit id="++CODE++4d736941ab49576b9e1d321b9def559b6921a32023b2b76cbfa9abeb13a443ff">
       <source xml:lang="en">A dispatcher plan cannot be forced. Force one of its variant plans.</source>
     </trans-unit>
@@ -1025,6 +1028,9 @@
     <trans-unit id="++CODE++306ac6349f3f37c92ba11410f9128090f3d53d8c988ddf8d6374a997e75a0d3a">
       <source xml:lang="en">At the last check, BRIEF.md matched one local request that allowed a new task field.</source>
     </trans-unit>
+    <trans-unit id="++CODE++e2b77035c4995f6f88165f0eacfef2910f2f5b0ff62cb49f6ad6495b440f6fba">
+      <source xml:lang="en">At the last check, all {0} files matched the bundled starter.</source>
+    </trans-unit>
     <trans-unit id="++CODE++93f2d326d2830bfbb6f1af7d315d36e31029e8f88a8bc863f128c294965b6bf5">
       <source xml:lang="en">At the last check, the extracted files matched the digest in this local receipt. Check the receipt against a trusted release record.</source>
     </trans-unit>
@@ -1370,6 +1376,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9bb725005055412c75a8e8d1fb5a0780595174ac8bbe5a24f768647bd4e4debe">
       <source xml:lang="en">Before</source>
+    </trans-unit>
+    <trans-unit id="++CODE++67f3aa284bb95671c2c7623530569308c37b7c36e3cbf9eaee9063611af8c903">
+      <source xml:lang="en">Before installing packages, check the extracted files against the starter included with this extension. This local check runs no project code and grants no trust.</source>
     </trans-unit>
     <trans-unit id="++CODE++2f4966d9ecc53fdbcbdd356cde9196675fb786f919bcf538b96a00891e8a97e9">
       <source xml:lang="en">Behavior when free tier limit is reached</source>
@@ -2428,6 +2437,9 @@
     <trans-unit id="++CODE++30d9abfd7c7af513814bdfadcafe7ec4a90bc6bcee519086dc513f63f2cd7384">
       <source xml:lang="en">Compare plans</source>
     </trans-unit>
+    <trans-unit id="++CODE++ed3d2fb060dfb373769632c56bf0b91691f280e8688f2912fe1717c991d5a849">
+      <source xml:lang="en">Compare with bundled starter</source>
+    </trans-unit>
     <trans-unit id="++CODE++9fb1b0a3d5937c4d492e2d8e65acae3e3d8eb9bab5422aa3b80eb895872ef088">
       <source xml:lang="en">Comparing...</source>
     </trans-unit>
@@ -3257,6 +3269,9 @@
     </trans-unit>
     <trans-unit id="++CODE++ca12a489ee27330e29481a6063c5aca387cf6eca3843f7731f588826b61b0d85">
       <source xml:lang="en">Could not build project. Error retrieving files needed to build.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++ba540c61db42f964be7506cf5cda45c3eba3ffb51c26a5c84503a05517a0d65d">
+      <source xml:lang="en">Could not compare this folder. Extract the ZIP to a new empty folder and check for links, extra files or installed packages.</source>
     </trans-unit>
     <trans-unit id="++CODE++46ee361c54f57271efdd6d3aa3fe2aece3e2664a4d40bf0fae0bf3aee97378da">
       <source xml:lang="en">Could not compare this folder. Use an unmodified ZIP extraction with the matching receipt and no extra files, links or dependency folders.</source>
@@ -4288,6 +4303,9 @@
     </trans-unit>
     <trans-unit id="++CODE++268f14bbfe119c1e92150583af960a086d7db9619a097f8aa72ff6779842f610">
       <source xml:lang="en">Diagnostics</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2d42684071ea231913c9bc311f3efa2b1936d4aee1d485bd117d8bf4d7c8ae57">
+      <source xml:lang="en">Differences at the last check · {0} changed · {1} missing · {2} added</source>
     </trans-unit>
     <trans-unit id="++CODE++933df5245adc504389997bc6e02151ec81d7dd23c69841fe4f4211584de903e3">
       <source xml:lang="en">Different Properties ({0})</source>
@@ -9490,6 +9508,9 @@
     </trans-unit>
     <trans-unit id="++CODE++110b7288ee54432862487c6ca5ea2579493dc3b078d51218ff4e2bfdcac4986c">
       <source xml:lang="en">Original file name</source>
+    </trans-unit>
+    <trans-unit id="++CODE++aa6f4c4a86f303aaeae1563d2f65799e8cc733a01df3da8ac04bef146242cb65">
+      <source xml:lang="en">Original starter files</source>
     </trans-unit>
     <trans-unit id="++CODE++d8acea4492afa41bb531f751a724ded715a0bd752d405757b3ecbf8d02aa36a1">
       <source xml:lang="en">Other</source>

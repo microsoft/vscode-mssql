@@ -25,6 +25,7 @@ import {
 } from "../../../src/sqlApp/sqlAppBoard";
 import { runSqlAppTool, type SqlAppHost } from "../../../src/sqlApp/sqlAppHost";
 import * as boardSnapshot from "../../../src/sqlApp/sqlAppBoardSnapshot";
+import { boardStarter } from "../../../src/sqlApp/boardStarter.generated";
 import { SqlAppProject } from "../../../src/sqlApp/sqlAppProject";
 import { parseRecord } from "../../../src/sqlApp/sqlAppModel";
 import { SqlApp } from "../../../src/constants/locConstants";
@@ -100,10 +101,201 @@ suite("SQL app browser project", () => {
     }
 
     async function compare() {
-        const project = await readBoard(folder, true);
+        const project = await readBoard(folder, "receipt");
         return project?.kind === "ready" && project.receipt.kind === "record"
             ? project.receipt.comparison
             : undefined;
+    }
+
+    test("compares an extracted starter only on request and keeps metadata and command text out of telemetry", async () => {
+        sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+        const { sendActionEvent } = stubTelemetry(sandbox);
+        const execute = sandbox.stub(vscode.tasks, "executeTask");
+        const prompt = sandbox.stub(vscode.window, "showWarningMessage");
+        watchFixture();
+        const marker = "only-in-my-files";
+        await fs.writeFile(
+            path.join(folder, "package.json"),
+            JSON.stringify({ scripts: { postinstall: marker } }),
+        );
+        await fs.mkdir(path.join(folder, "tests"));
+        await fs.writeFile(path.join(folder, "tests", "agent-" + marker + ".test.ts"), marker);
+        const project = await SqlAppProject.load(
+            folder,
+            () => catalogSnapshot,
+            () => undefined,
+        );
+        try {
+            if (project?.board?.kind !== "ready") throw new Error("Expected a local package");
+            expect(project.board.receipt.kind).to.equal("missing");
+            expect(project.board).not.to.have.property("starter");
+            await project.compareBoard();
+            expect(project.board).not.to.have.property("starter");
+            await project.compareBoard("starter");
+            expect(project.board).to.have.nested.property("starter.comparison", "different");
+            expect(project.board).to.have.nested.property("starter.extra", 1);
+            expect(project.board).to.have.nested.property("starter.changed", 3);
+            expect(JSON.stringify(project.board)).not.to.include(marker);
+            expect(JSON.stringify(project.board)).not.to.include("sha256:");
+            const actions = sendActionEvent.getCalls().map((c) => c.args);
+            expect(actions).to.deep.include([
+                TelemetryViews.SqlApp,
+                TelemetryActions.SqlAppBuildStep,
+                {
+                    additionalProps: { step: "boardStarterComparison", status: "different" },
+                    additionalMeasurements: {},
+                },
+            ]);
+            expect(JSON.stringify(actions)).not.to.include(marker);
+            expect(JSON.stringify(actions)).not.to.include(folder);
+            await project.reload();
+            expect(project.board).not.to.have.property("starter");
+            await fs.writeFile(path.join(folder, ".azuresql", "receipt.json"), "{}");
+            await project.reload();
+            await project.compareBoard("starter");
+            expect(project.board.receipt).to.deep.equal({ kind: "invalid" });
+            expect(project.board).not.to.have.property("starter");
+            expect(execute).not.to.have.been.called;
+            expect(prompt).not.to.have.been.called;
+        } finally {
+            project?.dispose();
+        }
+    });
+
+    test("starter comparison rejects an installed tree, metadata links and any receipt", async () => {
+        const unavailable = async () => {
+            expect(await boardSnapshot.compareBoardStarter(folder)).to.deep.equal({
+                comparison: "unavailable",
+            });
+        };
+        const scripts = path.join(folder, "scripts");
+        await fs.symlink(
+            path.join(folder, "model"),
+            scripts,
+            process.platform === "win32" ? "junction" : "dir",
+        );
+        await unavailable();
+        await fs.unlink(scripts);
+        const tests = path.join(folder, "tests");
+        await fs.mkdir(tests);
+        const additions = path.join(tests, "agent-local.test.ts");
+        const other = path.join(tests, "agent-extra.test.ts");
+        await fs.writeFile(additions, Buffer.alloc(512 * 1024 + 1));
+        await unavailable();
+        await fs.writeFile(additions, "private");
+        await fs.link(additions, other);
+        await unavailable();
+        await fs.unlink(other);
+        expect(await boardSnapshot.compareBoardStarter(folder)).to.deep.include({
+            comparison: "different",
+            extra: 1,
+        });
+        for (const name of ["node_modules", ".git", ".vscode"]) {
+            await fs.mkdir(path.join(folder, name));
+            await unavailable();
+            await fs.rmdir(path.join(folder, name));
+        }
+        await fs.writeFile(path.join(folder, "README.md"), "Sample");
+        await writeReceipt(["tests/agent-local.test.ts"]);
+        await unavailable();
+        const info = await readBoard(folder, "starter");
+        expect(info).not.to.have.property("starter");
+        expect(info).to.have.nested.property("receipt.kind", "record");
+        expect(info).not.to.have.nested.property("receipt.comparison");
+        expect(await compare()).to.equal("match");
+    });
+
+    for (const interrupt of ["redundant", "model", "receipt", "new receipt", "repeat"] as const) {
+        test("an interrupted starter comparison handles " + interrupt + " metadata", async () => {
+            sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+            watchFixture();
+            const project = await SqlAppProject.load(
+                folder,
+                () => catalogSnapshot,
+                () => undefined,
+            );
+            if (project?.board?.kind !== "ready") throw new Error("Expected a local board");
+            try {
+                const scan = boardSnapshot.compareBoardStarter;
+                let scans = 0;
+                sandbox.stub(boardSnapshot, "compareBoardStarter").callsFake(async (name) => {
+                    const result = await scan(name);
+                    if (++scans === 1 || interrupt === "repeat") {
+                        if (interrupt === "model")
+                            await fs.writeFile(
+                                path.join(folder, "model", "app.json"),
+                                JSON.stringify({ ...sample.model, showDue: !sample.model.showDue }),
+                            );
+                        if (interrupt === "receipt" || interrupt === "new receipt")
+                            await fs.writeFile(
+                                path.join(folder, ".azuresql", "receipt.json"),
+                                JSON.stringify(sampleReceipt),
+                            );
+                        if (interrupt !== "new receipt") await project.reload();
+                    }
+                    return result;
+                });
+                await project.compareBoard("starter");
+                if (interrupt === "redundant") {
+                    expect(project.board.starter?.comparison).to.equal("different");
+                } else {
+                    expect(project.board).not.to.have.property("starter");
+                }
+                expect(scans).to.equal(["redundant", "repeat"].includes(interrupt) ? 2 : 1);
+                if (interrupt === "receipt" || interrupt === "new receipt")
+                    expect(project.board.receipt.kind).to.equal("record");
+            } finally {
+                project.dispose();
+            }
+        });
+    }
+
+    if (process.env.SQLAPP_STARTER_FIXTURE) {
+        test("matches the unmodified hosted starter ZIP in Restricted Mode", async () => {
+            sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+            const execute = sandbox.stub(vscode.tasks, "executeTask");
+            const project = await SqlAppProject.load(
+                process.env.SQLAPP_STARTER_FIXTURE!,
+                () => catalogSnapshot,
+                () => undefined,
+            );
+            try {
+                if (project?.board?.kind !== "ready")
+                    throw new Error("Expected the exported board");
+                expect(project.board.receipt).to.deep.equal({ kind: "missing" });
+                expect(project.board).not.to.have.property("starter");
+                await project.compareBoard("starter");
+                expect(project.board.starter).to.deep.equal({
+                    comparison: "match",
+                    same: Object.keys(boardStarter).length,
+                    missing: 0,
+                    changed: 0,
+                    extra: 0,
+                });
+                // Use a separate empty test folder, never write to the original export.
+                for (const file of Object.keys(boardStarter)) {
+                    const target = path.join(folder, file);
+                    await fs.mkdir(path.dirname(target), { recursive: true });
+                    await fs.copyFile(path.join(process.env.SQLAPP_STARTER_FIXTURE!, file), target);
+                }
+                await fs.appendFile(path.join(folder, "README.md"), "A local edit");
+                await fs.unlink(path.join(folder, ".github", "workflows", "deploy.yml"));
+                await fs.writeFile(
+                    path.join(folder, "tests", "agent-my-test.ts"),
+                    "test placeholder",
+                );
+                expect(await boardSnapshot.compareBoardStarter(folder)).to.deep.equal({
+                    comparison: "different",
+                    same: Object.keys(boardStarter).length - 2,
+                    changed: 1,
+                    missing: 1,
+                    extra: 1,
+                });
+                expect(execute).not.to.have.been.called;
+            } finally {
+                project?.dispose();
+            }
+        });
     }
 
     test("compares bytes only on request, recognizes edits and clears a prior result on reload", async () => {
