@@ -13,7 +13,7 @@ import {
     VsCodeAppHandle,
 } from "./launchVscodeWithMsSqlExt";
 import { FailureArtifactRecorder } from "./failureArtifacts";
-import { screenshotOnFailure } from "./screenshotUtils";
+import { screenshotForRepro, screenshotOnFailure } from "./screenshotUtils";
 
 /** Budget for launching VS Code and staging a query; see the beforeAll hook below. */
 const STAGING_TIMEOUT_MS = 5 * 60 * 1000;
@@ -81,6 +81,7 @@ export function useSharedVsCodeLifecycle(
         }
         const currentContext = getContext();
         await screenshotOnFailure(currentContext.page, testInfo);
+        await screenshotForRepro(currentContext.page, testInfo);
         await recorder?.finish(testInfo);
         recorder = undefined;
         await hooks.afterEach?.(currentContext, testInfo);
@@ -128,6 +129,7 @@ export function usePerTestVsCodeLifecycle(
         const currentContext = getContext();
 
         await screenshotOnFailure(currentContext.page, testInfo);
+        await screenshotForRepro(currentContext.page, testInfo);
         await recorder?.finish(testInfo);
         recorder = undefined;
         await hooks.beforeClose?.(currentContext, testInfo);

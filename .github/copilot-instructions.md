@@ -31,6 +31,11 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
    and record which command you actually ran. Do not use a screenshot to infer clipboard data:
    assert exact strings with the existing clipboard helpers and show escaped whitespace in the
    report. Capture screenshots or link to available artifacts; explain when none can be collected.
+   Set `E2E_REPRO_SCREENSHOT_DIR` to `<repo root>/repro-evidence/issue-<N>` (an absolute path)
+   for every repro run, so the smoke lifecycle saves one PNG at the end of every test attempt,
+   passing or failing, including retries. Do not delete attempts that failed or were
+   superseded. Commit only that folder as its own commit before the final report. The report
+   job posts all of them as a gallery on the PR. A later fix PR must drop that commit.
 5. Update the existing draft PR body using the repository PR template (preserve its checklist).
    Put the following fields under **Description**. Fill in the HTML marker only after verifying
    the evidence. Use the PR progress/reporting tool to update the draft PR body. The intake
@@ -45,7 +50,7 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
     Expected: exact expected result
     Actual: exact observed result, or why the scenario could not be exercised
     Validation: exact test command and its result, or why it was not run
-    Screenshots: artifact links or why unavailable
+    Screenshots: number committed under repro-evidence/issue-<N>, or why unavailable
     Verdict: reproduced / not-reproduced / blocked (state the reason)
     Evidence: one line of key public evidence, up to 700 characters
     Reporter question: one specific setting/version question, up to 300 characters, or none

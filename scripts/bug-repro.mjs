@@ -184,6 +184,56 @@ async function findReport(api, pr) {
     return latest;
 }
 
+const screenshotName = /^[\w.-]{1,200}\.png$/;
+const maxScreenshots = 60;
+
+// Lists the agent's committed screenshots as data (never executed) and keeps one gallery
+// comment on the PR, pinned to the head commit. Returns the number of screenshots.
+async function publishScreenshots(api, pr, issueNumber) {
+    const folder = `repro-evidence/issue-${issueNumber}`;
+    let entries;
+    try {
+        entries = await api.rest(`/contents/${folder}?ref=${pr.head.sha}`);
+    } catch (error) {
+        if (/HTTP 404$/.test(error.message)) {
+            return 0;
+        }
+        throw error;
+    }
+    const names = (Array.isArray(entries) ? entries : [])
+        .filter((entry) => entry.type === "file" && screenshotName.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+    if (!names.length) {
+        return 0;
+    }
+
+    const raw = `https://github.com/${pr.base.repo.full_name}/raw/${pr.head.sha}/${folder}`;
+    const marker = "<!-- mssql-repro-screenshots -->";
+    const body = [
+        `Repro screenshots: ${names.length} test attempt(s) at ${pr.head.sha.slice(0, 7)}, ` +
+            "taken at the end of each attempt.",
+        ...names
+            .slice(0, maxScreenshots)
+            .map((name) => `**${name}**\n\n![${name}](${raw}/${name})`),
+        ...(names.length > maxScreenshots
+            ? [`${names.length - maxScreenshots} more in \`${folder}\`.`]
+            : []),
+        marker,
+    ].join("\n\n");
+
+    let existing;
+    for await (const comment of api.pages(`/issues/${pr.number}/comments?`)) {
+        if (comment.user.login === "github-actions[bot]" && comment.body.endsWith(marker)) {
+            existing = comment;
+        }
+    }
+    await (existing
+        ? api.rest(`/issues/comments/${existing.id}`, "PATCH", { body })
+        : api.rest(`/issues/${pr.number}/comments`, "POST", { body }));
+    return names.length;
+}
+
 export async function publishVerdict(api, number) {
     const pr = await api.rest(`/pulls/${number}`);
     const text =
@@ -236,6 +286,7 @@ export async function publishVerdict(api, number) {
     }
 
     const label = `repro:${verdict}`;
+    const shots = await publishScreenshots(api, pr, issueNumber);
     if (!reported) {
         for (const old of verdicts) {
             if (names.has(old)) {
@@ -248,6 +299,7 @@ export async function publishVerdict(api, number) {
         const quote = (text) => `    ${text.replace(/[\r\n]/g, " ")}`;
         const body = [
             `Repro verdict: **${verdict}**. See [draft PR #${number}](${pr.html_url}).`,
+            ...(shots ? [`Screenshots: ${shots} test attempt(s), shown on the PR.`] : []),
             quote(evidence),
             ...(/^none\.?$/i.test(question) ? [] : [quote(question)]),
             marker,

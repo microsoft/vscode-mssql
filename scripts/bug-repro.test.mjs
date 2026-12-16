@@ -181,3 +181,61 @@ test("a report replied by Copilot is published, and look-alike comments are igno
     assert.deepEqual(calls[0], ["POST", "/issues/11/labels", { labels: ["repro:not-reproduced"] }]);
     assert.doesNotMatch(calls[2][2].body, /Reporter question|none/);
 });
+
+test("committed screenshots become one gallery comment pinned to the PR head", async () => {
+    const calls = [];
+    const repo = { full_name: "microsoft/vscode-mssql" };
+    const files = [
+        { type: "file", name: "copy-b-attempt-1-passed.png" },
+        { type: "file", name: "copy-a-attempt-2-failed.png" },
+        { type: "file", name: "x](https://evil)/.png" },
+        { type: "dir", name: "nested.png" },
+    ];
+    let comments = [];
+    const api = {
+        async *pages(path) {
+            if (path.startsWith("/issues/42/timeline")) {
+                yield {
+                    event: "copilot_work_started",
+                    performed_via_github_app: { slug: "copilot-swe-agent" },
+                };
+            }
+            if (path.startsWith("/issues/42/comments")) yield* comments;
+        },
+        async *timeline() {
+            yield [linked("OPEN")];
+        },
+        async rest(path, method, data) {
+            if (method) calls.push([method, path, data]);
+            if (path === "/contents/repro-evidence/issue-11?ref=abc1234def") return files;
+            return path === "/pulls/42"
+                ? {
+                      number: 42,
+                      node_id: "PR_42",
+                      draft: true,
+                      state: "open",
+                      head: { repo, sha: "abc1234def" },
+                      base: { repo },
+                      body: "Evidence: Copied value.\nReporter question: none\n<!-- mssql-repro issue=#11 verdict=reproduced -->",
+                  }
+                : issue(11, "repro:requested");
+        },
+    };
+
+    await publishVerdict(api, 42);
+    const [method, path, { body }] = calls[0];
+    assert.deepEqual([method, path], ["POST", "/issues/42/comments"]);
+    assert.deepEqual(
+        [...body.matchAll(/!\[[^\]]*\]\(([^)]*)\)/g)].map(([, url]) => url),
+        [
+            "https://github.com/microsoft/vscode-mssql/raw/abc1234def/repro-evidence/issue-11/copy-a-attempt-2-failed.png",
+            "https://github.com/microsoft/vscode-mssql/raw/abc1234def/repro-evidence/issue-11/copy-b-attempt-1-passed.png",
+        ],
+    );
+    assert.ok(calls.some(([, , data]) => /Screenshots: 2 test attempt/.test(data?.body)));
+
+    calls.length = 0;
+    comments = [{ id: 7, user: { login: "github-actions[bot]" }, body }];
+    await publishVerdict(api, 42);
+    assert.deepEqual(calls[0].slice(0, 2), ["PATCH", "/issues/comments/7"]);
+});

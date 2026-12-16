@@ -26,7 +26,7 @@ on:
         type: string
   # Never check out or execute code from the PR head in this workflow.
   pull_request_target:
-    types: [edited, synchronize]
+    types: [opened, edited, synchronize]
   # Copilot posts the report as a PR comment in comment-reply sessions.
   issue_comment:
     types: [created]

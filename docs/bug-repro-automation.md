@@ -29,9 +29,17 @@ repository's Actions policy allows that event, and on an hourly sweep of open `c
 drafts. It reads the report from the PR body or, failing that, from the latest Copilot-authored
 PR comment, because Copilot sessions started from a PR comment cannot rewrite the body.
 GitHub's default policy blocks `pull_request_target` in public repositories (the run shows
-**Startup failure**). In that case, the comment trigger and sweep still publish verdicts; no
-policy change is required. The workflow never checks out or runs PR code, so allowing the
-event is optional, not a security requirement.
+**Startup failure**), and GitHub holds runs triggered by Copilot's own comments as **Action
+required** until a maintainer approves them. Either way, the hourly sweep still publishes
+verdicts without a policy change or approval. The workflow never checks out or runs PR code,
+so allowing the event or approving the run is optional, not a security requirement.
+
+Repro runs set `E2E_REPRO_SCREENSHOT_DIR`, which makes the shared smoke-test lifecycle save a
+PNG at the end of every test attempt, including passing attempts and retries. Copilot commits
+them to `repro-evidence/issue-<N>/` on its branch, the only upload channel available in an
+agent session. The report job reads that folder as data through the contents API at the PR
+head and keeps one gallery comment on the PR, with images pinned to that commit. A fix built
+on a `reproduced` PR must drop the evidence commit before merging.
 
 ## One-time setup
 
