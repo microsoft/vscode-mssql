@@ -190,6 +190,34 @@ export class SqlAppProject implements vscode.Disposable {
         this.setPolling(false, this._visible);
     }
 
+    /** Read-only and user initiated. Never evaluate the exported snapshot script. */
+    public async compareBoard(): Promise<void> {
+        const original = this.board;
+        if (
+            original?.kind !== "ready" ||
+            original.receipt.kind !== "record" ||
+            this.boardPending ||
+            this.boardExecution
+        )
+            return;
+        this.boardPending = true;
+        try {
+            const board = await readBoard(this.folder, true);
+            if (this.board !== original) return;
+            this.setBoard(board ?? { kind: "unsupported" });
+            this._onDidChange.fire();
+            sendSqlAppEvent(TelemetryActions.SqlAppBuildStep, {
+                step: "boardComparison",
+                status:
+                    board?.kind === "ready" && board.receipt.kind === "record"
+                        ? (board.receipt.comparison ?? "unavailable")
+                        : "unavailable",
+            });
+        } finally {
+            this.boardPending = false;
+        }
+    }
+
     public async runBoard(task: BoardTask): Promise<void> {
         if (this.board?.kind !== "ready" || this.boardPending || this.boardExecution) return;
         this.boardPending = true;
@@ -197,6 +225,7 @@ export class SqlAppProject implements vscode.Disposable {
             const prepared = await prepareBoardTask(this.folder, task);
             if (!prepared || !vscode.workspace.isTrusted || this.board?.kind !== "ready") return;
             const startedAt = Date.now();
+            if (this.board.receipt.kind === "record") delete this.board.receipt.comparison;
             this.boardStopping = false;
             this.boardExecution = await vscode.tasks.executeTask(prepared);
             this.boardTask = { task, result: "running" };

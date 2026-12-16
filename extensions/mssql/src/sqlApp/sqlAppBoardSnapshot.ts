@@ -1,0 +1,155 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+// Local comparison for an extracted browser ZIP, before package installation.
+// A receipt can be edited alongside the files. A match is not an attestation.
+import { createHash } from "crypto";
+import { constants, type BigIntStats } from "fs";
+import * as fs from "fs/promises";
+import * as path from "path";
+import { boardProject } from "../sharedInterfaces/sqlApp/browser.generated";
+import type { BoardComparison } from "../sharedInterfaces/sqlApp/sqlApp";
+
+const directories = new Set([
+    ".azuresql",
+    ".azuresql/requests",
+    ".devcontainer",
+    ".github",
+    ".github/workflows",
+    "dab",
+    "dab/host",
+    "dab/ui",
+    "dab/ui/src",
+    "dab/ui/src/components",
+    "dab/ui/src/screens",
+    "dab/ui/src/data",
+    "dab/ui/src/generated",
+    "db",
+    "db/generated",
+    "db/migrations",
+    "model",
+    "scripts",
+    "tests",
+    "tests/sql",
+]);
+
+// Only inspect source paths supported by the task board. In particular,
+// don't walk Git metadata, editor settings, dependencies or user dotfiles.
+const sources = [
+    /^(?:\.gitignore|\.gitattributes|LICENSE|NOTICE\.md|README\.md|AGENTS\.md|BRIEF\.md|builder\.yaml|package(?:-lock)?\.json)$/,
+    /^\.azuresql\/(?:project|quickstart|requests\/rq_[0-9a-f]{32})\.json$/,
+    /^\.devcontainer\/(?:devcontainer\.json|compose\.yaml|setup\.sh)$/,
+    /^\.github\/workflows\/(?:deploy|verify)\.yml$/,
+    /^dab\/(?:DabBackend\.csproj|dab-config\.json|start-dab\.sh|host\/(?:BoardCommandStartupFilter\.cs|DabHost\.csproj|Program\.cs))$/,
+    /^dab\/ui\/(?:package(?:-lock)?\.json|tsconfig\.json|index\.html|build-verify\.mjs)$/,
+    /^dab\/ui\/src\/(?:(?:components|screens|generated|data)\/)?[A-Za-z][A-Za-z0-9_-]{0,59}\.(?:ts|tsx|json|css)$/,
+    /^model\/app\.json$/,
+    /^db\/(?:migrations\/[0-9]{4}_[A-Za-z][A-Za-z0-9_]{0,59}|generated\/(?:task-command|views)|seed|grants)\.sql$/,
+    /^scripts\/(?:dev|dev-server|local-sql|local-dab|migrate|package-dab|snapshot)\.ts$/,
+    /^tests\/(?:sql\/)?[a-zA-Z0-9.-]+\.ts$/,
+];
+
+const hash = (input: Buffer | string) =>
+    "sha256:" + createHash("sha256").update(input).digest("hex");
+const maxFile = 512 * 1024;
+type Entry = { digest: string; mode: "100644"; path: string; size: number };
+
+// Use file identity and last content modification time. On Windows ctime can
+// change when an application opens a file without modifying its contents.
+function unchanged(left: BigIntStats, right: BigIntStats) {
+    return (
+        left.ino === right.ino &&
+        left.dev === right.dev &&
+        left.mtimeNs === right.mtimeNs &&
+        left.size === right.size &&
+        left.nlink === right.nlink &&
+        left.mode === right.mode
+    );
+}
+
+export async function readBoardBytes(file: string, limit: number): Promise<Buffer> {
+    const before = await fs.lstat(file, { bigint: true });
+    if (!before.isFile() || before.nlink !== 1n || before.size > limit)
+        throw new Error("Unsupported project file");
+    const handle = await fs.open(
+        file,
+        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+    );
+    try {
+        if (!unchanged(before, await handle.stat({ bigint: true })))
+            throw new Error("Project file changed");
+        const bytes = Buffer.alloc(Number(before.size) + 1);
+        let size = 0;
+        while (size < bytes.length) {
+            const { bytesRead } = await handle.read(bytes, size, bytes.length - size, size);
+            if (!bytesRead) break;
+            size += bytesRead;
+        }
+        if (
+            size !== Number(before.size) ||
+            !unchanged(before, await handle.stat({ bigint: true })) ||
+            !unchanged(before, await fs.lstat(file, { bigint: true }))
+        )
+            throw new Error("Project file changed");
+        return bytes.subarray(0, size);
+    } finally {
+        await handle.close();
+    }
+}
+
+export async function compareBoardSnapshot(
+    folder: string,
+    expected: string,
+): Promise<BoardComparison> {
+    const entries: Entry[] = [];
+    const names = new Set<string>();
+    let total = 0;
+    // The receipt is excluded from the recorded source. Require the receipt
+    // to be present and unchanged across the scan in the calling reader.
+    let receipt = false;
+    async function visit(relative: string): Promise<boolean> {
+        const current = path.join(folder, relative);
+        const info = await fs.lstat(current, { bigint: true });
+        if (!info.isDirectory() || info.isSymbolicLink()) return false;
+        const dir = await fs.opendir(current);
+        for await (const entry of dir) {
+            const name = relative ? relative + "/" + entry.name : entry.name;
+            const key = name.toLowerCase();
+            if (name.length > 180 || names.has(key) || entry.isSymbolicLink()) return false;
+            names.add(key);
+            if (entry.isDirectory()) {
+                if (!directories.has(name) || !(await visit(name))) return false;
+                continue;
+            }
+            if (!entry.isFile()) return false;
+            const file = path.join(folder, name);
+            if (name === ".azuresql/receipt.json") {
+                receipt = true;
+                continue;
+            }
+            if (!sources.some((pattern) => pattern.test(name)) || entries.length >= 200)
+                return false;
+            const bytes = await readBoardBytes(file, Math.min(maxFile, 5 * 1024 * 1024 - total));
+            total += bytes.length;
+            entries.push({
+                digest: hash(bytes),
+                mode: "100644",
+                path: name,
+                size: bytes.length,
+            });
+        }
+        return unchanged(info, await fs.lstat(current, { bigint: true }));
+    }
+    try {
+        if (!(await visit("")) || !receipt || !entries.length) return "unavailable";
+        // The browser sorts ASCII paths and canonical object keys. ZIP
+        // entries use the regular Git mode regardless of extraction platform.
+        entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        const digest = hash(JSON.stringify({ files: entries, release: boardProject.release }));
+        return digest === expected ? "match" : "different";
+    } catch {
+        return "unavailable";
+    }
+}

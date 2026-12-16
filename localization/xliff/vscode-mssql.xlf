@@ -1016,6 +1016,9 @@
     <trans-unit id="++CODE++6b17def22e3775d608a7cdc7f600aa9fd107e2209e657a6d358a5687f9f7c7bd">
       <source xml:lang="en">At least one API type must be selected.</source>
     </trans-unit>
+    <trans-unit id="++CODE++93f2d326d2830bfbb6f1af7d315d36e31029e8f88a8bc863f128c294965b6bf5">
+      <source xml:lang="en">At the last check, the extracted files matched the digest in this local receipt. Check the receipt against a trusted release record.</source>
+    </trans-unit>
     <trans-unit id="++CODE++8eb3ea9bbde631592dfac3150044fabe4678c820a107c026035c13bf0c8ba9d7">
       <source xml:lang="en">Auth</source>
     </trans-unit>
@@ -2413,6 +2416,9 @@
     <trans-unit id="++CODE++bfb50f40d677806eb1c3fa2b02c9048eade68bcf1237e4c6268522333d903edc">
       <source xml:lang="en">Compare and synchronize schemas between databases or DACPACs</source>
     </trans-unit>
+    <trans-unit id="++CODE++99d2a56e31d918258c11f35604aebc897f264c311cca9ae59739bfbff810b1f0">
+      <source xml:lang="en">Compare extracted files</source>
+    </trans-unit>
     <trans-unit id="++CODE++30d9abfd7c7af513814bdfadcafe7ec4a90bc6bcee519086dc513f63f2cd7384">
       <source xml:lang="en">Compare plans</source>
     </trans-unit>
@@ -3245,6 +3251,9 @@
     </trans-unit>
     <trans-unit id="++CODE++ca12a489ee27330e29481a6063c5aca387cf6eca3843f7731f588826b61b0d85">
       <source xml:lang="en">Could not build project. Error retrieving files needed to build.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++46ee361c54f57271efdd6d3aa3fe2aece3e2664a4d40bf0fae0bf3aee97378da">
+      <source xml:lang="en">Could not compare this folder. Use an unmodified ZIP extraction with the matching receipt and no extra files, links or dependency folders.</source>
     </trans-unit>
     <trans-unit id="++CODE++8e37fe747290a9e6bd0f4c835aa52f83374d72f86dcb2401289668294314aab6">
       <source xml:lang="en">Could not connect to database: {0}</source>
@@ -13579,6 +13588,9 @@
       <source xml:lang="en">The extension &apos;{0}&apos; is requesting access to your SQL Server connections. This will allow it to execute queries and access your database.</source>
       <note>{0} is the extension name</note>
     </trans-unit>
+    <trans-unit id="++CODE++b4c2770340338bf2b877da8475d6ec3a3205c90f5fff50cb4e478bf4978b914c">
+      <source xml:lang="en">The extracted files differed from the digest in this receipt. Check for missing files, local edits or a receipt from another version.</source>
+    </trans-unit>
     <trans-unit id="++CODE++b58209bf2d30a2123296eec55b7334a09f00b5b4d20cf0ce50673b931f6058fe">
       <source xml:lang="en">The first Query Store interval after the change has not started yet. Verify again later.</source>
     </trans-unit>
@@ -14629,6 +14641,9 @@
     </trans-unit>
     <trans-unit id="++CODE++3966d6f8c67c2eb895f534528826e3d36e38bba3ac4653a3d3745dc46d17ab6f">
       <source xml:lang="en">Use a free Azure SQL database</source>
+    </trans-unit>
+    <trans-unit id="++CODE++5561db6bea80ba7eb52dd978f4250814785ce88ed8902d9dbc6ad43afc5b99d3">
+      <source xml:lang="en">Use a fresh ZIP extraction before installing packages. This reads the files on disk locally without running project code.</source>
     </trans-unit>
     <trans-unit id="++CODE++08412119417e85f773b5d5129455ee15c40c8f0e1ae8dd3a4e81baaae52f4329">
       <source xml:lang="en">Use an existing database</source>

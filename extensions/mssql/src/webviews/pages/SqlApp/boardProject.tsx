@@ -132,6 +132,15 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                             )}
                         </span>
                         <span>{loc.boardComparison[receipt.local]}</span>
+                        <p className={classes.detail}>{loc.boardCompareHint}</p>
+                        <div className={classes.group}>
+                            <Button disabled={running} onClick={() => action("compareBoard", {})}>
+                                {loc.boardCompareFiles}
+                            </Button>
+                            {receipt.comparison && (
+                                <span role="status">{loc.boardFileResult[receipt.comparison]}</span>
+                            )}
+                        </div>
                     </>
                 ) : (
                     <strong>

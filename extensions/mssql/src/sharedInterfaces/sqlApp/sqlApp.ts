@@ -133,6 +133,7 @@ export interface ShipStepState {
 }
 
 export type BoardTask = "install" | "setup" | "dev" | "check" | "sql" | "devSql";
+export type BoardComparison = "match" | "different" | "unavailable";
 export type BoardReceipt =
     | { kind: "missing" | "invalid" }
     | {
@@ -142,6 +143,7 @@ export type BoardReceipt =
           observedAt: string;
           runId: string;
           local: "same" | "changed" | "unknown";
+          comparison?: BoardComparison;
       };
 export type BoardImport =
     | { kind: "unsupported" }
@@ -246,6 +248,7 @@ export interface SqlAppReducers {
     runAndDebug: {};
     runBoard: { task: BoardTask };
     stopBoard: {};
+    compareBoard: {};
     stopApp: {};
     startDatabase: {};
     refreshStatus: {};

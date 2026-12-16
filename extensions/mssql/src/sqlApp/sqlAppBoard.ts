@@ -9,6 +9,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { isDeepStrictEqual } from "util";
 import * as vscode from "vscode";
+import { compareBoardSnapshot, readBoardBytes } from "./sqlAppBoardSnapshot";
 import { SqlApp as Loc } from "../constants/locConstants";
 import type { BoardImport, BoardReceipt, BoardTask } from "../sharedInterfaces/sqlApp/sqlApp";
 import { boardProject, browserSnapshot } from "../sharedInterfaces/sqlApp/browser.generated";
@@ -203,15 +204,8 @@ export async function boardFile(folder: string, relative: string): Promise<strin
 async function readMetadata(folder: string, relative: string): Promise<unknown> {
     try {
         const file = await boardFile(folder, relative);
-        const handle = await fs.open(file, "r");
-        try {
-            const bytes = Buffer.alloc(32769);
-            const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
-            if (bytesRead >= bytes.length) return null;
-            return JSON.parse(bytes.toString("utf8", 0, bytesRead));
-        } finally {
-            await handle.close();
-        }
+        const bytes = await readBoardBytes(file, 32768);
+        return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     } catch (error) {
         return (error as NodeJS.ErrnoException).code === "ENOENT" ? undefined : null;
     }
@@ -231,14 +225,30 @@ interface GitApi {
     };
 }
 
-export async function readBoard(folder: string): Promise<BoardImport | undefined> {
+export async function readBoard(
+    folder: string,
+    compareFiles = false,
+): Promise<BoardImport | undefined> {
     const project = await readMetadata(folder, ".azuresql/project.json");
     if (project === undefined) return undefined;
-    const result = importBoard(
-        project,
-        await readMetadata(folder, "model/app.json"),
-        await readMetadata(folder, ".azuresql/receipt.json"),
-    );
+    const receiptPath = ".azuresql/receipt.json";
+    const receipt = await readMetadata(folder, receiptPath);
+    const result = importBoard(project, await readMetadata(folder, "model/app.json"), receipt);
+    if (
+        compareFiles &&
+        result.kind === "ready" &&
+        result.receipt.kind === "record" &&
+        object(receipt) &&
+        typeof receipt.digest === "string"
+    ) {
+        const comparison = await compareBoardSnapshot(folder, receipt.digest);
+        result.receipt.comparison = isDeepStrictEqual(
+            receipt,
+            await readMetadata(folder, receiptPath),
+        )
+            ? comparison
+            : "unavailable";
+    }
     if (result.kind === "ready") {
         // Older exports have the SQL test only. This is a capability hint,
         // never a command to copy from an untrusted project.

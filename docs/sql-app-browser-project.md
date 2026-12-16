@@ -10,6 +10,14 @@ The SQL app preview recognizes a Team task board project from the Azure SQL Deve
 
 The extension checks `.azuresql/project.json` and `model/app.json` as bounded data. It ignores commands, connection settings and deployment fields in the older quickstart record for these projects. Local `.azuresql/receipt.json` is optional. Keep it out of Git. The project page reports a simulation or an unverified prior release. A Git comparison uses an already active Git extension in a trusted workspace. A ZIP with no Git history has no checkout comparison. Check the workflow and live environment separately.
 
+## Compare a saved ZIP
+
+If you included a receipt, first extract the ZIP to an empty folder. Select **Compare extracted files** before installing packages or adding editor settings. This works in Restricted Mode. It reads saved files on demand without running project code. An ordinary draft ZIP without a receipt has no recorded release to compare.
+
+The extension hashes the names, byte lengths and contents of recognized source files using the browser's SHA-256 format. It excludes the local receipt and assumes normal ZIP file modes. It stops for links, other file types, unknown paths, Git metadata, dependency folders, or oversized trees. The limits are 200 source files, 512 KiB per file and 5 MiB in total.
+
+A match describes the last check on disk. Unsaved editor changes are outside this comparison. Save changes and compare again to check a different revision. A mismatch can mean missing files, changed line endings or the wrong receipt. Anyone able to change both files and receipt can produce a match. Verify the commit and digest in a trusted release record before relying on them. The optional comparison event carries only a fixed step and result.
+
 ## Run after review
 
 Review scripts, dependencies, dev container features, tasks and source. In Restricted Mode the board is read-only. In a trusted workspace each command still needs an explicit confirmation. The task terminal runs with the permissions of the user in that workspace.
@@ -30,4 +38,4 @@ npm run build -- --target mssql
 npm test -- --target mssql --grep SQL.app.browser.project --coverage-reporter text-summary
 ```
 
-The optional test loads the personalized folder, checks the custom field count and simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without that environment variable the regular tests use local fixtures only.
+The optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without that environment variable the regular tests use local fixtures only.

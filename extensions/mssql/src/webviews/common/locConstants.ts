@@ -6513,6 +6513,21 @@ export class LocConstants {
                 same: l10n.t("Local Git status matches this commit."),
                 changed: l10n.t("This checkout has other commits or local changes."),
             },
+            boardCompareFiles: l10n.t("Compare extracted files"),
+            boardCompareHint: l10n.t(
+                "Use a fresh ZIP extraction before installing packages. This reads the files on disk locally without running project code.",
+            ),
+            boardFileResult: {
+                match: l10n.t(
+                    "At the last check, the extracted files matched the digest in this local receipt. Check the receipt against a trusted release record.",
+                ),
+                different: l10n.t(
+                    "The extracted files differed from the digest in this receipt. Check for missing files, local edits or a receipt from another version.",
+                ),
+                unavailable: l10n.t(
+                    "Could not compare this folder. Use an unmodified ZIP extraction with the matching receipt and no extra files, links or dependency folders.",
+                ),
+            },
             boardRefresh: l10n.t("Refresh project status"),
             // Gallery
             pageTitle: l10n.t("Build a SQL app"),

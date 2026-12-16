@@ -6,9 +6,12 @@
 import { expect } from "chai";
 import * as sinon from "sinon";
 import * as vscode from "vscode";
+import { createHash } from "crypto";
 import * as fs from "fs/promises";
 import * as os from "os";
 import * as path from "path";
+import { stubTelemetry } from "../utils";
+import { TelemetryActions, TelemetryViews } from "../../../src/sharedInterfaces/telemetry";
 import { boardFixture as sample } from "./boardFixture.generated";
 import { catalogSnapshot } from "../../../src/sharedInterfaces/sqlApp/catalog.generated";
 import { browserSnapshot } from "../../../src/sharedInterfaces/sqlApp/browser.generated";
@@ -43,6 +46,168 @@ suite("SQL app browser project", () => {
         await fs.rm(folder, { recursive: true, force: true });
     });
 
+    const sampleReceipt = {
+        schema: 1,
+        release: sample.project.release,
+        environment: "simulation",
+        observedAt: "2026-12-15T02:00:00.000Z",
+        runId: "21",
+        repoId: "42",
+        operationId: "op_222",
+        activeAppVersionId: "v1",
+        activeDeploymentId: "d1",
+        sha: "f".repeat(40),
+        digest: "sha256:" + "1".repeat(64),
+    };
+
+    // The extension host registers native watchers asynchronously. For a short-lived
+    // temporary folder, emit the exact metadata event and await its processing.
+    function watchFixture() {
+        const events = new vscode.EventEmitter<vscode.Uri>();
+        sandbox.stub(vscode.workspace, "createFileSystemWatcher").returns({
+            ignoreCreateEvents: false,
+            ignoreChangeEvents: false,
+            ignoreDeleteEvents: false,
+            onDidCreate: events.event,
+            onDidChange: events.event,
+            onDidDelete: events.event,
+            dispose: () => events.dispose(),
+        });
+        return events;
+    }
+
+    async function writeReceipt() {
+        const hash = (bytes: Buffer | string) =>
+            "sha256:" + createHash("sha256").update(bytes).digest("hex");
+        const files = [];
+        for (const name of [
+            ".azuresql/project.json",
+            "README.md",
+            "model/app.json",
+            "package.json",
+        ]) {
+            const data = await fs.readFile(path.join(folder, name));
+            files.push({ digest: hash(data), mode: "100644", path: name, size: data.byteLength });
+        }
+        const digest = hash(JSON.stringify({ files, release: sample.project.release }));
+        await fs.writeFile(
+            path.join(folder, ".azuresql", "receipt.json"),
+            JSON.stringify({ ...sampleReceipt, digest }),
+        );
+    }
+
+    async function compare() {
+        const project = await readBoard(folder, true);
+        return project?.kind === "ready" && project.receipt.kind === "record"
+            ? project.receipt.comparison
+            : undefined;
+    }
+
+    test("compares bytes only on request, recognizes edits and clears a prior result on reload", async () => {
+        sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
+        const execute = sandbox.stub(vscode.tasks, "executeTask");
+        const { sendActionEvent } = stubTelemetry(sandbox);
+        const watcher = watchFixture();
+        const readme = path.join(folder, "README.md");
+        await fs.writeFile(readme, "Équipe α\r\n");
+        expect(await compare()).to.equal(undefined);
+        await writeReceipt();
+        const project = await SqlAppProject.load(
+            folder,
+            () => catalogSnapshot,
+            () => undefined,
+        );
+        try {
+            if (project?.board?.kind !== "ready") throw new Error("Expected the test board");
+            expect(project.board.receipt).not.to.have.property("comparison");
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({
+                comparison: "match",
+                local: "unknown",
+            });
+            await fs.writeFile(readme, "Équipe β\r\n");
+            await project.compareBoard();
+            expect(project.board.receipt).to.deep.include({
+                comparison: "different",
+                local: "unknown",
+            });
+            const changed = new Promise<void>((resolve) => {
+                const subscription = project.onDidChange(() => {
+                    subscription.dispose();
+                    resolve();
+                });
+            });
+            watcher.fire(vscode.Uri.file(path.join(folder, ".azuresql", "receipt.json")));
+            await changed;
+            expect(project.board.receipt).not.to.have.property("comparison");
+            expect(
+                sendActionEvent
+                    .getCalls()
+                    .slice(1)
+                    .map((call) => call.args),
+            ).to.deep.equal(
+                ["match", "different"].map((status) => [
+                    TelemetryViews.SqlApp,
+                    TelemetryActions.SqlAppBuildStep,
+                    {
+                        additionalProps: { step: "boardComparison", status },
+                        additionalMeasurements: {},
+                    },
+                ]),
+            );
+            await fs.unlink(readme);
+            expect(await compare()).to.equal("different");
+            expect(execute).not.to.have.been.called;
+        } finally {
+            project?.dispose();
+        }
+    });
+
+    test("declines an expanded, over-limit, or linked tree", async () => {
+        const readme = path.join(folder, "README.md");
+        await fs.writeFile(readme, "Board");
+        await writeReceipt();
+        for (const name of ["node_modules", ".git", "unknown"]) {
+            await fs.mkdir(path.join(folder, name));
+            expect(await compare()).to.equal("unavailable");
+            await fs.rmdir(path.join(folder, name));
+        }
+        const env = path.join(folder, ".env");
+        await fs.writeFile(env, "local");
+        expect(await compare()).to.equal("unavailable");
+        await fs.unlink(env);
+        const link = path.join(folder, "BRIEF.md");
+        await fs.link(readme, link);
+        expect(await compare()).to.equal("unavailable");
+        await fs.unlink(link);
+        const scripts = path.join(folder, "scripts");
+        await fs.symlink(
+            path.join(folder, "model"),
+            scripts,
+            process.platform === "win32" ? "junction" : "dir",
+        );
+        expect(await compare()).to.equal("unavailable");
+        await fs.unlink(scripts);
+        expect(await compare()).to.equal("match");
+        await fs.writeFile(readme, Buffer.alloc(512 * 1024 + 1));
+        expect(await compare()).to.equal("unavailable");
+    });
+
+    test("caps the aggregate bytes and number of source files", async function () {
+        this.timeout(15000);
+        await fs.writeFile(path.join(folder, "README.md"), "Board");
+        await writeReceipt();
+        const tests = path.join(folder, "tests");
+        await fs.mkdir(tests);
+        for (let n = 0; n < 10; n++)
+            await fs.writeFile(path.join(tests, `agent-${n}.ts`), Buffer.alloc(512 * 1024));
+        expect(await compare()).to.equal("unavailable");
+        for (let n = 0; n < 197; n++) await fs.writeFile(path.join(tests, `agent-${n}.ts`), "");
+        expect(await compare()).to.equal("unavailable");
+        await fs.unlink(path.join(tests, "agent-196.ts"));
+        expect(await compare()).to.equal("different");
+    });
+
     // Optional, read-only check against the Hub's actual Playwright ZIP.
     // Only the Hub test extracts it. Do not run any exported code here.
     const exported = process.env.SQLAPP_BOARD_FIXTURE;
@@ -68,6 +233,14 @@ suite("SQL app browser project", () => {
                     kind: "record",
                     environment: "simulation",
                     local: "unknown",
+                });
+                expect(project.board.receipt).not.to.have.property("comparison");
+                await project.compareBoard();
+                expect(project.board.receipt).to.deep.include({
+                    kind: "record",
+                    environment: "simulation",
+                    local: "unknown",
+                    comparison: "match",
                 });
                 expect(project.record.options.businessName).to.equal("Desktop handoff");
                 expect(project.record.tasks).to.deep.equal({});
@@ -105,6 +278,7 @@ suite("SQL app browser project", () => {
             tasks: { run: "test", check: "test" },
         });
         await fs.writeFile(recordPath, text);
+        watchFixture();
         const project = await SqlAppProject.load(
             folder,
             () => catalogSnapshot,
@@ -125,6 +299,17 @@ suite("SQL app browser project", () => {
         } finally {
             project?.dispose();
         }
+    });
+
+    test("refuses linked metadata and malformed UTF-8 even when replacement characters would parse", async () => {
+        const file = path.join(folder, "model", "app.json");
+        await fs.link(file, path.join(folder, "linked.json"));
+        expect((await readBoard(folder))?.kind).to.equal("unsupported");
+        await fs.unlink(path.join(folder, "linked.json"));
+        const bytes = Buffer.from(JSON.stringify({ ...sample.model, businessName: "Marker" }));
+        bytes[bytes.indexOf("Marker")] = 255;
+        await fs.writeFile(file, bytes);
+        expect((await readBoard(folder))?.kind).to.equal("unsupported");
     });
 
     test("accept a generated additive model, reject malformed fields and release drift", async () => {
@@ -158,19 +343,7 @@ suite("SQL app browser project", () => {
     });
 
     test("a receipt is an unverified local report and cannot supply extra URLs or authority", () => {
-        const receipt = {
-            schema: 1,
-            release: sample.project.release,
-            environment: "simulation",
-            observedAt: "2026-12-15T02:00:00.000Z",
-            runId: "21",
-            repoId: "42",
-            operationId: "op_222",
-            activeAppVersionId: "v1",
-            activeDeploymentId: "d1",
-            sha: "f".repeat(40),
-            digest: "sha256:" + "1".repeat(64),
-        };
+        const receipt = sampleReceipt;
         function status(raw: unknown) {
             const board = importBoard(sample.project, sample.model, raw);
             return board.kind === "ready" ? board.receipt : undefined;
