@@ -377,7 +377,6 @@ export async function publishVerdict(api, number) {
     console.log(`Published ${verdict} for #${issueNumber} from PR #${number} (${report.id}).`);
 }
 
-// Fallback for repositories whose Actions policy blocks pull_request_target.
 export async function publishPendingVerdicts(api) {
     const failures = [];
     for await (const pr of api.pages("/pulls?state=open&sort=updated&direction=desc")) {
@@ -472,7 +471,7 @@ async function main(mode, env) {
     }
     const api = github(env.GITHUB_REPOSITORY, env.REPRO_TOKEN);
     if (mode === "report") {
-        const number = env.REPRO_PR || event.number || event.issue?.number;
+        const number = env.REPRO_PR || event.issue?.number;
         await (number
             ? publishVerdict(api, integer(String(number), "PR number"))
             : publishPendingVerdicts(api));
