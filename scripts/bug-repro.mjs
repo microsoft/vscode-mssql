@@ -170,24 +170,39 @@ async function isCopilotSession(api, number) {
     return false;
 }
 
+// Comment-reply sessions cannot rewrite the PR body, so Copilot may post the report as a reply.
+async function findReport(api, pr) {
+    if (reportMarker.test(pr.body ?? "")) {
+        return pr.body;
+    }
+    let latest;
+    for await (const comment of api.pages(`/issues/${pr.number}/comments?`)) {
+        if (isCopilot(comment.user) && reportMarker.test(comment.body ?? "")) {
+            latest = comment.body;
+        }
+    }
+    return latest;
+}
+
 export async function publishVerdict(api, number) {
     const pr = await api.rest(`/pulls/${number}`);
-    const report = reportMarker.exec(pr.body ?? "");
-    if (
-        !pr.draft ||
-        pr.state !== "open" ||
-        !report ||
-        pr.head?.repo?.full_name !== pr.base?.repo?.full_name ||
-        !(await isCopilotSession(api, number))
-    ) {
+    const text =
+        pr.draft &&
+        pr.state === "open" &&
+        pr.head?.repo?.full_name === pr.base?.repo?.full_name &&
+        (await isCopilotSession(api, number))
+            ? await findReport(api, pr)
+            : undefined;
+    const report = text && reportMarker.exec(text);
+    if (!report) {
         console.log(`PR #${number} is not an open Copilot draft with a repro verdict.`);
         return;
     }
 
     const issueNumber = integer(report[1], "report issue number");
     const verdict = report[2];
-    const evidence = field(pr.body, "Evidence", 700);
-    const question = field(pr.body, "Reporter question", 300);
+    const evidence = field(text, "Evidence", 700);
+    const question = field(text, "Reporter question", 300);
     if (!evidence || !question) {
         throw new Error(`PR #${number} is missing the short evidence or reporter-question line.`);
     }
@@ -247,7 +262,7 @@ export async function publishVerdict(api, number) {
 export async function publishPendingVerdicts(api) {
     const failures = [];
     for await (const pr of api.pages("/pulls?state=open&sort=updated&direction=desc")) {
-        if (!pr.draft || !reportMarker.test(pr.body ?? "")) {
+        if (!pr.draft || !pr.head.ref.startsWith("copilot/")) {
             continue;
         }
         try {
@@ -338,7 +353,7 @@ async function main(mode, env) {
     }
     const api = github(env.GITHUB_REPOSITORY, env.REPRO_TOKEN);
     if (mode === "report") {
-        const number = env.REPRO_PR || event.number;
+        const number = env.REPRO_PR || event.number || event.issue?.number;
         await (number
             ? publishVerdict(api, integer(String(number), "PR number"))
             : publishPendingVerdicts(api));

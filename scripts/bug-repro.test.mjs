@@ -138,3 +138,46 @@ test("a linked Copilot report updates both labels and comments before clearing t
     await publishVerdict(api, 42);
     assert.deepEqual(calls, []);
 });
+
+test("a report replied by Copilot is published, and look-alike comments are ignored", async () => {
+    const calls = [];
+    const repo = { full_name: "microsoft/vscode-mssql" };
+    const report = (verdict) =>
+        `Evidence: Copied ${verdict}.\nReporter question: none\n<!-- mssql-repro issue=#11 verdict=${verdict} -->`;
+    const api = {
+        async *pages(path) {
+            if (path.startsWith("/issues/42/timeline")) {
+                yield {
+                    event: "copilot_work_started",
+                    performed_via_github_app: { slug: "copilot-swe-agent" },
+                };
+            }
+            if (path.startsWith("/issues/42/comments")) {
+                yield { user: bot, body: report("blocked") };
+                yield { user: bot, body: report("not-reproduced") };
+                yield { user: { login: "someone", id: 2 }, body: report("reproduced") };
+            }
+        },
+        async *timeline() {
+            yield [linked("OPEN")];
+        },
+        async rest(path, method, data) {
+            if (method) calls.push([method, path, data]);
+            return path === "/pulls/42"
+                ? {
+                      number: 42,
+                      node_id: "PR_42",
+                      draft: true,
+                      state: "open",
+                      head: { repo },
+                      base: { repo },
+                      body: "WIP",
+                  }
+                : issue(11, "repro:requested");
+        },
+    };
+
+    await publishVerdict(api, 42);
+    assert.deepEqual(calls[0], ["POST", "/issues/11/labels", { labels: ["repro:not-reproduced"] }]);
+    assert.doesNotMatch(calls[2][2].body, /Reporter question|none/);
+});

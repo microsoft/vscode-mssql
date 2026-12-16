@@ -27,6 +27,9 @@ on:
   # Never check out or execute code from the PR head in this workflow.
   pull_request_target:
     types: [edited, synchronize]
+  # Copilot posts the report as a PR comment in comment-reply sessions.
+  issue_comment:
+    types: [created]
 
 permissions: {}
 
@@ -67,6 +70,9 @@ jobs:
        (github.event_name == 'pull_request_target' &&
         github.event.pull_request.draft &&
         startsWith(github.event.pull_request.head.ref, 'copilot/')) ||
+       (github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        github.event.comment.user.id == 198982749) ||
        (github.event_name == 'workflow_dispatch' && inputs.report_pr))
     runs-on: ubuntu-latest
     timeout-minutes: 5

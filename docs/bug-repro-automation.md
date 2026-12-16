@@ -24,11 +24,14 @@ owner, the job identifies them by the `copilot_work_started` timeline event that
 Copilot app can record. It uses the Actions token to apply the verdict to the issue and PR,
 post an issue comment, and remove `repro:requested`.
 
-The reporting job runs on `pull_request_target` edits when the repository's Actions policy
-allows that event, and on an hourly sweep of open draft PRs. GitHub's default policy blocks
-`pull_request_target` in public repositories (the run shows **Startup failure**). In that case,
-the sweep publishes verdicts within an hour; no policy change is required. The workflow never
-checks out or runs PR code, so allowing the event is optional, not a security requirement.
+The reporting job runs when Copilot comments on a PR, on `pull_request_target` edits when the
+repository's Actions policy allows that event, and on an hourly sweep of open `copilot/*`
+drafts. It reads the report from the PR body or, failing that, from the latest Copilot-authored
+PR comment, because Copilot sessions started from a PR comment cannot rewrite the body.
+GitHub's default policy blocks `pull_request_target` in public repositories (the run shows
+**Startup failure**). In that case, the comment trigger and sweep still publish verdicts; no
+policy change is required. The workflow never checks out or runs PR code, so allowing the
+event is optional, not a security requirement.
 
 ## One-time setup
 

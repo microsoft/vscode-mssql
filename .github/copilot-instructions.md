@@ -58,8 +58,10 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
 
     Your final session summary can replace the PR description. Make your last PR update the
     complete body above, including the HTML marker, and end with that same body as your final
-    reply. If the full smoke suite is too slow to finish, let the focused spec finish instead
-    and record in **Validation** that the full suite was not run.
+    reply. When responding to a PR comment, you cannot rewrite the PR body: post the complete
+    report, including the marker, as your reply comment instead. If the full smoke suite is too
+    slow to finish, let the focused spec finish instead and record in **Validation** that the
+    full suite was not run.
 
 For result-grid bugs, start with `grid/grid.clipboard.spec.ts` and the existing grid actions and
 lifecycle helpers. Cells in the Query Studio webview may not be discoverable by text: use grid
