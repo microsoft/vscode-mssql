@@ -42,8 +42,11 @@ function isBug(issue, names) {
     );
 }
 
-function* linkedPullRequests(nodes) {
+function* linkedPullRequests(nodes, { fixesOnly = false } = {}) {
     for (const event of nodes) {
+        if (fixesOnly && event.willCloseTarget === false) {
+            continue;
+        }
         const pr = event.source?.__typename === "PullRequest" ? event.source : event.subject;
         if (pr?.__typename === "PullRequest") {
             yield pr;
@@ -79,9 +82,13 @@ export async function intake(api, settings) {
         let lastVerdict;
         let linked;
         for await (const page of api.timeline(issue.number)) {
-            linked = [...linkedPullRequests(page)].find(
-                (pr) => pr.state === "MERGED" || (pr.state === "OPEN" && isCopilot(pr.author)),
-            );
+            linked =
+                [...linkedPullRequests(page, { fixesOnly: true })].find(
+                    (pr) => pr.state === "MERGED",
+                ) ??
+                [...linkedPullRequests(page)].find(
+                    (pr) => pr.state === "OPEN" && isCopilot(pr.author),
+                );
             if (linked) {
                 break;
             }
@@ -249,8 +256,11 @@ function github(repo, token) {
                                     pageInfo { hasPreviousPage startCursor }
                                     nodes {
                                         ... on LabeledEvent { createdAt label { name } }
-                                        ... on ConnectedEvent { subject { __typename ... on PullRequest { ...LinkedPR } } }
-                                        ... on CrossReferencedEvent { source { __typename ... on PullRequest { ...LinkedPR } } }
+                                        ... on ConnectedEvent {
+                                            source { __typename ... on PullRequest { ...LinkedPR } }
+                                            subject { __typename ... on PullRequest { ...LinkedPR } }
+                                        }
+                                        ... on CrossReferencedEvent { willCloseTarget source { __typename ... on PullRequest { ...LinkedPR } } }
                                     }
                                 }
                             }

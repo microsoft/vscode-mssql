@@ -8,8 +8,9 @@ event, not from the issue's last edit. Set the repository Actions variables `REP
 (1–10) and `REPRO_STALE_DAYS` (1–3650) to override these scheduled defaults.
 
 `repro:skip`, `repro:fixed`, `Fixed`, `Security`, and `Area - Security` exclude issues.
-Intake also skips issues with a linked merged PR, an open linked Copilot PR, or a pending
-`repro:requested` label. Close the prior repro PR before retrying. GitHub does not expose a
+Intake also skips issues with a merged PR explicitly linked as a fix, an open linked Copilot PR,
+or a pending `repro:requested` label. A merged PR that merely mentions an issue is not a fix.
+Close the prior repro PR before retrying. GitHub does not expose a
 separate trigger for changing an issue's type; a type-only change on an existing issue is
 picked up by the backlog or an on-demand run.
 

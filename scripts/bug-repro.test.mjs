@@ -15,7 +15,8 @@ const issue = (number, ...names) => ({
     labels: names.map((name) => ({ name })),
     assignees: [],
 });
-const linked = (state) => ({
+const linked = (state, willCloseTarget = state === "MERGED") => ({
+    willCloseTarget,
     source: {
         __typename: "PullRequest",
         id: "PR_42",
@@ -49,7 +50,7 @@ test("backlog skips pending, opted-out, linked and recently checked bugs before 
                 if (number === 3) yield [linked("OPEN")];
                 if (number === 4) yield [linked("MERGED")];
                 if (number === 5) yield [verdictEvent("2026-12-02")];
-                if (number === 6) yield [verdictEvent("2026-11-30")];
+                if (number === 6) yield [verdictEvent("2026-11-30"), linked("MERGED", false)];
             },
             async rest(path, method, data) {
                 calls.push({ path, method, data });
