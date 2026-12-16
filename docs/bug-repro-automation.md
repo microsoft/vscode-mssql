@@ -1,0 +1,87 @@
+# Automated MSSQL bug reproduction
+
+The [intake workflow](../.github/workflows/repro-intake.yml) assigns open issues with the `Bug`
+label or issue type to Copilot cloud agent when opened or given the `Bug` label. The daily
+backlog run starts up to three attempts against the current default branch. It selects unlabeled
+repro candidates and retries verdicts at least 30 days old, measured from the verdict label
+event, not from the issue's last edit. Set the repository Actions variables `REPRO_BATCH_SIZE`
+(1–10) and `REPRO_STALE_DAYS` (1–3650) to override these scheduled defaults.
+
+`repro:skip`, `repro:fixed`, `Fixed`, `Security`, and `Area - Security` exclude issues.
+Intake also skips issues with a linked merged PR, an open linked Copilot PR, or a pending
+`repro:requested` label. Close the prior repro PR before retrying. GitHub does not expose a
+separate trigger for changing an issue's type; a type-only change on an existing issue is
+picked up by the backlog or an on-demand run.
+
+[Agent instructions](../.github/copilot-instructions.md) define the draft PR report. A
+`reproduced` PR should contain a smoke test that fails on the bug, not an intentionally
+broken test. `not-reproduced` means the intended assertion passed in the reported scenario;
+`blocked` means the scenario could not be exercised. Neither warrants a fabricated failing
+test. The reporting job only processes a linked Copilot draft with a pending request and a
+completed report marker. It uses the Actions token to apply the verdict to the issue and PR,
+post an issue comment, and remove `repro:requested`.
+
+## One-time setup
+
+1. Enable GitHub Copilot cloud agent for this repository and select **GitHub Actions** as the
+   execution environment. The [setup workflow](../.github/workflows/copilot-setup-steps.yml)
+   must be on the default branch for Copilot to pick it up. A cloud sandbox does not run it.
+2. Create the repository **Actions** secret `REPRO_COPILOT_TOKEN`, not an Agents secret. Use
+   a fine-grained PAT restricted to `microsoft/vscode-mssql` from an account eligible to assign
+   Copilot. Per [GitHub's assignment documentation](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api#using-the-issues-api),
+   grant **Metadata: read** and **Actions, Contents, Issues, Pull requests: read and write**.
+   Get organization approval if required, and rotate before expiry. `GITHUB_TOKEN` is an
+   installation token, not the user token that Copilot assignment requires.
+3. Create `repro:requested`, `repro:skip`, `repro:fixed`, `repro:reproduced`,
+   `repro:not-reproduced`, and `repro:blocked` in the repository.
+4. Keep Copilot's firewall enabled and allow the setup and smoke-test dependencies below.
+   Run **Copilot Setup Steps** in Actions to validate the build and a SQL-backed Electron test.
+   Then inspect a real Copilot session's setup log to verify connectivity under the agent
+   firewall and run `docker ps --filter name=^/sql$` in the session. A standalone setup workflow
+   does not verify that Docker processes survive into the session. If the container is absent,
+   the agent must run `bash scripts/start-repro-sql.sh` before running smoke tests.
+5. Set repository Actions variable `REPRO_ENABLED=true` to turn on intake and reporting.
+   Unset it to pause both jobs without disabling Copilot itself.
+
+### Firewall allowlist
+
+In addition to Copilot's built-in hosts, check these against the setup and session logs:
+
+| Purpose                                        | Hosts                                                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL Server image                               | `mcr.microsoft.com`, `*.data.mcr.microsoft.com`                                                                                                                                             |
+| VS Code test build                             | `update.code.visualstudio.com`, `vscode.download.prss.microsoft.com`                                                                                                                        |
+| .NET runtime extension                         | `marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `*.gallerycdn.vsassets.io`                                                                                                         |
+| SQL Tools Service release, Node setup fallback | `github.com`, `release-assets.githubusercontent.com`, `nodejs.org`                                                                                                                          |
+| Playwright ffmpeg                              | `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`                                                                                                                              |
+| npm (including lockfile redirects)             | `registry.npmjs.org`, `ms-feed-2.pkgs.visualstudio.com`, `ms-feed-12.pkgs.visualstudio.com`, `ms-feed-17.pkgs.visualstudio.com`, `ms-feed-25.pkgs.visualstudio.com`, `*.vsblob.vsassets.io` |
+| Ubuntu system packages                         | `archive.ubuntu.com`, `security.ubuntu.com`, or the runner's configured mirror                                                                                                              |
+
+Use the actual redirect host if a firewall rule does not support a wildcard. Keep the
+repository lockfiles unchanged; setup uses the existing feeds. The setup workflow rebuilds
+`cpu-features` in MSSQL before bundling so `ssh2` can resolve its native binding.
+
+## Run a pilot or recover a request
+
+In **Actions → Bug reproduction → Run workflow**, select `main` and fill in `issue_number`.
+The CLI equivalent is:
+
+```bash
+gh workflow run repro-intake.yml --ref main -f issue_number=23171
+```
+
+For the clipboard pilot (#23171), compare default-grid and Query Studio shortcut and
+context-menu copy with `mssql.copyIncludeHeaders` unset/false and true. Check the exact
+clipboard text: `value` vs. `COLUMN_NAME\nvalue`. If the reported symptom does not occur,
+record `not-reproduced`, note that the reporter used 1.47.0 and it may have been fixed later
+or been specific to `betaResultsGrid`, and ask whether `mssql.copyIncludeHeaders` is enabled.
+Repeat with an open Entra MFA bug such as #22750 to verify the `blocked` path without supplying
+any Entra credentials.
+
+Look in the workflow logs for assignment and follow the linked draft PR to its Copilot
+session. Verify the PR body's evidence and the issue's label and comment. If GitHub does not
+emit an edit/synchronize event for the final body update, rerun **Bug reproduction** with
+`report_pr` set to the draft PR number instead of `issue_number`. If Copilot fails before
+reporting, first confirm the session has ended. Close its draft if present, remove Copilot's
+assignment and `repro:requested`, and dispatch the issue again. Draft repro PRs are not
+closed automatically; leave the verdict label and comment on the issue when closing one.

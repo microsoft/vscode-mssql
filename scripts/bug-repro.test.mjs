@@ -1,0 +1,125 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { intake, publishVerdict } from "./bug-repro.mjs";
+
+const bot = { login: "Copilot", id: 198982749 };
+const issue = (number, ...names) => ({
+    number,
+    state: "open",
+    type: { name: "Bug" },
+    labels: names.map((name) => ({ name })),
+    assignees: [],
+});
+const linked = (state) => ({
+    source: {
+        __typename: "PullRequest",
+        id: "PR_42",
+        state,
+        author: { login: "copilot-swe-agent" },
+    },
+});
+const verdictEvent = (createdAt) => ({ label: { name: "repro:blocked" }, createdAt });
+const settings = {
+    backlog: true,
+    staleBefore: Date.parse("2026-12-01"),
+    limit: 1,
+    repo: "microsoft/vscode-mssql",
+    branch: "main",
+};
+
+test("backlog skips pending, opted-out, linked and recently checked bugs before applying the limit", async () => {
+    const calls = [];
+    await intake(
+        {
+            async *pages() {
+                yield issue(1, "repro:requested");
+                yield issue(2, "repro:skip");
+                yield issue(3);
+                yield issue(4);
+                yield issue(5, "repro:blocked");
+                yield issue(6, "repro:blocked");
+                yield issue(7);
+            },
+            async *timeline(number) {
+                if (number === 3) yield [linked("OPEN")];
+                if (number === 4) yield [linked("MERGED")];
+                if (number === 5) yield [verdictEvent("2026-12-02")];
+                if (number === 6) yield [verdictEvent("2026-11-30")];
+            },
+            async rest(path, method, data) {
+                calls.push({ path, method, data });
+                return { assignees: [bot] };
+            },
+        },
+        settings,
+    );
+    assert.deepEqual(
+        calls.map(({ path, method }) => [method, path]),
+        [
+            ["POST", "/issues/6/labels"],
+            ["POST", "/issues/6/assignees"],
+        ],
+    );
+    assert.equal(calls[1].data.agent_assignment.base_branch, "main");
+    assert.deepEqual(calls[1].data.assignees, ["copilot-swe-agent[bot]"]);
+});
+
+test("an assignment GitHub did not accept clears the pending label and fails the run", async () => {
+    const calls = [];
+    await assert.rejects(
+        intake(
+            {
+                async *timeline() {},
+                async rest(path, method) {
+                    if (method) calls.push([method, path]);
+                    return issue(8);
+                },
+            },
+            { ...settings, issue: 8, backlog: false },
+        ),
+        /GitHub did not add Copilot/,
+    );
+    assert.deepEqual(calls.at(-1), ["DELETE", "/issues/8/labels/repro:requested"]);
+});
+
+test("a linked Copilot report updates both labels and comments before clearing the request", async () => {
+    const calls = [];
+    const pr = {
+        user: bot,
+        node_id: "PR_42",
+        draft: true,
+        state: "open",
+        html_url: "https://github.com/microsoft/vscode-mssql/pull/42",
+        body:
+            "Evidence: The test requires Entra MFA.\nReporter question: Can you confirm the authentication mode?\n" +
+            "<!-- mssql-repro issue=#11 verdict=blocked -->",
+    };
+    const api = {
+        async *pages() {},
+        async *timeline() {
+            yield [linked("OPEN")];
+        },
+        async rest(path, method, data) {
+            if (method) calls.push([method, path, data]);
+            return path === "/pulls/42" ? pr : issue(11, "repro:requested", "repro:not-reproduced");
+        },
+    };
+
+    await publishVerdict(api, 42);
+    assert.deepEqual(calls.slice(0, 3), [
+        ["DELETE", "/issues/11/labels/repro:not-reproduced", undefined],
+        ["POST", "/issues/11/labels", { labels: ["repro:blocked"] }],
+        ["POST", "/issues/42/labels", { labels: ["repro:blocked"] }],
+    ]);
+    assert.match(calls[3][2].body, /Entra MFA[\s\S]*confirm the authentication mode/);
+    assert.deepEqual(calls.at(-1), ["DELETE", "/issues/11/labels/repro:requested", undefined]);
+
+    calls.length = 0;
+    await assert.rejects(publishVerdict({ ...api, async *timeline() {} }, 42), /not linked/);
+    assert.deepEqual(calls, []);
+});
