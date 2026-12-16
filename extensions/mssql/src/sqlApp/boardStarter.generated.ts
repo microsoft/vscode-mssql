@@ -15,7 +15,7 @@ export const boardStarter: Readonly<Record<string, string>> = {
         "sha256:1ef74e3ec3c2a4976410a5b68c764d4afa30a1f7dac92aa561b9c03a42f63379",
     ".gitattributes": "sha256:d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
     ".github/workflows/deploy.yml":
-        "sha256:23cec80c04608f516a9ab93062f60a250e0944a380ebc00500b5e80f235fe80d",
+        "sha256:cf61b145c078d52bfbad16ce703bb5a60b1bf8cda421660072a12d599b3ee853",
     ".github/workflows/verify.yml":
         "sha256:0eb8f38ccbc234e314cff6b794dd1bceae25b259d35864f42c9a105f31b84c77",
     ".gitignore": "sha256:0395b477fe446bc5cb04a0aab514b7d725b023933408c74aa85ab43862f48744",
@@ -87,7 +87,7 @@ export const boardStarter: Readonly<Record<string, string>> = {
     "package.json": "sha256:220b63dc322e1691577ddded49daf7e0771e22c97eac4a204f3a7ff863dc0d4c",
     "scripts/dev-server.ts":
         "sha256:af4949282b69bad1000bad34f37f9fed9489216d24910700bc9a6458ef36542c",
-    "scripts/dev.ts": "sha256:183dd7b120fe0dcbd3e23e8d9c617cc45db612188811829634409fea1d54f454",
+    "scripts/dev.ts": "sha256:f8c5ad910c9fdc8aa8c9adfaff4f52b87ba066aabbf23538a4b2d804e1a96ade",
     "scripts/local-dab.ts":
         "sha256:c4e2fb8dbacf8d3b6157d10615d74573c94f1c6b9fbb180292c4ad7b0cd9a615",
     "scripts/local-sql.ts":
@@ -100,7 +100,7 @@ export const boardStarter: Readonly<Record<string, string>> = {
     "tests/board.test.ts":
         "sha256:23d9639520de6fdfd10cb59dea4d25282297e9690b7e3d7b867d01801927024c",
     "tests/development.test.ts":
-        "sha256:2e06ae9e343174485a7ae2cc45d487efa9b6e03476a94e4d5049fc5603542c8d",
+        "sha256:52715964b8476a496bd5f884819808f18630f98a98923fc1b3b874ed56e35f66",
     "tests/diagnostics.test.ts":
         "sha256:384461d99b0d987ed7b7ee3ecfa3ca81840cf5ff6d1afb3c4ca8ddeee91fc9cd",
     "tests/runtime.test.ts":
