@@ -35,6 +35,16 @@ Review scripts, dependencies, dev container features, tasks and source. In Restr
 
 The extension does not deploy an imported board. Commit reviewed changes and compare with GitHub in the browser workspace for the next verification and release. Unsupported changes stay available in the repository. Opening a new browser workspace from the extension sends a template ID and a variant only. That action requires `mssql.sqlApp.workspaceOrigin` in application settings, with a trusted HTTPS origin or a loopback development origin. It does not upload a folder or credentials.
 
+## SQL app telemetry
+
+The SQL app uses the extension’s telemetry reporter. Browser sharing settings apply to the browser session only. A development build without a telemetry destination leaves the extension reporter inactive. The extension tests substitute a local recorder.
+
+- `SqlAppOpened` with source `browser` records the request to open a workspace. It cannot establish that the browser loaded, saved a project or deployed.
+- `SqlAppBuildStep` with `boardImport` distinguishes a recognized board from an unsupported format. `boardComparison` records whether the extracted files matched, differed or were unavailable for comparison. These outcomes do not establish file safety.
+- `boardTask` records the operation, outcome and, when available, elapsed whole seconds. Keep local task results separate from hosted checks.
+
+The event filter in `src/sqlApp/sqlAppTelemetry.ts` selects known fields for each action. IDs must match the bundled catalog or a fixed list of operations. A refreshed catalog can have IDs that are absent from telemetry until the extension ships them. Numbers must be integers within the configured range. These events omit repository and branch names, commit IDs, receipts, folder paths, prompt text, business names, connection details and task output. Reporter errors omit the provider message. Review terminal output before sharing it.
+
 ## Cross-repository test
 
 Run the Developer Hub hosted tests with the matching preview branch and select the Playwright test containing `desktop handoff`. The test prints `SQLAPP_BOARD_FIXTURE` for the Chromium export after checking the ZIP against a simulated receipt. Set that variable to the printed absolute directory and run from this repository's root.
