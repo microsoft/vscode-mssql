@@ -7,12 +7,29 @@ const assert = require("node:assert/strict");
 const { beforeEach, suite, test } = require("node:test");
 
 const events = [];
+const destinations = new Set();
 const reporterModulePath = require.resolve("@vscode/extension-telemetry");
 const originalReporterModule = require.cache[reporterModulePath];
 require.cache[reporterModulePath] = {
     exports: {
         TelemetryReporter: class {
+            constructor(connectionString) {
+                if (connectionString === "test-invalid") {
+                    throw new Error("rejected private-connection-string");
+                }
+                destinations.add(
+                    ["test-dev", "test-explicit"].includes(connectionString)
+                        ? connectionString
+                        : "unexpected",
+                );
+            }
+            dispose() {
+                return Promise.resolve();
+            }
             sendTelemetryEvent(name, properties, measurements) {
+                if (name === "test-private-event") {
+                    throw new Error("rejected private-payload");
+                }
                 events.push({ name, properties, measurements });
             }
         },
@@ -35,8 +52,71 @@ const serverInfo = {
     serverTypes: ["Azure", "SQL"],
 };
 
+suite("telemetry startup", () => {
+    beforeEach((t) => {
+        const key = process.env.MSSQL_APP_INSIGHTS_KEY;
+        t.after(() => {
+            if (key === undefined) {
+                delete process.env.MSSQL_APP_INSIGHTS_KEY;
+            } else {
+                process.env.MSSQL_APP_INSIGHTS_KEY = key;
+            }
+        });
+        delete process.env.MSSQL_APP_INSIGHTS_KEY;
+        events.length = 0;
+        destinations.clear();
+    });
+
+    test("no destination leaves telemetry disabled without constructing a sender", async () => {
+        for (const config of [undefined, "", "   "]) {
+            const reporter = telemetry.initializeTelemetryReporter(config);
+            reporter.sendViewEvent("SqlApp");
+            telemetry.sendActionEvent("SqlApp", "Open");
+            telemetry.sendErrorEvent("SqlApp", "Import");
+            await reporter.dispose();
+        }
+        assert.deepEqual(destinations, new Set());
+        assert.deepEqual(events, []);
+    });
+
+    test("an explicit destination takes precedence over the development setting", () => {
+        process.env.MSSQL_APP_INSIGHTS_KEY = "test-dev";
+        telemetry.initializeTelemetryReporter("test-explicit").sendViewEvent("SqlApp");
+        assert.deepEqual(destinations, new Set(["test-explicit"]));
+        assert.ok(events.some((event) => event.properties.view === "SqlApp"));
+    });
+
+    test("development builds can opt in through the environment", () => {
+        process.env.MSSQL_APP_INSIGHTS_KEY = "test-dev";
+        telemetry.initializeTelemetryReporter(undefined);
+        telemetry.sendActionEvent("SqlApp", "Open");
+        assert.deepEqual(destinations, new Set(["test-dev"]));
+        assert.ok(events.some((event) => event.properties.action === "Open"));
+    });
+
+    test("a rejected event omits its name and backend details from errors", (t) => {
+        const messages = [];
+        t.mock.method(console, "error", (...args) => messages.push(args.join(" ")));
+        const reporter = telemetry.initializeTelemetryReporter("test-explicit");
+        reporter.sendTelemetryEvent("test-private-event");
+        assert.match(messages.join(" "), /event/i);
+        assert.doesNotMatch(messages.join(" "), /private-event|private-payload/);
+    });
+
+    test("failed startup disables events and omits backend details from errors", (t) => {
+        const messages = [];
+        t.mock.method(console, "error", (...args) => messages.push(args.join(" ")));
+        telemetry.initializeTelemetryReporter("test-invalid");
+        telemetry.sendActionEvent("SqlApp", "Open");
+        assert.deepEqual(events, []);
+        assert.match(messages.join(" "), /TelemetryReporter/);
+        assert.doesNotMatch(messages.join(" "), /private-connection-string/);
+    });
+});
+
 suite("connection-aware telemetry", () => {
     beforeEach(() => {
+        telemetry.initializeTelemetryReporter("test-explicit");
         events.length = 0;
     });
 

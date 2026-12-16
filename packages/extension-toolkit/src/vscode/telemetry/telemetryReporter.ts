@@ -80,9 +80,9 @@ class TelemetryEventImpl implements TelemetryEvent {
     public send(): void {
         try {
             this.reporter?.sendTelemetryEvent(this.eventName, this._properties, this._measurements);
-        } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            console.error(`Error sending ${this.eventName} event: ${message}`);
+        } catch {
+            // A provider error can include event data.
+            console.error("TelemetryReporter could not send an event.");
         }
     }
 
@@ -146,20 +146,18 @@ export default class TelemetryReporter<V extends string = string, A extends stri
     private readonly _telemetryReporter: VsCodeTelemetryReporter | undefined = undefined;
 
     constructor(connectionString?: string) {
-        if (!connectionString) {
-            if (process.env["MSSQL_APP_INSIGHTS_KEY"]) {
-                // if running a dev build, look for the aiKey as an environment variable
-                connectionString = process.env["MSSQL_APP_INSIGHTS_KEY"];
-            } else {
-                console.log(`No telemetry connection string found; telemetry will not be sent.`);
-            }
+        // Development builds may provide the destination through the environment.
+        const destination =
+            connectionString?.trim() || process.env["MSSQL_APP_INSIGHTS_KEY"]?.trim();
+        if (!destination) {
+            return;
         }
 
         try {
-            this._telemetryReporter = new VsCodeTelemetryReporter(connectionString);
-        } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            console.error(`Error initializing TelemetryReporter: ${message}`);
+            this._telemetryReporter = new VsCodeTelemetryReporter(destination);
+        } catch {
+            // A provider error can contain the connection string.
+            console.error("TelemetryReporter initialization failed. Telemetry is disabled.");
         }
     }
 
