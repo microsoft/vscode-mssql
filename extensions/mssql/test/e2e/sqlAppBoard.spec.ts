@@ -60,6 +60,7 @@ test.describe("SQL app from the browser", () => {
     });
     const getContext = useSharedVsCodeLifecycle({
         launchOptions: {
+            useVsix: Boolean(process.env.BUILT_VSIX_PATH),
             extraLaunchArgs,
             enableWorkspaceTrust: true,
             initialConfig: {

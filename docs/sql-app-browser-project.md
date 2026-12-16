@@ -91,4 +91,6 @@ After building the extension, run the focused smoke test from `extensions/mssql`
 npx playwright test --project=e2e test/e2e/sqlAppBoard.spec.ts
 ```
 
+To test an installed package, set `BUILT_VSIX_PATH` to the absolute path of a trusted MSSQL VSIX before running the same command. The test installs it in a temporary extensions directory and opens a separate user profile. It leaves the normal VS Code profile alone. With this variable unset, the test uses the development build from this checkout.
+
 By default this checks a small synthetic board with missing starter files. For an exact match, set `SQLAPP_STARTER_FIXTURE` to the root of a newly extracted, checksum-verified **Starter ZIP** from the corresponding Hub revision. Keep the original folder separate from Playwright's output directory. The test checks each expected hash before copying that file and only modifies the disposable copy.
