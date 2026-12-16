@@ -158,6 +158,8 @@ function inspectReceipt(r: unknown): BoardReceipt {
         runId: r.runId,
         observedAt: r.observedAt,
         local: "unknown",
+        hasPreviousRelease:
+            r.previousAppVersionId !== undefined && r.previousDeploymentId !== undefined,
     };
 }
 

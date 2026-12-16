@@ -131,6 +131,9 @@ export const BoardProject: React.FC<{ project: ProjectState }> = ({ project }) =
                                 new Date(receipt.observedAt).toLocaleString(),
                             )}
                         </span>
+                        {receipt.hasPreviousRelease && (
+                            <p className={classes.detail}>{loc.boardPreviousRelease}</p>
+                        )}
                         <span>{loc.boardComparison[receipt.local]}</span>
                         <p className={classes.detail}>{loc.boardCompareHint}</p>
                         <div className={classes.group}>

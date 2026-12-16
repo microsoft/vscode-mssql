@@ -144,6 +144,7 @@ export type BoardReceipt =
           observedAt: string;
           runId: string;
           local: "same" | "changed" | "unknown";
+          hasPreviousRelease: boolean;
           comparison?: BoardComparison;
           brief?: BoardBrief;
       };

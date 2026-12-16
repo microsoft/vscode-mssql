@@ -10,6 +10,12 @@ The SQL app preview recognizes a Team task board project from the Azure SQL Deve
 
 The extension checks `.azuresql/project.json` and `model/app.json` as bounded data. It ignores commands, connection settings and deployment fields in the older quickstart record for these projects. Local `.azuresql/receipt.json` is optional. Keep it out of Git. The project page reports a simulation or an unverified prior release. A Git comparison uses an already active Git extension in a trusted workspace. A ZIP with no Git history has no checkout comparison. Check the workflow and live environment separately.
 
+## Open the app from a previous release
+
+The browser keeps a saved project and a deployment receipt separately. A restore can select an earlier app while the private repository still contains the newer files. When those commits differ, open **Project** → **Compare with recorded app** in the browser, connect the same GitHub account and choose **Read recorded commit**. Read the differences before using **Download recorded app**. Opt in to include its receipt for a local comparison.
+
+Keep the two ZIPs in separate, empty folders. The app commit identifies the source to compare. The deployment run can have a different commit after a restore. The receipt alone cannot establish what is currently running or which columns the database has. Before applying any SQL, check the current schema, migration history and reviewed branch. To try an older UI locally, use a disposable database.
+
 ## Compare a saved ZIP
 
 If you included a receipt, first extract the ZIP to an empty folder. Select **Compare extracted files** before installing packages or adding editor settings. This works in Restricted Mode. It reads saved files on demand without running project code. An ordinary draft ZIP without a receipt has no recorded release to compare.
@@ -54,6 +60,12 @@ npm run build -- --target mssql
 npm test -- --target mssql --grep SQL.app.browser.project --coverage-reporter text-summary
 ```
 
-For a second optional fixture, run the Hub's **Browser release to SQL** check from `hosted/docs/validation.md`. After the real local SQL check succeeds it prints `SQLAPP_AGENT_FIXTURE`. Set that variable to the extracted project path before the same extension test command. The two fixture variables work together or separately. The second case opens the reviewed Equipment loans project, confirms its independent name edit and checks its brief against the additive field request. Both fixtures use synthetic approval data.
+Run the Hub's **Browser release to SQL** check from `hosted/docs/validation.md` for the three optional paths below. Set any of them before running the same extension command. The four fixtures use synthetic approvals and work together or separately.
 
-Each optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without that environment variable the regular tests use local fixtures only.
+| Variable                  | What the extension checks                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `SQLAPP_AGENT_FIXTURE`    | The Equipment loans name edit, the added field and its reviewed request.                      |
+| `SQLAPP_UPDATE_FIXTURE`   | The Due soon UI update and the matching request without an added column.                      |
+| `SQLAPP_RESTORED_FIXTURE` | The restored Cedar workshop release with its own matching receipt and no later agent request. |
+
+Each optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without those environment variables the regular tests use local fixtures only.

@@ -6507,7 +6507,10 @@ export class LocConstants {
             boardSimulation: l10n.t("Simulation only"),
             boardReported: l10n.t("Reported Azure release, unverified"),
             boardRecord: (sha: string, run: string, date: string) =>
-                l10n.t("Commit {0} · Run {1} · {2}", sha, run, date),
+                l10n.t("App commit {0} · Deployment run {1} · {2}", sha, run, date),
+            boardPreviousRelease: l10n.t(
+                "This receipt lists a previous app version. After a restore, the deployment run can use a different commit and the database can retain newer columns. Check the schema before applying SQL changes.",
+            ),
             boardComparison: {
                 unknown: l10n.t("Local Git status unavailable."),
                 same: l10n.t("Local Git status matches this commit."),

@@ -833,6 +833,9 @@
     <trans-unit id="++CODE++0d04bfeb7d64b71c74fc925cca93d683154e8cc7e6e5838faced498e34c9984d">
       <source xml:lang="en">App</source>
     </trans-unit>
+    <trans-unit id="++CODE++13598a362a9c51af4508e37547a45c1e904aa6e92c2d5d28d14cea88fd3d5c95">
+      <source xml:lang="en">App commit {0} · Deployment run {1} · {2}</source>
+    </trans-unit>
     <trans-unit id="++CODE++89dfecad59203ee49f5d2c1c3c63ebd461510352f778f1b65fea8df60750fb20">
       <source xml:lang="en">App: {0}</source>
       <note>{0} is a status, such as Running</note>
@@ -2390,9 +2393,6 @@
     </trans-unit>
     <trans-unit id="++CODE++b269dc4e81a528a4d42e9e74101923514a626f55f8dd76b1461e0690e72d041a">
       <source xml:lang="en">Commands</source>
-    </trans-unit>
-    <trans-unit id="++CODE++93d255cbb51bfe8b04b2027994ae64f3db018601e32c2defdf1fdbee0bc7667e">
-      <source xml:lang="en">Commit {0} · Run {1} · {2}</source>
     </trans-unit>
     <trans-unit id="++CODE++99452646e34b69704c9134a093d5ce5af823cc6d4ed3566fe8ad3ba1555057ae">
       <source xml:lang="en">Compact</source>
@@ -14011,6 +14011,9 @@
     </trans-unit>
     <trans-unit id="++CODE++d2cd4222b87fe208131546fa04e7a1627d7270f2581fc96c91e88a4e870c9fc0">
       <source xml:lang="en">This project type does not support drag and drop.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b98853ffbb53e49cc3b97c7c550531b8845c5574a8a9a8f982cb4de57742d860">
+      <source xml:lang="en">This receipt lists a previous app version. After a restore, the deployment run can use a different commit and the database can retain newer columns. Check the schema before applying SQL changes.</source>
     </trans-unit>
     <trans-unit id="++CODE++76c78870ae4d45dd0d892d27ffb00591ee595017e5200cf6afe3112cf61a24af">
       <source xml:lang="en">This removes its saved connection and hides it from the side bar and status bar. The folder and the database container stay.</source>

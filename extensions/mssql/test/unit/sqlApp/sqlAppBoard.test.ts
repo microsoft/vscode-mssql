@@ -326,13 +326,29 @@ suite("SQL app browser project", () => {
 
     // Optional, read-only check against the Hub's actual Playwright ZIP.
     // Only the Hub test extracts it. Do not run any exported code here.
-    for (const [exported, business, agent] of [
-        [process.env.SQLAPP_BOARD_FIXTURE, "Desktop handoff", false],
-        [process.env.SQLAPP_AGENT_FIXTURE, "Hilltop equipment", true],
+    for (const [exported, label, business, fields, brief, prior] of [
+        [
+            process.env.SQLAPP_BOARD_FIXTURE,
+            "Desktop handoff",
+            "Desktop handoff",
+            1,
+            undefined,
+            false,
+        ],
+        [
+            process.env.SQLAPP_AGENT_FIXTURE,
+            "Hilltop equipment",
+            "Hilltop equipment",
+            1,
+            "add-field",
+            false,
+        ],
+        [process.env.SQLAPP_UPDATE_FIXTURE, "Due soon update", "Cedar workshop", 0, "ui", true],
+        [process.env.SQLAPP_RESTORED_FIXTURE, "restored app", "Cedar workshop", 0, undefined, true],
     ] as const) {
         if (!exported) continue;
         test(
-            "opens the " + business + " export and simulated release in Restricted Mode",
+            "opens the " + label + " export and simulated release in Restricted Mode",
             async () => {
                 sandbox.stub(vscode.workspace, "isTrusted").get(() => false);
                 const execute = sandbox.stub(vscode.tasks, "executeTask");
@@ -346,7 +362,7 @@ suite("SQL app browser project", () => {
                     expect(project?.board).to.deep.include({
                         kind: "ready",
                         business,
-                        fields: 1,
+                        fields,
                         localSqlAvailable: true,
                     });
                     if (project?.board?.kind !== "ready") return;
@@ -363,8 +379,8 @@ suite("SQL app browser project", () => {
                         local: "unknown",
                         comparison: "match",
                     });
-                    if (agent)
-                        expect(project.board.receipt).to.deep.include({ brief: "add-field" });
+                    expect(project.board.receipt).to.deep.include({ hasPreviousRelease: prior });
+                    if (brief) expect(project.board.receipt).to.deep.include({ brief });
                     else expect(project.board.receipt).not.to.have.property("brief");
                     expect(project.record.options.businessName).to.equal(business);
                     expect(project.record.tasks).to.deep.equal({});
@@ -468,6 +484,25 @@ suite("SQL app browser project", () => {
         expect((await readBoard(folder))?.kind).to.equal("unsupported");
     });
 
+    test("shows earlier release guidance without passing provider IDs or claiming a restore", () => {
+        const recorded = importBoard(sample.project, sample.model, {
+            ...sampleReceipt,
+            previousAppVersionId: "earlier-app",
+            previousDeploymentId: "earlier-deployment",
+        });
+        expect(recorded.kind).to.equal("ready");
+        if (recorded.kind !== "ready") return;
+        expect(recorded.receipt).to.deep.equal({
+            kind: "record",
+            environment: "simulation",
+            sha: sampleReceipt.sha,
+            runId: sampleReceipt.runId,
+            observedAt: sampleReceipt.observedAt,
+            local: "unknown",
+            hasPreviousRelease: true,
+        });
+    });
+
     test("a receipt is an unverified local report and cannot supply extra URLs or authority", () => {
         const receipt = sampleReceipt;
         function status(raw: unknown) {
@@ -476,6 +511,7 @@ suite("SQL app browser project", () => {
         }
         expect(status(receipt)).to.deep.include({
             kind: "record",
+            hasPreviousRelease: false,
             environment: "simulation",
             local: "unknown",
         });
@@ -490,6 +526,8 @@ suite("SQL app browser project", () => {
             { environment: "verified" },
             { url: "https://example.org" },
             { runId: "secret" },
+            { previousAppVersionId: "invalid/identity" },
+            { previousDeploymentId: "https://example.org" },
         ]) {
             expect(status({ ...receipt, ...change })?.kind).to.equal("invalid");
         }
