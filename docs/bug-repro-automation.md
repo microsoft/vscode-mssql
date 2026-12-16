@@ -34,6 +34,14 @@ required** until a maintainer approves them. Either way, the hourly sweep still 
 verdicts without a policy change or approval. The workflow never checks out or runs PR code,
 so allowing the event or approving the run is optional, not a security requirement.
 
+The repository's regular PR checks, such as **Verify text normalization**, are held the same
+way on Copilot's `copilot/*` branches: GitHub doesn't run workflows triggered by Copilot until
+someone with write access selects **Approve and run workflows**. Verdict publishing doesn't
+depend on those checks, so you can ignore them on repro drafts. To stop the prompts, disable
+**Require approval for workflow runs** under **Settings → Copilot → Cloud agent → Policies**.
+That lets unreviewed Copilot code run in workflows that can access secrets, so keep it enabled
+upstream.
+
 Repro runs set `E2E_REPRO_SCREENSHOT_DIR`. The shared smoke-test lifecycle then saves
 numbered screenshots of every test attempt, including passing attempts and retries. It saves
 one after VS Code launches and the spec's setup finishes (or the screen where setup failed),
