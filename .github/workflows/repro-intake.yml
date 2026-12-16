@@ -4,7 +4,10 @@ on:
   issues:
     types: [opened, labeled]
   schedule:
+    # Daily backlog intake.
     - cron: "23 11 * * *"
+    # Hourly verdict sweep; required where the Actions policy blocks pull_request_target.
+    - cron: "41 * * * *"
   workflow_dispatch:
     inputs:
       issue_number:
@@ -36,7 +39,7 @@ jobs:
     if: >-
       vars.REPRO_ENABLED == 'true' &&
       github.ref_name == github.event.repository.default_branch &&
-      (github.event_name == 'schedule' ||
+      (github.event.schedule == '23 11 * * *' ||
        (github.event_name == 'workflow_dispatch' && !inputs.report_pr) ||
        (github.event_name == 'issues' &&
         (github.event.action == 'opened' || github.event.label.name == 'Bug')))
@@ -60,8 +63,10 @@ jobs:
     if: >-
       vars.REPRO_ENABLED == 'true' &&
       github.ref_name == github.event.repository.default_branch &&
-      ((github.event_name == 'pull_request_target' &&
-        github.event.pull_request.user.id == 198982749) ||
+      (github.event.schedule == '41 * * * *' ||
+       (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.draft &&
+        startsWith(github.event.pull_request.head.ref, 'copilot/')) ||
        (github.event_name == 'workflow_dispatch' && inputs.report_pr))
     runs-on: ubuntu-latest
     timeout-minutes: 5

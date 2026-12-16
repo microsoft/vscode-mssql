@@ -53,6 +53,9 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
     <!-- mssql-repro issue=#123 verdict=not-reproduced -->
     ```
 
+    Keep `Evidence:` and `Reporter question:` each on a single line. Bullet or bold formatting
+    is accepted, but the value must not wrap.
+
 For result-grid bugs, start with `grid/grid.clipboard.spec.ts` and the existing grid actions and
 lifecycle helpers. Cells in the Query Studio webview may not be discoverable by text: use grid
 coordinates or existing grid hooks. Query Studio requires `mssql.enableExperimentalFeatures`,

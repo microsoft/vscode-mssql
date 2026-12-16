@@ -19,14 +19,24 @@ picked up by the backlog or an on-demand run.
 broken test. `not-reproduced` means the intended assertion passed in the reported scenario;
 `blocked` means the scenario could not be exercised. Neither warrants a fabricated failing
 test. The reporting job only processes a linked Copilot draft with a pending request and a
-completed report marker. It uses the Actions token to apply the verdict to the issue and PR,
+completed report marker. Because Copilot PRs assigned through a PAT are authored by the token
+owner, the job identifies them by the `copilot_work_started` timeline event that only the
+Copilot app can record. It uses the Actions token to apply the verdict to the issue and PR,
 post an issue comment, and remove `repro:requested`.
+
+The reporting job runs on `pull_request_target` edits when the repository's Actions policy
+allows that event, and on an hourly sweep of open draft PRs. GitHub's default policy blocks
+`pull_request_target` in public repositories (the run shows **Startup failure**). In that case,
+the sweep publishes verdicts within an hour; no policy change is required. The workflow never
+checks out or runs PR code, so allowing the event is optional, not a security requirement.
 
 ## One-time setup
 
-1. Enable GitHub Copilot cloud agent for this repository and select **GitHub Actions** as the
-   execution environment. The [setup workflow](../.github/workflows/copilot-setup-steps.yml)
-   must be on the default branch for Copilot to pick it up. A cloud sandbox does not run it.
+1. Enable GitHub Copilot cloud agent for this repository. The
+   [setup workflow](../.github/workflows/copilot-setup-steps.yml) must be on the default branch
+   for Copilot to pick it up. Sessions assigned through the API then run on GitHub Actions; when
+   starting a session by hand, choose **Actions** as its environment, not the cloud sandbox,
+   which does not run the setup workflow.
 2. Create the repository **Actions** secret `REPRO_COPILOT_TOKEN`, not an Agents secret. Use
    a fine-grained PAT restricted to `microsoft/vscode-mssql` from an account eligible to assign
    Copilot. Per [GitHub's assignment documentation](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api#using-the-issues-api),
@@ -80,9 +90,9 @@ Repeat with an open Entra MFA bug such as #22750 to verify the `blocked` path wi
 any Entra credentials.
 
 Look in the workflow logs for assignment and follow the linked draft PR to its Copilot
-session. Verify the PR body's evidence and the issue's label and comment. If GitHub does not
-emit an edit/synchronize event for the final body update, rerun **Bug reproduction** with
-`report_pr` set to the draft PR number instead of `issue_number`. If Copilot fails before
+session. Verify the PR body's evidence and the issue's label and comment. To publish without
+waiting for the hourly sweep, rerun **Bug reproduction** with `report_pr` set to the draft PR
+number instead of `issue_number`. If Copilot fails before
 reporting, first confirm the session has ended. Close its draft if present, remove Copilot's
 assignment and `repro:requested`, and dispatch the issue again. Draft repro PRs are not
 closed automatically; leave the verdict label and comment on the issue when closing one.

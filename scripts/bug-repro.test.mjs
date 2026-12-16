@@ -21,7 +21,9 @@ const linked = (state, willCloseTarget = state === "MERGED") => ({
         __typename: "PullRequest",
         id: "PR_42",
         state,
-        author: { login: "copilot-swe-agent" },
+        // PRs from a PAT assignment are authored by the token owner.
+        author: { login: "maintainer" },
+        assignees: { nodes: [{ login: "Copilot" }] },
     },
 });
 const verdictEvent = (createdAt) => ({ label: { name: "repro:blocked" }, createdAt });
@@ -90,18 +92,26 @@ test("an assignment GitHub did not accept clears the pending label and fails the
 
 test("a linked Copilot report updates both labels and comments before clearing the request", async () => {
     const calls = [];
+    const repo = { full_name: "microsoft/vscode-mssql" };
     const pr = {
-        user: bot,
+        user: { login: "maintainer", id: 1 },
         node_id: "PR_42",
         draft: true,
         state: "open",
+        head: { repo },
+        base: { repo },
         html_url: "https://github.com/microsoft/vscode-mssql/pull/42",
         body:
-            "Evidence: The test requires Entra MFA.\nReporter question: Can you confirm the authentication mode?\n" +
+            "- **Evidence:** The test requires Entra MFA.\n- **Reporter question:** Can you confirm the authentication mode?\n" +
             "<!-- mssql-repro issue=#11 verdict=blocked -->",
     };
+    let session = [
+        { event: "copilot_work_started", performed_via_github_app: { slug: "copilot-swe-agent" } },
+    ];
     const api = {
-        async *pages() {},
+        async *pages(path) {
+            if (path.startsWith("/issues/42/timeline")) yield* session;
+        },
         async *timeline() {
             yield [linked("OPEN")];
         },
@@ -122,5 +132,9 @@ test("a linked Copilot report updates both labels and comments before clearing t
 
     calls.length = 0;
     await assert.rejects(publishVerdict({ ...api, async *timeline() {} }, 42), /not linked/);
+    assert.deepEqual(calls, []);
+
+    session = [{ event: "copilot_work_started", performed_via_github_app: { slug: "other" } }];
+    await publishVerdict(api, 42);
     assert.deepEqual(calls, []);
 });

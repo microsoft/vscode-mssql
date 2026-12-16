@@ -15,8 +15,9 @@ const instructions =
     "Do not investigate security vulnerabilities, use external targets or accounts, or apply product fixes.";
 
 function isCopilot(actor) {
-    // REST uses the display login "Copilot"; GraphQL returns the canonical bot login.
-    return actor?.id === 198982749 || actor?.login === bot || actor?.login === "copilot-swe-agent";
+    // REST and GraphQL assignees use the display login "Copilot"; GraphQL authors use the
+    // canonical bot login.
+    return actor?.id === 198982749 || [bot, "copilot-swe-agent", "Copilot"].includes(actor?.login);
 }
 
 function integer(value, name, maximum = Number.MAX_SAFE_INTEGER) {
@@ -87,7 +88,9 @@ export async function intake(api, settings) {
                     (pr) => pr.state === "MERGED",
                 ) ??
                 [...linkedPullRequests(page)].find(
-                    (pr) => pr.state === "OPEN" && isCopilot(pr.author),
+                    (pr) =>
+                        pr.state === "OPEN" &&
+                        (isCopilot(pr.author) || pr.assignees?.nodes.some(isCopilot)),
                 );
             if (linked) {
                 break;
@@ -141,21 +144,50 @@ export async function intake(api, settings) {
     console.log(`Requested ${count} reproduction(s).`);
 }
 
+const reportMarker =
+    /^<!-- mssql-repro issue=#([1-9]\d*) verdict=(reproduced|not-reproduced|blocked) -->\r?$/m;
+
+// Accepts "Evidence: x", "- Evidence: x" and "- **Evidence:** x".
+function field(body, name, maximum) {
+    const match = new RegExp(`^(?:[-*] +)?(?:\\*\\*)?${name}:(?:\\*\\*)? +(.+?) *\\r?$`, "m").exec(
+        body,
+    );
+    const value = match?.[1].trim();
+    return value && value.length <= maximum ? value : undefined;
+}
+
+// Agent PRs are authored by the user whose token assigned Copilot, so authorship is not a
+// reliable signal. Only the Copilot app can record a session start on the PR timeline.
+async function isCopilotSession(api, number) {
+    for await (const event of api.pages(`/issues/${number}/timeline?`)) {
+        if (
+            event.event === "copilot_work_started" &&
+            event.performed_via_github_app?.slug === "copilot-swe-agent"
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
 export async function publishVerdict(api, number) {
     const pr = await api.rest(`/pulls/${number}`);
-    const report =
-        /^<!-- mssql-repro issue=#([1-9]\d*) verdict=(reproduced|not-reproduced|blocked) -->\r?$/m.exec(
-            pr.body ?? "",
-        );
-    if (!isCopilot(pr.user) || !pr.draft || pr.state !== "open" || !report) {
+    const report = reportMarker.exec(pr.body ?? "");
+    if (
+        !pr.draft ||
+        pr.state !== "open" ||
+        !report ||
+        pr.head?.repo?.full_name !== pr.base?.repo?.full_name ||
+        !(await isCopilotSession(api, number))
+    ) {
         console.log(`PR #${number} is not an open Copilot draft with a repro verdict.`);
         return;
     }
 
     const issueNumber = integer(report[1], "report issue number");
     const verdict = report[2];
-    const evidence = /^Evidence: (.{1,700})\r?$/m.exec(pr.body)?.[1]?.trim();
-    const question = /^Reporter question: (.{1,300})\r?$/m.exec(pr.body)?.[1]?.trim();
+    const evidence = field(pr.body, "Evidence", 700);
+    const question = field(pr.body, "Reporter question", 300);
     if (!evidence || !question) {
         throw new Error(`PR #${number} is missing the short evidence or reporter-question line.`);
     }
@@ -202,13 +234,32 @@ export async function publishVerdict(api, number) {
         const body = [
             `Repro verdict: **${verdict}**. See [draft PR #${number}](${pr.html_url}).`,
             quote(evidence),
-            ...(question === "none" ? [] : [quote(question)]),
+            ...(/^none\.?$/i.test(question) ? [] : [quote(question)]),
             marker,
         ].join("\n\n");
         await api.rest(`${issuePath}/comments`, "POST", { body });
     }
     await api.rest(`${issuePath}/labels/${requested}`, "DELETE");
     console.log(`Published ${verdict} for #${issueNumber} from PR #${number}.`);
+}
+
+// Fallback for repositories whose Actions policy blocks pull_request_target.
+export async function publishPendingVerdicts(api) {
+    const failures = [];
+    for await (const pr of api.pages("/pulls?state=open&sort=updated&direction=desc")) {
+        if (!pr.draft || !reportMarker.test(pr.body ?? "")) {
+            continue;
+        }
+        try {
+            await publishVerdict(api, pr.number);
+        } catch (error) {
+            console.log(`Could not publish PR #${pr.number}: ${error.message}`);
+            failures.push(pr.number);
+        }
+    }
+    if (failures.length) {
+        throw new Error(`Could not publish verdicts for PR(s) ${failures.join(", ")}.`);
+    }
 }
 
 function github(repo, token) {
@@ -266,7 +317,7 @@ function github(repo, token) {
                             }
                         }
                     }
-                    fragment LinkedPR on PullRequest { id state author { login } }`,
+                    fragment LinkedPR on PullRequest { id state author { login } assignees(first: 20) { nodes { login } } }`,
                     variables: { owner, name, number, before },
                 });
                 const timeline = result.data?.repository?.issue?.timelineItems;
@@ -287,7 +338,10 @@ async function main(mode, env) {
     }
     const api = github(env.GITHUB_REPOSITORY, env.REPRO_TOKEN);
     if (mode === "report") {
-        await publishVerdict(api, integer(env.REPRO_PR || event.number, "PR number"));
+        const number = env.REPRO_PR || event.number;
+        await (number
+            ? publishVerdict(api, integer(String(number), "PR number"))
+            : publishPendingVerdicts(api));
         return;
     }
     const issue = env.REPRO_ISSUE || event.issue?.number;
