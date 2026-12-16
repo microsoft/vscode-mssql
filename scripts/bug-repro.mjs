@@ -311,10 +311,11 @@ export async function publishVerdict(api, number) {
     const issueNumber = integer(match[1], "report issue number");
     const verdict = match[2];
     const evidence = field(text, "Evidence", 700);
-    const question = field(text, "Reporter question", 300);
+    // Agents sometimes drop the optional question when there is nothing to ask.
+    const question = field(text, "Reporter question", 300) ?? "none";
     const tried = field(text, "Suggestion tried", 300);
-    if (!evidence || !question) {
-        throw new Error(`PR #${number} is missing the short evidence or reporter-question line.`);
+    if (!evidence) {
+        throw new Error(`PR #${number} is missing the short evidence line.`);
     }
 
     const issuePath = `/issues/${issueNumber}`;

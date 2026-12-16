@@ -139,11 +139,11 @@ test("a linked Copilot report updates both labels and comments before clearing t
     assert.deepEqual(calls, []);
 });
 
-test("a report replied by Copilot is published, and look-alike comments are ignored", async () => {
+test("a report replied by Copilot without a reporter question is published, and look-alike comments are ignored", async () => {
     const calls = [];
     const repo = { full_name: "microsoft/vscode-mssql" };
     const report = (verdict) =>
-        `Evidence: Copied ${verdict}.\nReporter question: none\n<!-- mssql-repro issue=#11 verdict=${verdict} -->`;
+        `Evidence: Copied ${verdict}.\n<!-- mssql-repro issue=#11 verdict=${verdict} -->`;
     const api = {
         async *pages(path) {
             if (path.startsWith("/issues/42/timeline")) {
