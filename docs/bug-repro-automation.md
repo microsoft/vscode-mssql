@@ -56,7 +56,7 @@ In addition to Copilot's built-in hosts, check these against the setup and sessi
 | SQL Tools Service release, Node setup fallback | `github.com`, `release-assets.githubusercontent.com`, `nodejs.org`                                                                                                                          |
 | Playwright ffmpeg                              | `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`                                                                                                                              |
 | npm (including lockfile redirects)             | `registry.npmjs.org`, `ms-feed-2.pkgs.visualstudio.com`, `ms-feed-12.pkgs.visualstudio.com`, `ms-feed-17.pkgs.visualstudio.com`, `ms-feed-25.pkgs.visualstudio.com`, `*.vsblob.vsassets.io` |
-| Ubuntu system packages                         | `archive.ubuntu.com`, `security.ubuntu.com`, or the runner's configured mirror                                                                                                              |
+| Ubuntu system packages                         | `azure.archive.ubuntu.com`, `packages.microsoft.com`, and other mirrors configured on the runner                                                                                            |
 
 Use the actual redirect host if a firewall rule does not support a wildcard. Keep the
 repository lockfiles unchanged; setup uses the existing feeds. The setup workflow rebuilds
