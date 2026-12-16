@@ -27,6 +27,8 @@ export type mssqlExtensionLaunchConfig = {
      * which `scripts/prepare-e2e-env.js` populates once per CI job.
      */
     extensionsTemplateDir?: string;
+    /** Keep the normal Workspace Trust checks for a Restricted Mode test. */
+    enableWorkspaceTrust?: boolean;
     /** Additional VS Code CLI arguments appended to the defaults. */
     extraLaunchArgs?: string[];
 };
@@ -148,7 +150,7 @@ export async function launchVsCodeWithMssqlExtension(
         // workbench locale has to be fixed rather than inherited from the machine.
         "--locale=en",
         // A trust prompt would otherwise intercept the first interaction in a workspace.
-        "--disable-workspace-trust",
+        ...(config.enableWorkspaceTrust ? [] : ["--disable-workspace-trust"]),
         "--disable-telemetry",
         `--user-data-dir=${userDataDir}`,
         `--extensions-dir=${extensionsDir}`,

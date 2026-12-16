@@ -15,7 +15,7 @@ export const boardStarter: Readonly<Record<string, string>> = {
         "sha256:1ef74e3ec3c2a4976410a5b68c764d4afa30a1f7dac92aa561b9c03a42f63379",
     ".gitattributes": "sha256:d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
     ".github/workflows/deploy.yml":
-        "sha256:a1491267f7afaafca9b34ed3fbe3393ef1205903f957880b33b81c2bdd3bd2b1",
+        "sha256:23cec80c04608f516a9ab93062f60a250e0944a380ebc00500b5e80f235fe80d",
     ".github/workflows/verify.yml":
         "sha256:0eb8f38ccbc234e314cff6b794dd1bceae25b259d35864f42c9a105f31b84c77",
     ".gitignore": "sha256:0395b477fe446bc5cb04a0aab514b7d725b023933408c74aa85ab43862f48744",
@@ -23,7 +23,7 @@ export const boardStarter: Readonly<Record<string, string>> = {
     "BRIEF.md": "sha256:e1506edc34eda02cf98b8d9d900ce4ed6aa33a2a8d9faa2c573383a7f67bd37b",
     LICENSE: "sha256:7df20dcdf9197e9945c14858d41c60f11b52b93e5b69e2b63416b874d598d322",
     "NOTICE.md": "sha256:60e9ca2a75e3e7b3115797b5842909bb7a3433216731def3e69b1ed37b4a3d74",
-    "README.md": "sha256:fd4e6a3fe941d59caf0e39525fbc2380a77893bd3724be03b43f6be03df6fcef",
+    "README.md": "sha256:24a2f4b33fac4e1409b7f8dc1ef81ba15dbafa617069a91346fb006586ba5dec",
     "builder.yaml": "sha256:b6daf812e0ac1bcb1d69b3cd1dac96832c7fddb97228c423dbf525f0e8094d4b",
     "dab/DabBackend.csproj":
         "sha256:54a6e45cdde5f7909edfecd0fcfe6bc390ec39b799b3c3f2221375ccefc42b4f",
@@ -43,25 +43,31 @@ export const boardStarter: Readonly<Record<string, string>> = {
         "sha256:6f23ceab7a6aaed4bd6fe1b5ebde57f3f283bae63c6adfe360195cef4afd6ca6",
     "dab/ui/package.json":
         "sha256:146647e384214530f0550e75467dceda3465026454ef161b2633d9824b2a2208",
+    "dab/ui/src/AppDiagnostics.tsx":
+        "sha256:e455a404ded08d9d4f40e833786258406c5c947c7c1addcc119d4a1cca9ab817",
     "dab/ui/src/components/TaskCard.tsx":
         "sha256:e81bd1d4e15ff5c8ecdd39479292023783033d1a25eb4855a99256f4697b5c47",
     "dab/ui/src/components/TaskEditor.tsx":
-        "sha256:e3474622535008db9be75f0606050660b503bf3823a540b6c71944c82974e87a",
+        "sha256:5f48dec62569dacc38ce43e1dcebc442a9eedd82f794e51933ce5b75de8ef3db",
     "dab/ui/src/data/board.ts":
         "sha256:ceb2cf125547dc6df24495dcd463973a2c0a22dee7518091265878e1123fe53d",
+    "dab/ui/src/data/diagnostics.ts":
+        "sha256:2591100382a7abd7648b2088b97d1ab3a6f3f1b5e2f0b5937f16582bb6a255a2",
     "dab/ui/src/data/fixture.ts":
         "sha256:dcd65db0c39e9873edf094859d79730ace121edd3b7cbe99891e1d8bb6fdbe40",
     "dab/ui/src/data/runtime.ts":
         "sha256:17a7c8b1eefc81da5c9a9e73d3abbbc1d43356b12708a3be7c23fc98ba49e0fa",
     "dab/ui/src/data/seed.json":
         "sha256:2bef6b05c9a0400859cc6d9921cbff9be5d67ed18c970ed997ccfc486c77ffab",
+    "dab/ui/src/diagnostics.css":
+        "sha256:325593343e625d1a535e7c3d44185745264d3f99e7753847a652a1f6d71dfe9a",
     "dab/ui/src/env.ts": "sha256:8b04a28f40a29e5c2d3c755d29abbe34cb4f1cce5c1d53d18011bfd7644eb573",
     "dab/ui/src/generated/model.ts":
         "sha256:0e7809d545892982ea8bc2fe44870e717e269093f832d12ab76f6e1bd04c1cc7",
     "dab/ui/src/main.tsx":
-        "sha256:46551ff790a27879f3019bf789264492b3a0f0c90e73e30a36fdeb3389335753",
+        "sha256:dc33ae0cdd6bfde8d47c17327cb858152d5d30424bd6e746d99588ea59e56f08",
     "dab/ui/src/screens/Board.tsx":
-        "sha256:588ea6d0b610fe1db7798e6aada9914cc500ac9683635a77977de6063599d8be",
+        "sha256:289df0734e22a31da5d60c6dce13efdaae62ceee0c82be1970c8b51395d30042",
     "dab/ui/src/screens/Verify.tsx":
         "sha256:849c5ca0c2d50757d3fe8974747b1d8f150210d3ae88e459fb2536084f022b55",
     "dab/ui/src/theme.css":
@@ -95,6 +101,8 @@ export const boardStarter: Readonly<Record<string, string>> = {
         "sha256:23d9639520de6fdfd10cb59dea4d25282297e9690b7e3d7b867d01801927024c",
     "tests/development.test.ts":
         "sha256:2e06ae9e343174485a7ae2cc45d487efa9b6e03476a94e4d5049fc5603542c8d",
+    "tests/diagnostics.test.ts":
+        "sha256:384461d99b0d987ed7b7ee3ecfa3ca81840cf5ff6d1afb3c4ca8ddeee91fc9cd",
     "tests/runtime.test.ts":
         "sha256:dd89bb03fcce3b42ff2c39a4df1f63021f2d585c5e2e1fa8ec51811dd95c971a",
     "tests/sql/database.test.ts":

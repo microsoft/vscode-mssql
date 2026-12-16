@@ -82,3 +82,13 @@ Run the Hub's **Browser release to SQL** check from `hosted/docs/validation.md` 
 | `SQLAPP_RESTORED_FIXTURE`  | The restored Cedar workshop release with its own matching receipt and no later agent request.        |
 
 Each optional test loads the personalized folder, checks the custom field count, recomputes the digest against the simulated receipt, and confirms that Restricted Mode cannot start either development or verification. It never runs exported scripts. Without those environment variables the regular tests use local fixtures only.
+
+## Exercise the project page in Restricted Mode
+
+After building the extension, run the focused smoke test from `extensions/mssql`. It uses a separate VS Code profile with [Workspace Trust](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust) enabled. The test opens its own copy of a project, creates a synthetic local receipt and compares both changed and restored files. Project tasks must stay disabled. The test does not run the project or connect to SQL or Azure.
+
+```sh
+npx playwright test --project=e2e test/e2e/sqlAppBoard.spec.ts
+```
+
+By default this checks a small synthetic board with missing starter files. For an exact match, set `SQLAPP_STARTER_FIXTURE` to the root of a newly extracted, checksum-verified **Starter ZIP** from the corresponding Hub revision. Keep the original folder separate from Playwright's output directory. The test checks each expected hash before copying that file and only modifies the disposable copy.
