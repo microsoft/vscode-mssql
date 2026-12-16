@@ -182,14 +182,85 @@ test("a report replied by Copilot is published, and look-alike comments are igno
     assert.doesNotMatch(calls[2][2].body, /Reporter question|none/);
 });
 
+test("a follow-up Copilot reply after a hint republishes the changed verdict once", async () => {
+    const calls = [];
+    const repo = { full_name: "microsoft/vscode-mssql" };
+    let issueComments = [
+        {
+            user: { login: "github-actions[bot]" },
+            body: "Repro verdict: **blocked**.\n\n<!-- mssql-repro-report pr=42 report=body -->",
+        },
+    ];
+    const api = {
+        async *pages(path) {
+            if (path.startsWith("/issues/42/timeline")) {
+                yield {
+                    event: "copilot_work_started",
+                    performed_via_github_app: { slug: "copilot-swe-agent" },
+                };
+            }
+            if (path.startsWith("/issues/42/comments")) {
+                yield {
+                    id: 9,
+                    user: bot,
+                    body:
+                        "Suggestion tried: Set Encrypt to Optional at run 1 step 03.\n" +
+                        "Evidence: Connected, then the grid copied the header.\nReporter question: none\n" +
+                        "<!-- mssql-repro issue=#11 verdict=reproduced -->",
+                };
+            }
+            if (path.startsWith("/issues/11/comments")) yield* issueComments;
+        },
+        async *timeline() {
+            yield [linked("OPEN")];
+        },
+        async rest(path, method, data) {
+            if (method) calls.push([method, path, data]);
+            return path === "/pulls/42"
+                ? {
+                      number: 42,
+                      node_id: "PR_42",
+                      draft: true,
+                      state: "open",
+                      head: { repo },
+                      base: { repo },
+                      labels: [{ name: "repro:blocked" }],
+                      body: "Evidence: Needs Entra.\nReporter question: none\n<!-- mssql-repro issue=#11 verdict=blocked -->",
+                  }
+                : issue(11, "repro:blocked");
+        },
+    };
+
+    await publishVerdict(api, 42);
+    assert.deepEqual(calls.slice(0, 4), [
+        ["DELETE", "/issues/11/labels/repro:blocked", undefined],
+        ["DELETE", "/issues/42/labels/repro:blocked", undefined],
+        ["POST", "/issues/11/labels", { labels: ["repro:reproduced"] }],
+        ["POST", "/issues/42/labels", { labels: ["repro:reproduced"] }],
+    ]);
+    const { body } = calls[4][2];
+    assert.match(body, /^Updated repro verdict: \*\*reproduced\*\*/);
+    assert.match(body, /Suggestion tried:\n\n {4}Set Encrypt to Optional/);
+    assert.match(body, /report=comment-9 -->$/);
+    assert.equal(calls.length, 5);
+
+    calls.length = 0;
+    issueComments = [{ user: { login: "github-actions[bot]" }, body }];
+    await publishVerdict(api, 42);
+    assert.deepEqual(calls, []);
+});
+
 test("committed screenshots become one gallery comment pinned to the PR head", async () => {
     const calls = [];
     const repo = { full_name: "microsoft/vscode-mssql" };
     const files = [
-        { type: "file", name: "copy-b-attempt-1-passed.png" },
-        { type: "file", name: "copy-a-attempt-2-failed.png" },
+        { type: "file", name: "copy-b-attempt-1-02-end-passed.png" },
+        { type: "file", name: "copy-a-attempt-1-02-Open-grid-failed.png" },
+        { type: "file", name: "copy-a-attempt-1-01-setup-complete.png" },
+        { type: "file", name: "copy-b-attempt-1-01-setup-complete.png" },
         { type: "file", name: "x](https://evil)/.png" },
         { type: "dir", name: "nested.png" },
+        { type: "dir", name: "run-2" },
     ];
     let comments = [];
     const api = {
@@ -208,6 +279,9 @@ test("committed screenshots become one gallery comment pinned to the PR head", a
         async rest(path, method, data) {
             if (method) calls.push([method, path, data]);
             if (path === "/contents/repro-evidence/issue-11?ref=abc1234def") return files;
+            if (path === "/contents/repro-evidence/issue-11/run-2?ref=abc1234def") {
+                return [{ type: "file", name: "copy-a-attempt-1-01-setup-complete.png" }];
+            }
             return path === "/pulls/42"
                 ? {
                       number: 42,
@@ -225,14 +299,24 @@ test("committed screenshots become one gallery comment pinned to the PR head", a
     await publishVerdict(api, 42);
     const [method, path, { body }] = calls[0];
     assert.deepEqual([method, path], ["POST", "/issues/42/comments"]);
+    const shot = (name) =>
+        `https://github.com/microsoft/vscode-mssql/raw/abc1234def/repro-evidence/issue-11/${name}`;
     assert.deepEqual(
         [...body.matchAll(/!\[[^\]]*\]\(([^)]*)\)/g)].map(([, url]) => url),
         [
-            "https://github.com/microsoft/vscode-mssql/raw/abc1234def/repro-evidence/issue-11/copy-a-attempt-2-failed.png",
-            "https://github.com/microsoft/vscode-mssql/raw/abc1234def/repro-evidence/issue-11/copy-b-attempt-1-passed.png",
+            shot("run-2/copy-a-attempt-1-01-setup-complete.png"),
+            shot("copy-a-attempt-1-01-setup-complete.png"),
+            shot("copy-a-attempt-1-02-Open-grid-failed.png"),
+            shot("copy-b-attempt-1-01-setup-complete.png"),
+            shot("copy-b-attempt-1-02-end-passed.png"),
         ],
     );
-    assert.ok(calls.some(([, , data]) => /Screenshots: 2 test attempt/.test(data?.body)));
+    assert.match(body, /<details open><summary>copy-a-attempt-1<\/summary>/);
+    assert.match(body, /<details><summary>copy-b-attempt-1<\/summary>/);
+    assert.match(body, /\*\*02-Open-grid-failed\*\* \(`run 0 · copy-a-attempt-1 · step 02`\)/);
+    assert.match(body, /`run 2 · copy-a-attempt-1 · step 01`/);
+    assert.match(body, /reply with `@copilot`/);
+    assert.ok(calls.some(([, , data]) => /Screenshots: 5 step\(s\)/.test(data?.body)));
 
     calls.length = 0;
     comments = [{ id: 7, user: { login: "github-actions[bot]" }, body }];

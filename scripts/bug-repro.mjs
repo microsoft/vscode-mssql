@@ -171,54 +171,112 @@ async function isCopilotSession(api, number) {
 }
 
 // Comment-reply sessions cannot rewrite the PR body, so Copilot may post the report as a reply.
+// The latest Copilot comment report wins: follow-up sessions, such as one acting on a
+// maintainer's hint, can only reply, not rewrite the PR body.
 async function findReport(api, pr) {
-    if (reportMarker.test(pr.body ?? "")) {
-        return pr.body;
-    }
     let latest;
     for await (const comment of api.pages(`/issues/${pr.number}/comments?`)) {
         if (isCopilot(comment.user) && reportMarker.test(comment.body ?? "")) {
-            latest = comment.body;
+            latest = { id: `comment-${comment.id}`, text: comment.body };
         }
     }
-    return latest;
+    if (latest) {
+        return latest;
+    }
+    return reportMarker.test(pr.body ?? "") ? { id: "body", text: pr.body } : undefined;
 }
 
 const screenshotName = /^[\w.-]{1,200}\.png$/;
-const maxScreenshots = 60;
+const runFolder = /^run-(\d{1,3})$/;
+// GitHub rejects comments over 65,536 characters; leave room for the header and footer.
+const maxGalleryLength = 60000;
 
-// Lists the agent's committed screenshots as data (never executed) and keeps one gallery
-// comment on the PR, pinned to the head commit. Returns the number of screenshots.
-async function publishScreenshots(api, pr, issueNumber) {
-    const folder = `repro-evidence/issue-${issueNumber}`;
-    let entries;
+async function listFolder(api, folder, ref) {
     try {
-        entries = await api.rest(`/contents/${folder}?ref=${pr.head.sha}`);
+        const entries = await api.rest(`/contents/${folder}?ref=${ref}`);
+        return Array.isArray(entries) ? entries : [];
     } catch (error) {
         if (/HTTP 404$/.test(error.message)) {
-            return 0;
+            return [];
         }
         throw error;
     }
-    const names = (Array.isArray(entries) ? entries : [])
+}
+
+const pngs = (entries) =>
+    entries
         .filter((entry) => entry.type === "file" && screenshotName.test(entry.name))
         .map((entry) => entry.name)
         .sort();
-    if (!names.length) {
+
+// Lists the agent's committed screenshots as data (never executed) and keeps one gallery
+// comment on the PR, pinned to the head commit, newest run first. Each screenshot has an ID
+// that a maintainer can quote to Copilot. Returns the number of screenshots.
+async function publishScreenshots(api, pr, issueNumber) {
+    const folder = `repro-evidence/issue-${issueNumber}`;
+    const entries = await listFolder(api, folder, pr.head.sha);
+    const runs = [];
+    for (const entry of entries) {
+        const run = entry.type === "dir" && runFolder.exec(entry.name);
+        if (run) {
+            const names = pngs(await listFolder(api, `${folder}/${entry.name}`, pr.head.sha));
+            runs.push({ run: Number(run[1]), path: `${folder}/${entry.name}`, names });
+        }
+    }
+    runs.sort((a, b) => b.run - a.run);
+    // Screenshots saved directly in the folder, without a run subfolder.
+    runs.push({ run: 0, path: folder, names: pngs(entries) });
+    const total = runs.reduce((sum, { names }) => sum + names.length, 0);
+    if (!total) {
         return 0;
     }
 
-    const raw = `https://github.com/${pr.base.repo.full_name}/raw/${pr.head.sha}/${folder}`;
+    const raw = `https://github.com/${pr.base.repo.full_name}/raw/${pr.head.sha}`;
     const marker = "<!-- mssql-repro-screenshots -->";
+    const attemptOf = (name) =>
+        /^(.*-attempt-\d+)-\d{2,}-/.exec(name)?.[1] ?? name.replace(/\.png$/, "");
+    const needsHelp =
+        /^-\d{2,}-(.*-failed|blocked-.*|end-(failed|timedOut|interrupted|skipped))\.png$/;
+    const sections = [];
+    let length = 0;
+    let shown = 0;
+    gallery: for (const { run, path, names } of runs) {
+        if (!names.length) {
+            continue;
+        }
+        const runLabel = run ? `run ${run}` : "run 0";
+        sections.push(`### ${run ? `Run ${run}` : "Without a run folder"}`);
+        for (const [attempt, steps] of Map.groupBy(names, attemptOf)) {
+            const open = steps.some((name) => needsHelp.test(name.slice(attempt.length)))
+                ? " open"
+                : "";
+            const section = [
+                `<details${open}><summary>${attempt}</summary>`,
+                ...steps.map((name) => {
+                    const step = name.slice(attempt.length + 1, -4) || name;
+                    const id = `${runLabel} · ${attempt} · step ${step.split("-")[0]}`;
+                    return `**${step}** (\`${id}\`)\n\n![${step}](${raw}/${path}/${name})`;
+                }),
+                "</details>",
+            ].join("\n\n");
+            if (length + section.length > maxGalleryLength) {
+                break gallery;
+            }
+            sections.push(section);
+            length += section.length;
+            shown += steps.length;
+        }
+    }
     const body = [
-        `Repro screenshots: ${names.length} test attempt(s) at ${pr.head.sha.slice(0, 7)}, ` +
-            "taken at the end of each attempt.",
-        ...names
-            .slice(0, maxScreenshots)
-            .map((name) => `**${name}**\n\n![${name}](${raw}/${name})`),
-        ...(names.length > maxScreenshots
-            ? [`${names.length - maxScreenshots} more in \`${folder}\`.`]
-            : []),
+        `Repro screenshots: ${total} step(s) at ${pr.head.sha.slice(0, 7)}, newest run first, ` +
+            "grouped by test attempt in step order. Attempts that failed or stopped are expanded.",
+        ...sections,
+        ...(shown < total ? [`${total - shown} more in \`${folder}\`.`] : []),
+        "To help with a blocked or wrong repro, reply with `@copilot`, the screenshot ID and " +
+            "what to try, for example: `@copilot at run 1 · <attempt> · step 03, set Encrypt " +
+            "to Optional in the connection dialog`. Copilot runs the steps again with the " +
+            "suggestion and replies with the result and new screenshots. Copilot only acts on " +
+            "comments from people with write access.",
         marker,
     ].join("\n\n");
 
@@ -231,28 +289,30 @@ async function publishScreenshots(api, pr, issueNumber) {
     await (existing
         ? api.rest(`/issues/comments/${existing.id}`, "PATCH", { body })
         : api.rest(`/issues/${pr.number}/comments`, "POST", { body }));
-    return names.length;
+    return total;
 }
 
 export async function publishVerdict(api, number) {
     const pr = await api.rest(`/pulls/${number}`);
-    const text =
+    const report =
         pr.draft &&
         pr.state === "open" &&
         pr.head?.repo?.full_name === pr.base?.repo?.full_name &&
         (await isCopilotSession(api, number))
             ? await findReport(api, pr)
             : undefined;
-    const report = text && reportMarker.exec(text);
-    if (!report) {
+    const text = report?.text;
+    const match = text && reportMarker.exec(text);
+    if (!match) {
         console.log(`PR #${number} is not an open Copilot draft with a repro verdict.`);
         return;
     }
 
-    const issueNumber = integer(report[1], "report issue number");
-    const verdict = report[2];
+    const issueNumber = integer(match[1], "report issue number");
+    const verdict = match[2];
     const evidence = field(text, "Evidence", 700);
     const question = field(text, "Reporter question", 300);
+    const tried = field(text, "Suggestion tried", 300);
     if (!evidence || !question) {
         throw new Error(`PR #${number} is missing the short evidence or reporter-question line.`);
     }
@@ -261,7 +321,16 @@ export async function publishVerdict(api, number) {
     const prPath = `/issues/${number}`;
     const issue = await api.rest(issuePath);
     const names = labels(issue);
-    if (!isBug(issue, names) || !names.has(requested)) {
+    // The last report published for this PR; markers without report= predate follow-ups.
+    const published = new RegExp(`<!-- mssql-repro-report pr=${number}(?: report=([\\w-]+))? -->$`);
+    let previous;
+    for await (const comment of api.pages(`${issuePath}/comments?`)) {
+        const found = comment.user.login === "github-actions[bot]" && published.exec(comment.body);
+        if (found) {
+            previous = found[1] ?? "body";
+        }
+    }
+    if (!isBug(issue, names) || (!names.has(requested) && previous === undefined)) {
         console.log(`Issue #${issueNumber} is not awaiting a repro verdict.`);
         return;
     }
@@ -276,21 +345,15 @@ export async function publishVerdict(api, number) {
         throw new Error(`Draft PR #${number} is not linked to issue #${issueNumber}.`);
     }
 
-    const marker = `<!-- mssql-repro-report pr=${number} -->`;
-    let reported = false;
-    for await (const comment of api.pages(`${issuePath}/comments?sort=created&direction=desc`)) {
-        if (comment.user.login === "github-actions[bot]" && comment.body.endsWith(marker)) {
-            reported = true;
-            break;
-        }
-    }
-
     const label = `repro:${verdict}`;
     const shots = await publishScreenshots(api, pr, issueNumber);
-    if (!reported) {
+    if (previous !== report.id) {
         for (const old of verdicts) {
-            if (names.has(old)) {
+            if (old !== label && names.has(old)) {
                 await api.rest(`${issuePath}/labels/${old}`, "DELETE");
+            }
+            if (old !== label && pr.labels?.some((existing) => existing.name === old)) {
+                await api.rest(`${prPath}/labels/${old}`, "DELETE");
             }
         }
         await api.rest(`${issuePath}/labels`, "POST", { labels: [label] });
@@ -298,16 +361,20 @@ export async function publishVerdict(api, number) {
         // Quoting as code avoids interpreting any supplied Markdown, mentions or HTML.
         const quote = (text) => `    ${text.replace(/[\r\n]/g, " ")}`;
         const body = [
-            `Repro verdict: **${verdict}**. See [draft PR #${number}](${pr.html_url}).`,
-            ...(shots ? [`Screenshots: ${shots} test attempt(s), shown on the PR.`] : []),
+            `${previous === undefined ? "Repro verdict" : "Updated repro verdict"}: ` +
+                `**${verdict}**. See [draft PR #${number}](${pr.html_url}).`,
+            ...(shots ? [`Screenshots: ${shots} step(s), shown on the PR.`] : []),
+            ...(tried && !/^none\.?$/i.test(tried) ? ["Suggestion tried:", quote(tried)] : []),
             quote(evidence),
             ...(/^none\.?$/i.test(question) ? [] : [quote(question)]),
-            marker,
+            `<!-- mssql-repro-report pr=${number} report=${report.id} -->`,
         ].join("\n\n");
         await api.rest(`${issuePath}/comments`, "POST", { body });
     }
-    await api.rest(`${issuePath}/labels/${requested}`, "DELETE");
-    console.log(`Published ${verdict} for #${issueNumber} from PR #${number}.`);
+    if (names.has(requested)) {
+        await api.rest(`${issuePath}/labels/${requested}`, "DELETE");
+    }
+    console.log(`Published ${verdict} for #${issueNumber} from PR #${number} (${report.id}).`);
 }
 
 // Fallback for repositories whose Actions policy blocks pull_request_target.

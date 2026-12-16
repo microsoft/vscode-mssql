@@ -34,12 +34,32 @@ required** until a maintainer approves them. Either way, the hourly sweep still 
 verdicts without a policy change or approval. The workflow never checks out or runs PR code,
 so allowing the event or approving the run is optional, not a security requirement.
 
-Repro runs set `E2E_REPRO_SCREENSHOT_DIR`, which makes the shared smoke-test lifecycle save a
-PNG at the end of every test attempt, including passing attempts and retries. Copilot commits
-them to `repro-evidence/issue-<N>/` on its branch, the only upload channel available in an
-agent session. The report job reads that folder as data through the contents API at the PR
-head and keeps one gallery comment on the PR, with images pinned to that commit. A fix built
-on a `reproduced` PR must drop the evidence commit before merging.
+Repro runs set `E2E_REPRO_SCREENSHOT_DIR`. The shared smoke-test lifecycle then saves
+numbered screenshots of every test attempt, including passing attempts and retries. It saves
+one after VS Code launches and the spec's setup finishes (or the screen where setup failed),
+one after each `reproStep(...)`, and one at the end. When a step fails, its screenshot shows
+the screen at that moment. When the agent hits a prerequisite it can't provide, it scripts the
+steps up to that point and calls `reproBlocked(page, reason)`. That captures the screen and
+marks the test fixme, so a person can pick up from the last screenshot. Copilot commits the
+screenshots to `repro-evidence/issue-<N>/run-<K>/` on its branch, one folder per agent
+session. That's the only upload channel available in an agent session. The report job reads
+those folders as data through the contents API at the PR head. It keeps one gallery comment on
+the PR, newest run first, grouped by attempt in step order and pinned to that commit. Attempts
+that failed, timed out or stopped are expanded. A fix built on a `reproduced` PR must drop the
+evidence commits before merging.
+
+## Helping a blocked repro
+
+Each screenshot in the gallery has an ID such as `run 1 · <attempt> · step 03`. A maintainer
+can reply on the PR with `@copilot`, that ID and what to try, for example
+`@copilot at run 1 · <attempt> · step 03, set Encrypt to Optional in the connection dialog`.
+Copilot only acts on `@copilot` comments from people with write access. It reruns the steps
+with the hint in a new `run-<K>` folder and replies with what it tried, the resulting
+screenshots and a complete report with `Suggestion tried:` filled in. The report job publishes
+that reply on the next hourly sweep (or right away when you approve the `issue_comment` run, or
+by dispatch with `report_pr`). If the verdict changed, it moves the `repro:*` labels on the
+issue and PR, and posts an "Updated repro verdict" comment on the issue. It posts once per
+report, so republishing the same reply is a no-op.
 
 ## One-time setup
 

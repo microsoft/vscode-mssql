@@ -13,7 +13,49 @@ import {
     VsCodeAppHandle,
 } from "./launchVscodeWithMsSqlExt";
 import { FailureArtifactRecorder } from "./failureArtifacts";
-import { screenshotForRepro, screenshotOnFailure } from "./screenshotUtils";
+import { screenshotForRepro, screenshotOnFailure, screenshotReproStep } from "./screenshotUtils";
+
+/**
+ * Runs one user-visible step of a bug reproduction as a Playwright step and, when
+ * E2E_REPRO_SCREENSHOT_DIR is set, saves a screenshot after it, or at the point it failed.
+ */
+export async function reproStep<T>(page: Page, title: string, body: () => Promise<T>): Promise<T> {
+    return test.step(title, async () => {
+        try {
+            const result = await body();
+            await screenshotReproStep(page, test.info(), title);
+            return result;
+        } catch (error) {
+            await screenshotReproStep(page, test.info(), `${title} failed`);
+            throw error;
+        }
+    });
+}
+
+/**
+ * Stops a reproduction at a missing prerequisite, such as an Entra MFA account, after capturing
+ * the screen that shows it. The test is reported as fixme, not as a product failure.
+ */
+export async function reproBlocked(page: Page, reason: string): Promise<never> {
+    await screenshotReproStep(page, test.info(), `blocked ${reason}`);
+    test.fixme(true, reason);
+    throw new Error(reason);
+}
+
+/** Captures the launched and staged UI, or the screen where setup failed. */
+async function runReproSetup(
+    context: VsCodeLaunchContext,
+    testInfo: TestInfo,
+    setup: () => Promise<void>,
+): Promise<void> {
+    try {
+        await setup();
+        await screenshotReproStep(context.page, testInfo, "setup complete");
+    } catch (error) {
+        await screenshotReproStep(context.page, testInfo, "setup failed");
+        throw error;
+    }
+}
 
 /** Budget for launching VS Code and staging a query; see the beforeAll hook below. */
 const STAGING_TIMEOUT_MS = 5 * 60 * 1000;
@@ -56,7 +98,7 @@ export function useSharedVsCodeLifecycle(
         return context;
     };
 
-    test.beforeAll(async () => {
+    test.beforeAll(async ({}, testInfo) => {
         // A hook's timeout defaults to the project's per-test timeout, which is sized for a single
         // grid interaction. This one launches VS Code and then stages a query, and
         // executeQueryAndWait alone allows two minutes -- so without its own budget the hook dies
@@ -65,7 +107,10 @@ export function useSharedVsCodeLifecycle(
         // every ordinary test from failing fast.
         test.setTimeout(STAGING_TIMEOUT_MS);
         context = await launchVsCodeWithMssqlExtension(hooks.launchOptions);
-        await hooks.afterLaunch?.(context);
+        const launched = context;
+        await runReproSetup(launched, testInfo, async () => {
+            await hooks.afterLaunch?.(launched);
+        });
     });
 
     test.beforeEach(async ({}, testInfo) => {
@@ -119,7 +164,10 @@ export function usePerTestVsCodeLifecycle(
         context = await launchVsCodeWithMssqlExtension(hooks.launchOptions);
         // Started before afterLaunch so the clip and trace also cover any per-test setup.
         recorder = await FailureArtifactRecorder.start(context.electronApp, context.page, testInfo);
-        await hooks.afterLaunch?.(context);
+        const launched = context;
+        await runReproSetup(launched, testInfo, async () => {
+            await hooks.afterLaunch?.(launched);
+        });
     });
 
     test.afterEach(async ({}, testInfo) => {

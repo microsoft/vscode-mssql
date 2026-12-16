@@ -54,6 +54,7 @@ flaky tiers as separate jobs; run it from the Actions tab to start one on demand
 `ENABLE_ELECTRON_TRACING=true` keeps its trace. Both are on in CI, and passing attempts keep
 neither.
 
-`E2E_REPRO_SCREENSHOT_DIR=<absolute path>` saves a PNG at the end of every test attempt,
-including passing attempts and retries, for
+`E2E_REPRO_SCREENSHOT_DIR=<absolute path>` saves numbered screenshots of every test attempt,
+including passing attempts and retries: after setup, after each `reproStep(...)` (or where it
+failed), at `reproBlocked(...)`, and at the end. It's used for
 [automated bug reproduction](../../../../docs/bug-repro-automation.md).
