@@ -8546,7 +8546,7 @@
         <Str Cat="Text">
           <Val><![CDATA[SQL Server does not support Windows containers. Please switch to Linux containers in Docker Desktop settings.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[SQL Server unterstützt keine Windows-Container. Wechseln Sie in den Einstellungen für den Docker-Desktop zu Linux-Containern.]]></Val>
+            <Val><![CDATA[SQL Server unterstützt keine Windows-Container. Wechseln Sie in den Docker Desktop-Einstellungen zu Linux-Containern.]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
@@ -23645,7 +23645,7 @@
         <Str Cat="Text">
           <Val><![CDATA[We can't find where Docker Desktop is located on your machine. Please manually start Docker Desktop and try again.]]></Val>
           <Tgt Cat="Text" Stat="Loc" Orig="New">
-            <Val><![CDATA[Wir können nicht ermitteln, wo sich Docker-Desktop auf Ihrem Computer befindet. Starten Sie Docker-Desktop manuell, und versuchen Sie es erneut.]]></Val>
+            <Val><![CDATA[Es konnte nicht ermittelt werden, wo sich Docker Desktop auf Ihrem Computer befindet. Starten Sie Docker Desktop manuell, und versuchen Sie es erneut.]]></Val>
           </Tgt>
         </Str>
         <Disp Icon="Str" />
