@@ -17,7 +17,15 @@ import { ConnectionProfile } from "../../src/models/connectionProfile";
 import { ObjectManagementService } from "../../src/services/objectManagementService";
 import { FileBrowserService } from "../../src/services/fileBrowserService";
 import { AzureBlobService } from "../../src/services/azureBlobService";
-import { RestoreDatabaseViewModel } from "../../src/sharedInterfaces/restore";
+import {
+    RestoreDatabaseFormState,
+    RestoreDatabaseReducers,
+    RestoreDatabaseViewModel,
+    RestorePlanResponse,
+} from "../../src/sharedInterfaces/restore";
+import { DisasterRecoveryType } from "../../src/sharedInterfaces/objectManagement";
+import { MediaDeviceType } from "../../src/sharedInterfaces/backup";
+import * as azureSettings from "../../src/azure/providerSettings";
 import { ApiStatus } from "../../src/sharedInterfaces/webview";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
 import * as LocConstants from "../../src/constants/locConstants";
@@ -198,5 +206,153 @@ suite("RestoreDatabaseWebviewController", () => {
                 includeErrorMessage: false,
             }),
         );
+    });
+
+    suite("restore plan from URL", () => {
+        const blobName = "TestDb.bak";
+        const blobUrl = `https://teststorage.blob.core.windows.net/backups/${blobName}`;
+
+        function planResponse(sessionId: string): RestorePlanResponse {
+            const detail = {
+                currentValue: "TestDb",
+                defaultValue: "TestDb",
+                isReadOnly: false,
+                isVisible: true,
+                errorMessage: "",
+            };
+            return {
+                sessionId,
+                canRestore: true,
+                errorMessage: "",
+                backupSetsToRestore: [],
+                dbFiles: [],
+                databaseNamesFromBackupSets: ["TestDb"],
+                planDetails: {
+                    sourceDatabaseName: { ...detail, name: "sourceDatabaseName" },
+                    targetDatabaseName: { ...detail, name: "targetDatabaseName" },
+                },
+            } as RestorePlanResponse;
+        }
+
+        async function flushPromises(): Promise<void> {
+            for (let i = 0; i < 10; i++) {
+                await new Promise((resolve) => setImmediate(resolve));
+            }
+        }
+
+        function reducer(name: keyof RestoreDatabaseReducers<RestoreDatabaseFormState>) {
+            return controller["_reducerHandlers"].get(name);
+        }
+
+        /**
+         * Opens the dialog, then sets it up as if the user had already restored from URL once:
+         * every Azure component and the blob list are loaded and a blob is selected.
+         */
+        async function openWithLoadedUrlSelection(): Promise<void> {
+            connectionManager.getServerInfo.returns(serverInfo(DatabaseEngineEdition.Standard));
+            service.getRestoreConfigInfo.resolves({
+                configInfo: {
+                    defaultBackupFolder: "C:\\Backups",
+                    dataFileFolder: "C:\\Data",
+                    logFileFolder: "C:\\Logs",
+                    sourceDatabaseNamesWithBackupSets: ["TestDb"],
+                },
+                errorMessage: "",
+            });
+            connectionManager.listDatabases.resolves(["TestDb"]);
+            service.getRestorePlan.resolves(planResponse("initial-plan"));
+            sandbox.stub(azureSettings, "getCloudProviderSettings").returns({
+                settings: {
+                    azureStorageResource: { endpoint: "https://blob.core.windows.net/" },
+                },
+            } as ReturnType<typeof azureSettings.getCloudProviderSettings>);
+
+            await controller.initialize();
+            await flushPromises();
+
+            const model = viewModel();
+            for (const component of Object.keys(model.azureComponentStatuses)) {
+                model.azureComponentStatuses[component] = ApiStatus.Loaded;
+            }
+            model.storageAccounts = [
+                { id: "sa1", name: "teststorage" },
+            ] as RestoreDatabaseViewModel["storageAccounts"];
+            model.blobContainers = [
+                { id: "bc1", name: "backups" },
+            ] as RestoreDatabaseViewModel["blobContainers"];
+            controller.state.formState.storageAccountId = "sa1";
+            controller.state.formState.blobContainerId = "bc1";
+            controller.state.formState.blob = blobName;
+            model.restorePlanStatus = ApiStatus.Loaded;
+            service.getRestorePlan.resetHistory();
+        }
+
+        test("keeps the restore plan when an Azure component that is already loaded is requested again", async () => {
+            await openWithLoadedUrlSelection();
+            viewModel().type = DisasterRecoveryType.Url;
+
+            // The webview asks for the account component every time the user picks URL.
+            await reducer("loadAzureComponent")(controller.state, { componentName: "accountId" });
+            await flushPromises();
+
+            expect(viewModel().restorePlanStatus).to.equal(ApiStatus.Loaded);
+            expect(service.getRestorePlan).not.to.have.been.called;
+        });
+
+        test("requests the plan for the selected blob when switching back to URL", async () => {
+            await openWithLoadedUrlSelection();
+            const urlPlan = planResponse("url-plan");
+            service.getRestorePlan.resolves(urlPlan);
+
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.Url });
+            await reducer("loadAzureComponent")(controller.state, { componentName: "accountId" });
+            await flushPromises();
+
+            expect(service.getRestorePlan).to.have.been.calledOnceWith(
+                sinon.match({
+                    deviceType: MediaDeviceType.Url,
+                    backupFilePaths: blobUrl,
+                    readHeaderFromMedia: true,
+                }),
+            );
+            expect(viewModel().restorePlanStatus).to.equal(ApiStatus.Loaded);
+            expect(viewModel().restorePlan).to.equal(urlPlan);
+        });
+
+        test("does not request a plan when switching to URL before a blob is selected", async () => {
+            await openWithLoadedUrlSelection();
+            controller.state.formState.blob = "";
+
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.Url });
+            await flushPromises();
+
+            expect(service.getRestorePlan).not.to.have.been.called;
+        });
+
+        test("keeps the newest plan when an older plan request finishes last", async () => {
+            await openWithLoadedUrlSelection();
+            const databasePlan = planResponse("database-plan");
+            const urlPlan = planResponse("url-plan");
+            let finishDatabasePlan: (plan: RestorePlanResponse) => void;
+            service.getRestorePlan.onFirstCall().returns(
+                new Promise((resolve) => {
+                    finishDatabasePlan = resolve;
+                }),
+            );
+            service.getRestorePlan.onSecondCall().resolves(urlPlan);
+
+            // Switch to Database (starts a plan) and straight back to URL (starts another).
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.Database });
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.Url });
+            await flushPromises();
+            expect(service.getRestorePlan).to.have.been.calledTwice;
+            expect(viewModel().restorePlan).to.equal(urlPlan);
+
+            finishDatabasePlan(databasePlan);
+            await flushPromises();
+
+            expect(viewModel().restorePlanStatus).to.equal(ApiStatus.Loaded);
+            expect(viewModel().restorePlan).to.equal(urlPlan);
+        });
     });
 });

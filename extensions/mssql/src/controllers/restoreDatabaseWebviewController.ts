@@ -65,6 +65,11 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
     RestoreDatabaseReducers<RestoreDatabaseFormState>
 > {
     public readonly RESTORE_DATABASE_TASK_NAME = "Restore Database";
+    /**
+     * Increases with every restore plan request, so that a slower, older request
+     * cannot overwrite the plan of a newer one (for example after switching the restore type).
+     */
+    private _latestRestorePlanRequestId = 0;
     constructor(
         context: vscode.ExtensionContext,
         objectManagementService: ObjectManagementService,
@@ -253,7 +258,14 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
 
         this.registerReducer("loadAzureComponent", async (state, payload) => {
             const restoreViewModel = this.restoreViewModel(state);
-            if (restoreViewModel.restorePlanStatus !== ApiStatus.Loading) {
+            // Only clear the restore plan when this component actually loads. Loading any
+            // component also reloads the blob component, which requests a new plan. A component
+            // that is already loaded is a no-op, so clearing the plan here would leave the
+            // restore plan spinner showing with no request to end it.
+            const componentWillLoad =
+                restoreViewModel.azureComponentStatuses[payload.componentName] ===
+                ApiStatus.NotStarted;
+            if (componentWillLoad && restoreViewModel.restorePlanStatus !== ApiStatus.Loading) {
                 (state.viewModel.model as RestoreDatabaseViewModel).restorePlanStatus =
                     ApiStatus.NotStarted;
             }
@@ -290,6 +302,14 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
             }
             if (payload.type === DisasterRecoveryType.Database) {
                 void this.getRestorePlan(false, this.updateViewModel(restoreViewModel, state));
+            } else if (
+                payload.type === DisasterRecoveryType.Url &&
+                restoreViewModel.azureComponentStatuses["blob"] === ApiStatus.Loaded &&
+                state.formState.blob
+            ) {
+                // Switching back to URL after the blob list has loaded doesn't reload any
+                // Azure component, so request the plan for the selected blob here.
+                void this.getRestorePlan(true, this.updateViewModel(restoreViewModel, state));
             }
             // reset error message on type change
             restoreViewModel.errorMessage = undefined;
@@ -758,6 +778,7 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
         }
         restoreViewModel.restorePlanStatus = ApiStatus.Loading;
         this.updateViewModel(restoreViewModel, state);
+        const requestId = ++this._latestRestorePlanRequestId;
 
         let plan: RestorePlanResponse;
         let params: RestoreParams;
@@ -766,6 +787,10 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
             plan = await this.objectManagementService.getRestorePlan(params);
             state.errorMessage = undefined;
         } catch (error) {
+            if (requestId !== this._latestRestorePlanRequestId) {
+                // A newer request owns the restore plan state now.
+                return this.state;
+            }
             restoreViewModel.restorePlanStatus = ApiStatus.Error;
             restoreViewModel.restorePlan = undefined;
             restoreViewModel.errorMessage = getErrorMessage(error);
@@ -778,6 +803,10 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
             });
 
             return this.updateViewModel(restoreViewModel, state);
+        }
+        if (requestId !== this._latestRestorePlanRequestId) {
+            // A newer request owns the restore plan state now.
+            return this.state;
         }
         restoreViewModel.cachedRestorePlanParams = params;
         restoreViewModel.restorePlan = plan;

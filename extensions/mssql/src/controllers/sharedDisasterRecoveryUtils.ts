@@ -450,7 +450,9 @@ export async function createSasKey(
     let sasKeyResult;
     try {
         sasKeyResult = await VsCodeAzureHelper.getStorageAccountKeys(subscription, storageAccount);
-        void azureBlobService.createSas(
+        // Wait for the SAS credential to exist on the server before the caller sends the
+        // backup or restore request that reads from the URL.
+        await azureBlobService.createSas(
             ownerUri,
             viewModel.url,
             sasKeyResult.keys[0].value,
