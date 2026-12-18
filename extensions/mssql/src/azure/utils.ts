@@ -3,9 +3,10 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ResourceManagementClient } from "@azure/arm-resources";
-import { SqlManagementClient } from "@azure/arm-sql";
-import { SubscriptionClient } from "@azure/arm-subscriptions";
+import type { ResourceManagementClient } from "@azure/arm-resources";
+import type { SqlManagementClient } from "@azure/arm-sql";
+import type { SubscriptionClient } from "@azure/arm-subscriptions";
+import { getAzureSdk } from "./azureSdkLoader";
 import { PagedAsyncIterableIterator } from "@azure/core-paging";
 import * as path from "path";
 import * as os from "os";
@@ -42,6 +43,7 @@ export async function getAllValues<T, TResult>(
 
 export type SubscriptionClientFactory = (token: IToken) => SubscriptionClient;
 export function defaultSubscriptionClientFactory(token: IToken): SubscriptionClient {
+    const { SubscriptionClient } = getAzureSdk();
     return new SubscriptionClient(new TokenCredentialWrapper(token));
 }
 
@@ -53,6 +55,7 @@ export function defaultResourceManagementClientFactory(
     token: IToken,
     subscriptionId: string,
 ): ResourceManagementClient {
+    const { ResourceManagementClient } = getAzureSdk();
     return new ResourceManagementClient(new TokenCredentialWrapper(token), subscriptionId);
 }
 
@@ -64,6 +67,7 @@ export function defaultSqlManagementClientFactory(
     token: IToken,
     subscriptionId: string,
 ): SqlManagementClient {
+    const { SqlManagementClient } = getAzureSdk();
     return new SqlManagementClient(new TokenCredentialWrapper(token), subscriptionId);
 }
 

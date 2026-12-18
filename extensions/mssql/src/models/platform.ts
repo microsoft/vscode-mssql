@@ -243,6 +243,12 @@ export class PlatformInformation {
     }
 
     private static async getUnixArchitecture(): Promise<string | undefined> {
+        if (typeof os.machine === "function") {
+            const machine = os.machine();
+            if (machine) {
+                return machine;
+            }
+        }
         const arch = await PlatformInformation.execChildProcess("uname -m");
         return arch?.trim() ?? undefined;
     }

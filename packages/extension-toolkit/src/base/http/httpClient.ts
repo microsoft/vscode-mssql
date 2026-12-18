@@ -7,7 +7,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as https from "https";
 import { Readable } from "stream";
-import axios, { AxiosRequestConfig, AxiosResponse } from "axios";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import * as tunnel from "tunnel";
 import { getErrorMessage } from "../common";
 import { ProxyMessages } from "../localization";
@@ -323,7 +323,7 @@ export class HttpClient {
         requestUrl: string,
         config: AxiosRequestConfig,
     ): Promise<AxiosResponse<TResponse>> {
-        return axios.request<TResponse>({ ...config, url: requestUrl });
+        return loadAxios().request<TResponse>({ ...config, url: requestUrl });
     }
 
     /**
@@ -524,6 +524,17 @@ export class HttpClient {
         const value = typeof header === "number" ? header : Number.parseInt(`${header}`, 10);
         return Number.isFinite(value) && value > 0 ? value : undefined;
     }
+}
+
+/**
+ * Loads axios on the first request rather than when this module loads. Extensions import this
+ * module through the toolkit's index, so a top-level import would run axios and its dependencies
+ * (form-data, mime-db, follow-redirects) during every activation, whether or not a request is
+ * ever sent. Bundlers keep the code in the bundle but only run it on this first call.
+ */
+function loadAxios(): typeof import("axios").default {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require("axios") as typeof import("axios")).default;
 }
 
 function toHttpResponse<TResponse>(response: AxiosResponse<TResponse>): IHttpResponse<TResponse> {

@@ -28,7 +28,7 @@
 import * as fsPromises from "fs/promises";
 import * as os from "os";
 import * as path from "path";
-import { DOMParser } from "@xmldom/xmldom";
+import { createDomParser } from "../utils/xmlParser";
 import { VscodeHttpClient } from "extension-toolkit/vscode";
 import { ILogger } from "../sharedInterfaces/logger";
 import { Dab } from "../sharedInterfaces/dab";
@@ -87,7 +87,7 @@ export function getNuGetConfigPaths(): string[] {
 export function parseNuGetConfig(xml: string): NuGetConfigContents {
     // NuGet writes these files as UTF-8 with a BOM, which an XML parser
     // rejects as content before the declaration.
-    const document = new DOMParser().parseFromString(stripByteOrderMark(xml), "text/xml");
+    const document = createDomParser().parseFromString(stripByteOrderMark(xml), "text/xml");
     const readSection = (sectionName: string) => {
         const section = document.getElementsByTagName(sectionName)[0];
         if (!section) {

@@ -34,7 +34,7 @@ import {
 import { ILogger } from "../sharedInterfaces/logger";
 import logger from "../models/logger";
 import { groupQuickPickItems, MssqlQuickPickItem } from "../utils/quickpickHelpers";
-import {
+import type {
     AlwaysEncryptedEnclaveType,
     Database,
     FirewallRule,
@@ -46,22 +46,17 @@ import {
     SqlManagementClient,
     TrackedResource,
 } from "@azure/arm-sql";
-import { PagedAsyncIterableIterator } from "@azure/core-paging";
-import {
+import type { PagedAsyncIterableIterator } from "@azure/core-paging";
+import type {
     BlobContainer,
     StorageAccount,
     StorageAccountsListKeysResponse,
     StorageManagementClient,
 } from "@azure/arm-storage";
-import { ResourceManagementClient, ResourceGroup } from "@azure/arm-resources";
-import { SubscriptionClient } from "@azure/arm-subscriptions";
-import {
-    BlobServiceClient,
-    ContainerClient,
-    BlobItem,
-    StorageSharedKeyCredential,
-} from "@azure/storage-blob";
-import { MaintenanceManagementClient, MaintenanceConfiguration } from "@azure/arm-maintenance";
+import type { ResourceGroup } from "@azure/arm-resources";
+import type { BlobServiceClient, ContainerClient, BlobItem } from "@azure/storage-blob";
+import type { MaintenanceConfiguration } from "@azure/arm-maintenance";
+import { getAzureSdk } from "../azure/azureSdkLoader";
 import {
     acquireTokenFromVscodeAccountForResource,
     getCloudResourceEndpoint,
@@ -338,7 +333,7 @@ export class VsCodeAzureHelper {
         subscription: AzureSubscription,
     ): Promise<string[]> {
         try {
-            const client = new ResourceManagementClient(
+            const client = new (getAzureSdk().ResourceManagementClient)(
                 subscription.credential,
                 subscription.subscriptionId,
                 {
@@ -364,7 +359,7 @@ export class VsCodeAzureHelper {
         subscription: AzureSubscription,
     ): Promise<string> {
         try {
-            const client = new ResourceManagementClient(
+            const client = new (getAzureSdk().ResourceManagementClient)(
                 subscription.credential,
                 subscription.subscriptionId,
                 {
@@ -389,7 +384,7 @@ export class VsCodeAzureHelper {
         subscription: AzureSubscription,
     ): Promise<{ name: string; displayName: string }[]> {
         try {
-            const client = new SubscriptionClient(subscription.credential, {
+            const client = new (getAzureSdk().SubscriptionClient)(subscription.credential, {
                 endpoint: getCloudProviderSettings().settings.armResource.endpoint,
             });
             const locations = await listAllIterator(
@@ -420,7 +415,7 @@ export class VsCodeAzureHelper {
         location: string,
         tags?: Record<string, string>,
     ): Promise<ResourceGroup> {
-        const client = new ResourceManagementClient(
+        const client = new (getAzureSdk().ResourceManagementClient)(
             subscription.credential,
             subscription.subscriptionId,
             {
@@ -441,7 +436,7 @@ export class VsCodeAzureHelper {
         resourceGroupName: string,
     ): Promise<Server[]> {
         try {
-            const sql = new SqlManagementClient(
+            const sql = new (getAzureSdk().SqlManagementClient)(
                 subscription.credential,
                 subscription.subscriptionId,
                 {
@@ -516,7 +511,7 @@ export class VsCodeAzureHelper {
                 return "UnableToCheck";
             }
 
-            const sql = new SqlManagementClient(
+            const sql = new (getAzureSdk().SqlManagementClient)(
                 subscription.credential,
                 subscription.subscriptionId,
                 {
@@ -601,7 +596,7 @@ export class VsCodeAzureHelper {
 
             for (const subscription of subscriptions) {
                 try {
-                    const sql = new SqlManagementClient(
+                    const sql = new (getAzureSdk().SqlManagementClient)(
                         subscription.credential,
                         subscription.subscriptionId,
                         {
@@ -680,9 +675,13 @@ export class VsCodeAzureHelper {
         databaseName: string,
         abortSignal?: AbortSignal,
     ): Promise<Server> {
-        const sql = new SqlManagementClient(subscription.credential, subscription.subscriptionId, {
-            endpoint: getCloudProviderSettings().settings.armResource.endpoint,
-        });
+        const sql = new (getAzureSdk().SqlManagementClient)(
+            subscription.credential,
+            subscription.subscriptionId,
+            {
+                endpoint: getCloudProviderSettings().settings.armResource.endpoint,
+            },
+        );
         const server = await sql.servers.get(resourceGroupName, serverName, { abortSignal });
         try {
             await sql.databases.get(resourceGroupName, serverName, databaseName, { abortSignal });
@@ -723,9 +722,13 @@ export class VsCodeAzureHelper {
         },
         operationOptions?: { requireNew?: boolean; abortSignal?: AbortSignal },
     ): Promise<Database> {
-        const sql = new SqlManagementClient(subscription.credential, subscription.subscriptionId, {
-            endpoint: getCloudProviderSettings().settings.armResource.endpoint,
-        });
+        const sql = new (getAzureSdk().SqlManagementClient)(
+            subscription.credential,
+            subscription.subscriptionId,
+            {
+                endpoint: getCloudProviderSettings().settings.armResource.endpoint,
+            },
+        );
 
         const server = operationOptions?.requireNew
             ? await VsCodeAzureHelper.validateNewAzureSqlDatabase(
@@ -785,9 +788,13 @@ export class VsCodeAzureHelper {
             };
         },
     ): Promise<Server> {
-        const sql = new SqlManagementClient(subscription.credential, subscription.subscriptionId, {
-            endpoint: getCloudProviderSettings().settings.armResource.endpoint,
-        });
+        const sql = new (getAzureSdk().SqlManagementClient)(
+            subscription.credential,
+            subscription.subscriptionId,
+            {
+                endpoint: getCloudProviderSettings().settings.armResource.endpoint,
+            },
+        );
 
         const serverParams: Server = { location };
 
@@ -828,9 +835,13 @@ export class VsCodeAzureHelper {
         startIpAddress: string,
         endIpAddress: string,
     ): Promise<FirewallRule> {
-        const sql = new SqlManagementClient(subscription.credential, subscription.subscriptionId, {
-            endpoint: getCloudProviderSettings().settings.armResource.endpoint,
-        });
+        const sql = new (getAzureSdk().SqlManagementClient)(
+            subscription.credential,
+            subscription.subscriptionId,
+            {
+                endpoint: getCloudProviderSettings().settings.armResource.endpoint,
+            },
+        );
 
         return sql.firewallRules.createOrUpdate(resourceGroupName, serverName, ruleName, {
             startIpAddress,
@@ -856,7 +867,7 @@ export class VsCodeAzureHelper {
         servers: TServer[];
         databases: (TDatabase & { server: string })[];
     }> {
-        const sql = new SqlManagementClient(sub.credential, sub.subscriptionId, {
+        const sql = new (getAzureSdk().SqlManagementClient)(sub.credential, sub.subscriptionId, {
             endpoint: getCloudProviderSettings().settings.armResource.endpoint,
         });
 
@@ -931,7 +942,7 @@ export class VsCodeAzureHelper {
         try {
             const storage =
                 storageClient ??
-                new StorageManagementClient(sub.credential, sub.subscriptionId, {
+                new (getAzureSdk().StorageManagementClient)(sub.credential, sub.subscriptionId, {
                     endpoint: getCloudProviderSettings().settings.armResource.endpoint,
                 });
 
@@ -960,7 +971,7 @@ export class VsCodeAzureHelper {
         try {
             const storage =
                 storageClient ??
-                new StorageManagementClient(sub.credential, sub.subscriptionId, {
+                new (getAzureSdk().StorageManagementClient)(sub.credential, sub.subscriptionId, {
                     endpoint: getCloudProviderSettings().settings.armResource.endpoint,
                 });
 
@@ -1014,10 +1025,14 @@ export class VsCodeAzureHelper {
             const blobEndpoint = `${https}${accountName}.${cloudEndpoint}`;
 
             // Create shared key credential
-            const credential = new StorageSharedKeyCredential(accountName, accountKey);
+            const credential = new (getAzureSdk().StorageSharedKeyCredential)(
+                accountName,
+                accountKey,
+            );
 
             // Create blob service client using key-based auth
-            const blobServiceClient = blobClient ?? new BlobServiceClient(blobEndpoint, credential);
+            const blobServiceClient =
+                blobClient ?? new (getAzureSdk().BlobServiceClient)(blobEndpoint, credential);
 
             const containerClient: ContainerClient = blobServiceClient.getContainerClient(
                 container.name,
@@ -1039,7 +1054,7 @@ export class VsCodeAzureHelper {
     public static async fetchPublicMaintenanceConfigurations(
         subscription: AzureSubscription,
     ): Promise<MaintenanceConfiguration[]> {
-        const client = new MaintenanceManagementClient(
+        const client = new (getAzureSdk().MaintenanceManagementClient)(
             subscription.credential,
             subscription.subscriptionId,
             {
@@ -1064,7 +1079,7 @@ export class VsCodeAzureHelper {
         try {
             const storage =
                 storageClient ??
-                new StorageManagementClient(sub.credential, sub.subscriptionId, {
+                new (getAzureSdk().StorageManagementClient)(sub.credential, sub.subscriptionId, {
                     endpoint: getCloudProviderSettings().settings.armResource.endpoint,
                 });
 

@@ -1,3 +1,4 @@
 path_classifiers:
   library:
     - "dist/extension.js"
+    - "dist/main.js"

@@ -8,6 +8,7 @@ import sinonChai from "sinon-chai";
 import * as chai from "chai";
 import { expect } from "chai";
 import * as vscode from "vscode";
+import { LanguageClient } from "vscode-languageclient/node";
 import * as Constants from "../../src/constants/constants";
 import {
     Common as CommonLoc,
@@ -25,8 +26,9 @@ import { PlatformInformation, Runtime } from "../../src/models/platform";
 import StatusView from "../../src/views/statusView";
 import * as LanguageServiceContracts from "../../src/models/contracts/languageService";
 import { Logger } from "../../src/models/logger";
+import * as Utils from "../../src/models/utils";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
-import { stubMessageBoxes, stubTelemetry, stubVscodeEnv } from "./utils";
+import { stubExtensionContext, stubMessageBoxes, stubTelemetry, stubVscodeEnv } from "./utils";
 
 chai.use(sinonChai);
 
@@ -286,6 +288,200 @@ suite("Service Client tests", () => {
     }
 
     suite("initializeForPlatform", () => {
+        function setupServiceStartup() {
+            const context = stubExtensionContext(sandbox);
+            const platform = new PlatformInformation("win32", "x86_64");
+            testServiceProvider.tryGetServerInstallFolder.resolves("installed");
+            testServiceProvider.tryGetExecutablePathInFolder.resolves("service.exe");
+            sandbox.stub(Utils, "getCommonLaunchArgsAndCleanupOldLogFiles").returns([]);
+            return {
+                context,
+                start: sandbox.stub(LanguageClient.prototype, "start"),
+                initialize: () => createServiceClient().initializeForPlatform(platform, context),
+            };
+        }
+
+        test("starts both services before either finishes and waits for both", async () => {
+            const { start, initialize } = setupServiceStartup();
+            let pending = 0;
+            let peak = 0;
+            start.callsFake(async () => {
+                peak = Math.max(peak, ++pending);
+                await new Promise<void>((resolve) => setImmediate(resolve));
+                pending--;
+            });
+
+            await initialize();
+
+            expect(peak).to.equal(2);
+            expect(pending).to.equal(0);
+        });
+
+        test("stops a late-starting sibling before falling back to another installation", async () => {
+            const { context, start, initialize } = setupServiceStartup();
+            const running = new Set<LanguageClient>();
+            let failed = false;
+            start.callsFake(async function (this: LanguageClient) {
+                if (!failed && this.name === Constants.sqlToolsServiceName) {
+                    failed = true;
+                    throw new Error("platform startup failed");
+                }
+                await new Promise<void>((resolve) => setImmediate(resolve));
+                running.add(this);
+            });
+            sandbox.stub(LanguageClient.prototype, "isRunning").callsFake(function (
+                this: LanguageClient,
+            ) {
+                return running.has(this);
+            });
+            sandbox.stub(LanguageClient.prototype, "stop").callsFake(async function (
+                this: LanguageClient,
+            ) {
+                running.delete(this);
+            });
+
+            await initialize();
+
+            expect([...running].map((client) => client.name)).to.have.members([
+                Constants.sqlToolsServiceName,
+                Constants.resourceServiceName,
+            ]);
+            expect([...running]).to.have.members(context.subscriptions);
+        });
+
+        test("attaches notifications and requests registered before the language client is created", async () => {
+            const { start, initialize } = setupServiceStartup();
+            start.resolves();
+            const onNotificationStub = sandbox.stub(LanguageClient.prototype, "onNotification");
+            const onRequestStub = sandbox.stub(LanguageClient.prototype, "onRequest");
+            const notifDisposable = { dispose: sandbox.stub() };
+            const reqDisposable = { dispose: sandbox.stub() };
+            onNotificationStub.returns(notifDisposable);
+            onRequestStub.returns(reqDisposable);
+
+            const serviceClient = createServiceClient();
+            const earlyNotif = serviceClient.onNotification(
+                LanguageServiceContracts.StatusChangedNotification.type,
+                () => {},
+            );
+            const earlyReq = serviceClient.onRequest(
+                LanguageServiceContracts.StatusChangedNotification.type as never,
+                () => undefined,
+            );
+
+            await initialize();
+            // Trigger client assignment on the same serviceClient instance
+            const context = stubExtensionContext(sandbox);
+            const platform = new PlatformInformation("win32", "x86_64");
+            await serviceClient.initializeForPlatform(platform, context);
+
+            expect(onNotificationStub).to.have.been.calledWith(
+                LanguageServiceContracts.StatusChangedNotification.type,
+            );
+            expect(onRequestStub).to.have.been.calledOnce;
+
+            earlyNotif.dispose();
+            earlyReq.dispose();
+            expect(notifDisposable.dispose).to.have.been.calledOnce;
+            expect(reqDisposable.dispose).to.have.been.calledOnce;
+        });
+
+        test("moves handlers registered after a client exists onto the client that replaces it", async () => {
+            const { context, start } = setupServiceStartup();
+            start.resolves();
+            // Not one of the notifications the client registers for itself.
+            const nonTSqlDetected = LanguageServiceContracts.NonTSqlNotification.type;
+            const onNotificationStub = sandbox.stub(LanguageClient.prototype, "onNotification");
+            const firstAttachment = { dispose: sandbox.stub() };
+            const secondAttachment = { dispose: sandbox.stub() };
+            const nonTSqlStub = onNotificationStub.withArgs(sinon.match.same(nonTSqlDetected));
+            nonTSqlStub.onFirstCall().returns(firstAttachment);
+            nonTSqlStub.onSecondCall().returns(secondAttachment);
+
+            const serviceClient = createServiceClient();
+            const platform = new PlatformInformation("win32", "x86_64");
+            await serviceClient.initializeForPlatform(platform, context);
+            const registration = serviceClient.onNotification(nonTSqlDetected, () => {});
+            const firstClient = nonTSqlStub.firstCall.thisValue;
+
+            // A second launch, as a fallback launch would do, creates a new client.
+            await serviceClient.initializeForPlatform(platform, context);
+
+            expect(nonTSqlStub).to.have.been.calledTwice;
+            expect(nonTSqlStub.secondCall.thisValue).to.not.equal(firstClient);
+            expect(firstAttachment.dispose).to.have.been.calledOnce;
+
+            registration.dispose();
+            expect(secondAttachment.dispose).to.have.been.calledOnce;
+        });
+
+        test("queues sendRequest and sendNotification until background initialization finishes", async () => {
+            const { context, start } = setupServiceStartup();
+            sandbox
+                .stub(PlatformInformation, "getCurrent")
+                .resolves(new PlatformInformation("win32", "x86_64"));
+
+            let resolveStart!: () => void;
+            start.returns(
+                new Promise<void>((resolve) => {
+                    resolveStart = resolve;
+                }),
+            );
+            const sendRequestStub = sandbox
+                .stub(LanguageClient.prototype, "sendRequest")
+                .resolves("ok");
+            const sendNotificationStub = sandbox
+                .stub(LanguageClient.prototype, "sendNotification")
+                .resolves();
+
+            const serviceClient = createServiceClient();
+            expect(serviceClient.diagnosticCollection).to.be.undefined;
+
+            const initPromise = serviceClient.initialize(context);
+            const reqPromise = serviceClient.sendRequest(
+                LanguageServiceContracts.StatusChangedNotification.type as never,
+                { ownerUri: "u" } as never,
+            );
+            const notifPromise = serviceClient.sendNotification(
+                LanguageServiceContracts.StatusChangedNotification.type,
+                { ownerUri: "u", status: "ready" },
+            );
+
+            // Neither RPC should fire before STS start completes.
+            await Promise.resolve();
+            expect(sendRequestStub).to.not.have.been.called;
+            expect(sendNotificationStub).to.not.have.been.called;
+
+            resolveStart();
+            await initPromise;
+
+            expect(await reqPromise).to.equal("ok");
+            await notifPromise;
+            expect(sendRequestStub).to.have.been.calledOnce;
+            expect(sendNotificationStub).to.have.been.calledOnce;
+        });
+
+        test("rejects queued sendRequest with the initialization error if STS fails to start", async () => {
+            const { context } = setupServiceStartup();
+            sandbox
+                .stub(PlatformInformation, "getCurrent")
+                .resolves(new PlatformInformation("invalid", "x86_64"));
+
+            const serviceClient = createServiceClient();
+            const initPromise = serviceClient.initialize(context);
+            // Prevent unhandled rejection from the background init promise itself
+            initPromise.catch(() => {});
+
+            try {
+                await serviceClient.sendRequest(
+                    LanguageServiceContracts.StatusChangedNotification.type as never,
+                );
+                expect.fail("Expected queued sendRequest to reject when initialization fails");
+            } catch (error) {
+                expect((error as Error).message).to.include("Unsupported platform");
+            }
+        });
+
         test("throws for unsupported platforms before trying to launch", async () => {
             const fixture: IFixture = {
                 platformInfo: new PlatformInformation("invalid platform", "x86_64", undefined),
@@ -491,10 +687,34 @@ suite("Service Client tests", () => {
                 ServiceClientLoc.downloadOfflineVsix,
                 ServiceClientLoc.copyLinkToClipboard,
             );
+            // The prompt is not awaited by initialization, so let its response handler run.
+            await new Promise<void>((resolve) => setImmediate(resolve));
             expect(openExternalStub).to.have.been.calledWith(
                 sinon.match((uri: vscode.Uri) => uri.toString() === Constants.offlineVsixUrl),
             );
             expect(outputChannelShowStub()).to.have.been.calledWith(true);
+        });
+
+        test("fails initialization without waiting for the user to answer the offline VSIX prompt", async () => {
+            const fixture: IFixture = {
+                platformInfo: new PlatformInformation("win32", "x86_64", undefined),
+            };
+            // A notification the user never answers.
+            (sandbox.stub(vscode.window, "showErrorMessage") as sinon.SinonStub).returns(
+                new Promise(() => {}),
+            );
+
+            setupMocks(fixture);
+            const serviceClient = createServiceClient();
+
+            try {
+                await serviceClient.initializeForPlatform(fixture.platformInfo, undefined);
+                expect.fail("Expected initializeForPlatform to reject");
+            } catch (error) {
+                expect((error as Error).message).to.contain(
+                    "downloadServerFiles should not be called for platform",
+                );
+            }
         });
     });
 

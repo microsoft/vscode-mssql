@@ -18,6 +18,8 @@ import { getErrorMessage } from "../utils/utils";
  * 2. Error with guidance to install the offline VSIX
  */
 export default class DotnetRuntimeProvider {
+    private _runtimeCache = new Map<string, Promise<string>>();
+
     constructor(private _logger: ILogger) {}
 
     /**
@@ -42,30 +44,50 @@ export default class DotnetRuntimeProvider {
         }
         try {
             const runtimeRequirement = await this.getRuntimeRequirement(runtimeConfigPath);
-            const extension = vscode.extensions.getExtension(Constants.dotnetRuntimeExtensionId);
-            if (!extension) {
-                this._logger.error("The .NET runtime extension is not installed");
-                throw new Error(ServiceClient.runtimeNotFoundError);
+            const cacheKey = `${runtimeRequirement.mode}:${runtimeRequirement.version}`;
+            const cached = this._runtimeCache.get(cacheKey);
+            if (cached) {
+                return await cached;
             }
-            await extension.activate();
-            const result = await vscode.commands.executeCommand<{ dotnetPath: string }>(
-                Constants.dotnetAcquireCommand,
-                {
-                    version: runtimeRequirement.version,
-                    requestingExtensionId: Constants.extensionId,
-                    mode: runtimeRequirement.mode,
-                    forceUpdate: true,
+
+            const acquisition = this.acquireRuntimeFromExtension(runtimeRequirement).catch(
+                (err) => {
+                    this._runtimeCache.delete(cacheKey);
+                    throw err;
                 },
             );
-            if (result?.dotnetPath) {
-                await fs.access(result.dotnetPath);
-                this._logger.debug("Acquired .NET runtime via command: " + result.dotnetPath);
-                return result.dotnetPath;
-            }
+            this._runtimeCache.set(cacheKey, acquisition);
+            return await acquisition;
         } catch (err) {
             this._logger.error("Error acquiring .NET runtime", getErrorMessage(err));
         }
         this._logger.error("No .NET runtime found");
+        throw new Error(ServiceClient.runtimeNotFoundError);
+    }
+
+    private async acquireRuntimeFromExtension(
+        runtimeRequirement: DotnetRuntimeRequirement,
+    ): Promise<string> {
+        const extension = vscode.extensions.getExtension(Constants.dotnetRuntimeExtensionId);
+        if (!extension) {
+            this._logger.error("The .NET runtime extension is not installed");
+            throw new Error(ServiceClient.runtimeNotFoundError);
+        }
+        await extension.activate();
+        const result = await vscode.commands.executeCommand<{ dotnetPath: string }>(
+            Constants.dotnetAcquireCommand,
+            {
+                version: runtimeRequirement.version,
+                requestingExtensionId: Constants.extensionId,
+                mode: runtimeRequirement.mode,
+                forceUpdate: true,
+            },
+        );
+        if (result?.dotnetPath) {
+            await fs.access(result.dotnetPath);
+            this._logger.debug("Acquired .NET runtime via command: " + result.dotnetPath);
+            return result.dotnetPath;
+        }
         throw new Error(ServiceClient.runtimeNotFoundError);
     }
 

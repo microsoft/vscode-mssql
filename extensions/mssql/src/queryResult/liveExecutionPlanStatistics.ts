@@ -3,7 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { DOMParser, Element } from "@xmldom/xmldom";
+import type { Element } from "@xmldom/xmldom";
+import { createDomParser } from "../utils/xmlParser";
 import { ExecutionPlanGraph, ExecutionPlanNode } from "../sharedInterfaces/executionPlan";
 
 function children(element: Element): Element[] {
@@ -173,7 +174,7 @@ export function addExecutionPlanStatistics(
         return graph;
     }
     try {
-        const document = new DOMParser({
+        const document = createDomParser({
             onError: () => {
                 throw new Error("Invalid live plan XML");
             },

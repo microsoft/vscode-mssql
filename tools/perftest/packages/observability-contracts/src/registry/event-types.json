@@ -20,6 +20,22 @@
             "attrsComplete": false
         },
         {
+            "name": "mssql.bundle.loaded",
+            "kind": "marker",
+            "phase": "instant",
+            "feature": "activation",
+            "processRoles": ["extensionHost"],
+            "timingClass": "sameProcessMonotonic",
+            "measurementEligible": false,
+            "attrs": {
+                "codeCache": "safeEnum",
+                "loadMs": "diagnosticMetric",
+                "reason": "safeEnum"
+            },
+            "attrsComplete": true,
+            "notes": "Emitted at activation start: how dist/main.js loaded dist/extension.js (code cache used, created, disabled or failed) and how long reading, compiling and running the bundle took. loadMs is measured before activate(), so it is not part of mssql.activate.begin/end."
+        },
+        {
             "name": "mssql.activate.end",
             "kind": "marker",
             "phase": "end",

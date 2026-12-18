@@ -14,6 +14,7 @@ import {
 } from "../tsNative/overrides";
 import type { EngineObserver } from "../tsNative/queryEngine";
 import { NativeSqlProvider } from "../../constants/locConstants";
+import { requireSplitModule } from "../../utils/splitModule";
 
 const TIMEOUT_SETTINGS = [
     "mssql.sqlDataPlane.timeouts.openMs",
@@ -178,21 +179,16 @@ function loadTsNativeProvider(): TsNativeProviderExports {
     //             → out/src/services/tsNative/providerEntry.js
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const path = require("path") as typeof import("path");
-    const candidates = [
-        path.join(__dirname, "tsNativeProvider.js"),
-        path.join(__dirname, "..", "tsNative", "providerEntry.js"),
-    ];
-    for (const candidate of candidates) {
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            return require(candidate) as TsNativeProviderExports;
-        } catch {
-            // Try the compiled development layout before reporting unavailable.
-        }
+    try {
+        return requireSplitModule<TsNativeProviderExports>([
+            path.join(__dirname, "tsNativeProvider.js"),
+            path.join(__dirname, "..", "tsNative", "providerEntry.js"),
+        ]);
+    } catch {
+        throw new SqlDataPlaneError(
+            DataPlaneErrorCodes.unavailable,
+            NativeSqlProvider.bundleUnavailable,
+            false,
+        );
     }
-    throw new SqlDataPlaneError(
-        DataPlaneErrorCodes.unavailable,
-        NativeSqlProvider.bundleUnavailable,
-        false,
-    );
 }

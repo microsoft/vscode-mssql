@@ -80,6 +80,7 @@ export enum TelemetryActions {
     RunCompareAfterChangingOptions = "RunCompareAfterChangingOptions",
     ResetOptions = "ResetOptions",
     Activated = "Activated",
+    BundleLoaded = "BundleLoaded",
     GenerateScript = "GenerateScript",
     Refresh = "Refresh",
     CreateProject = "CreateProject",

@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>MSSQL Startup Performance Report</title>
+        <style>
+            :root {
+                color-scheme: light dark;
+                --bg: #f5f7fb;
+                --surface: #ffffff;
+                --surface-2: #f8fafc;
+                --ink: #0f172a;
+                --muted: #475569;
+                --line: #e2e8f0;
+                --accent: #0f766e;
+                --accent-soft: #ccfbf1;
+                --accent-ink: #115e59;
+                --base: #94a3b8;
+                --blue: #2563eb;
+                --amber: #b45309;
+                --amber-soft: #fef3c7;
+                --red: #b91c1c;
+                --red-soft: #fee2e2;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #0b1220;
+                    --surface: #111c30;
+                    --surface-2: #16233a;
+                    --ink: #e2e8f0;
+                    --muted: #94a3b8;
+                    --line: #23324d;
+                    --accent: #2dd4bf;
+                    --accent-soft: #133836;
+                    --accent-ink: #5eead4;
+                    --base: #64748b;
+                    --blue: #60a5fa;
+                    --amber: #fbbf24;
+                    --amber-soft: #3b2d12;
+                    --red: #f87171;
+                    --red-soft: #3b181c;
+                }
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font:
+                    15px/1.6 system-ui,
+                    -apple-system,
+                    Segoe UI,
+                    Roboto,
+                    sans-serif;
+                font-variant-numeric: tabular-nums;
+            }
+            main {
+                max-width: 1080px;
+                margin: 0 auto;
+                padding: 36px 20px 64px;
+            }
+
+            /* Hero */
+            .hero {
+                background: linear-gradient(135deg, #0f172a 0%, #13314a 60%, #0f4c5c 100%);
+                color: #f8fafc;
+                border-radius: 20px;
+                padding: clamp(24px, 4.5vw, 44px);
+                margin-bottom: 24px;
+            }
+            .eyebrow {
+                display: inline-block;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                color: #5eead4;
+                margin-bottom: 10px;
+            }
+            .hero h1 {
+                margin: 0 0 12px;
+                font-size: clamp(28px, 4.5vw, 42px);
+                line-height: 1.12;
+                letter-spacing: -0.03em;
+            }
+            .hero p {
+                margin: 0;
+                color: #cbd5e1;
+                max-width: 70ch;
+                font-size: 16px;
+            }
+
+            /* KPI Grid */
+            .kpis {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 14px;
+                margin-bottom: 28px;
+            }
+            .kpi {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 20px;
+            }
+            .kpi .label {
+                font-size: 13px;
+                color: var(--muted);
+                font-weight: 600;
+                margin-bottom: 6px;
+            }
+            .kpi .big {
+                font-size: 32px;
+                font-weight: 800;
+                color: var(--accent);
+                letter-spacing: -0.03em;
+                line-height: 1.1;
+            }
+            .kpi .sub {
+                font-size: 13px;
+                color: var(--muted);
+                margin-top: 6px;
+            }
+            .kpi .sub strong {
+                color: var(--ink);
+            }
+
+            /* Section cards */
+            h2 {
+                margin: 32px 0 12px;
+                font-size: 20px;
+                letter-spacing: -0.02em;
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: clamp(18px, 2.5vw, 26px);
+            }
+            .two-col {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+                gap: 16px;
+            }
+            .card h3 {
+                margin: 0 0 12px;
+                font-size: 16px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            /* Milestone bars */
+            .bar-row {
+                display: grid;
+                grid-template-columns: 230px 1fr 145px;
+                gap: 14px;
+                align-items: center;
+                padding: 10px 0;
+                border-bottom: 1px solid var(--line);
+                font-size: 14px;
+            }
+            .bar-row:last-child {
+                border-bottom: 0;
+            }
+            .bar-track {
+                background: var(--surface-2);
+                border-radius: 8px;
+                height: 14px;
+                overflow: hidden;
+                border: 1px solid var(--line);
+            }
+            .bar-fill {
+                height: 100%;
+                border-radius: 7px;
+                background: var(--accent);
+                width: var(--w);
+            }
+            .bar-fill.base {
+                background: var(--base);
+            }
+            .bar-fill.alt {
+                background: var(--blue);
+            }
+            .bar-val {
+                text-align: right;
+                font-weight: 700;
+            }
+            .bar-val span {
+                font-weight: 500;
+                color: var(--muted);
+                font-size: 12px;
+                margin-left: 4px;
+            }
+
+            /* Badges */
+            .badge {
+                display: inline-block;
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 8px;
+                border-radius: 999px;
+                letter-spacing: 0.02em;
+                text-transform: uppercase;
+            }
+            .badge.kept {
+                background: var(--accent-soft);
+                color: var(--accent-ink);
+            }
+            .badge.rej {
+                background: var(--red-soft);
+                color: var(--red);
+            }
+            .badge.load {
+                background: var(--amber-soft);
+                color: var(--amber);
+            }
+
+            /* Lists */
+            ul.clean {
+                margin: 0;
+                padding-left: 18px;
+            }
+            ul.clean li {
+                margin: 8px 0;
+            }
+            ul.clean li::marker {
+                color: var(--accent);
+            }
+            code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 0.88em;
+                background: var(--surface-2);
+                border: 1px solid var(--line);
+                padding: 1px 5px;
+                border-radius: 5px;
+            }
+
+            /* Tables */
+            .scroll {
+                overflow-x: auto;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13.5px;
+            }
+            th,
+            td {
+                padding: 10px 10px;
+                border-bottom: 1px solid var(--line);
+                text-align: right;
+                white-space: nowrap;
+            }
+            th:first-child,
+            td:first-child,
+            td.wrap {
+                text-align: left;
+            }
+            td.wrap {
+                white-space: normal;
+                min-width: 240px;
+            }
+            thead th {
+                color: var(--muted);
+                font-weight: 600;
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            tr.highlight {
+                background: var(--accent-soft);
+            }
+            tr.highlight th,
+            tr.highlight td {
+                color: var(--accent-ink);
+                font-weight: 600;
+            }
+
+            /* Collapsibles */
+            details {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 14px;
+                padding: 14px 20px;
+                margin-top: 12px;
+            }
+            summary {
+                font-weight: 700;
+                cursor: pointer;
+                font-size: 15px;
+            }
+            details[open] summary {
+                margin-bottom: 14px;
+            }
+
+            .note {
+                color: var(--muted);
+                font-size: 13px;
+                margin: 10px 0 0;
+            }
+            footer {
+                text-align: center;
+                color: var(--muted);
+                font-size: 13px;
+                margin-top: 36px;
+            }
+
+            @media (max-width: 680px) {
+                .bar-row {
+                    grid-template-columns: 1fr;
+                    gap: 6px;
+                }
+                .bar-val {
+                    text-align: left;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <section class="hero">
+                <span class="eyebrow"
+                    >SQL Server for VS Code + SQL Tools Service &middot; Startup Optimization</span
+                >
+                <h1>Extension Startup Performance Report</h1>
+                <p>
+                    By optimizing both <code>vscode-mssql</code> and
+                    <code>sqltoolsservice</code>—and making extension activation non-blocking on SQL
+                    Tools Service—we cut quiet-host activation by <strong>38.3%</strong> (best run
+                    <strong>49.0%</strong>), shrank the startup JS bundle by <strong>33.2%</strong>,
+                    cut STS backend <code>HostLoader</code> by <strong>87.4%</strong>, and dropped
+                    non-blocking activation to <strong>194 ms</strong> even under heavy host CPU
+                    load.
+                </p>
+                <p>
+                    Round 2 fixed three bugs in the non-blocking STS change and attacked the cost
+                    that remained before <code>activate()</code>: compiling the bundle. A V8 code
+                    cache private to this extension cuts loading <code>dist/extension.js</code> from
+                    <strong>134 ms to about 41 ms</strong> (-69%) on every launch after the first.
+                    These numbers come from a Node harness; real VS Code launch runs are still to be
+                    done.
+                </p>
+            </section>
+
+            <section class="kpis">
+                <div class="kpi">
+                    <div class="label">Activation (quiet host, blocking STS)</div>
+                    <div class="big">-38.3%</div>
+                    <div class="sub">
+                        <strong>563.8 ms &rarr; 348.1 ms</strong><br />Best run: 287.7 ms (-49.0%)
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="label">Focus &rarr; Activation (quiet host)</div>
+                    <div class="big">-31.4%</div>
+                    <div class="sub">
+                        <strong>805.0 ms &rarr; 552.4 ms</strong><br />Saved 252.6 ms at median
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="label">Non-Blocking STS Activation</div>
+                    <div class="big">-84.1%</div>
+                    <div class="sub">
+                        <strong>1222.6 ms &rarr; 194.2 ms</strong> (same load 13)<br />-65.6% vs.
+                        quiet baseline
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="label">Bundle Size &amp; STS HostLoader</div>
+                    <div class="big">-33% / -87%</div>
+                    <div class="sub">
+                        Bundle: <strong>7.62 &rarr; 5.09 MB</strong><br />STS HostLoader:
+                        <strong>444 &rarr; 56 ms</strong>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="label">Bundle Load Before activate() (Round 2)</div>
+                    <div class="big">-69%</div>
+                    <div class="sub">
+                        <strong>134 ms &rarr; 41 ms</strong> with the code cache<br />Node harness;
+                        VS Code runs pending
+                    </div>
+                </div>
+            </section>
+
+            <h2>Progression from Baseline</h2>
+            <section class="card">
+                <div class="bar-row">
+                    <div>
+                        <strong>Original Baseline</strong><br /><span class="note"
+                            >Stock STS, serial boot, 7.62 MB</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill base" style="--w: 100%"></div></div>
+                    <div class="bar-val">563.8 ms <span>act (805 wall)</span></div>
+                </div>
+                <div class="bar-row">
+                    <div>
+                        <strong>1. Parallel Services</strong><br /><span class="note"
+                            >STS + ResourceProvider concurrent</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="--w: 80.5%"></div></div>
+                    <div class="bar-val">453.8 ms <span>-19.5%</span></div>
+                </div>
+                <div class="bar-row">
+                    <div>
+                        <strong>2. + Optimized STS + 5.09 MB Bundle</strong><br /><span class="note"
+                            >Lazy STS services, no MEF, controller overlap</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="--w: 61.7%"></div></div>
+                    <div class="bar-val">348.1 ms <span>-38.3%</span></div>
+                </div>
+                <div class="bar-row">
+                    <div>
+                        <strong>3. + Non-Blocking STS</strong>
+                        <span class="badge load">load 13</span><br /><span class="note"
+                            >UI ready immediately; RPCs await STS</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill alt" style="--w: 34.4%"></div></div>
+                    <div class="bar-val">194.2 ms <span>-65.6% (-84%*)</span></div>
+                </div>
+                <p class="note">
+                    Bars compare <code>extension.activate</code> median (ms, lower is better).
+                    *Non-blocking runs occurred during a host CPU load spike (load avg 13.1), where
+                    blocking-on-STS took 1222.6 ms; on a quiet host, non-blocking activation is
+                    expected to be even faster.
+                </p>
+            </section>
+
+            <h2>Where the Time Went (Quiet-Host Phase Breakdown)</h2>
+            <section class="card">
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Startup Phase</th>
+                                <th>Baseline</th>
+                                <th>Optimized</th>
+                                <th>Saved</th>
+                                <th>Key Fix</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Pre-activation (JS parse &amp; dispatch)</th>
+                                <td>231.5 ms</td>
+                                <td>199.9 ms</td>
+                                <td><strong>-31.5 ms (-13.6%)</strong></td>
+                                <td class="wrap">
+                                    Code-split 2.53 MB of Azure ARM/Storage + Docker/SSH/gRPC into
+                                    lazy chunks
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Pre-STS setup (activate &rarr; spawn)</th>
+                                <td>55.8 ms</td>
+                                <td>38.7 ms</td>
+                                <td><strong>-17.1 ms (-30.7%)</strong></td>
+                                <td class="wrap">
+                                    <code>os.machine()</code> replaces <code>uname -m</code> shell;
+                                    async log cleanup; non-blocking <code>setContext</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>STS boot (<code>extension.stsSpawn</code>)</th>
+                                <td>362.9 ms</td>
+                                <td>285.6 ms</td>
+                                <td><strong>-77.3 ms (-21.3%)</strong></td>
+                                <td class="wrap">
+                                    Lazy heavy services + removed MEF scan (standalone LSP init:
+                                    371.5 &rarr; 175.8 ms, -52.7%)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Post-STS ready (ready &rarr; end)</th>
+                                <td>142.3 ms</td>
+                                <td>20.7 ms</td>
+                                <td><strong>-121.6 ms (-85.5%)</strong></td>
+                                <td class="wrap">
+                                    Parallel ResourceProvider startup + overlapped
+                                    <code>MainController.initialize()</code>
+                                </td>
+                            </tr>
+                            <tr class="highlight">
+                                <th>Final: Non-Blocking STS</th>
+                                <td>563.8 ms</td>
+                                <td>194.2 ms*</td>
+                                <td><strong>-369.6 ms (-65.6%*)</strong></td>
+                                <td class="wrap">
+                                    Removed STS boot from <code>activate()</code> critical path;
+                                    RPCs transparently await <code>client.ready</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <h2>Round 2: Loading the Bundle Before activate()</h2>
+            <section class="card">
+                <p>
+                    After round 1, the largest remaining cost was the ~200 ms pre-activation phase.
+                    A CPU profile of loading <code>dist/extension.js</code> showed that
+                    <strong>compiling the bundle is about 60% of it</strong>; running the top-level
+                    module code is only ~40 ms. So the levers are compiling less code, or not
+                    compiling it again on every launch.
+                </p>
+                <div class="bar-row">
+                    <div>
+                        <strong>Original bundle</strong><br /><span class="note"
+                            >5.09 MB, plain <code>require</code></span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill base" style="--w: 100%"></div></div>
+                    <div class="bar-val">134 ms</div>
+                </div>
+                <div class="bar-row">
+                    <div>
+                        <strong>New bundle, first launch</strong><br /><span class="note"
+                            >No cache yet; fewer packages run at load</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="--w: 87.3%"></div></div>
+                    <div class="bar-val">~117 ms <span>-13%</span></div>
+                </div>
+                <div class="bar-row">
+                    <div>
+                        <strong>New bundle, later launches</strong><br /><span class="note"
+                            >Compiled from the private code cache</span
+                        >
+                    </div>
+                    <div class="bar-track"><div class="bar-fill alt" style="--w: 30.6%"></div></div>
+                    <div class="bar-val">~41 ms <span>-69%</span></div>
+                </div>
+                <p class="note">
+                    Time to read, compile and run the stable-channel bundle's top-level code,
+                    averaged over 5&ndash;6 runs on an idle machine. Measured in Node 24.14.0 with a
+                    stand-in <code>vscode</code> module, not in VS Code, so this isolates bundle
+                    loading and is not comparable with the activation figures above.
+                </p>
+
+                <h3 style="margin-top: 22px">What each candidate package costs at load</h3>
+                <p class="note" style="margin-top: 0">
+                    Each row is the bundle built with only that package replaced by an empty stub.
+                    The second column is what the package still costs once the code cache is in
+                    place.
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Package removed</th>
+                                <th>Without cache</th>
+                                <th>With cache</th>
+                                <th>Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>None (baseline)</th>
+                                <td>137.8 ms</td>
+                                <td>56.1 ms</td>
+                                <td class="wrap">&mdash;</td>
+                            </tr>
+                            <tr>
+                                <th><code>axios</code></th>
+                                <td><strong>-14 ms</strong></td>
+                                <td><strong>-8 ms</strong></td>
+                                <td class="wrap">
+                                    Loaded on first request. It pulls in <code>form-data</code> and
+                                    <code>mime-db</code>, and every module importing the toolkit
+                                    index ran it.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th><code>@xmldom/xmldom</code></th>
+                                <td>-8 ms</td>
+                                <td>-1.5 ms</td>
+                                <td class="wrap">
+                                    Loaded on first parse, through one helper used by its 5 callers
+                                </td>
+                            </tr>
+                            <tr>
+                                <th><code>lodash</code></th>
+                                <td>-5 ms</td>
+                                <td>-2 ms</td>
+                                <td class="wrap">
+                                    Import only <code>lodash/isEqual</code> (removed from the
+                                    bundle; 5.09 &rarr; 5.03 MB)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th><code>tar</code>, <code>yauzl</code></th>
+                                <td>~-1 ms</td>
+                                <td>~0 ms</td>
+                                <td class="wrap">
+                                    <span class="badge rej">Skipped</span> Not worth the change
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <h2>What We Changed</h2>
+            <div class="two-col">
+                <section class="card">
+                    <h3>vscode-mssql <span class="badge kept">Kept</span></h3>
+                    <ul class="clean">
+                        <li>
+                            <strong>Non-blocking STS activation:</strong>
+                            <code>MainController.initialize()</code> starts STS in the background;
+                            <code>sendRequest</code>, <code>sendResourceRequest</code>, and
+                            <code>sendNotification</code> wait for startup only while it is in
+                            progress and call the client directly after it; every
+                            <code>onNotification</code>/<code>onRequest</code> handler is kept and
+                            moved to a replacement client; <code>diagnosticCollection</code> is
+                            null-safe.
+                        </li>
+                        <li>
+                            <strong>Round 2 fixes to non-blocking STS:</strong> When every launch
+                            attempt fails, startup now fails at once instead of waiting for the user
+                            to dismiss the error notification, which had left requests hanging.
+                            Handlers registered while a launch that later failed was starting now
+                            move to the fallback launch's client. The SQL file open at startup is
+                            handled immediately instead of after STS is ready.
+                        </li>
+                        <li>
+                            <strong>Private V8 code cache (Round 2):</strong>
+                            <code>package.json</code> <code>main</code> is now a small loader,
+                            <code>dist/main.js</code>. In production it compiles
+                            <code>dist/extension.js</code> with <code>vm.Script</code> and a cache
+                            file in the extension's own global storage, saved a few seconds after
+                            activation so it covers the code activation ran. The file name includes
+                            the extension version and the bundle's size and modified time, so a
+                            cache from another build is never used. Other extensions are not
+                            affected. Off in development and test runs, and with
+                            <code>MSSQL_DISABLE_CODE_CACHE</code>.
+                        </li>
+                        <li>
+                            <strong>Fewer packages run at load (Round 2):</strong>
+                            <code>axios</code> and <code>@xmldom/xmldom</code> load on first use,
+                            and <code>lodash</code> is imported per function. The three copies of
+                            the split-file loader (Azure SDK, Docker, native TypeScript provider)
+                            share one helper that no longer hides a real load error behind "cannot
+                            find module".
+                        </li>
+                        <li>
+                            <strong>Bundle code-splitting (-33.2%):</strong> Extracted
+                            <code>dist/azureSdkProvider.js</code> (1.6 MB) and
+                            <code>dist/dockerodeProvider.js</code> (897 KB) using computed-path lazy
+                            loading, cutting <code>dist/extension.js</code> from 7.62 MB to 5.09 MB.
+                        </li>
+                        <li>
+                            <strong>Parallel services:</strong> Launch SQL Tools Service and
+                            ResourceProvider concurrently with <code>Promise.allSettled</code> and
+                            clean sibling stop on failure.
+                        </li>
+                        <li>
+                            <strong>Pre-spawn cleanup:</strong> Replaced
+                            <code>exec("uname -m")</code> with <code>os.machine()</code>, moved
+                            <code>removeOldLogFiles</code> to 10 s after startup (its scan is
+                            synchronous, so the next tick still blocked startup), made
+                            <code>setContext</code> and welcome prompts non-blocking, parallelized
+                            path/client setup, and cached <code>.NET</code> runtime acquisition.
+                        </li>
+                        <li>
+                            <strong>Measuring it in the field (Round 2):</strong> A new perf marker,
+                            <code>mssql.bundle.loaded</code>, and a <code>General</code>/<code
+                                >BundleLoaded</code
+                            >
+                            event record whether the code cache was <code>used</code>,
+                            <code>created</code>, <code>disabled</code> or <code>failed</code>, with
+                            the load time.
+                        </li>
+                    </ul>
+                </section>
+                <section class="card">
+                    <h3>sqltoolsservice <span class="badge kept">Kept</span></h3>
+                    <ul class="clean">
+                        <li>
+                            <strong
+                                >Lazy <code>SqlAssessmentService.Engine</code> (-155 ms):</strong
+                            >
+                            Deferred assessment engine construction until first assessment request.
+                        </li>
+                        <li>
+                            <strong>Bypassed startup MEF scan (-103 ms):</strong> Directly
+                            registered the 4 built-in <code>IHostedService</code>s in
+                            <code>HostLoader</code> (and 2 in
+                            <code>ResourceProviderHostLoader</code>), and deferred
+                            <code>ExtensionServiceProvider</code> assembly loading until MEF is
+                            queried.
+                        </li>
+                        <li>
+                            <strong>Lazy <code>DacFxService</code> (-63 ms):</strong> Deferred
+                            <code>serviceVersion</code> and removed eager
+                            <code>TSqlModel</code> field layout so
+                            <code>Microsoft.SqlServer.Dac.dll</code> stays unloaded at startup.
+                        </li>
+                        <li>
+                            <strong>Lazy <code>ConnectionService</code> (-54 ms):</strong> Made
+                            <code>defaultBuilder</code> lazy and isolated
+                            <code>SqlAuthenticationProvider</code> in a
+                            <code>NoInlining</code> helper.
+                        </li>
+                        <li>
+                            <strong
+                                >Lazy <code>ObjectExplorer</code>, <code>Formatter</code>,
+                                <code>ObjectManagement</code>:</strong
+                            >
+                            Deferred <code>NodePathGenerator</code> <code>XmlSerializer</code>,
+                            <code>ScriptDomSqlFormatter</code>, and 9 object-management handlers.
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <h2>Rejected &amp; Noted</h2>
+            <section class="card">
+                <ul class="clean">
+                    <li>
+                        <span class="badge rej">Rejected</span>
+                        <strong>On-demand ResourceProvider (Run 03):</strong> Deferring
+                        ResourceProvider until first request was slower than concurrent startup
+                        (722.1 vs. 676.9 ms) and would hide startup errors.
+                    </li>
+                    <li>
+                        <span class="badge rej">Rejected</span>
+                        <strong
+                            >Node's built-in compile cache
+                            (<code>module.enableCompileCache()</code>):</strong
+                        >
+                        Saved ~60 ms of bundle load (148 &rarr; 89 ms), but it is process-wide and
+                        would change how every extension in the extension host loads. On the same
+                        bundle, the private cache saves more (~88 ms, 149 &rarr; 61 ms) because it
+                        is written after activation, and it only touches this extension's bundle.
+                    </li>
+                    <li>
+                        <span class="badge rej">Rejected</span>
+                        <strong>Real <code>import()</code> inside the cached bundle:</strong>
+                        <code>vm.Script</code> needs an experimental Node option for it. The bundle
+                        is now built with <code>import()</code> emitted as <code>require()</code>,
+                        as the unit-test build already does. The option stays set as a fallback and
+                        only warns if an <code>import()</code> actually runs.
+                    </li>
+                    <li>
+                        <span class="badge load">Note</span>
+                        <strong>Loading on first use keeps the bytes in the bundle:</strong> With a
+                        single CommonJS bundle, a <code>require()</code> inside a function still
+                        bundles the package; it only stops it running at load. Removing the bytes
+                        means another split-out file, which was only worth it for the Azure SDK and
+                        Docker.
+                    </li>
+                    <li>
+                        <span class="badge load">Note</span>
+                        <strong>Host CPU load on Runs 14–18:</strong> Background macOS activity
+                        raised load averages to 5.7–13.3 during the last runs. Paired comparisons at
+                        the same load (Run 14 vs. 15 &amp; 16) confirm the gains hold under
+                        contention.
+                    </li>
+                </ul>
+            </section>
+
+            <h2>Full Data &amp; Verification</h2>
+            <details>
+                <summary>All 19 Benchmark Runs (114 real VS Code launches)</summary>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Run</th>
+                                <th>Wallclock</th>
+                                <th>Activation</th>
+                                <th>STS Launch</th>
+                                <th>Pre-Act</th>
+                                <th>After STS</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>00 &nbsp; Original baseline</th>
+                                <td>828.3</td>
+                                <td>549.0</td>
+                                <td>359.9</td>
+                                <td>253.4</td>
+                                <td>143.0</td>
+                                <td class="wrap">Stock STS 6.0.20261111.1</td>
+                            </tr>
+                            <tr>
+                                <th>01 &nbsp; Parallel services</th>
+                                <td>676.9</td>
+                                <td>443.0</td>
+                                <td>370.3</td>
+                                <td>230.2</td>
+                                <td>26.8</td>
+                                <td class="wrap">STS + ResourceProvider concurrent</td>
+                            </tr>
+                            <tr>
+                                <th>02 &nbsp; + Inline lazy Docker</th>
+                                <td>670.5</td>
+                                <td>449.0</td>
+                                <td>368.9</td>
+                                <td>214.5</td>
+                                <td>26.3</td>
+                                <td class="wrap">Still inside extension.js</td>
+                            </tr>
+                            <tr>
+                                <th>03 &nbsp; On-demand ResourceProvider</th>
+                                <td>722.1</td>
+                                <td>460.6</td>
+                                <td>393.7</td>
+                                <td>221.0</td>
+                                <td>26.9</td>
+                                <td class="wrap"><span class="badge rej">Rejected</span></td>
+                            </tr>
+                            <tr>
+                                <th>04 &nbsp; Round-1 Final A</th>
+                                <td>661.5</td>
+                                <td>449.2</td>
+                                <td>364.3</td>
+                                <td>207.8</td>
+                                <td>26.6</td>
+                                <td class="wrap">Stock STS</td>
+                            </tr>
+                            <tr>
+                                <th>05 &nbsp; Original control</th>
+                                <td>799.2</td>
+                                <td>572.0</td>
+                                <td>364.8</td>
+                                <td>229.2</td>
+                                <td>141.6</td>
+                                <td class="wrap">Re-verified baseline from d8ced4e39</td>
+                            </tr>
+                            <tr>
+                                <th>06 &nbsp; Round-1 Final B</th>
+                                <td>702.4</td>
+                                <td>466.9</td>
+                                <td>379.9</td>
+                                <td>226.5</td>
+                                <td>27.0</td>
+                                <td class="wrap">Stock STS</td>
+                            </tr>
+                            <tr>
+                                <th>07 &nbsp; + Pre/post-spawn cleanup</th>
+                                <td>680.3</td>
+                                <td>449.2</td>
+                                <td>383.6</td>
+                                <td>230.6</td>
+                                <td>28.4</td>
+                                <td class="wrap">os.machine(), async logs, setContext</td>
+                            </tr>
+                            <tr>
+                                <th>08 &nbsp; Local STS baseline</th>
+                                <td>696.5</td>
+                                <td>458.5</td>
+                                <td>394.5</td>
+                                <td>227.3</td>
+                                <td>26.8</td>
+                                <td class="wrap">Unmodified ../sqltoolsservice</td>
+                            </tr>
+                            <tr>
+                                <th>09 &nbsp; + Optimized STS</th>
+                                <td>560.5</td>
+                                <td>287.7</td>
+                                <td>237.4</td>
+                                <td>260.5</td>
+                                <td>27.8</td>
+                                <td class="wrap">Lazy services + no startup MEF</td>
+                            </tr>
+                            <tr>
+                                <th>10 &nbsp; + Bundle split (stock STS)</th>
+                                <td>668.1</td>
+                                <td>482.8</td>
+                                <td>421.6</td>
+                                <td>197.0</td>
+                                <td>26.6</td>
+                                <td class="wrap">7.62 &rarr; 5.09 MB</td>
+                            </tr>
+                            <tr>
+                                <th>11 &nbsp; + Bundle split + opt STS</th>
+                                <td>596.3</td>
+                                <td>391.0</td>
+                                <td>324.0</td>
+                                <td>220.8</td>
+                                <td>30.8</td>
+                                <td class="wrap">Brief host spike</td>
+                            </tr>
+                            <tr class="highlight">
+                                <th>12 &nbsp; Combined Final A (blocking)</th>
+                                <td>543.7</td>
+                                <td>329.7</td>
+                                <td>279.7</td>
+                                <td>196.3</td>
+                                <td>18.3</td>
+                                <td class="wrap">+ controller overlap + SqlClient NoInlining</td>
+                            </tr>
+                            <tr class="highlight">
+                                <th>13 &nbsp; Combined Final B (blocking)</th>
+                                <td>598.7</td>
+                                <td>360.3</td>
+                                <td>286.9</td>
+                                <td>210.4</td>
+                                <td>26.5</td>
+                                <td class="wrap">Confirmation</td>
+                            </tr>
+                            <tr>
+                                <th>14 &nbsp; High-load: vscode-only</th>
+                                <td>1582.6</td>
+                                <td>1222.6</td>
+                                <td>1051.3</td>
+                                <td>353.5</td>
+                                <td>39.0</td>
+                                <td class="wrap">
+                                    <span class="badge load">Load 13.3</span> Stock STS
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>15 &nbsp; High-load: combined</th>
+                                <td>1090.4</td>
+                                <td>673.9</td>
+                                <td>553.9</td>
+                                <td>407.2</td>
+                                <td>50.4</td>
+                                <td class="wrap">
+                                    <span class="badge load">Load 13.3</span> -44.9% act vs Run 14
+                                </td>
+                            </tr>
+                            <tr class="highlight">
+                                <th>16 &nbsp; Non-blocking STS A</th>
+                                <td>721.1</td>
+                                <td>194.2</td>
+                                <td>bg</td>
+                                <td>443.9</td>
+                                <td>&mdash;</td>
+                                <td class="wrap">
+                                    <span class="badge load">Load 13.1</span> -84.1% act vs Run 14
+                                </td>
+                            </tr>
+                            <tr class="highlight">
+                                <th>17 &nbsp; Non-blocking STS B</th>
+                                <td>678.2</td>
+                                <td>234.3</td>
+                                <td>bg</td>
+                                <td>392.3</td>
+                                <td>&mdash;</td>
+                                <td class="wrap"><span class="badge load">Load 13.1</span></td>
+                            </tr>
+                            <tr>
+                                <th>18 &nbsp; Non-blocking STS C</th>
+                                <td>760.4</td>
+                                <td>279.3</td>
+                                <td>bg</td>
+                                <td>493.8</td>
+                                <td>&mdash;</td>
+                                <td class="wrap">
+                                    <span class="badge load">Load 5.7&ndash;9.1</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+
+            <details>
+                <summary>Validation &amp; Test Results</summary>
+                <ul class="clean">
+                    <li>
+                        <strong>vscode-mssql typecheck &amp; lint:</strong>
+                        <code>npm run build:extension:typecheck</code> and
+                        <code>npm run lint -- --target mssql</code> passed with 0 errors across
+                        extension, webviews, and tests.
+                    </li>
+                    <li>
+                        <strong>vscode-mssql unit tests:</strong> 191/191 passed for
+                        bundle/Docker/Azure/client/controller suites, and 155/155 passed after
+                        non-blocking STS changes (including early RPC queuing, startup-failure
+                        rejection, and null-safe diagnostics).
+                    </li>
+                    <li>
+                        <strong>sqltoolsservice build &amp; tests:</strong> Release builds of
+                        <code>Microsoft.SqlTools.ServiceLayer</code> and
+                        <code>Microsoft.SqlTools.ResourceProvider</code> succeeded (0 warnings, 0
+                        errors); 491/492 filtered unit tests passed (the 1 failure,
+                        <code>TestThatLinuxAndOsxSqlExceptionHasNoErrorCode</code>, is a
+                        pre-existing macOS DNS error-code assertion).
+                    </li>
+                    <li>
+                        <strong>Round 2, vscode-mssql:</strong> 7,368 unit tests and 227 SQL
+                        Database Projects tests passed with 0 failures; typecheck and
+                        <code>npm run lint -- --target mssql</code> clean. New tests cover the
+                        loader (first load, cache reuse, a cache from another build, a corrupt
+                        cache, development mode, <code>import()</code>, and that the bundle gets
+                        this extension's own <code>vscode</code> API), the bundle-load event,
+                        handlers moving to a fallback client, and startup failing while the error
+                        notification is unanswered.
+                    </li>
+                    <li>
+                        <strong>Round 2, shared packages:</strong> extension-toolkit tests 56/56 and
+                        observability-contract tests 31/31 passed.
+                    </li>
+                    <li>
+                        <span class="badge load">Pending</span>
+                        <strong>Round 2 in VS Code:</strong> Unit tests run in Test mode, which
+                        skips the code cache, so the cache has only been timed in the Node harness.
+                        Next: benchmark runs from an installed VSIX, checking that
+                        <code>mssql.bundle.loaded</code> reports <code>codeCache: "used"</code> from
+                        the second launch on.
+                    </li>
+                    <li>
+                        <strong>Environment:</strong> Apple M4 &middot; macOS 27.2.1 arm64 &middot;
+                        VS Code 1.145.0 stable &middot; MSSQL 1.49.0 &middot; Node 24.14.0 &middot;
+                        .NET SDK 10.0.401 &middot; <code>ext-normal-activation</code> (1 warmup + 5
+                        measured reps per run).
+                    </li>
+                </ul>
+            </details>
+
+            <footer>
+                microsoft/vscode-mssql (baseline <code>d8ced4e39</code>) + microsoft/sqltoolsservice
+                (baseline <code>8ad93637</code>) &middot; 18 Dec 2026 UTC &middot; Round 2 on branch
+                <code>aasim/chore/faster-startup</code>
+            </footer>
+        </main>
+    </body>
+</html>

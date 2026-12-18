@@ -21,7 +21,7 @@
 
 import * as fsPromises from "fs/promises";
 import * as path from "path";
-import { DOMParser } from "@xmldom/xmldom";
+import { createDomParser } from "../utils/xmlParser";
 import { VscodeHttpClient } from "extension-toolkit/vscode";
 import { ILogger } from "../sharedInterfaces/logger";
 import { Dab } from "../sharedInterfaces/dab";
@@ -200,7 +200,7 @@ export function declaresRuntimeIdentifierPackages(settingsXml: string): boolean 
 }
 
 function readRuntimeIdentifierPackages(settingsXml: string) {
-    const document = new DOMParser().parseFromString(stripByteOrderMark(settingsXml), "text/xml");
+    const document = createDomParser().parseFromString(stripByteOrderMark(settingsXml), "text/xml");
     return document.getElementsByTagName("RuntimeIdentifierPackage");
 }
 

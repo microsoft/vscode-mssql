@@ -781,6 +781,8 @@ export function removeOldLogFiles(logPath: string, prefix: string): Record<strin
     });
 }
 
+const oldLogFileCleanupDelayMs = 10_000;
+
 export function getCommonLaunchArgsAndCleanupOldLogFiles(
     executablePath: string,
     logPath: string,
@@ -793,9 +795,17 @@ export function getCommonLaunchArgsAndCleanupOldLogFiles(
     launchArgs.push(logFile);
 
     logger?.debug(`logFile for ${path.basename(executablePath)} is ${logFile}`);
-    // Delete old log files
-    let deletedLogFiles = removeOldLogFiles(logPath, fileName);
-    logger?.debug(`Old log files deletion report: ${JSON.stringify(deletedLogFiles)}`);
+    // Delete old log files once startup is over. The scan is synchronous (find-remove has no
+    // async API), so running it on the next tick would still block the extension host while the
+    // services and the rest of activation are starting.
+    setTimeout(() => {
+        try {
+            const deletedLogFiles = removeOldLogFiles(logPath, fileName);
+            logger?.debug(`Old log files deletion report: ${JSON.stringify(deletedLogFiles)}`);
+        } catch (err) {
+            logger?.debug(`Failed to clean up old log files: ${String(err)}`);
+        }
+    }, oldLogFileCleanupDelayMs).unref();
     logger?.debug(
         `This process (ui Extension Host) for ${path.basename(executablePath)} is pid: ${process.pid}`,
     );

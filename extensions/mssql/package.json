@@ -42,7 +42,7 @@
         "workspaceContains:**/*.sqlproj",
         "onCustomEditor:mssql.queryStudio"
     ],
-    "main": "./dist/extension",
+    "main": "./dist/main",
     "l10n": "./l10n",
     "extensionDependencies": [
         "vscode.sql"

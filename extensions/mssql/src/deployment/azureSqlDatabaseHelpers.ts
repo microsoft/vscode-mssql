@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { AzureSubscription, AzureTenant } from "@microsoft/vscode-azext-azureauth";
-import {
+import type {
     KnownAlwaysEncryptedEnclaveType,
     Server,
     KnownSampleName,
@@ -109,14 +109,17 @@ const COLLATION_OPTIONS = [
 
 const DATA_SOURCE_OPTIONS: FormItemOptions[] = [
     { displayName: AzureSqlDatabase.noDataSource, value: "" },
-    { displayName: KnownSampleName.AdventureWorksLT, value: KnownSampleName.AdventureWorksLT },
     {
-        displayName: KnownSampleName.WideWorldImportersStd,
-        value: KnownSampleName.WideWorldImportersStd,
+        displayName: "AdventureWorksLT" as KnownSampleName,
+        value: "AdventureWorksLT" as KnownSampleName,
     },
     {
-        displayName: KnownSampleName.WideWorldImportersFull,
-        value: KnownSampleName.WideWorldImportersFull,
+        displayName: "WideWorldImportersStd" as KnownSampleName,
+        value: "WideWorldImportersStd" as KnownSampleName,
+    },
+    {
+        displayName: "WideWorldImportersFull" as KnownSampleName,
+        value: "WideWorldImportersFull" as KnownSampleName,
     },
 ];
 
@@ -264,7 +267,7 @@ export async function initializeAzureSqlDatabaseState(
         userName: "",
         password: "",
         savePassword: false,
-        freeLimitBehavior: KnownFreeLimitExhaustionBehavior.AutoPause,
+        freeLimitBehavior: "AutoPause" as KnownFreeLimitExhaustionBehavior,
         profileName: "",
         groupId: selectedGroupId || groupOptions[0]?.value || "",
         collation: COLLATION_OPTIONS[0],
@@ -420,7 +423,7 @@ export function registerAzureSqlDatabaseReducers(
                         sampleName: azureSqlState.formState.dataSource || undefined,
                         collation: azureSqlState.formState.collation || undefined,
                         preferredEnclaveType: azureSqlState.formState.enableAlwaysEncrypted
-                            ? KnownAlwaysEncryptedEnclaveType.Default
+                            ? ("Default" as KnownAlwaysEncryptedEnclaveType)
                             : undefined,
                         maintenanceConfigurationId:
                             azureSqlState.formState.maintenanceConfig || undefined,

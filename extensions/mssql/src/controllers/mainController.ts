@@ -1215,8 +1215,9 @@ export default class MainController implements vscode.Disposable {
      * Initializes the extension
      */
     public async initialize(): Promise<boolean> {
-        // initialize language service client
-        await SqlToolsServerClient.instance.initialize(this._context);
+        // Start SQL Tools Service first so it boots concurrently with local controller setup
+        const stsInitPromise = SqlToolsServerClient.instance.initialize(this._context);
+
         // Init status bar
         this._statusview = new StatusView();
 
@@ -1258,17 +1259,43 @@ export default class MainController implements vscode.Disposable {
         this._outputContentProvider.queryResultWebviewController.sqlDocumentService =
             this._sqlDocumentService;
 
-        await this.migrateTransferActiveEditorConnectionsSetting();
+        // Set context for experimental features (used for conditional menu visibility)
+        void vscode.commands.executeCommand(
+            "setContext",
+            "mssql.experimentalFeaturesEnabled",
+            previewService.experimentalFeaturesEnabled,
+        );
 
         void this.showOnLaunchPrompts();
 
-        // Handle case where SQL file is the 1st opened document
+        // STS keeps starting in the background so activation does not wait for the .NET process.
+        // Requests sent before it is ready wait for it inside SqlToolsServiceClient.
+        void stsInitPromise.catch((err) => {
+            this._logger.error(
+                `SQL Tools Service background initialization failed: ${getErrorMessage(err)}`,
+            );
+        });
+
+        // Handle case where SQL file is the 1st opened document. This runs now, not after STS is
+        // ready: VS Code sends no open event for it, while a file opened after activation gets
+        // one, so waiting could pick up (and process twice) an editor opened in the meantime.
         const activeTextEditor = vscode.window.activeTextEditor;
         if (activeTextEditor && Utils.isEditingSqlFile()) {
-            await this.sqlDocumentService.onDidOpenTextDocument(activeTextEditor.document);
+            void this.sqlDocumentService
+                .onDidOpenTextDocument(activeTextEditor.document)
+                .catch((err) => {
+                    this._logger.error(
+                        `Failed to handle the SQL file open at startup: ${getErrorMessage(err)}`,
+                    );
+                });
         }
-        await this.sanitizeConnectionProfiles();
-        await this.loadTokenCache();
+
+        await Promise.all([
+            this.migrateTransferActiveEditorConnectionsSetting(),
+            this.sanitizeConnectionProfiles(),
+            this.loadTokenCache(),
+            this._connectionMgr.initialized,
+        ]);
 
         // capture basic metadata
         sendActionEvent(TelemetryViews.General, TelemetryActions.Activated, {
@@ -1289,15 +1316,6 @@ export default class MainController implements vscode.Disposable {
                     ),
             },
         });
-
-        // Set context for experimental features (used for conditional menu visibility)
-        await vscode.commands.executeCommand(
-            "setContext",
-            "mssql.experimentalFeaturesEnabled",
-            previewService.experimentalFeaturesEnabled,
-        );
-
-        await this._connectionMgr.initialized;
 
         this._statusview.setConnectionStore(this._connectionMgr.connectionStore);
 
@@ -1869,7 +1887,7 @@ export default class MainController implements vscode.Disposable {
         const isOverviewVisible =
             this._context.globalState.get<boolean>(overviewVisibilityStorageKey, true) ?? true;
         this._objectExplorerProvider.setOverviewVisibility(isOverviewVisible);
-        await vscode.commands.executeCommand(
+        void vscode.commands.executeCommand(
             "setContext",
             Constants.overviewVisibleContextKey,
             isOverviewVisible,

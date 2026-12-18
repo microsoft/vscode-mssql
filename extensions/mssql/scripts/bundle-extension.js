@@ -19,12 +19,22 @@ void run(
     ({ isProd }) =>
         createNodeExtensionConfig({
             entryPoints: {
+                // The extension's "main": loads dist/extension.js with a code cache private to
+                // this extension. See src/bootstrap/main.ts.
+                main: "src/bootstrap/main.ts",
                 extension: "src/extension.ts",
                 // Loaded only when the Native TypeScript provider is selected.
                 tsNativeProvider: "src/services/tsNative/providerEntry.ts",
+                // Loaded only on first Docker or Azure ARM/Storage SDK usage.
+                dockerodeProvider: "src/docker/dockerodeEntry.ts",
+                azureSdkProvider: "src/azure/azureSdkEntry.ts",
                 serviceInstallerUtil: "src/languageservice/serviceInstallerUtil.ts",
             },
             external: ["vscode-mssql"],
+            // Emit import() as require(), as tsc does for the unit-test build. dist/main.js
+            // compiles the bundle with vm.Script, where a real import() needs a Node option that
+            // is still experimental.
+            supported: { "dynamic-import": false },
             loader: {
                 ".ts": "ts",
                 ".js": "js",

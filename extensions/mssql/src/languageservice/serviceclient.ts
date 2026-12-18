@@ -176,6 +176,21 @@ export default class SqlToolsServiceClient {
     private _client: LanguageClient = undefined;
     private _resourceClient: LanguageClient = undefined;
     private _formattingFailurePromptOpen = false;
+    private _initializePromise: Promise<void> | undefined = undefined;
+    private _isReady = false;
+    /**
+     * Every live onNotification/onRequest registration. Kept for the client's whole lifetime so
+     * that when a failed launch is replaced by a fallback launch, each handler is moved to the
+     * new client, including handlers registered while the failed client was starting.
+     */
+    private readonly _handlerRegistrations = new Set<HandlerRegistration>();
+
+    /**
+     * Resolves once SQL Tools Service and the resource provider have finished starting.
+     */
+    public get ready(): Promise<void> {
+        return this._initializePromise ?? Promise.resolve();
+    }
 
     // getter method for the Language Client
     private get client(): LanguageClient {
@@ -184,11 +199,15 @@ export default class SqlToolsServiceClient {
 
     private set client(client: LanguageClient) {
         this._client = client;
+        for (const registration of this._handlerRegistrations) {
+            registration.attached?.dispose();
+            registration.attached = client ? registration.attach(client) : undefined;
+        }
     }
 
     // getter method for language client diagnostic collection
-    public get diagnosticCollection(): vscode.DiagnosticCollection {
-        return this._client.diagnostics;
+    public get diagnosticCollection(): vscode.DiagnosticCollection | undefined {
+        return this._client?.diagnostics;
     }
 
     constructor(
@@ -228,11 +247,15 @@ export default class SqlToolsServiceClient {
 
     // initialize the SQL Tools Service Client instance by launching
     // out-of-proc server through the LanguageClient
-    public async initialize(context: vscode.ExtensionContext): Promise<void> {
+    public initialize(context: vscode.ExtensionContext): Promise<void> {
         logger.debug("Initializing SQL Tools Service Client for mssql extension");
         this._logPath = context.logUri.fsPath;
-        const platformInfo = await PlatformInformation.getCurrent();
-        return this.initializeForPlatform(platformInfo, context);
+        this._isReady = false;
+        const promise = PlatformInformation.getCurrent().then((platformInfo) =>
+            this.initializeForPlatform(platformInfo, context),
+        );
+        this._initializePromise = promise;
+        return promise;
     }
 
     public async initializeForPlatform(
@@ -250,6 +273,7 @@ export default class SqlToolsServiceClient {
         const launchServer = async (serverInstallFolder: string, runtime: Runtime) => {
             this._sqlToolsServicePath = serverInstallFolder;
             await this.initializeLanguageClient(serverInstallFolder, runtime, context);
+            this._isReady = true;
         };
 
         /**
@@ -361,7 +385,15 @@ export default class SqlToolsServiceClient {
             });
             this.showOutputChannelPreservingFocus();
             const displayError = ServiceClient.unableToStartService(getErrorMessage(err));
-            // Determine if this is a download failure or a runtime acquisition failure
+            // Not awaited: requests sent during startup wait for initialization, so it must fail
+            // now rather than when the user gets around to answering the notification.
+            void this.promptForOfflineVsix(displayError);
+            throw new Error(displayError);
+        }
+    }
+
+    private async promptForOfflineVsix(displayError: string): Promise<void> {
+        try {
             const action = await vscode.window.showErrorMessage(
                 displayError,
                 ServiceClient.downloadOfflineVsix,
@@ -373,7 +405,8 @@ export default class SqlToolsServiceClient {
                 await vscode.env.clipboard.writeText(Constants.offlineVsixUrl);
                 void vscode.window.showInformationMessage(ServiceClient.linkCopiedToClipboard);
             }
-            throw new Error(displayError);
+        } catch (error) {
+            logger.error(`Failed to show the offline VSIX prompt: ${getErrorMessage(error)}`);
         }
     }
 
@@ -395,22 +428,22 @@ export default class SqlToolsServiceClient {
             `Attempting to launch SQL Tools Service from install folder: ${serverFolder} for runtime: ${runtime}`,
         );
 
-        const sqlToolsServicePath = await this._server.tryGetExecutablePathInFolder(
-            serverFolder,
-            runtime,
-            ServiceExecutable.MicrosoftSqlToolsServiceLayer,
-        );
+        const [sqlToolsServicePath, resourceProviderServicePath] = await Promise.all([
+            this._server.tryGetExecutablePathInFolder(
+                serverFolder,
+                runtime,
+                ServiceExecutable.MicrosoftSqlToolsServiceLayer,
+            ),
+            this._server.tryGetExecutablePathInFolder(
+                serverFolder,
+                runtime,
+                ServiceExecutable.SqlToolsResourceProviderService,
+            ),
+        ]);
         if (!sqlToolsServicePath) {
             logger.debug("Sql Tools Service executable was not found in expected location.");
             throw new Error("Sql Tools Service executable was not found in expected location.");
         }
-        this.client = await this.createLanguageClient(sqlToolsServicePath);
-
-        const resourceProviderServicePath = await this._server.tryGetExecutablePathInFolder(
-            serverFolder,
-            runtime,
-            ServiceExecutable.SqlToolsResourceProviderService,
-        );
         if (!resourceProviderServicePath) {
             logger.debug(
                 "Resource Provider Service executable was not found in expected location.",
@@ -419,39 +452,51 @@ export default class SqlToolsServiceClient {
                 "Resource Provider Service executable was not found in expected location.",
             );
         }
-        this._resourceClient = await this.createResourceClient(resourceProviderServicePath);
+
+        [this.client, this._resourceClient] = await Promise.all([
+            this.createLanguageClient(sqlToolsServicePath),
+            this.createResourceClient(resourceProviderServicePath),
+        ]);
 
         if (context !== undefined) {
-            // Create the language clients and start them.
-            Perf.marker("mssql.sts.spawn.begin", "begin");
-            try {
-                await this.client.start();
-            } catch (error) {
-                Perf.marker("mssql.sts.spawn.end", "end", {
-                    error: true,
-                    errorClass: diagnosticErrorClass(error),
-                });
-                throw error;
+            // Wait for both starts to settle so a late success cannot leak into a fallback launch.
+            const starts = await Promise.allSettled([
+                this.startLanguageClient(),
+                this._resourceClient.start(),
+            ]);
+            const failure = starts.find((start) => start.status === "rejected");
+            if (failure) {
+                for (const client of [this.client, this._resourceClient]) {
+                    if (client.isRunning()) {
+                        await client.stop().catch((error) => {
+                            logger.error(
+                                `Failed to stop ${client.name}: ${getErrorMessage(error)}`,
+                            );
+                        });
+                    }
+                }
+                throw failure.reason;
             }
-            const stsPid = this.client.serverProcess?.pid;
-            Perf.setStsPid(stsPid);
-            Perf.marker("mssql.sts.spawn.end", "end", { pid: stsPid ?? null });
-            Perf.marker("mssql.sts.ready", "instant", { pid: stsPid ?? null });
-            await this._resourceClient.start();
 
-            // Push the disposable to the context's subscriptions so that the
-            // client can be deactivated on extension deactivation
-            context.subscriptions.push({
-                dispose: () => {
-                    void this.client.stop();
-                },
-            });
-            context.subscriptions.push({
-                dispose: () => {
-                    void this._resourceClient.stop();
-                },
-            });
+            context.subscriptions.push(this.client, this._resourceClient);
         }
+    }
+
+    private async startLanguageClient(): Promise<void> {
+        Perf.marker("mssql.sts.spawn.begin", "begin");
+        try {
+            await this.client.start();
+        } catch (error) {
+            Perf.marker("mssql.sts.spawn.end", "end", {
+                error: true,
+                errorClass: diagnosticErrorClass(error),
+            });
+            throw error;
+        }
+        const stsPid = this.client.serverProcess?.pid;
+        Perf.setStsPid(stsPid);
+        Perf.marker("mssql.sts.spawn.end", "end", { pid: stsPid ?? null });
+        Perf.marker("mssql.sts.ready", "instant", { pid: stsPid ?? null });
     }
 
     private async createLanguageClient(executablePath: string): Promise<LanguageClient> {
@@ -775,17 +820,42 @@ export default class SqlToolsServiceClient {
     }
 
     /**
+     * Runs `send` against a client once SQL Tools Service has started. After startup this calls
+     * `send` directly, so requests take no extra async step; during startup it waits for the
+     * launch, and rejects with the launch error if every launch attempt failed.
+     */
+    private sendWhenReady<T>(
+        getClient: () => LanguageClient | undefined,
+        notInitializedMessage: string,
+        send: (client: LanguageClient) => Thenable<T>,
+    ): Thenable<T> {
+        const readyClient = this._isReady ? getClient() : undefined;
+        if (readyClient !== undefined) {
+            return send(readyClient);
+        }
+        return (async () => {
+            if (!this._isReady && this._initializePromise) {
+                await this._initializePromise;
+            }
+            const client = getClient();
+            if (client === undefined) {
+                throw new Error(notInitializedMessage);
+            }
+            return await send(client);
+        })();
+    }
+
+    /**
      * Send a request to the service client
      * @param type The of the request to make
      * @param params The params to pass with the request
      * @returns A thenable object for when the request receives a response
      */
     public sendRequest<P, R, E>(type: RequestType<P, R, E>, params?: P): Thenable<R> {
-        if (this.client !== undefined) {
-            return this.client.sendRequest(type, params as RequestParam<P>);
-        }
-        return Promise.reject(
-            new Error("Cannot send request before the language client is initialized"),
+        return this.sendWhenReady(
+            () => this._client,
+            "Cannot send request before the language client is initialized",
+            (client) => client.sendRequest(type, params as RequestParam<P>),
         );
     }
 
@@ -796,11 +866,10 @@ export default class SqlToolsServiceClient {
      * @returns A thenable object for when the request receives a response
      */
     public sendResourceRequest<P, R, E>(type: RequestType<P, R, E>, params?: P): Thenable<R> {
-        if (this._resourceClient !== undefined) {
-            return this._resourceClient.sendRequest(type, params as RequestParam<P>);
-        }
-        return Promise.reject(
-            new Error("Cannot send resource request before the resource client is initialized"),
+        return this.sendWhenReady(
+            () => this._resourceClient,
+            "Cannot send resource request before the resource client is initialized",
+            (client) => client.sendRequest(type, params as RequestParam<P>),
         );
     }
 
@@ -810,11 +879,10 @@ export default class SqlToolsServiceClient {
      * @param params The params to pass with the notification
      */
     public sendNotification<P>(type: NotificationType<P>, params?: P): Thenable<void> {
-        if (this.client !== undefined) {
-            return this.client.sendNotification(type, params as RequestParam<P>);
-        }
-        return Promise.reject(
-            new Error("Cannot send notification before the language client is initialized"),
+        return this.sendWhenReady(
+            () => this._client,
+            "Cannot send notification before the language client is initialized",
+            (client) => client.sendNotification(type, params as RequestParam<P>),
         );
     }
 
@@ -827,10 +895,7 @@ export default class SqlToolsServiceClient {
         type: NotificationType<P>,
         handler: NotificationHandler<P>,
     ): vscode.Disposable {
-        if (this._client !== undefined) {
-            return this.client.onNotification(type, handler);
-        }
-        return { dispose: () => {} };
+        return this.registerHandler((client) => client.onNotification(type, handler));
     }
 
     /**
@@ -843,9 +908,35 @@ export default class SqlToolsServiceClient {
         type: RequestType<P, R, E>,
         handler: (params: P) => Thenable<R> | R,
     ): vscode.Disposable {
-        if (this._client !== undefined) {
-            return this.client.onRequest(type, handler as RequestHandler<P, R, E>);
-        }
-        return { dispose: () => {} };
+        return this.registerHandler((client) =>
+            client.onRequest(type, handler as RequestHandler<P, R, E>),
+        );
     }
+
+    /**
+     * Attaches a handler to the current client, if there is one, and keeps it attached to every
+     * client created afterwards until the returned disposable is disposed.
+     */
+    private registerHandler(
+        attach: (client: LanguageClient) => vscode.Disposable,
+    ): vscode.Disposable {
+        const registration: HandlerRegistration = {
+            attach,
+            attached: this._client !== undefined ? attach(this._client) : undefined,
+        };
+        this._handlerRegistrations.add(registration);
+        return {
+            dispose: () => {
+                this._handlerRegistrations.delete(registration);
+                registration.attached?.dispose();
+                registration.attached = undefined;
+            },
+        };
+    }
+}
+
+interface HandlerRegistration {
+    attach: (client: LanguageClient) => vscode.Disposable;
+    /** The handler's registration on the current client, if a client exists. */
+    attached?: vscode.Disposable;
 }

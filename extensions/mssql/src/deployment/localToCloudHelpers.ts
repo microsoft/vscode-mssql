@@ -3,8 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { KnownAlwaysEncryptedEnclaveType } from "@azure/arm-sql";
-import { DOMParser } from "@xmldom/xmldom";
+import type { KnownAlwaysEncryptedEnclaveType } from "@azure/arm-sql";
+import { createDomParser } from "../utils/xmlParser";
 import {
     sendActionEvent,
     sendErrorEvent,
@@ -334,7 +334,7 @@ export function parseCompatibilityDiagnostics(
 }
 
 export function getCompatibilityModelObjects(xml: string): string[] {
-    const document = new DOMParser({
+    const document = createDomParser({
         onError: (level, message) => {
             if (level !== "warning") {
                 throw new Error(message);
@@ -1494,7 +1494,7 @@ export class LocalDatabaseDeploymentService {
                     {
                         collation: form.collation || undefined,
                         preferredEnclaveType: form.enableAlwaysEncrypted
-                            ? KnownAlwaysEncryptedEnclaveType.Default
+                            ? ("Default" as KnownAlwaysEncryptedEnclaveType)
                             : undefined,
                         maintenanceConfigurationId: form.maintenanceConfig || undefined,
                         tags: request.tags,

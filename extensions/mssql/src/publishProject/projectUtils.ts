@@ -10,7 +10,7 @@ import * as path from "path";
 import { SqlProjectsService } from "../services/sqlProjectsService";
 import { promises as fs } from "fs";
 import * as os from "os";
-import { DOMParser } from "@xmldom/xmldom";
+import { createDomParser } from "../utils/xmlParser";
 import { dockerLogger } from "../docker/dockerUtils";
 import { getSqlServerContainerVersions } from "../deployment/sqlServerContainer";
 import { FormItemOptions } from "../sharedInterfaces/form";
@@ -257,7 +257,7 @@ export function readSqlCmdVariables(profileText: string): { [key: string]: strin
     const sqlCmdVariables: { [key: string]: string } = {};
 
     try {
-        const parser = new DOMParser();
+        const parser = createDomParser();
         // Strip UTF-8 BOM (\uFEFF) if present — xmldom requires the XML declaration to be
         // at position 0 and throws if a BOM character precedes it.
         // Also prepend an XML declaration if absent (e.g. hand-authored profiles) to ensure consistent UTF-8 parsing.

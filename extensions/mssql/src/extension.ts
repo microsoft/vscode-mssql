@@ -54,6 +54,7 @@ import { IConnectionStore, ConnectionStore } from "./models/connectionStore";
 import { IAccountStore, AccountStore } from "./azure/accountStore";
 import { registerPerfApi } from "./perf/perfApi";
 import { Perf } from "./perf/perfTelemetry";
+import { reportBundleLoad, sendBundleLoadTelemetry } from "./bootstrap/reportBundleLoad";
 import { diagnosticErrorClass } from "./diagnostics/diagnosticsCore";
 import {
     PrivatePreviewContextKey,
@@ -115,6 +116,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<IExten
 
     Perf.setActivationState("activating");
     Perf.marker("mssql.activate.begin", "begin");
+    reportBundleLoad();
 
     try {
         const builder = new InstantiationServiceBuilder();
@@ -170,6 +172,7 @@ class MssqlActivation {
     async activate(): Promise<IExtension> {
         const context = this._contextService.context;
         initializeTelemetryReporter(context.extension.packageJSON.aiKey);
+        sendBundleLoadTelemetry();
 
         // Create the coordinator early so uriOwnershipApi is available for export.
         uriOwnershipCoordinator = createUriOwnershipCoordinator(context);
@@ -191,7 +194,7 @@ class MssqlActivation {
         IconUtils.initialize(context.extensionUri);
 
         const inlineCompletionsActive = isInlineCompletionFeatureEnabled();
-        await vscode.commands.executeCommand(
+        void vscode.commands.executeCommand(
             "setContext",
             PrivatePreviewContextKey.AiInlineCompletionsActive,
             inlineCompletionsActive,
@@ -287,7 +290,11 @@ class MssqlActivation {
 
         context.subscriptions.push(controller, participant, receiveFeedbackDisposable);
 
-        await OverviewWebviewController.showWelcomeOnExtensionUpdate(context);
+        void OverviewWebviewController.showWelcomeOnExtensionUpdate(context).catch((error) => {
+            logger.error(
+                `Failed to show the welcome page on extension update: ${getErrorMessage(error)}`,
+            );
+        });
 
         const dataWorkspaceApi = registerDataWorkspace(context);
         initializeDatabaseProjectsServices(createMssqlInternalApi(controller), dataWorkspaceApi);

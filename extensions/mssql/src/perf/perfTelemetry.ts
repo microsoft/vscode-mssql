@@ -60,7 +60,11 @@ export interface IPerfTelemetry {
  * is a large snapshot and instrumentation is loaded on every activation.
  */
 export function featureFor(name: string): string {
-    if (name.startsWith("mssql.activate") || name.startsWith("mssql.extension")) {
+    if (
+        name.startsWith("mssql.activate") ||
+        name.startsWith("mssql.extension") ||
+        name.startsWith("mssql.bundle")
+    ) {
         return "activation";
     }
     if (name.startsWith("mssql.command")) return "shell";
@@ -293,6 +297,8 @@ export const PERF_ATTR_CLASSIFICATION: Readonly<Record<string, DataClassificatio
     resultSets: "diagnostic.metadata",
     rowCount: "diagnostic.metadata",
     captureMode: "diagnostic.metadata",
+    codeCache: "diagnostic.metadata",
+    loadMs: "diagnostic.metadata",
     durationMinutes: "diagnostic.metadata",
     waitedMs: "diagnostic.metadata",
 };

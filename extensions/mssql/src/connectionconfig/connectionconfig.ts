@@ -3,7 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { isEqual } from "lodash";
+// Per-function lodash import: importing from "lodash" bundles the whole library into the
+// activation bundle. CommonJS import form, as lodash/throttle uses in sqlOutputContentProvider.
+import isEqual = require("lodash/isEqual");
 import * as vscode from "vscode";
 import * as Constants from "../constants/constants";
 import * as LocalizedConstants from "../constants/locConstants";
