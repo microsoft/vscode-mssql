@@ -2215,7 +2215,17 @@ export default class MainController implements vscode.Disposable {
         this._context.subscriptions.push(
             vscode.commands.registerCommand(
                 Constants.cmdFlatFileImport,
-                async (node: ConnectionNode) => {
+                async (selectedNode?: ConnectionNode) => {
+                    // Run from the Command Palette there is no node argument, so use the
+                    // Object Explorer selection when there is one.
+                    const node = resolveSelectedNode(selectedNode) as ConnectionNode | undefined;
+                    if (!node?.connectionProfile) {
+                        void vscode.window.showErrorMessage(
+                            LocalizedConstants.msgSelectNodeToImportData,
+                        );
+                        return;
+                    }
+
                     const connectionUri = this.connectionManager.getUriForConnection(
                         node.connectionProfile,
                     );
@@ -2538,7 +2548,15 @@ export default class MainController implements vscode.Disposable {
         this._context.subscriptions.push(
             vscode.commands.registerCommand(
                 Constants.cmdBackupDatabase,
-                async (node: TreeNodeInfo) => {
+                async (selectedNode?: TreeNodeInfo) => {
+                    const node = resolveSelectedNode(selectedNode);
+                    if (!node?.connectionProfile) {
+                        void vscode.window.showErrorMessage(
+                            LocalizedConstants.msgSelectDatabaseNodeToBackUp,
+                        );
+                        return;
+                    }
+
                     const databaseName = ObjectExplorerUtils.getDatabaseName(node);
                     const reactPanel = new BackupDatabaseWebviewController(
                         this._context,
@@ -2558,7 +2576,15 @@ export default class MainController implements vscode.Disposable {
         this._context.subscriptions.push(
             vscode.commands.registerCommand(
                 Constants.cmdRestoreDatabase,
-                async (node: TreeNodeInfo) => {
+                async (selectedNode?: TreeNodeInfo) => {
+                    const node = resolveSelectedNode(selectedNode);
+                    if (!node?.connectionProfile) {
+                        void vscode.window.showErrorMessage(
+                            LocalizedConstants.msgSelectNodeToRestore,
+                        );
+                        return;
+                    }
+
                     const databaseName = ObjectExplorerUtils.getDatabaseName(node);
 
                     const reactPanel = new RestoreDatabaseWebviewController(

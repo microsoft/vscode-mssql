@@ -864,6 +864,49 @@ suite("MainController Tests", function () {
             expect(toggle).to.have.been.calledWith(uri);
         });
 
+        const findCommandHandler = (command: string) =>
+            (vscode.commands.registerCommand as sinon.SinonStub).args.find(
+                ([registered]) => registered === command,
+            )[1] as (node?: TreeNodeInfo) => Promise<void>;
+
+        const paletteCommands: [string, string][] = [
+            [Constants.cmdFlatFileImport, LocalizedConstants.msgSelectNodeToImportData],
+            [Constants.cmdBackupDatabase, LocalizedConstants.msgSelectDatabaseNodeToBackUp],
+            [Constants.cmdRestoreDatabase, LocalizedConstants.msgSelectNodeToRestore],
+        ];
+        for (const [paletteCommand, message] of paletteCommands) {
+            test(`${paletteCommand} without a node or selection asks for an Object Explorer node`, async () => {
+                mainController.objectExplorerTree = {
+                    selection: [],
+                } as unknown as vscode.TreeView<TreeNodeInfo>;
+                messageBoxes.showErrorMessage.resetHistory();
+
+                await findCommandHandler(paletteCommand)(undefined);
+
+                expect(messageBoxes.showErrorMessage).to.have.been.calledOnceWith(message);
+            });
+        }
+
+        test("Import data from the Command Palette uses the Object Explorer selection", async () => {
+            const profile = new ConnectionProfile();
+            profile.server = "localhost";
+            const node = sandbox.createStubInstance(ConnectionNode);
+            sandbox.stub(node, "connectionProfile").get(() => profile);
+            mainController.objectExplorerTree = {
+                selection: [node],
+            } as unknown as vscode.TreeView<TreeNodeInfo>;
+            connectionManager.getUriForConnection.withArgs(profile).returns("connection-uri");
+            connectionManager.listDatabases.withArgs("connection-uri").resolves([]);
+            messageBoxes.showErrorMessage.resetHistory();
+
+            await findCommandHandler(Constants.cmdFlatFileImport)(undefined);
+
+            expect(connectionManager.listDatabases).to.have.been.calledOnceWith("connection-uri");
+            expect(messageBoxes.showErrorMessage).to.have.been.calledOnceWith(
+                LocalizedConstants.FlatFileImport.noDatabasesFoundToImportInto,
+            );
+        });
+
         teardown(() => {
             for (const disposable of context.subscriptions) {
                 disposable.dispose();

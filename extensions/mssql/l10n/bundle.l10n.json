@@ -80,6 +80,9 @@
     "Please select a server node in Object Explorer to create a database.": "Please select a server node in Object Explorer to create a database.",
     "Please select a database node in Object Explorer to drop.": "Please select a database node in Object Explorer to drop.",
     "Please select a database node in Object Explorer to rename.": "Please select a database node in Object Explorer to rename.",
+    "Please select a server or database node in Object Explorer to import data.": "Please select a server or database node in Object Explorer to import data.",
+    "Please select a database node in Object Explorer to back up.": "Please select a database node in Object Explorer to back up.",
+    "Please select a server or database node in Object Explorer to restore a database.": "Please select a server or database node in Object Explorer to restore a database.",
     "Failed to create database '{0}'. {1}/{0} is the database name{1} is the error message": {
         "message": "Failed to create database '{0}'. {1}",
         "comment": ["{0} is the database name", "{1} is the error message"]

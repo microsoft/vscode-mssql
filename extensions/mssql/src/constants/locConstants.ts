@@ -173,6 +173,15 @@ export let msgSelectDatabaseNodeToDrop = l10n.t(
 export let msgSelectDatabaseNodeToRename = l10n.t(
     "Please select a database node in Object Explorer to rename.",
 );
+export let msgSelectNodeToImportData = l10n.t(
+    "Please select a server or database node in Object Explorer to import data.",
+);
+export let msgSelectDatabaseNodeToBackUp = l10n.t(
+    "Please select a database node in Object Explorer to back up.",
+);
+export let msgSelectNodeToRestore = l10n.t(
+    "Please select a server or database node in Object Explorer to restore a database.",
+);
 export function createDatabaseError(databaseName: string, errorMessage: string) {
     return l10n.t({
         message: "Failed to create database '{0}'. {1}",
