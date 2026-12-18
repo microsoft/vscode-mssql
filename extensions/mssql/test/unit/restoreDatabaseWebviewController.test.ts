@@ -319,6 +319,35 @@ suite("RestoreDatabaseWebviewController", () => {
             expect(viewModel().restorePlan).to.equal(urlPlan);
         });
 
+        test("requests the plan for the chosen backup files when switching back to Backup file", async () => {
+            await openWithLoadedUrlSelection();
+            viewModel().backupFiles = [{ filePath: "C:\\Backups\\TestDb.bak", isExisting: true }];
+            const filePlan = planResponse("file-plan");
+            service.getRestorePlan.resolves(filePlan);
+
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.BackupFile });
+            await flushPromises();
+
+            expect(service.getRestorePlan).to.have.been.calledWith(
+                sinon.match({
+                    deviceType: MediaDeviceType.File,
+                    backupFilePaths: "C:\\Backups\\TestDb.bak",
+                }),
+            );
+            expect(viewModel().restorePlanStatus).to.equal(ApiStatus.Loaded);
+            expect(viewModel().restorePlan).to.equal(filePlan);
+        });
+
+        test("does not request a plan when switching to Backup file before a file is chosen", async () => {
+            await openWithLoadedUrlSelection();
+            viewModel().backupFiles = [];
+
+            await reducer("setType")(controller.state, { type: DisasterRecoveryType.BackupFile });
+            await flushPromises();
+
+            expect(service.getRestorePlan).not.to.have.been.called;
+        });
+
         test("does not request a plan when switching to URL before a blob is selected", async () => {
             await openWithLoadedUrlSelection();
             controller.state.formState.blob = "";

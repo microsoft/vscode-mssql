@@ -310,6 +310,13 @@ export class RestoreDatabaseWebviewController extends ObjectManagementWebviewCon
                 // Switching back to URL after the blob list has loaded doesn't reload any
                 // Azure component, so request the plan for the selected blob here.
                 void this.getRestorePlan(true, this.updateViewModel(restoreViewModel, state));
+            } else if (
+                payload.type === DisasterRecoveryType.BackupFile &&
+                restoreViewModel.backupFiles.length > 0
+            ) {
+                // Switching back to Backup file with files already chosen doesn't add a file,
+                // which is what normally requests the plan, so request it here.
+                void this.getRestorePlan(true, this.updateViewModel(restoreViewModel, state));
             }
             // reset error message on type change
             restoreViewModel.errorMessage = undefined;
