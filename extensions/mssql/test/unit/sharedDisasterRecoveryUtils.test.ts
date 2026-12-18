@@ -1012,6 +1012,50 @@ suite("Shared Disaster Recovery Utils", () => {
             expect(model.url).to.equal("https://mystorageaccount.blob.core.windows.net/container2");
         });
 
+        test("uses each call's own URL when the user changes storage account while keys load", async () => {
+            (mockAzureBlobService.createSas as sinon.SinonStub).resolves({
+                sharedAccessSignature: "sas",
+            });
+            const model = state.viewModel.model as DisasterRecoveryViewModel;
+            model.storageAccounts.push({
+                id: "sa2",
+                name: "otheraccount",
+            } as (typeof model.storageAccounts)[number]);
+
+            let finishFirstKeys: () => void;
+            const getKeysStub = azureHelpers.VsCodeAzureHelper
+                .getStorageAccountKeys as sinon.SinonStub;
+            getKeysStub.onFirstCall().returns(
+                new Promise((resolve) => {
+                    finishFirstKeys = () => resolve({ keys: [{ value: "firstAccountKey" }] });
+                }),
+            );
+            getKeysStub.onSecondCall().resolves({ keys: [{ value: "otherAccountKey" }] });
+
+            // The first account's keys are still loading when the user picks the other account.
+            const firstCall = utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+            state.formState.storageAccountId = "sa2";
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+            finishFirstKeys();
+            await firstCall;
+
+            const createSas = mockAzureBlobService.createSas as sinon.SinonStub;
+            expect(createSas).to.have.been.calledTwice;
+            expect(createSas).to.have.been.calledWith(
+                "ownerUri",
+                "https://otheraccount.blob.core.windows.net/container1",
+                "otherAccountKey",
+                "otheraccount",
+            );
+            expect(createSas).to.have.been.calledWith(
+                "ownerUri",
+                "https://mystorageaccount.blob.core.windows.net/container1",
+                "firstAccountKey",
+                "mystorageaccount",
+            );
+            expect(model.url).to.equal("https://otheraccount.blob.core.windows.net/container1");
+        });
+
         test("shows an error when creating the SAS credential fails", async () => {
             const showErrorMessageStub = sandbox.stub(vscode.window, "showErrorMessage");
             (mockAzureBlobService.createSas as sinon.SinonStub).rejects(
