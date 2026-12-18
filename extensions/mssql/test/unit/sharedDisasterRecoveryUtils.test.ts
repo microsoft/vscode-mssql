@@ -991,6 +991,27 @@ suite("Shared Disaster Recovery Utils", () => {
             expect(createSasKeyDone).to.be.true;
         });
 
+        test("creates the credential for the container that is selected now", async () => {
+            (mockAzureBlobService.createSas as sinon.SinonStub).resolves({
+                sharedAccessSignature: "sas",
+            });
+            const model = state.viewModel.model as DisasterRecoveryViewModel;
+            model.blobContainers.push({
+                id: "bc2",
+                name: "container2",
+            } as (typeof model.blobContainers)[number]);
+
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+            state.formState.blobContainerId = "bc2";
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+
+            expect(mockAzureBlobService.createSas).to.have.been.calledTwice;
+            expect((mockAzureBlobService.createSas as sinon.SinonStub).secondCall.args[1]).to.equal(
+                "https://mystorageaccount.blob.core.windows.net/container2",
+            );
+            expect(model.url).to.equal("https://mystorageaccount.blob.core.windows.net/container2");
+        });
+
         test("shows an error when creating the SAS credential fails", async () => {
             const showErrorMessageStub = sandbox.stub(vscode.window, "showErrorMessage");
             (mockAzureBlobService.createSas as sinon.SinonStub).rejects(
