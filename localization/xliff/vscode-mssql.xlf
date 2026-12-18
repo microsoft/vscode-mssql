@@ -12222,6 +12222,11 @@
       <note>{0} is the connection display name
 {1} is the connection ID</note>
     </trans-unit>
+    <trans-unit id="++CODE++6b80ea24109552eb29f0af69750f1fa8bb2fd05d62c7a20652f4c0c4e6cee5b2">
+      <source xml:lang="en">Showing the first {0} of {1} rows. Run the query in a SQL editor to see every row.</source>
+      <note>{0} is the number of rows shown in the notebook
+{1} is the total number of rows the query returned</note>
+    </trans-unit>
     <trans-unit id="++CODE++f2dabec2cf9b7f24f2e1ea799fac8dda0eda5f1ecb9109abc5211c31f5dc5bbb">
       <source xml:lang="en">Showing {0} of {1} events</source>
       <note>{0} is filtered count, {1} is total count</note>

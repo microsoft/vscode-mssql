@@ -47,6 +47,15 @@ const SAVE_ADOPTION_TTL_MS = 10000;
 
 const MIME_TEXT_PLAIN = "text/plain";
 const MIME_NOTEBOOK_QUERY_RESULT = "application/vnd.mssql.query-result";
+
+/**
+ * Most rows of one result set that a notebook cell fetches and keeps in its output.
+ * Every row goes into the cell's output JSON (and into the saved notebook), so an
+ * unlimited result set can exceed the longest string JavaScript can build
+ * ("Invalid string length"). The query editor remains the place to see every row.
+ */
+export const NOTEBOOK_MAX_ROWS_PER_RESULT_SET = 5000;
+
 type NotebookTextualResultBlock = Exclude<NotebookQueryResultBlock, NotebookQueryResultGridBlock>;
 
 /**
@@ -1099,7 +1108,9 @@ export class SqlNotebookController implements vscode.Disposable {
                 `[executeCell] executeQueryString: begin uri=${connMgr.getConnectionUri() ?? "none"} ` +
                     `sqlLen=${code.length}`,
             );
-            const result = await connMgr.executeQueryString(code, execution.token);
+            const result = await connMgr.executeQueryString(code, execution.token, {
+                maxRowsPerResultSet: NOTEBOOK_MAX_ROWS_PER_RESULT_SET,
+            });
             this.log.trace(
                 `[executeCell] executeQueryString: done canceled=${result.canceled} ` +
                     `batches=${result.batches.length}`,
@@ -1198,7 +1209,15 @@ export class SqlNotebookController implements vscode.Disposable {
                     continue;
                 }
 
-                if (rs.rows.length < rs.rowCount) {
+                if (rs.rowsLimited) {
+                    blocks.push({
+                        type: "text",
+                        text: LocalizedConstants.Notebooks.resultSetLimited(
+                            rs.rows.length,
+                            rs.rowCount,
+                        ),
+                    });
+                } else if (rs.rows.length < rs.rowCount) {
                     blocks.push({
                         type: "text",
                         text: LocalizedConstants.Notebooks.resultSetTruncated(

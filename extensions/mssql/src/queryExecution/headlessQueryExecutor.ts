@@ -37,6 +37,18 @@ export interface HeadlessResultSetData {
     columnInfo: IDbColumn[];
     rows: DbCellValue[][];
     rowCount: number;
+    /**
+     * True when `rows` holds only the first `maxRowsPerResultSet` rows because the caller
+     * asked for no more. `rowCount` is still the full count.
+     */
+    rowsLimited?: boolean;
+}
+
+export interface HeadlessQueryOptions {
+    /**
+     * Fetch at most this many rows of each result set. Leave unset to fetch every row.
+     */
+    maxRowsPerResultSet?: number;
 }
 
 export interface HeadlessBatchResult {
@@ -74,6 +86,7 @@ export class HeadlessQueryExecutor {
         ownerUri: string,
         query: string,
         cancellationToken?: HeadlessQueryCancellationToken,
+        options?: HeadlessQueryOptions,
     ): Promise<HeadlessQueryResult> {
         this.log?.debug(
             `[HeadlessQueryExecutor.execute] begin ownerUri=${ownerUri} queryLen=${query.length}`,
@@ -182,7 +195,7 @@ export class HeadlessQueryExecutor {
             );
 
             if (!canceled) {
-                await this.fetchAllRows(ownerUri, batchResults);
+                await this.fetchAllRows(ownerUri, batchResults, options?.maxRowsPerResultSet);
             }
 
             const orderedBatches: HeadlessBatchResult[] = [];
@@ -208,6 +221,7 @@ export class HeadlessQueryExecutor {
     private async fetchAllRows(
         ownerUri: string,
         batchResults: Map<number, HeadlessBatchResult>,
+        maxRowsPerResultSet?: number,
     ): Promise<void> {
         for (const [batchIndex, batch] of batchResults) {
             for (let rsIndex = 0; rsIndex < batch.resultSets.length; rsIndex++) {
@@ -215,7 +229,14 @@ export class HeadlessQueryExecutor {
                 if (rs.rowCount === 0) {
                     continue;
                 }
-                rs.rows = await this.fetchRows(ownerUri, batchIndex, rsIndex, rs.rowCount);
+                const rowsToFetch =
+                    maxRowsPerResultSet === undefined
+                        ? rs.rowCount
+                        : Math.min(rs.rowCount, maxRowsPerResultSet);
+                rs.rows = await this.fetchRows(ownerUri, batchIndex, rsIndex, rowsToFetch);
+                if (rowsToFetch < rs.rowCount && rs.rows.length === rowsToFetch) {
+                    rs.rowsLimited = true;
+                }
             }
         }
     }

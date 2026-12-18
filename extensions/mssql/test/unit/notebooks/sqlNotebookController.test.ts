@@ -13,7 +13,10 @@ chai.use(sinonChai);
 import type { IConnectionInfo } from "vscode-mssql";
 import * as Constants from "../../../src/constants/constants";
 import * as LocalizedConstants from "../../../src/constants/locConstants";
-import { SqlNotebookController } from "../../../src/notebooks/sqlNotebookController";
+import {
+    NOTEBOOK_MAX_ROWS_PER_RESULT_SET,
+    SqlNotebookController,
+} from "../../../src/notebooks/sqlNotebookController";
 import { prettyPrintCellText } from "../../../src/queryStudio/cellDocument";
 import ConnectionManager from "../../../src/controllers/connectionManager";
 import { ConnectionSharingService } from "../../../src/connectionSharing/connectionSharingService";
@@ -645,6 +648,59 @@ suite("SqlNotebookController", () => {
                 expect(warningBlock.text).to.include("1000");
             }
 
+            expect(mockExecution.end).to.have.been.calledWith(true, sinon.match.number);
+        });
+
+        test("asks for no more than the notebook row limit per result set", async () => {
+            mockNotebookConnMgr.executeQueryString.resolves(makeQueryResult());
+
+            const notebook = makeNotebook([{ text: "SELECT * FROM LargeTable" }]);
+            await mockController.executeHandler(notebook.getCells(), notebook, mockController);
+
+            expect(mockNotebookConnMgr.executeQueryString).to.have.been.calledOnceWith(
+                "SELECT * FROM LargeTable",
+                sinon.match.any,
+                { maxRowsPerResultSet: NOTEBOOK_MAX_ROWS_PER_RESULT_SET },
+            );
+        });
+
+        test("says how many rows are shown when the row limit cut the result set", async () => {
+            mockNotebookConnMgr.executeQueryString.resolves(
+                makeQueryResult({
+                    batches: [
+                        {
+                            batchSummary: makeBatchSummary(),
+                            messages: [],
+                            resultSets: [
+                                {
+                                    columnInfo: [makeColumn("id", "int")],
+                                    rows: [
+                                        [{ displayValue: "1", isNull: false }],
+                                        [{ displayValue: "2", isNull: false }],
+                                    ],
+                                    rowCount: 193010,
+                                    rowsLimited: true,
+                                },
+                            ],
+                            hasError: false,
+                        },
+                    ],
+                }),
+            );
+
+            const notebook = makeNotebook([{ text: "SELECT * FROM LargeTable" }]);
+            await mockController.executeHandler(notebook.getCells(), notebook, mockController);
+
+            const outputs = mockExecution.replaceOutput.firstCall.args[0];
+            const output = getJsonOutput<NotebookQueryResultOutputData>(outputs[0]);
+            expect(output.blocks.map((block) => block.type)).to.deep.equal(["text", "resultSet"]);
+            const noteBlock = output.blocks[0];
+            if (noteBlock.type === "text") {
+                expect(noteBlock.text).to.equal(
+                    LocalizedConstants.Notebooks.resultSetLimited(2, 193010),
+                );
+                expect(noteBlock.text).to.not.include("Warning: Result set is incomplete");
+            }
             expect(mockExecution.end).to.have.been.calledWith(true, sinon.match.number);
         });
 

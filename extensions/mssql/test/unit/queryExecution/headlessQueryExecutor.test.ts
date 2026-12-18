@@ -235,6 +235,101 @@ suite("HeadlessQueryExecutor", () => {
         expect(result.batches[0].resultSets[0].rows[0][0].displayValue).to.equal("42");
     });
 
+    suite("row limit", () => {
+        const pageRequests: { start: number; count: number }[] = [];
+
+        function simulateResultSet(rowCount: number): void {
+            const resultSetSummary = {
+                id: 0,
+                batchId: 0,
+                rowCount,
+                columnInfo: [makeColumn("col1", "int")],
+            };
+            const batchSummary = {
+                id: 0,
+                hasError: false,
+                selection: { startLine: 0, startColumn: 0, endLine: 0, endColumn: 0 },
+                resultSetSummaries: [resultSetSummary],
+                executionElapsed: "00:00:00.001",
+                executionEnd: "",
+                executionStart: "",
+            };
+            capturedHandler.handleBatchStart({ batchSummary, ownerUri: "test-uri" });
+            capturedHandler.handleResultSetComplete({ resultSetSummary, ownerUri: "test-uri" });
+            capturedHandler.handleBatchComplete({ batchSummary, ownerUri: "test-uri" });
+            capturedHandler.handleQueryComplete({
+                ownerUri: "test-uri",
+                batchSummaries: [batchSummary],
+            });
+        }
+
+        /** Executes a query whose one result set has `rowCount` rows; subset requests return real pages. */
+        function stubServer(rowCount: number): void {
+            pageRequests.length = 0;
+            let executed = false;
+            mockClient.sendRequest.callsFake(
+                (_type: unknown, params: Record<string, unknown> | undefined) => {
+                    if (!executed) {
+                        executed = true;
+                        simulateResultSet(rowCount);
+                        return Promise.resolve({});
+                    }
+                    if (params?.rowsStartIndex !== undefined) {
+                        const start = params.rowsStartIndex as number;
+                        const count = params.rowsCount as number;
+                        pageRequests.push({ start, count });
+                        const rows = Array.from({ length: count }, (_, i) => [
+                            { displayValue: String(start + i), isNull: false },
+                        ]);
+                        return Promise.resolve({ resultSubset: { rows, rowCount: count } });
+                    }
+                    return Promise.resolve({});
+                },
+            );
+        }
+
+        test("fetches at most maxRowsPerResultSet rows and marks the result set as limited", async () => {
+            stubServer(1200);
+
+            const result = await executor.execute("test-uri", "SELECT * FROM big", undefined, {
+                maxRowsPerResultSet: 600,
+            });
+
+            const resultSet = result.batches[0].resultSets[0];
+            expect(pageRequests).to.deep.equal([
+                { start: 0, count: 500 },
+                { start: 500, count: 100 },
+            ]);
+            expect(resultSet.rows).to.have.length(600);
+            expect(resultSet.rows[599][0].displayValue).to.equal("599");
+            expect(resultSet.rowCount).to.equal(1200);
+            expect(resultSet.rowsLimited).to.be.true;
+        });
+
+        test("fetches every row when no limit is given", async () => {
+            stubServer(1200);
+
+            const result = await executor.execute("test-uri", "SELECT * FROM big");
+
+            const resultSet = result.batches[0].resultSets[0];
+            expect(pageRequests).to.have.length(3);
+            expect(resultSet.rows).to.have.length(1200);
+            expect(resultSet.rowsLimited).to.not.equal(true);
+        });
+
+        test("does not mark a result set that fits within the limit", async () => {
+            stubServer(300);
+
+            const result = await executor.execute("test-uri", "SELECT * FROM small", undefined, {
+                maxRowsPerResultSet: 600,
+            });
+
+            const resultSet = result.batches[0].resultSets[0];
+            expect(resultSet.rows).to.have.length(300);
+            expect(resultSet.rowsLimited).to.not.equal(true);
+        });
+    });
+
     test("disposes query in finally block", async () => {
         mockClient.sendRequest.callsFake(() => {
             simulateSimpleExecution();
