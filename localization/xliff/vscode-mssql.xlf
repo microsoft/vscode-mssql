@@ -9522,6 +9522,9 @@
     <trans-unit id="++CODE++d81d6eb21f473c77ba01056237fcd372e9021b555b36efc68d24d22a5d608ba5">
       <source xml:lang="en">Please make your password 8-128 characters long.</source>
     </trans-unit>
+    <trans-unit id="++CODE++81688b5410963be081a47dee3f08b76d1d7e5b1d7d0a07fed4f6d7af259bb6c6">
+      <source xml:lang="en">Please select a database node in Object Explorer to back up.</source>
+    </trans-unit>
     <trans-unit id="++CODE++0f179525aa14d186654c204026817bf67502b1de9f993418f8de58aab9e05ce6">
       <source xml:lang="en">Please select a database node in Object Explorer to drop.</source>
     </trans-unit>
@@ -9536,6 +9539,12 @@
     </trans-unit>
     <trans-unit id="++CODE++c3b03607c2bb1ba12950e5d6e40b67962fbaf476154b4ce14c11d5d918d9df58">
       <source xml:lang="en">Please select a server node in Object Explorer to create a database.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++67a3e9c1e2aa5f25b4f5451ed4f344ab54f6d4a33b3e433dc367226357cecbd6">
+      <source xml:lang="en">Please select a server or database node in Object Explorer to import data.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d5e5700b03fa0fbbdad54df598ef62778c32010fdcdb625388a8855d7cd91bd6">
+      <source xml:lang="en">Please select a server or database node in Object Explorer to restore a database.</source>
     </trans-unit>
     <trans-unit id="++CODE++c2c33e3a869ce52f39421ecb3ba91be590c4b2c0349a000b4253df8155b28cc2">
       <source xml:lang="en">Please select a valid symbol.</source>
