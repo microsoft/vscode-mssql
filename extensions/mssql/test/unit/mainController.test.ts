@@ -892,6 +892,7 @@ suite("MainController Tests", function () {
             profile.server = "localhost";
             const node = sandbox.createStubInstance(ConnectionNode);
             sandbox.stub(node, "connectionProfile").get(() => profile);
+            sandbox.stub(node, "context").get(() => ({ type: Constants.serverLabel, subType: "" }));
             mainController.objectExplorerTree = {
                 selection: [node],
             } as unknown as vscode.TreeView<TreeNodeInfo>;
@@ -904,6 +905,49 @@ suite("MainController Tests", function () {
             expect(connectionManager.listDatabases).to.have.been.calledOnceWith("connection-uri");
             expect(messageBoxes.showErrorMessage).to.have.been.calledOnceWith(
                 LocalizedConstants.FlatFileImport.noDatabasesFoundToImportInto,
+            );
+        });
+
+        const selectedNode = (type: string, subType: string) => {
+            const profile = new ConnectionProfile();
+            profile.server = "localhost";
+            const node = sandbox.createStubInstance(TreeNodeInfo);
+            sandbox.stub(node, "connectionProfile").get(() => profile);
+            sandbox.stub(node, "context").get(() => ({ type, subType }));
+            mainController.objectExplorerTree = {
+                selection: [node],
+            } as unknown as vscode.TreeView<TreeNodeInfo>;
+            messageBoxes.showErrorMessage.resetHistory();
+        };
+
+        test("Backup Database from the Command Palette with a server node selected asks for a database node", async () => {
+            selectedNode(Constants.serverLabel, "");
+
+            await findCommandHandler(Constants.cmdBackupDatabase)(undefined);
+
+            expect(messageBoxes.showErrorMessage).to.have.been.calledWith(
+                LocalizedConstants.msgSelectDatabaseNodeToBackUp,
+            );
+        });
+
+        test("Import data from the Command Palette with a folder node selected asks for a server or database node", async () => {
+            selectedNode(Constants.folderLabel, "Security");
+
+            await findCommandHandler(Constants.cmdFlatFileImport)(undefined);
+
+            expect(messageBoxes.showErrorMessage).to.have.been.calledWith(
+                LocalizedConstants.msgSelectNodeToImportData,
+            );
+            expect(connectionManager.listDatabases).not.to.have.been.called;
+        });
+
+        test("Restore Database from the Command Palette with a folder node selected asks for a server or database node", async () => {
+            selectedNode(Constants.folderLabel, "Security");
+
+            await findCommandHandler(Constants.cmdRestoreDatabase)(undefined);
+
+            expect(messageBoxes.showErrorMessage).to.have.been.calledWith(
+                LocalizedConstants.msgSelectNodeToRestore,
             );
         });
 

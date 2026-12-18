@@ -1925,6 +1925,32 @@ export default class MainController implements vscode.Disposable {
             (node.context.subType === Constants.databaseString ||
                 node.context.subType === Constants.dockerContainerDatabase);
 
+        /**
+         * The node a command run from the Command Palette applies to. The palette passes no node,
+         * so use the Object Explorer selection when it's a kind of node the command's context menu
+         * is offered on. A node passed in (context menu, Object Explorer v2) is used as it is.
+         */
+        const resolvePaletteNode = (
+            node: TreeNodeInfo | undefined,
+            isAccepted: (selected: TreeNodeInfo) => boolean,
+        ): TreeNodeInfo | undefined => {
+            if (node) {
+                return node;
+            }
+            const selected = resolveSelectedNode();
+            return selected && isAccepted(selected) ? selected : undefined;
+        };
+
+        /** A database node, or a server node scoped to a database (where Backup is offered). */
+        const isDatabaseLevelNode = (node: TreeNodeInfo): boolean =>
+            node.context?.type === Constants.databaseString ||
+            node.context?.subType === Constants.databaseString ||
+            node.context?.subType === Constants.dockerContainerDatabase;
+
+        /** A connected server node or a database node (where Import data and Restore are offered). */
+        const isServerOrDatabaseNode = (node: TreeNodeInfo): boolean =>
+            node.context?.type === Constants.serverLabel || isDatabaseLevelNode(node);
+
         const isNodeOfTypeAndSubType = (
             node: TreeNodeInfo,
             type: string,
@@ -2218,7 +2244,9 @@ export default class MainController implements vscode.Disposable {
                 async (selectedNode?: ConnectionNode) => {
                     // Run from the Command Palette there is no node argument, so use the
                     // Object Explorer selection when there is one.
-                    const node = resolveSelectedNode(selectedNode) as ConnectionNode | undefined;
+                    const node = resolvePaletteNode(selectedNode, isServerOrDatabaseNode) as
+                        | ConnectionNode
+                        | undefined;
                     if (!node?.connectionProfile) {
                         void vscode.window.showErrorMessage(
                             LocalizedConstants.msgSelectNodeToImportData,
@@ -2549,7 +2577,7 @@ export default class MainController implements vscode.Disposable {
             vscode.commands.registerCommand(
                 Constants.cmdBackupDatabase,
                 async (selectedNode?: TreeNodeInfo) => {
-                    const node = resolveSelectedNode(selectedNode);
+                    const node = resolvePaletteNode(selectedNode, isDatabaseLevelNode);
                     if (!node?.connectionProfile) {
                         void vscode.window.showErrorMessage(
                             LocalizedConstants.msgSelectDatabaseNodeToBackUp,
@@ -2577,7 +2605,7 @@ export default class MainController implements vscode.Disposable {
             vscode.commands.registerCommand(
                 Constants.cmdRestoreDatabase,
                 async (selectedNode?: TreeNodeInfo) => {
-                    const node = resolveSelectedNode(selectedNode);
+                    const node = resolvePaletteNode(selectedNode, isServerOrDatabaseNode);
                     if (!node?.connectionProfile) {
                         void vscode.window.showErrorMessage(
                             LocalizedConstants.msgSelectNodeToRestore,
