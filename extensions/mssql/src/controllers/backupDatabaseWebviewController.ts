@@ -66,7 +66,7 @@ import {
 import { ConnectionProfile } from "../models/connectionProfile";
 import ConnectionManager from "./connectionManager";
 import { getConnectionTelemetryInfo } from "../utils/telemetryUtils";
-import { getServerTypes, ServerType } from "../models/connectionInfo";
+import { getServerTypes, isAzureSqlDatabaseConnection, ServerType } from "../models/connectionInfo";
 
 export class BackupDatabaseWebviewController extends ObjectManagementWebviewController<
     BackupDatabaseFormState,
@@ -151,6 +151,23 @@ export class BackupDatabaseWebviewController extends ObjectManagementWebviewCont
         this.onDisposed(() => {
             void this.connectionManager.disconnect(this.state.ownerUri);
         });
+
+        // The host name check above can't recognize Azure SQL Database at any other address,
+        // such as the local Azure SQL Database container. The backup connection's engine
+        // edition can, and the service returns no backup configuration for it.
+        if (
+            this.state.ownerUri &&
+            isAzureSqlDatabaseConnection(
+                this.profile,
+                this.connectionManager.getConnectionInfo(this.state.ownerUri)?.serverInfo
+                    ?.engineEditionId,
+            )
+        ) {
+            backupModel.loadState = ApiStatus.Error;
+            this.state.errorMessage = LocConstants.BackupDatabase.azureSqlDbNotSupported;
+            this.updateViewModel(backupModel);
+            return;
+        }
 
         // Get backup config info; Gets the recovery model, default backup folder, and encryptors
         let backupConfigInfo: BackupConfigInfo;
