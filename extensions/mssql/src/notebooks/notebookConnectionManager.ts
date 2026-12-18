@@ -24,6 +24,7 @@ import { TelemetryViews, TelemetryActions, ActivityStatus } from "../sharedInter
 import { ILogger } from "../sharedInterfaces/logger";
 import {
     HeadlessQueryExecutor,
+    HeadlessQueryOptions,
     HeadlessQueryResult,
 } from "../queryExecution/headlessQueryExecutor";
 
@@ -340,6 +341,7 @@ export class NotebookConnectionManager implements vscode.Disposable {
     async executeQueryString(
         sql: string,
         cancellationToken?: vscode.CancellationToken,
+        options?: HeadlessQueryOptions,
     ): Promise<HeadlessQueryResult> {
         if (!this.connectionUri) {
             this.log.warn(`[executeQueryString] no active connection`);
@@ -350,7 +352,7 @@ export class NotebookConnectionManager implements vscode.Disposable {
             `[executeQueryString] dispatch uri=${this.connectionUri} ` +
                 `aliveAtDispatch=${alive} sqlLen=${sql.length}`,
         );
-        return this.queryExecutor.execute(this.connectionUri, sql, cancellationToken);
+        return this.queryExecutor.execute(this.connectionUri, sql, cancellationToken, options);
     }
 
     isConnected(): boolean {

@@ -1047,6 +1047,17 @@ export class Notebooks {
     }
     public static commandCompletedSuccessfully = l10n.t("(Command completed successfully)");
     public static zeroRows = l10n.t("(0 rows)");
+    public static resultSetLimited(shown: number, total: number) {
+        return l10n.t({
+            message:
+                "Showing the first {0} of {1} rows. Run the query in a SQL editor to see every row.",
+            args: [shown, total],
+            comment: [
+                "{0} is the number of rows shown in the notebook",
+                "{1} is the total number of rows the query returned",
+            ],
+        });
+    }
     public static resultSetTruncated(actual: number, expected: number) {
         return l10n.t({
             message:
