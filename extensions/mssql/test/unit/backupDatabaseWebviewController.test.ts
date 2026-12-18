@@ -999,7 +999,8 @@ suite("BackupDatabaseWebviewController", () => {
         const backupDatabaseStub = mockObjectManagementService.backupDatabase as sinon.SinonStub;
         backupDatabaseStub.resolves(backupResult as any);
 
-        const url = "https://url";
+        // A URL left on the view model by an earlier selection; the backup must not use it.
+        const staleUrl = "https://url";
         /* ---------- State ---------- */
         const state = {
             ...mockInitialState,
@@ -1013,7 +1014,7 @@ suite("BackupDatabaseWebviewController", () => {
                     backupFiles: [],
                     backupEncryptors: [],
                     defaultBackupName: "default",
-                    url: url,
+                    url: staleUrl,
                 },
                 dialogType: ObjectManagementDialogType.BackupDatabase,
             },
@@ -1042,18 +1043,75 @@ suite("BackupDatabaseWebviewController", () => {
 
         const [, backupInfo] = backupDatabaseStub.firstCall.args;
 
-        expect(backupInfo.backupPathList[0]).to.equal(`${url}/${state.formState.backupName}`);
-        expect(Object.keys(backupInfo.backupPathDevices)).to.deep.equal([
-            `${url}/${state.formState.backupName}`,
-        ]);
-        expect(backupInfo.backupPathDevices[`${url}/${state.formState.backupName}`]).to.equal(
-            MediaDeviceType.Url,
-        );
+        const backupUrl = `${utils.getUrl(state)}/${state.formState.backupName}`;
+        expect(backupUrl).to.match(/^https:\/\/storageacct\.[^/]+\/container\/backup\.bak$/);
+        expect(backupInfo.backupPathList[0]).to.equal(backupUrl);
+        expect(Object.keys(backupInfo.backupPathDevices)).to.deep.equal([backupUrl]);
+        expect(backupInfo.backupPathDevices[backupUrl]).to.equal(MediaDeviceType.Url);
 
         expect(backupInfo.backupDeviceType).to.equal(PhysicalDeviceType.Url);
         expect(result.success).to.be.true;
 
         /* ---------- Cleanup ---------- */
+        backupDatabaseStub.restore();
+        createSasStub.restore();
+        backupViewModelStub.restore();
+    });
+
+    test("backupHelper backs up to the container selected when it started, even if the user picks another while the SAS key is created", async () => {
+        const backupDatabaseStub = mockObjectManagementService.backupDatabase as sinon.SinonStub;
+        backupDatabaseStub.resolves({ result: true } as any);
+
+        const state = {
+            ...mockInitialState,
+            viewModel: {
+                model: {
+                    ...mockInitialState.viewModel.model,
+                    type: DisasterRecoveryType.Url,
+                    subscriptions: [{ subscriptionId: "sub1" }],
+                    storageAccounts: [{ id: "sa1", name: "storageacct" }],
+                    blobContainers: [
+                        { id: "bc1", name: "container" },
+                        { id: "bc2", name: "other" },
+                    ],
+                    backupFiles: [],
+                    backupEncryptors: [],
+                    defaultBackupName: "default",
+                    url: undefined,
+                },
+                dialogType: ObjectManagementDialogType.BackupDatabase,
+            },
+            formState: {
+                ...mockInitialState.formState,
+                subscriptionId: "sub1",
+                storageAccountId: "sa1",
+                blobContainerId: "bc1",
+                backupName: "backup.bak",
+            },
+        } as any;
+        const selectedUrl = utils.getUrl(state);
+
+        // While this call waits for its credential, the user picks the other container and a
+        // newer call sets the view model's URL to it.
+        const createSasStub = sandbox.stub(utils, "createSasKey").callsFake(async (s) => {
+            state.formState.blobContainerId = "bc2";
+            state.viewModel.model.url = utils.getUrl(state);
+            return s;
+        });
+        const backupViewModelStub = sandbox
+            .stub(controller as any, "backupViewModel")
+            .callsFake((_s) => state.viewModel.model);
+
+        await controller["backupHelper"](TaskExecutionMode.executeAndScript, state);
+
+        expect(createSasStub).to.have.been.calledOnce;
+        expect(state.viewModel.model.url).to.match(/\/other$/);
+        const [, backupInfo] = backupDatabaseStub.firstCall.args;
+        expect(backupInfo.backupPathList).to.deep.equal([`${selectedUrl}/backup.bak`]);
+        expect(Object.keys(backupInfo.backupPathDevices)).to.deep.equal([
+            `${selectedUrl}/backup.bak`,
+        ]);
+
         backupDatabaseStub.restore();
         createSasStub.restore();
         backupViewModelStub.restore();
