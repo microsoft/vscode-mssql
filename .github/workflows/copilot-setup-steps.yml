@@ -7,6 +7,7 @@ on:
       - .github/workflows/copilot-setup-steps.yml
       - .github/actions/setup-node/action.yml
       - scripts/start-repro-sql.sh
+      - extensions/mssql/test/e2e/utils/failureArtifacts.ts
 
 jobs:
   copilot-setup-steps:
@@ -37,6 +38,11 @@ jobs:
           node -e 'require("./dist/serviceInstallerUtil").cleanAndInstallService("Linux").catch(error => { console.error(error); process.exitCode = 1; })'
       - name: Start SQL Server
         run: bash scripts/start-repro-sql.sh
-      - name: Verify the SQL Server and Electron smoke setup together
+      - name: Verify SQL Server, Electron and repro recording
         working-directory: extensions/mssql
-        run: xvfb-run -a npx playwright test --project=grid-e2e --workers=1 --retries=0 --grep=stages.the.fixture
+        env:
+          ENABLE_ELECTRON_VIDEO_RECORDING: "true"
+          E2E_REPRO_SCREENSHOT_DIR: ${{ runner.temp }}/repro-setup-evidence
+        run: |
+          xvfb-run -a npx playwright test --project=grid-e2e --workers=1 --retries=0 --grep=stages.the.fixture
+          test -n "$(find "$E2E_REPRO_SCREENSHOT_DIR" -name '*.webm' -type f -size +0c -print -quit)"

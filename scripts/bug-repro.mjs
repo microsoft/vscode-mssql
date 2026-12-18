@@ -187,6 +187,7 @@ async function findReport(api, pr) {
 }
 
 const screenshotName = /^[\w.-]{1,200}\.png$/;
+const videoName = /^[\w.-]{1,100}-attempt-\d+\.webm$/;
 const runFolder = /^run-(\d{1,3})$/;
 // GitHub rejects comments over 65,536 characters; leave room for the header and footer.
 const maxGalleryLength = 60000;
@@ -203,38 +204,46 @@ async function listFolder(api, folder, ref) {
     }
 }
 
-const pngs = (entries) =>
+const evidenceFiles = (entries) =>
     entries
-        .filter((entry) => entry.type === "file" && screenshotName.test(entry.name))
+        .filter(
+            (entry) =>
+                entry.type === "file" &&
+                (screenshotName.test(entry.name) || videoName.test(entry.name)),
+        )
         .map((entry) => entry.name)
         .sort();
 
-// Lists the agent's committed screenshots as data (never executed) and keeps one gallery
-// comment on the PR, pinned to the head commit, newest run first. Each screenshot has an ID
-// that a maintainer can quote to Copilot. Returns the number of screenshots.
-async function publishScreenshots(api, pr, issueNumber) {
+// Lists the agent's committed media as data (never executed) and keeps one gallery comment on the PR.
+async function publishEvidence(api, pr, issueNumber) {
     const folder = `repro-evidence/issue-${issueNumber}`;
     const entries = await listFolder(api, folder, pr.head.sha);
     const runs = [];
     for (const entry of entries) {
         const run = entry.type === "dir" && runFolder.exec(entry.name);
         if (run) {
-            const names = pngs(await listFolder(api, `${folder}/${entry.name}`, pr.head.sha));
+            const names = evidenceFiles(
+                await listFolder(api, `${folder}/${entry.name}`, pr.head.sha),
+            );
             runs.push({ run: Number(run[1]), path: `${folder}/${entry.name}`, names });
         }
     }
     runs.sort((a, b) => b.run - a.run);
-    // Screenshots saved directly in the folder, without a run subfolder.
-    runs.push({ run: 0, path: folder, names: pngs(entries) });
-    const total = runs.reduce((sum, { names }) => sum + names.length, 0);
-    if (!total) {
-        return 0;
+    // Evidence saved directly in the folder, without a run subfolder.
+    runs.push({ run: 0, path: folder, names: evidenceFiles(entries) });
+    const files = runs.flatMap(({ names }) => names);
+    const shots = files.filter((name) => screenshotName.test(name)).length;
+    const videos = files.length - shots;
+    if (!files.length) {
+        return { shots, videos };
     }
 
     const raw = `https://github.com/${pr.base.repo.full_name}/raw/${pr.head.sha}`;
     const marker = "<!-- mssql-repro-screenshots -->";
     const attemptOf = (name) =>
-        /^(.*-attempt-\d+)-\d{2,}-/.exec(name)?.[1] ?? name.replace(/\.png$/, "");
+        videoName.test(name)
+            ? name.slice(0, -".webm".length)
+            : (/^(.*-attempt-\d+)-\d{2,}-/.exec(name)?.[1] ?? name.replace(/\.png$/, ""));
     const needsHelp =
         /^-\d{2,}-(.*-failed|blocked-.*|end-(failed|timedOut|interrupted|skipped))\.png$/;
     const sections = [];
@@ -246,12 +255,15 @@ async function publishScreenshots(api, pr, issueNumber) {
         }
         const runLabel = run ? `run ${run}` : "run 0";
         sections.push(`### ${run ? `Run ${run}` : "Without a run folder"}`);
-        for (const [attempt, steps] of Map.groupBy(names, attemptOf)) {
+        for (const [attempt, media] of Map.groupBy(names, attemptOf)) {
+            const steps = media.filter((name) => screenshotName.test(name));
+            const video = media.find((name) => videoName.test(name));
             const open = steps.some((name) => needsHelp.test(name.slice(attempt.length)))
                 ? " open"
                 : "";
             const section = [
                 `<details${open}><summary>${attempt}</summary>`,
+                ...(video ? [`[Download attempt video (WebM)](${raw}/${path}/${video})`] : []),
                 ...steps.map((name) => {
                     const step = name.slice(attempt.length + 1, -4) || name;
                     const id = `${runLabel} · ${attempt} · step ${step.split("-")[0]}`;
@@ -264,14 +276,14 @@ async function publishScreenshots(api, pr, issueNumber) {
             }
             sections.push(section);
             length += section.length;
-            shown += steps.length;
+            shown += media.length;
         }
     }
     const body = [
-        `Repro screenshots: ${total} step(s) at ${pr.head.sha.slice(0, 7)}, newest run first, ` +
+        `Repro evidence: ${shots} screenshot(s), ${videos} video(s) at ${pr.head.sha.slice(0, 7)}, newest run first, ` +
             "grouped by test attempt in step order. Attempts that failed or stopped are expanded.",
         ...sections,
-        ...(shown < total ? [`${total - shown} more in \`${folder}\`.`] : []),
+        ...(shown < files.length ? [`${files.length - shown} more in \`${folder}\`.`] : []),
         "To help with a blocked or wrong repro, reply with `@copilot`, the screenshot ID and " +
             "what to try, for example: `@copilot at run 1 · <attempt> · step 03, set Encrypt " +
             "to Optional in the connection dialog`. Copilot runs the steps again with the " +
@@ -289,7 +301,7 @@ async function publishScreenshots(api, pr, issueNumber) {
     await (existing
         ? api.rest(`/issues/comments/${existing.id}`, "PATCH", { body })
         : api.rest(`/issues/${pr.number}/comments`, "POST", { body }));
-    return total;
+    return { shots, videos };
 }
 
 export async function publishVerdict(api, number) {
@@ -347,7 +359,7 @@ export async function publishVerdict(api, number) {
     }
 
     const label = `repro:${verdict}`;
-    const shots = await publishScreenshots(api, pr, issueNumber);
+    const { shots, videos } = await publishEvidence(api, pr, issueNumber);
     if (previous !== report.id) {
         for (const old of verdicts) {
             if (old !== label && names.has(old)) {
@@ -365,6 +377,7 @@ export async function publishVerdict(api, number) {
             `${previous === undefined ? "Repro verdict" : "Updated repro verdict"}: ` +
                 `**${verdict}**. See [draft PR #${number}](${pr.html_url}).`,
             ...(shots ? [`Screenshots: ${shots} step(s), shown on the PR.`] : []),
+            ...(videos ? [`Videos: ${videos} attempt clip(s), linked on the PR.`] : []),
             ...(tried && !/^none\.?$/i.test(tried) ? ["Suggestion tried:", quote(tried)] : []),
             quote(evidence),
             ...(/^none\.?$/i.test(question) ? [] : [quote(question)]),

@@ -57,4 +57,7 @@ neither.
 `E2E_REPRO_SCREENSHOT_DIR=<absolute path>` saves numbered screenshots of every test attempt,
 including passing attempts and retries: after setup, after each `reproStep(...)` (or where it
 failed), at `reproBlocked(...)`, and at the end. It's used for
-[automated bug reproduction](../../../../docs/bug-repro-automation.md).
+[automated bug reproduction](../../../../docs/bug-repro-automation.md). Set
+`ENABLE_ELECTRON_VIDEO_RECORDING=true` as well to save a silent WebM next to each recorded
+attempt's screenshots, regardless of outcome. Use a fresh evidence directory for each run.
+This does not change ordinary CI's failure-only retention.

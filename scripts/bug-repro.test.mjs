@@ -250,13 +250,15 @@ test("a follow-up Copilot reply after a hint republishes the changed verdict onc
     assert.deepEqual(calls, []);
 });
 
-test("committed screenshots become one gallery comment pinned to the PR head", async () => {
+test("committed screenshots and videos become one gallery comment pinned to the PR head", async () => {
     const calls = [];
     const repo = { full_name: "microsoft/vscode-mssql" };
     const files = [
         { type: "file", name: "copy-b-attempt-1-02-end-passed.png" },
         { type: "file", name: "copy-a-attempt-1-02-Open-grid-failed.png" },
         { type: "file", name: "copy-a-attempt-1-01-setup-complete.png" },
+        { type: "file", name: "copy-a-attempt-1.webm" },
+        { type: "file", name: "not-an-attempt.webm" },
         { type: "file", name: "copy-b-attempt-1-01-setup-complete.png" },
         { type: "file", name: "x](https://evil)/.png" },
         { type: "dir", name: "nested.png" },
@@ -280,7 +282,10 @@ test("committed screenshots become one gallery comment pinned to the PR head", a
             if (method) calls.push([method, path, data]);
             if (path === "/contents/repro-evidence/issue-11?ref=abc1234def") return files;
             if (path === "/contents/repro-evidence/issue-11/run-2?ref=abc1234def") {
-                return [{ type: "file", name: "copy-a-attempt-1-01-setup-complete.png" }];
+                return [
+                    { type: "file", name: "copy-a-attempt-1-01-setup-complete.png" },
+                    { type: "file", name: "copy-a-attempt-2.webm" },
+                ];
             }
             return path === "/pulls/42"
                 ? {
@@ -311,12 +316,20 @@ test("committed screenshots become one gallery comment pinned to the PR head", a
             shot("copy-b-attempt-1-02-end-passed.png"),
         ],
     );
-    assert.match(body, /<details open><summary>copy-a-attempt-1<\/summary>/);
+    assert.ok(
+        body.includes(
+            `<details open><summary>copy-a-attempt-1</summary>\n\n` +
+                `[Download attempt video (WebM)](${shot("copy-a-attempt-1.webm")})`,
+        ),
+    );
+    assert.ok(body.includes(shot("run-2/copy-a-attempt-2.webm")));
+    assert.doesNotMatch(body, /not-an-attempt/);
     assert.match(body, /<details><summary>copy-b-attempt-1<\/summary>/);
     assert.match(body, /\*\*02-Open-grid-failed\*\* \(`run 0 · copy-a-attempt-1 · step 02`\)/);
     assert.match(body, /`run 2 · copy-a-attempt-1 · step 01`/);
     assert.match(body, /reply with `@copilot`/);
     assert.ok(calls.some(([, , data]) => /Screenshots: 5 step\(s\)/.test(data?.body)));
+    assert.ok(calls.some(([, , data]) => /Videos: 2 attempt clip\(s\)/.test(data?.body)));
 
     calls.length = 0;
     comments = [{ id: 7, user: { login: "github-actions[bot]" }, body }];

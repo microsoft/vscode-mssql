@@ -39,6 +39,12 @@ export async function screenshotOnFailure(page: Page, testInfo: TestInfo): Promi
 /** Screenshots saved so far by each test attempt, so their file names sort in step order. */
 const reproShotCounts = new WeakMap<TestInfo, number>();
 
+export function reproAttemptName(testInfo: TestInfo): string {
+    const title = testInfo.titlePath.join(" › ");
+    const hash = createHash("sha1").update(title).digest("hex").slice(0, 6);
+    return `${toSafeFileName(testInfo.titlePath.slice(1).join(" "))}-${hash}-attempt-${testInfo.retry + 1}`;
+}
+
 /**
  * Bug-reproduction runs set E2E_REPRO_SCREENSHOT_DIR to keep step-by-step evidence of every
  * attempt, passing or failing, including retries, so a person can see where a run stopped.
@@ -55,11 +61,7 @@ export async function screenshotReproStep(
     }
     const step = (reproShotCounts.get(testInfo) ?? 0) + 1;
     reproShotCounts.set(testInfo, step);
-    const title = testInfo.titlePath.join(" › ");
-    const hash = createHash("sha1").update(title).digest("hex").slice(0, 6);
-    const fileName =
-        `${toSafeFileName(testInfo.titlePath.slice(1).join(" "))}-${hash}` +
-        `-attempt-${testInfo.retry + 1}-${String(step).padStart(2, "0")}-${toSafeFileName(label)}.png`;
+    const fileName = `${reproAttemptName(testInfo)}-${String(step).padStart(2, "0")}-${toSafeFileName(label)}.png`;
     try {
         await fs.promises.mkdir(directory, { recursive: true });
         await page.screenshot({ path: path.join(directory, fileName), timeout: 5000 });

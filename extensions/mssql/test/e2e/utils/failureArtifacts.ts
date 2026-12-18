@@ -5,8 +5,9 @@
 
 import type { Page, TestInfo } from "@playwright/test";
 import * as fs from "fs";
+import * as path from "path";
 import type { VsCodeAppHandle } from "./launchVscodeWithMsSqlExt";
-import { hasTestFailure, toSafeFileName } from "./screenshotUtils";
+import { hasTestFailure, reproAttemptName, toSafeFileName } from "./screenshotUtils";
 
 /**
  * Each test attempt records its own clip with Playwright's screencast, so a kept video covers
@@ -29,8 +30,8 @@ const VIDEO_SIZE = { width: 1280, height: 720 };
 const tracedContexts = new WeakSet<object>();
 
 /**
- * Records a video clip and a trace chunk for one test attempt and keeps them only when that
- * attempt fails. Passing attempts leave nothing behind.
+ * Records a clip and trace for one test attempt. Normally only failures retain artifacts;
+ * repro runs also copy every recorded clip to the step screenshot directory.
  *
  * The video and the trace's screenshots share the page's single screencast, whose frame size is
  * fixed by whichever client starts it first. Electron has no context viewport, so a trace that
@@ -85,7 +86,22 @@ export class FailureArtifactRecorder {
 
         if (this.videoPath) {
             const videoPath = this.videoPath;
-            await runSafely("stop the screencast", () => this.page.screencast.stop());
+            const stopped = await runSafely("stop the screencast", () =>
+                this.page.screencast.stop(),
+            );
+            const reproDirectory = process.env["E2E_REPRO_SCREENSHOT_DIR"];
+            if (stopped && reproDirectory) {
+                await runSafely("save the repro video", async () => {
+                    if (!(await fs.promises.stat(videoPath)).size) {
+                        throw new Error("The screencast is empty.");
+                    }
+                    await fs.promises.mkdir(reproDirectory, { recursive: true });
+                    await fs.promises.copyFile(
+                        videoPath,
+                        path.join(reproDirectory, `${reproAttemptName(testInfo)}.webm`),
+                    );
+                });
+            }
             if (failed && fs.existsSync(videoPath)) {
                 // Pushed rather than attach()ed, which would copy the file within the same folder.
                 testInfo.attachments.push({

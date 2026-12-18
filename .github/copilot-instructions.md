@@ -32,8 +32,8 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
    assert exact strings with the existing clipboard helpers and show escaped whitespace in the
    report. Capture screenshots or link to available artifacts; explain when none can be collected.
    Set `E2E_REPRO_SCREENSHOT_DIR` to `<repo root>/repro-evidence/issue-<N>/run-<K>` (an absolute
-   path) for every repro run. `<K>` is 1 for the first session and one higher than the highest
-   existing `run-*` folder for each follow-up session, so earlier screenshots stay intact.
+   path) and set `ENABLE_ELECTRON_VIDEO_RECORDING=true`. Start `<K>` at 1 and increment it
+   for each recording run, including reruns within a session, so earlier evidence stays intact.
    The smoke lifecycle then saves numbered screenshots of every test
    attempt, passing or failing, including retries: after setup (`setup-complete` or
    `setup-failed`), after each step, and at the end. Wrap every action a person would follow in
@@ -43,10 +43,16 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
    `Run SELECT 1 AS COLUMN_NAME` or `Right-click cell 1,1 and choose Copy`. For `blocked`, script
    the reachable steps up to the blocker, such as the Entra sign-in prompt. Then call
    `await reproBlocked(page, "<reason>")`: it captures the screen and marks the test fixme, so a
-   person can see where the run stopped and continue from there. Do not delete attempts that
-   failed or were superseded. Commit only that folder as its own commit before the final
-   report. The report job posts the screenshots as a gallery on the PR, grouped by attempt in
-   step order. A later fix PR must drop that commit.
+   person can see where the run stopped and continue from there. The same execution also saves
+   a silent WebM per recorded attempt, including passing, failing, blocked and retried tests.
+   Use one focused spec or test selection when collecting video. Shared setup before the test
+   body still has screenshots even if it fails before recording can start. Do not recreate
+   the scenario separately just for video. Before committing, review all media for credentials,
+   tokens, account details and customer data; record with synthetic data only. Do not commit
+   sensitive media or clips over 10 MiB each; explain omissions in the report. Keep earlier
+   safe attempts. Commit only the evidence folders in a separate commit before the final
+   report. The report job posts a gallery with step screenshots and video links grouped by
+   attempt. A later fix PR must drop the evidence commit.
 5. Update the existing draft PR body using the repository PR template (preserve its checklist).
    Put the following fields under **Description**. Fill in the HTML marker only after verifying
    the evidence. Use the PR progress/reporting tool to update the draft PR body. The intake
@@ -62,6 +68,7 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
     Actual: exact observed result, or why the scenario could not be exercised
     Validation: exact test command and its result, or why it was not run
     Screenshots: number committed under repro-evidence/issue-<N>/run-<K>, or why unavailable
+    Videos: number committed under repro-evidence/issue-<N>/run-<K>, or why unavailable
     Suggestion tried: the maintainer hint this run tried and its outcome, or none
     Verdict: reproduced / not-reproduced / blocked (state the reason)
     Evidence: one line of key public evidence, up to 700 characters
@@ -88,7 +95,8 @@ Use a plain `#123` issue reference, not `Fixes`, `Closes`, or `Resolves`.
    `reproBlocked(...)` if the hint does not get past the blocker. Commit the new folder, then
    reply with:
     - what you tried and which step it changed;
-    - the result, with the screenshots that show it as Markdown images. Use
+    - the result, with the screenshots that show it as Markdown images and any safe video
+      as a Markdown link. Use
       `https://github.com/<owner>/<repo>/raw/<commit SHA>/repro-evidence/issue-<N>/run-<K>/<file>`
       with the SHA of the commit that added them;
     - the complete report from step 5, with `Suggestion tried:` filled in and the marker updated

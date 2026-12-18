@@ -125,10 +125,10 @@ export function useSharedVsCodeLifecycle(
             return;
         }
         const currentContext = getContext();
-        await screenshotOnFailure(currentContext.page, testInfo);
         await screenshotForRepro(currentContext.page, testInfo);
         await recorder?.finish(testInfo);
         recorder = undefined;
+        await screenshotOnFailure(currentContext.page, testInfo);
         await hooks.afterEach?.(currentContext, testInfo);
     });
 
@@ -176,10 +176,10 @@ export function usePerTestVsCodeLifecycle(
         }
         const currentContext = getContext();
 
-        await screenshotOnFailure(currentContext.page, testInfo);
         await screenshotForRepro(currentContext.page, testInfo);
         await recorder?.finish(testInfo);
         recorder = undefined;
+        await screenshotOnFailure(currentContext.page, testInfo);
         await hooks.beforeClose?.(currentContext, testInfo);
         await closeElectronApp(currentContext.electronApp);
         await cleanupDirectories(currentContext.userDataDir, currentContext.extensionsDir);
