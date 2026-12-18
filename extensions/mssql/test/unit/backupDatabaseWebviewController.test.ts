@@ -37,6 +37,7 @@ import {
 import { ConnectionProfile } from "../../src/models/connectionProfile";
 import ConnectionManager, { ConnectionInfo } from "../../src/controllers/connectionManager";
 import * as utils from "../../src/controllers/sharedDisasterRecoveryUtils";
+import { DatabaseEngineEdition } from "../../src/databaseProjects/common/enums";
 
 chai.use(sinonChai);
 
@@ -226,6 +227,47 @@ suite("BackupDatabaseWebviewController", () => {
 
         expect(controller["telemetryContext"].serverInfo).to.equal(undefined);
         sinon.assert.notCalled(mockConnectionManager.getServerInfo);
+    });
+
+    suite("Azure SQL Database at a local address", () => {
+        function initializeWithEngineEdition(engineEditionId: number) {
+            mockConnectionManager.connect.resolves(true);
+            mockConnectionManager.getConnectionInfo.withArgs("testDatabase_ownerUri").returns(
+                Object.assign(new ConnectionInfo(), {
+                    credentials: { ...mockProfile },
+                    serverInfo: { engineEditionId },
+                }),
+            );
+            getBackupConfigInfoStub.resetHistory();
+            return controller["initializeDialog"]();
+        }
+
+        setup(() => {
+            // A local Azure SQL Database container: nothing in the host name says Azure.
+            mockProfile.server = "localhost,1434";
+        });
+
+        test("shows that backup isn't supported once the connection reports Azure SQL Database", async () => {
+            await initializeWithEngineEdition(DatabaseEngineEdition.SqlDatabase);
+
+            const backupViewModel = controller.state.viewModel.model as BackupDatabaseViewModel;
+            expect(backupViewModel.loadState).to.equal(ApiStatus.Error);
+            expect(controller.state.errorMessage).to.equal(
+                LocConstants.BackupDatabase.azureSqlDbNotSupported,
+            );
+            expect(getBackupConfigInfoStub).not.to.have.been.called;
+        });
+
+        test("loads normally for SQL Server at the same address", async () => {
+            await initializeWithEngineEdition(DatabaseEngineEdition.Standard);
+
+            const backupViewModel = controller.state.viewModel.model as BackupDatabaseViewModel;
+            expect(backupViewModel.loadState).to.equal(ApiStatus.Loaded);
+            expect(controller.state.errorMessage).to.not.equal(
+                LocConstants.BackupDatabase.azureSqlDbNotSupported,
+            );
+            expect(getBackupConfigInfoStub).to.have.been.calledOnceWith("testDatabase_ownerUri");
+        });
     });
 
     test("should initialize with correct state", async () => {
