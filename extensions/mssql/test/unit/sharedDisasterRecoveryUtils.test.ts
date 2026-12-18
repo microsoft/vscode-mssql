@@ -920,4 +920,111 @@ suite("Shared Disaster Recovery Utils", () => {
         getStorageKeyStub.restore();
         getCloudProviderSettingsStub.restore();
     });
+
+    suite("createSasKey waits for the SAS credential", () => {
+        let state: ObjectManagementWebviewState<DisasterRecoveryAzureFormState>;
+
+        setup(() => {
+            state = {
+                ...mockInitialState,
+                formState: {
+                    ...mockInitialState.formState,
+                    subscriptionId: "sub1",
+                    storageAccountId: "sa1",
+                    blobContainerId: "bc1",
+                },
+                viewModel: {
+                    model: {
+                        ...mockInitialState.viewModel.model,
+                        subscriptions: [{ subscriptionId: "sub1", name: "Subscription 1" }],
+                        storageAccounts: [{ id: "sa1", name: "mystorageaccount" }],
+                        blobContainers: [{ id: "bc1", name: "container1" }],
+                        type: DisasterRecoveryType.Url,
+                    },
+                },
+            } as ObjectManagementWebviewState<DisasterRecoveryAzureFormState>;
+
+            sandbox.stub(azureSettings, "getCloudProviderSettings").returns({
+                settings: {
+                    azureStorageResource: { endpoint: "https://blob.core.windows.net/" },
+                },
+            } as ReturnType<typeof azureSettings.getCloudProviderSettings>);
+            sandbox
+                .stub(azureHelpers.VsCodeAzureHelper, "getStorageAccountKeys")
+                .resolves({ keys: [{ value: "mockStorageKey123" }] } as Awaited<
+                    ReturnType<typeof azureHelpers.VsCodeAzureHelper.getStorageAccountKeys>
+                >);
+        });
+
+        teardown(() => {
+            sandbox.restore();
+        });
+
+        test("does not resolve until the SAS credential has been created", async () => {
+            let finishCreateSas: () => void;
+            (mockAzureBlobService.createSas as sinon.SinonStub).returns(
+                new Promise((resolve) => {
+                    finishCreateSas = () => resolve({ sharedAccessSignature: "sas" });
+                }),
+            );
+
+            let createSasKeyDone = false;
+            const createSasKeyPromise = utils
+                .createSasKey(state, "ownerUri", mockAzureBlobService)
+                .then(() => {
+                    createSasKeyDone = true;
+                });
+
+            // Let every pending promise callback run.
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(mockAzureBlobService.createSas).to.have.been.calledOnceWith(
+                "ownerUri",
+                "https://mystorageaccount.blob.core.windows.net/container1",
+                "mockStorageKey123",
+                "mystorageaccount",
+            );
+            expect(createSasKeyDone, "createSasKey finished before the credential existed").to.be
+                .false;
+
+            finishCreateSas();
+            await createSasKeyPromise;
+            expect(createSasKeyDone).to.be.true;
+        });
+
+        test("creates the credential for the container that is selected now", async () => {
+            (mockAzureBlobService.createSas as sinon.SinonStub).resolves({
+                sharedAccessSignature: "sas",
+            });
+            const model = state.viewModel.model as DisasterRecoveryViewModel;
+            model.blobContainers.push({
+                id: "bc2",
+                name: "container2",
+            } as (typeof model.blobContainers)[number]);
+
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+            state.formState.blobContainerId = "bc2";
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+
+            expect(mockAzureBlobService.createSas).to.have.been.calledTwice;
+            expect((mockAzureBlobService.createSas as sinon.SinonStub).secondCall.args[1]).to.equal(
+                "https://mystorageaccount.blob.core.windows.net/container2",
+            );
+            expect(model.url).to.equal("https://mystorageaccount.blob.core.windows.net/container2");
+        });
+
+        test("shows an error when creating the SAS credential fails", async () => {
+            const showErrorMessageStub = sandbox.stub(vscode.window, "showErrorMessage");
+            (mockAzureBlobService.createSas as sinon.SinonStub).rejects(
+                new Error("CREATE CREDENTIAL failed"),
+            );
+
+            await utils.createSasKey(state, "ownerUri", mockAzureBlobService);
+
+            expect(showErrorMessageStub).to.have.been.calledOnceWith(
+                LocConstants.BackupDatabase.generatingSASKeyFailedWithError(
+                    "CREATE CREDENTIAL failed",
+                ),
+            );
+        });
+    });
 });
