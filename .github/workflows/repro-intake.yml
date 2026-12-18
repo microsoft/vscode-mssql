@@ -1,0 +1,86 @@
+name: Bug reproduction
+
+on:
+  issues:
+    types: [opened, labeled]
+  schedule:
+    # Daily backlog intake.
+    - cron: "23 11 * * *"
+    # Hourly verdict sweep of open Copilot repro drafts.
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Open bug issue to reproduce (leave empty to run backlog intake)
+        type: string
+      batch_size:
+        description: Maximum bugs to assign in a backlog run
+        type: number
+        default: 3
+      stale_days:
+        description: Minimum age of the last verdict in a backlog run
+        type: number
+        default: 30
+      report_pr:
+        description: Republish a Copilot repro PR's verdict instead of running intake
+        type: string
+  # Copilot posts the report as a PR comment in comment-reply sessions.
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: mssql-bug-repro
+  queue: max
+
+jobs:
+  intake:
+    if: >-
+      vars.REPRO_ENABLED == 'true' &&
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event.schedule == '23 11 * * *' ||
+       (github.event_name == 'workflow_dispatch' && !inputs.report_pr) ||
+       (github.event_name == 'issues' &&
+        (github.event.action == 'opened' || github.event.label.name == 'Bug')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Request Copilot reproductions
+        env:
+          REPRO_TOKEN: ${{ secrets.REPRO_COPILOT_TOKEN }}
+          REPRO_ISSUE: ${{ inputs.issue_number }}
+          REPRO_BATCH: ${{ inputs.batch_size || vars.REPRO_BATCH_SIZE || 3 }}
+          REPRO_STALE_DAYS: ${{ inputs.stale_days || vars.REPRO_STALE_DAYS || 30 }}
+        run: node scripts/bug-repro.mjs intake
+
+  report:
+    if: >-
+      vars.REPRO_ENABLED == 'true' &&
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event.schedule == '41 * * * *' ||
+       (github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        github.event.comment.user.id == 198982749) ||
+       (github.event_name == 'workflow_dispatch' && inputs.report_pr))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Publish the verdict to the issue and PR
+        env:
+          REPRO_TOKEN: ${{ github.token }}
+          REPRO_PR: ${{ inputs.report_pr }}
+        run: node scripts/bug-repro.mjs report

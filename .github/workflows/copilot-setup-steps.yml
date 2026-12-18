@@ -1,0 +1,48 @@
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+      - .github/actions/setup-node/action.yml
+      - scripts/start-repro-sql.sh
+      - extensions/mssql/test/e2e/utils/failureArtifacts.ts
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xclip libxkbfile-dev pkg-config libsecret-1-dev libkrb5-dev libxss1 libgtk-3-0 libgbm1
+      - name: Install workspace dependencies
+        run: |
+          npm install
+          npm --prefix extensions/mssql rebuild cpu-features
+      - name: Build MSSQL
+        run: npm run build -- --target mssql
+      - name: Prepare VS Code and SQL Tools Service
+        working-directory: extensions/mssql
+        run: |
+          node scripts/prepare-e2e-env.js
+          npx playwright install ffmpeg
+          node -e 'require("./dist/serviceInstallerUtil").cleanAndInstallService("Linux").catch(error => { console.error(error); process.exitCode = 1; })'
+      - name: Start SQL Server
+        run: bash scripts/start-repro-sql.sh
+      - name: Verify SQL Server, Electron and repro recording
+        working-directory: extensions/mssql
+        env:
+          ENABLE_ELECTRON_VIDEO_RECORDING: "true"
+          E2E_REPRO_SCREENSHOT_DIR: ${{ runner.temp }}/repro-setup-evidence
+        run: |
+          xvfb-run -a npx playwright test --project=grid-e2e --workers=1 --retries=0 --grep=stages.the.fixture
+          test -n "$(find "$E2E_REPRO_SCREENSHOT_DIR" -name '*.webm' -type f -size +0c -print -quit)"
