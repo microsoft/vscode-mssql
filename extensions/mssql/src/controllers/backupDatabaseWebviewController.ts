@@ -59,6 +59,7 @@ import { ObjectManagementService } from "../services/objectManagementService";
 import {
     createSasKey,
     disasterRecoveryFormAction,
+    getUrl,
     loadAzureComponentHelper,
     removeBackupFile,
     setType,
@@ -472,12 +473,13 @@ export class BackupDatabaseWebviewController extends ObjectManagementWebviewCont
 
         // If saving to URL, construct the Blob URL and get SAS token
         if (backupViewModel.type === DisasterRecoveryType.Url) {
-            const stateWithUrl = await createSasKey(
-                state as ObjectManagementWebviewState<DisasterRecoveryAzureFormState>,
-                this.connectionUri,
-                this.azureBlobService,
-            );
-            const backupUrl = `${(stateWithUrl.viewModel.model as BackupDatabaseViewModel).url}/${state.formState.backupName}`;
+            const azureState =
+                state as ObjectManagementWebviewState<DisasterRecoveryAzureFormState>;
+            // Build the URL before waiting for the SAS credential, as restore does. If the user
+            // picks another storage account or container meanwhile, a newer call changes the view
+            // model's URL, but this backup and its credential are for the URL selected now.
+            const backupUrl = `${getUrl(azureState)}/${state.formState.backupName}`;
+            await createSasKey(azureState, this.connectionUri, this.azureBlobService);
             backupPathDevices[backupUrl] = MediaDeviceType.Url;
             backupPathList.push(backupUrl);
         } else {

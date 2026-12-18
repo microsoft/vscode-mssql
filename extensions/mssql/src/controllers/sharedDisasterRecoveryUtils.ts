@@ -446,16 +446,19 @@ export async function createSasKey(
     // Build the URL from the current selection every time. The user can switch to another
     // storage account or container after the first call, and the credential (and the backup
     // URL) must be for the container that is selected now.
-    viewModel.url = getUrl(state);
+    const url = getUrl(state);
+    viewModel.url = url;
 
     let sasKeyResult;
     try {
         sasKeyResult = await VsCodeAzureHelper.getStorageAccountKeys(subscription, storageAccount);
         // Wait for the SAS credential to exist on the server before the caller sends the
-        // backup or restore request that reads from the URL.
+        // backup or restore request that reads from the URL. Use this call's URL, not
+        // viewModel.url: if the user picks another storage account or container while the keys
+        // load, a newer call changes viewModel.url, and these keys are for this URL's account.
         await azureBlobService.createSas(
             ownerUri,
-            viewModel.url,
+            url,
             sasKeyResult.keys[0].value,
             storageAccount.name,
             getExpirationDateForSas(),
