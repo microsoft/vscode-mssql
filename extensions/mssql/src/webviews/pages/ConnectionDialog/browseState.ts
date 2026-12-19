@@ -32,7 +32,29 @@ export interface BrowseModeState {
     favoriteIds: string[];
     /** The `accountId|tenantId` the collections were loaded for. */
     loadedForKey: string | undefined;
+    /** What the user had picked and typed, kept when they switch to another input type. */
+    view: BrowseModeView;
 }
+
+/** "all", or a SqlArtifactTypes value. */
+export const ALL_TYPES = "all";
+
+export interface BrowseModeView {
+    selectedCollectionId?: string;
+    /** The database or server row the user picked. */
+    selectedItemId?: string;
+    collectionQuery: string;
+    contentsQuery: string;
+    typeFilter: string;
+    expandedServerIds: string[];
+}
+
+const emptyView = (): BrowseModeView => ({
+    collectionQuery: "",
+    contentsQuery: "",
+    typeFilter: ALL_TYPES,
+    expandedServerIds: [],
+});
 
 /** Browse state shared by Azure and Fabric browse. It lives only in the webview. */
 export interface BrowseViewState {
@@ -54,11 +76,12 @@ export type BrowseStore = Store<BrowseViewState>;
 /** How many collections load their contents at once when the list opens. */
 const CONTENTS_AUTOLOAD_CONCURRENCY = 3;
 
-const emptyModeState = (): BrowseModeState => ({
+const emptyModeState = (view: BrowseModeView = emptyView()): BrowseModeState => ({
     collectionsStatus: { status: ApiStatus.NotStarted },
     collections: [],
     favoriteIds: [],
     loadedForKey: undefined,
+    view,
 });
 
 export function createBrowseStore(): BrowseStore {
@@ -102,6 +125,8 @@ export interface BrowseActions {
     toggleFavorite: (mode: BrowseMode, collectionId: string) => Promise<void>;
     /** Loads again whatever failed: the tenants, or the collections. */
     retry: (mode: BrowseMode) => Promise<void>;
+    /** Updates what the user picked or typed in a mode. */
+    setView: (mode: BrowseMode, change: Partial<BrowseModeView>) => void;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -155,12 +180,25 @@ export function createBrowseActions(
         }));
     }
 
+    /** Drops the loaded collections and the picks in them; keeps the searches and filters. */
     function clearCollections() {
-        store.setState({
-            modes: {
-                [ConnectionInputMode.AzureBrowse]: emptyModeState(),
-                [ConnectionInputMode.FabricBrowse]: emptyModeState(),
-            },
+        store.setState((state) => {
+            const keepFilters = (view: BrowseModeView): BrowseModeView => ({
+                ...emptyView(),
+                collectionQuery: view.collectionQuery,
+                contentsQuery: view.contentsQuery,
+                typeFilter: view.typeFilter,
+            });
+            return {
+                modes: {
+                    [ConnectionInputMode.AzureBrowse]: emptyModeState(
+                        keepFilters(state.modes[ConnectionInputMode.AzureBrowse].view),
+                    ),
+                    [ConnectionInputMode.FabricBrowse]: emptyModeState(
+                        keepFilters(state.modes[ConnectionInputMode.FabricBrowse].view),
+                    ),
+                },
+            };
         });
     }
 
@@ -459,6 +497,9 @@ export function createBrowseActions(
             }
         },
         selectCollection: (mode, collectionId) => {
+            setMode(mode, (modeState) => ({
+                view: { ...modeState.view, selectedCollectionId: collectionId },
+            }));
             const collection = store
                 .getState()
                 .modes[mode].collections.find((c) => c.id === collectionId);
@@ -469,6 +510,9 @@ export function createBrowseActions(
             ) {
                 void loadContents(mode, collection);
             }
+        },
+        setView: (mode, change) => {
+            setMode(mode, (modeState) => ({ view: { ...modeState.view, ...change } }));
         },
         retry: async (mode) => {
             if (store.getState().tenantsStatus === ApiStatus.Error) {

@@ -1408,6 +1408,40 @@ export class LocConstants {
             signIn: l10n.t("Sign in"),
             loadingConnectionForm: l10n.t("Loading the connection form"),
             inputType: l10n.t("Input type"),
+            subscriptions: l10n.t("Subscriptions"),
+            workspaces: l10n.t("Workspaces"),
+            favorites: l10n.t("Favorites"),
+            allMatches: l10n.t("All matches"),
+            allSubscriptions: l10n.t("All subscriptions"),
+            allWorkspaces: l10n.t("All workspaces"),
+            filterWorkspaces: l10n.t("Filter workspaces"),
+            searchDatabasesInWorkspace: l10n.t("Search databases in this workspace"),
+            searchServersAndDatabases: l10n.t("Search servers and databases"),
+            allTypes: l10n.t({
+                message: "All",
+                comment: ["Filter chip that shows items of every type"],
+            }),
+            sqlDatabaseChip: l10n.t("SQL database"),
+            analyticsEndpointChip: l10n.t("Analytics endpoint"),
+            warehouseChip: l10n.t("Warehouse"),
+            shownOfTotal: (shown: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1}",
+                    args: [shown, total],
+                    comment: ["{0} is how many items match the filter, {1} is how many there are"],
+                }),
+            itemCount: (count: number) =>
+                l10n.t({
+                    message: "{0} items",
+                    args: [count],
+                    comment: ["{0} is the number of databases, endpoints and warehouses"],
+                }),
+            serverAndDatabaseCount: (servers: number, databases: number) =>
+                l10n.t({
+                    message: "{0} servers · {1} databases",
+                    args: [servers, databases],
+                    comment: ["{0} is a number of servers, {1} a number of databases"],
+                }),
             resetToDefaults: l10n.t("Reset to defaults"),
             done: l10n.t("Done"),
             connections: l10n.t("Connections"),

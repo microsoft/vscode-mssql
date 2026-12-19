@@ -5,17 +5,12 @@
 
 import { useContext, useEffect } from "react";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
-import { useBrowseSelector, useConnectionDialogSelector } from "./connectionDialogSelector";
-import { Label, makeStyles } from "@fluentui/react-components";
-import { FormField } from "../../common/forms/form.component";
+import { useBrowseSelector } from "./connectionDialogSelector";
 import {
     AuthenticationType,
-    ConnectionDialogContextProps,
-    ConnectionDialogFormItemSpec,
-    ConnectionDialogFormState,
     ConnectionInputMode,
-    IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
+import { BrowseConnectionFields } from "./components/browseConnectionFields.component";
 import { locConstants as Loc } from "../../common/locConstants";
 import { ApiStatus } from "../../../sharedInterfaces/webview";
 import EntraSignInEmpty from "./components/entraSignInEmpty.component";
@@ -28,12 +23,8 @@ export const azureLogoColor = () => {
 
 export const AzureBrowsePage = () => {
     const context = useContext(ConnectionDialogContext);
-    const formState = useConnectionDialogSelector((s) => s.formState);
     const azureAccounts = useBrowseSelector((s) => s.accounts);
     const loadingAzureAccountsStatus = useBrowseSelector((s) => s.accountsStatus);
-    const formComponents = useConnectionDialogSelector((s) => s.formComponents);
-    const mainOptions = useConnectionDialogSelector((s) => s.connectionComponents.mainOptions);
-    const styles = useStyles();
 
     useEffect(() => {
         void context?.browseActions.ensureLoaded(ConnectionInputMode.AzureBrowse);
@@ -69,9 +60,6 @@ export const AzureBrowsePage = () => {
                 <>
                     <SqlExplorer
                         mode={ConnectionInputMode.AzureBrowse}
-                        showTypeFilter={false}
-                        showResourceGroupColumn={true}
-                        expandableServers={true}
                         onSelectCollection={() =>
                             context.setConnectionProperties({ server: "", database: "" })
                         }
@@ -90,8 +78,11 @@ export const AzureBrowsePage = () => {
                         }}
                         strings={{
                             title: Loc.connectionDialog.azureDatabases,
-                            collectionListLabel: Loc.connectionDialog.azureSubscriptions,
+                            collectionListTitle: Loc.connectionDialog.subscriptions,
+                            allCollectionsLabel: Loc.connectionDialog.allSubscriptions,
                             collectionSearchPlaceholder: Loc.connectionDialog.searchSubscriptions,
+                            contentsSearchPlaceholder:
+                                Loc.connectionDialog.searchServersAndDatabases,
                             noCollectionsFoundMessage: Loc.connectionDialog.noSubscriptionsFound,
                             selectCollectionMessage:
                                 Loc.connectionDialog.selectASubscriptionToViewServers,
@@ -110,60 +101,11 @@ export const AzureBrowsePage = () => {
                         }}
                     />
 
-                    {formState.server && (
-                        <>
-                            <div
-                                className={styles.componentGroupHeader}
-                                style={{ marginTop: "16px" }}>
-                                <Label>{Loc.connectionDialog.connectionAuthentication}</Label>
-                            </div>
-                            <div className={styles.componentGroupContainer}>
-                                {mainOptions
-                                    .filter(
-                                        // filter out inputs that are manually handled
-                                        (opt) => !["server", "port", "database"].includes(opt),
-                                    )
-                                    .map((inputName, idx) => {
-                                        const component =
-                                            formComponents[
-                                                inputName as keyof IConnectionDialogProfile
-                                            ];
-                                        if (component?.hidden !== false) {
-                                            return undefined;
-                                        }
-
-                                        return (
-                                            <FormField<
-                                                IConnectionDialogProfile,
-                                                ConnectionDialogFormState,
-                                                ConnectionDialogFormItemSpec,
-                                                ConnectionDialogContextProps
-                                            >
-                                                key={idx}
-                                                context={context}
-                                                formState={formState}
-                                                component={component}
-                                                idx={idx}
-                                                props={{ orientation: "horizontal" }}
-                                            />
-                                        );
-                                    })}
-                            </div>
-                        </>
-                    )}
+                    <BrowseConnectionFields
+                        include={(field) => !["server", "port", "database"].includes(field)}
+                    />
                 </>
             )}
         </div>
     );
 };
-
-const useStyles = makeStyles({
-    componentGroupHeader: {
-        marginBottom: "8px",
-    },
-    componentGroupContainer: {
-        padding: "8px",
-        border: "0.5px solid var(--vscode-editorWidget-border)",
-        borderRadius: "2px",
-    },
-});

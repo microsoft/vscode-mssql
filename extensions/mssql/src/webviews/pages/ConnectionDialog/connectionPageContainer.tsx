@@ -252,11 +252,9 @@ export const ConnectionInfoFormContainer = () => {
                                     },
                                 ]}
                             />
-                            {selectedInputMode === ConnectionInputMode.Parameters && (
-                                <Link onClick={() => context.openConnectionStringDialog()}>
-                                    {locConstants.connectionDialog.loadFromConnectionString}
-                                </Link>
-                            )}
+                            <Link onClick={() => context.openConnectionStringDialog()}>
+                                {locConstants.connectionDialog.loadFromConnectionString}
+                            </Link>
                         </div>
                     </Field>
                 </div>

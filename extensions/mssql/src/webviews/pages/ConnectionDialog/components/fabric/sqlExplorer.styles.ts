@@ -3,163 +3,162 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles, shorthands } from "@fluentui/react-components";
 
-/** Height of the search row at the top of each explorer pane. Both panes use it so they line up. */
-export const PANE_HEADER_HEIGHT = 36;
-/** Height of one row in the collection list and the contents grid. */
-export const EXPLORER_ROW_HEIGHT = 26;
+/** Height of one row in the collection list. */
+export const LIST_ROW_HEIGHT = 30;
+/** Height of one row in the contents grid. */
+export const GRID_ROW_HEIGHT = 32;
 /** Height of the area that holds both panes. */
-export const EXPLORER_HEIGHT = 400;
+export const EXPLORER_HEIGHT = 380;
+/** Width of the collection list until the user drags the divider. */
+export const DEFAULT_LIST_WIDTH = 250;
+
+const smallCaps = {
+    fontSize: "11px",
+    fontWeight: 600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase" as const,
+    color: "var(--vscode-descriptionForeground)",
+};
 
 export const useSqlExplorerStyles = makeStyles({
     sqlExplorerWrapper: {
         width: "100%",
         boxSizing: "border-box",
+        marginBottom: "12px",
     },
-    /** The one bordered panel: the account toolbar on top, the two panes below. */
-    frame: {
-        display: "flex",
-        flexDirection: "column",
-        border: "1px solid var(--vscode-panel-border)",
-        borderRadius: "4px",
-        overflow: "hidden",
-        minWidth: 0,
-    },
-    sqlExplorerTitle: {
-        display: "block",
-        marginBottom: "6px",
-        fontWeight: "600",
-    },
-    /** Account and Tenant, above the two panes. */
-    toolbar: {
+
+    //#region Header: section label, account and tenant
+
+    headerRow: {
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: "6px 16px",
-        minHeight: `${PANE_HEADER_HEIGHT}px`,
-        boxSizing: "border-box",
-        padding: "6px",
-        borderBottom: "1px solid var(--vscode-panel-border)",
+        justifyContent: "space-between",
+        gap: "8px 12px",
+        marginBottom: "10px",
     },
-    toolbarField: {
+    sectionLabel: {
+        ...smallCaps,
+        fontSize: "12px",
+    },
+    pickers: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "8px",
+        flex: "0 1 auto",
+        minWidth: 0,
+        justifyContent: "flex-end",
+    },
+    accountPicker: {
+        width: "290px",
+        maxWidth: "100%",
+    },
+    tenantPicker: {
+        width: "220px",
+        maxWidth: "100%",
+    },
+    pickerValue: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
-        flex: "1 1 220px",
         minWidth: 0,
-    },
-    toolbarLabel: {
-        flexShrink: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
         whiteSpace: "nowrap",
     },
-    toolbarControl: {
-        flex: 1,
-        minWidth: 0,
-        "& .fui-Dropdown__button": {
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-        },
+    pickerIcon: {
+        flexShrink: 0,
     },
-    workspaceExplorer: {
+
+    //#endregion
+
+    frame: {
         display: "flex",
         height: `${EXPLORER_HEIGHT}px`,
         width: "100%",
         minWidth: 0,
         overflow: "hidden",
+        border: "1px solid var(--vscode-panel-border)",
+        borderRadius: "6px",
     },
-    paneHeader: {
-        display: "flex",
-        alignItems: "center",
-        gap: "4px",
-        height: `${PANE_HEADER_HEIGHT}px`,
-        minHeight: `${PANE_HEADER_HEIGHT}px`,
-        boxSizing: "border-box",
-        padding: "0 6px",
-        flexShrink: 0,
-        borderBottom: "1px solid var(--vscode-panel-border)",
-    },
-    paneSearch: {
-        flex: 1,
-        minWidth: 0,
-        maxWidth: "100%",
-    },
-    workspaceList: {
+
+    //#region Collection list (subscriptions, workspaces)
+
+    listPane: {
         display: "flex",
         flexDirection: "column",
         height: "100%",
         minWidth: 0,
-        overflow: "hidden",
-        backgroundColor: "var(--vscode-sideBar-background)",
         flexShrink: 0,
+        backgroundColor: "var(--vscode-sideBar-background)",
     },
-    workspaceListCollapsed: {
-        display: "flex",
-        flexDirection: "column",
+    listPaneCollapsed: {
         width: "36px",
-        minWidth: "36px",
         alignItems: "center",
-        backgroundColor: "var(--vscode-sideBar-background)",
+        paddingTop: "8px",
+        boxSizing: "border-box",
+    },
+    listHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "10px 8px 6px 10px",
         flexShrink: 0,
     },
-    dragHandle: {
-        width: "4px",
-        cursor: "ew-resize",
+    listTitle: {
+        ...smallCaps,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    },
+    listSearch: {
+        margin: "0 8px 6px",
+        maxWidth: "none",
         flexShrink: 0,
-        backgroundColor: "var(--vscode-panel-border)",
-        transition: "background-color 0.15s",
-        "&:hover": {
-            backgroundColor: "var(--vscode-sash-hoverBorder, var(--vscode-focusBorder))",
-        },
     },
-    workspaceContentList: {
-        flex: "1 1 0",
-        minWidth: 0,
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-    },
-    workspaceContentBody: {
-        flex: "1 1 0",
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-    },
-    workspaceListContainer: {
+    listScroll: {
         flex: "1 1 0",
         minHeight: 0,
         overflowY: "auto",
         overflowX: "hidden",
-        padding: "4px",
-        position: "relative",
+        padding: "0 6px 6px",
     },
-    workspaceItem: {
+    groupLabel: {
+        fontSize: "11px",
+        color: "var(--vscode-descriptionForeground)",
+        padding: "6px 4px 2px",
+    },
+    listItem: {
         display: "flex",
         alignItems: "center",
-        gap: "6px",
-        height: `${EXPLORER_ROW_HEIGHT}px`,
-        minHeight: `${EXPLORER_ROW_HEIGHT}px`,
+        gap: "8px",
+        height: `${LIST_ROW_HEIGHT}px`,
+        minHeight: `${LIST_ROW_HEIGHT}px`,
         boxSizing: "border-box",
-        padding: "0 4px 0 6px",
-        cursor: "pointer",
+        padding: "0 4px 0 8px",
         borderRadius: "4px",
-        fontSize: "13px",
+        cursor: "pointer",
+        "& [data-star]": {
+            visibility: "hidden",
+        },
         "&:hover": {
             backgroundColor: "var(--vscode-list-hoverBackground)",
         },
+        "&:hover [data-star], &:focus-within [data-star]": {
+            visibility: "visible",
+        },
     },
-    workspaceItemSelected: {
+    listItemSelected: {
         backgroundColor: "var(--vscode-list-activeSelectionBackground)",
         color: "var(--vscode-list-activeSelectionForeground)",
+        "&:hover": {
+            backgroundColor: "var(--vscode-list-activeSelectionBackground)",
+        },
         "@media (forced-colors:active)": {
             background: "Highlight",
             color: "HighlightText",
-        },
-        "&:hover": {
-            backgroundColor: "var(--vscode-list-activeSelectionBackground)",
         },
     },
     itemName: {
@@ -169,50 +168,7 @@ export const useSqlExplorerStyles = makeStyles({
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
     },
-    collapseButtonIcon: {
-        fontSize: "12px",
-    },
-    collapseWorkspaceListButton: {
-        flexShrink: 0,
-        minWidth: "24px",
-    },
-    selectedDataGridRow: {
-        backgroundColor: "var(--vscode-list-activeSelectionBackground)",
-        color: "var(--vscode-list-activeSelectionForeground)",
-        "&:hover": {
-            backgroundColor: "var(--vscode-list-activeSelectionBackground)",
-        },
-    },
-    gridHeaderCell: {
-        whiteSpace: "nowrap",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-    },
-    workspaceListMessageContainer: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "12px",
-        padding: "16px",
-        height: "100%",
-        boxSizing: "border-box",
-        color: "var(--vscode-descriptionForeground)",
-        textAlign: "center",
-    },
-    workspaceContentMessageContainer: {
-        padding: "16px",
-        color: "var(--vscode-descriptionForeground)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "12px",
-        flexDirection: "column",
-        textAlign: "center",
-        minHeight: 0,
-        flex: "1 1 0",
-    },
-    iconContainer: {
+    iconSlot: {
         width: "16px",
         height: "16px",
         flexShrink: 0,
@@ -226,27 +182,12 @@ export const useSqlExplorerStyles = makeStyles({
         height: "16px",
         flexShrink: 0,
     },
-    errorIcon: {
-        width: "20px",
-        height: "20px",
-        flexShrink: 0,
-    },
-    messageText: {
-        textAlign: "center",
-        maxWidth: "100%",
-        overflowWrap: "break-word",
-    },
-    hideTextOverflowCell: {
-        overflow: "hidden",
-        whiteSpace: "nowrap",
-        textOverflow: "ellipsis",
-    },
     starButton: {
         flexShrink: 0,
-        padding: "0",
-        width: "20px",
-        height: "20px",
-        minWidth: "20px",
+        padding: 0,
+        width: "22px",
+        height: "22px",
+        minWidth: "22px",
         cursor: "pointer",
         background: "transparent",
         border: "none",
@@ -265,13 +206,198 @@ export const useSqlExplorerStyles = makeStyles({
     starFilled: {
         color: "var(--vscode-charts-yellow)",
     },
+    collapseButton: {
+        flexShrink: 0,
+        minWidth: "22px",
+    },
+
+    //#endregion
+
+    dragHandle: {
+        width: "1px",
+        cursor: "ew-resize",
+        flexShrink: 0,
+        backgroundColor: "var(--vscode-panel-border)",
+        position: "relative",
+        // A wider invisible grab area around the 1px line.
+        "::after": {
+            content: '""',
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: "-3px",
+            right: "-3px",
+        },
+        "&:hover": {
+            backgroundColor: "var(--vscode-sash-hoverBorder, var(--vscode-focusBorder))",
+        },
+    },
+
+    //#region Contents (servers, databases)
+
+    contentPane: {
+        flex: "1 1 0",
+        minWidth: 0,
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+    },
+    contentHeader: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        padding: "10px 12px",
+        flexShrink: 0,
+        borderBottom: "1px solid var(--vscode-panel-border)",
+    },
+    contentTitleRow: {
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: "8px 12px",
+    },
+    contentTitle: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flex: "1 1 160px",
+        minWidth: 0,
+    },
+    contentName: {
+        fontWeight: 600,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+    },
+    contentCount: {
+        fontSize: "12px",
+        whiteSpace: "nowrap",
+        color: "var(--vscode-descriptionForeground)",
+    },
+    contentSearch: {
+        flex: "0 1 280px",
+        minWidth: "160px",
+        maxWidth: "280px",
+    },
+    chips: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "6px",
+    },
+    chip: {
+        minWidth: 0,
+        height: "24px",
+        padding: "0 12px",
+        borderRadius: "12px",
+        fontWeight: 400,
+        ...shorthands.border("1px", "solid", "var(--vscode-panel-border)"),
+    },
+    chipSelected: {
+        ...shorthands.borderColor("var(--vscode-focusBorder)"),
+    },
+    gridHeader: {
+        display: "flex",
+        alignItems: "center",
+        height: "30px",
+        padding: "0 12px 0 14px",
+        flexShrink: 0,
+        fontSize: "12px",
+        color: "var(--vscode-descriptionForeground)",
+        borderBottom: "1px solid var(--vscode-panel-border)",
+    },
+    gridScroll: {
+        flex: "1 1 0",
+        minHeight: 0,
+        overflowY: "auto",
+        overflowX: "hidden",
+        position: "relative",
+    },
+    gridRow: {
+        display: "flex",
+        alignItems: "center",
+        height: `${GRID_ROW_HEIGHT}px`,
+        boxSizing: "border-box",
+        padding: "0 12px",
+        cursor: "pointer",
+        borderLeft: "2px solid transparent",
+        outline: "none",
+        "&:hover": {
+            backgroundColor: "var(--vscode-list-hoverBackground)",
+        },
+        "&:focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "-1px",
+        },
+    },
+    gridRowSelected: {
+        backgroundColor: "var(--vscode-list-activeSelectionBackground)",
+        color: "var(--vscode-list-activeSelectionForeground)",
+        ...shorthands.borderColor("var(--vscode-focusBorder)"),
+        "&:hover": {
+            backgroundColor: "var(--vscode-list-activeSelectionBackground)",
+        },
+    },
+    nameColumn: {
+        flex: "1.4 1 0",
+        minWidth: 0,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    secondColumn: {
+        flex: "1 1 0",
+        minWidth: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        paddingLeft: "12px",
+    },
+    serverName: {
+        fontWeight: 600,
+        // Size to the name so the database count sits right after it.
+        flex: "0 1 auto",
+    },
+    countBadge: {
+        flexShrink: 0,
+        fontSize: "11px",
+        lineHeight: "16px",
+        padding: "0 6px",
+        borderRadius: "8px",
+        backgroundColor: "var(--vscode-badge-background)",
+        color: "var(--vscode-badge-foreground)",
+    },
+    chevron: {
+        flexShrink: 0,
+        width: "16px",
+        height: "16px",
+    },
+
+    //#endregion
+
+    messageContainer: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "12px",
+        padding: "16px",
+        flex: "1 1 0",
+        minHeight: 0,
+        textAlign: "center",
+        color: "var(--vscode-descriptionForeground)",
+    },
+    errorIcon: {
+        width: "20px",
+        height: "20px",
+        flexShrink: 0,
+    },
     skeletonRow: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
-        height: `${EXPLORER_ROW_HEIGHT}px`,
-        // Same side padding as the pane header, so the bars line up with the search box.
-        padding: "0 6px",
+        height: `${GRID_ROW_HEIGHT}px`,
+        padding: "0 12px",
         boxSizing: "border-box",
     },
     skeletonCell: {

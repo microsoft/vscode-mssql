@@ -110,6 +110,29 @@ interface ConnectionDialogProviderProps {
     children: React.ReactNode;
 }
 
+/** The fields an input type fills in, kept per input type when the user switches. */
+const MODE_FIELDS: readonly (keyof IConnectionDialogProfile)[] = [
+    "server",
+    "port",
+    "database",
+    "authenticationType",
+    "user",
+    "password",
+    "accountId",
+    "tenantId",
+    "profileName",
+    "resourceId",
+];
+
+function pickModeFields(profile: IConnectionDialogProfile): Partial<IConnectionDialogProfile> {
+    const picked: Partial<IConnectionDialogProfile> = {};
+    for (const field of MODE_FIELDS) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (picked as any)[field] = profile[field];
+    }
+    return picked;
+}
+
 const signInActionButton = {
     id: AZURE_SIGN_IN_ACTION_ID,
     get label() {
@@ -134,6 +157,8 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         let lastSubmitAction = ConnectionSubmitAction.Connect;
         /** Incremented by each Entra load, to drop results that a newer load replaced. */
         let entraLoadCounter = 0;
+        /** The connection fields each input type had when the user left it. */
+        const modeSnapshots = new Map<ConnectionInputMode, Partial<IConnectionDialogProfile>>();
         /** Fields the user has changed since the connection was loaded. */
         const editedFields = new Set<keyof IConnectionDialogProfile>();
         let databaseFetchCounter = 0;
@@ -355,6 +380,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
 
         function applyLoadedConnection(loaded: LoadedConnection) {
             editedFields.clear();
+            modeSnapshots.clear();
             update((state) => ({
                 formState: loaded.connection,
                 isEditingConnection: loaded.isEditingConnection,
@@ -535,17 +561,30 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             loadConnectionForEdit: (connection) => void loadConnection(connection, false),
             loadConnectionAsNewDraft: (connection) => void loadConnection(connection, true),
             setConnectionInputType: (inputMode) => {
+                const previousMode = store.getState().selectedInputMode;
+                if (previousMode === inputMode) {
+                    return;
+                }
                 update((state) => {
-                    if (inputMode === ConnectionInputMode.Parameters) {
-                        return { selectedInputMode: inputMode, formMessage: undefined };
+                    // Each input type keeps what the user picked or typed there.
+                    modeSnapshots.set(previousMode, pickModeFields(state.formState));
+                    const snapshot = modeSnapshots.get(inputMode);
+                    let formState = state.formState;
+                    if (snapshot) {
+                        formState = { ...formState, ...snapshot };
+                    } else if (inputMode !== ConnectionInputMode.Parameters) {
+                        // Don't port connection information into a browse mode the first time
+                        formState = {
+                            ...formState,
+                            server: "",
+                            database: "",
+                            user: "",
+                            resourceId: undefined,
+                        };
                     }
-                    // Don't port connection information when switching to a browse mode
-                    const formState = { ...state.formState };
-                    delete (formState as Partial<IConnectionDialogProfile>).server;
-                    delete (formState as Partial<IConnectionDialogProfile>).database;
-                    delete (formState as Partial<IConnectionDialogProfile>).user;
                     return { selectedInputMode: inputMode, formMessage: undefined, formState };
                 });
+                void loadEntraOptions("authenticationType");
             },
             connect: () => void submit(ConnectionSubmitAction.Connect),
             testConnection: () => void submit(ConnectionSubmitAction.TestConnection),

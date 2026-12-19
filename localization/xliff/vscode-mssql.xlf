@@ -687,6 +687,10 @@
     <trans-unit id="++CODE++b19e02e9502bbe5ac59dff4b2d4160768a4a7b8feff5693e5769613562290a45">
       <source xml:lang="en">Alias</source>
     </trans-unit>
+    <trans-unit id="++CODE++c9f89cd5e49d2125c7eec303ba706428f6a32cfff42d3e3c1e122426ecae585e">
+      <source xml:lang="en">All</source>
+      <note>Filter chip that shows items of every type</note>
+    </trans-unit>
     <trans-unit id="++CODE++a52ace420f2175d08b1577a1bea5445e36801229c074ef9ed6c55a73401fd9c2">
       <source xml:lang="en">All</source>
     </trans-unit>
@@ -708,6 +712,9 @@
     <trans-unit id="++CODE++3f39a9ab4aef036971d091c009c8ce5f90c501f15784771b47abb3b5681f3289">
       <source xml:lang="en">All geometry types</source>
     </trans-unit>
+    <trans-unit id="++CODE++9993663c0e210c3e2e2973d71babaa9499f1a3e18c7529d83b25e8922c447538">
+      <source xml:lang="en">All matches</source>
+    </trans-unit>
     <trans-unit id="++CODE++003c8c9a9b2a9babfada323e12b8162dd8662ac3ff0515baaa891a698e4c7ce2">
       <source xml:lang="en">All object types</source>
     </trans-unit>
@@ -725,6 +732,12 @@
     </trans-unit>
     <trans-unit id="++CODE++222b823b4b06fbaee8182e65844c15a278fe21f952490451c025e85fed20945f">
       <source xml:lang="en">All severities</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3de6807b8bc828340f3a06df45b6eecd165f6b5c333281bc43a1d2e3faa0920a">
+      <source xml:lang="en">All subscriptions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++415c8e38f8c60a0709140e388c09b9e49054b75ed5dec510690b74aa478d85cf">
+      <source xml:lang="en">All workspaces</source>
     </trans-unit>
     <trans-unit id="++CODE++4d33c136b843b3ddc449137e1c655e000f830c7ce36da8d6645e9a76633d035f">
       <source xml:lang="en">Allow Null</source>
@@ -805,6 +818,9 @@
     </trans-unit>
     <trans-unit id="++CODE++6615bf1c8fddf2fbb0970f969c21c5d919d912608bd1cceb93855780bec3123d">
       <source xml:lang="en">An unexpected error occurred</source>
+    </trans-unit>
+    <trans-unit id="++CODE++498bcdab0877d3433dc2ecfced69bae0fa911bdb6ebffdf8c6acee1ba73d1bc7">
+      <source xml:lang="en">Analytics endpoint</source>
     </trans-unit>
     <trans-unit id="++CODE++6ca0797fa56ecdc7f5f08c99504d70d93a42ccbe0e904e273144c6fd9efdc21c">
       <source xml:lang="en">Analytics-ready by default</source>
@@ -5834,6 +5850,9 @@
     <trans-unit id="++CODE++60a33e6cf5151f2d52eddae9685cfa270426aa89d8dbc7dfb854606f1d1a40fe">
       <source xml:lang="en">False</source>
     </trans-unit>
+    <trans-unit id="++CODE++7a1f2a83aca9a0819f244d5b4a7a0e7f6b779eb709dd4744136b22e724dbb10b">
+      <source xml:lang="en">Favorites</source>
+    </trans-unit>
     <trans-unit id="++CODE++3033ce280484b7561b413e60665aeccfe353296596164c879502fe52830fef28">
       <source xml:lang="en">Favorites only</source>
     </trans-unit>
@@ -6011,6 +6030,9 @@
     </trans-unit>
     <trans-unit id="++CODE++d9542a271957e5da6241a181f50baa24e710645a5007dfa3e45c27bbad587791">
       <source xml:lang="en">Filter value</source>
+    </trans-unit>
+    <trans-unit id="++CODE++353a76d1f822d78a330a5a900b4e22098b295fe7847fa22ee4745cd5b8013efe">
+      <source xml:lang="en">Filter workspaces</source>
     </trans-unit>
     <trans-unit id="++CODE++50ee55cd30fcbff4593b799f78f7ee159d3eb0ad52bcf7b43f6fea7ea5cf5050">
       <source xml:lang="en">Filter {0}</source>
@@ -11089,6 +11111,9 @@
     <trans-unit id="++CODE++f82bf397fbecb2b80b5ae141ab451c140c4635d090b66f828705d7ac5e31f98f">
       <source xml:lang="en">SQL connection string</source>
     </trans-unit>
+    <trans-unit id="++CODE++15c1b9ad4367ae5b053e3709ae40e373a6641a91dd854662a3f31b85be4aab8a">
+      <source xml:lang="en">SQL database</source>
+    </trans-unit>
     <trans-unit id="++CODE++9ae793c44500f6cd1d15d751baaa468f9cf94715473c5cab3bb2603f3c80e942">
       <source xml:lang="en">SQL database in Fabric</source>
     </trans-unit>
@@ -11511,6 +11536,9 @@
     <trans-unit id="++CODE++1cf83a1fe892674a1b2059008782602852d4c3b4221b53634aca36f143cf56e3">
       <source xml:lang="en">Search databases</source>
     </trans-unit>
+    <trans-unit id="++CODE++f3677ca1177680c4ac4f954353594fcbc5755cfa3e880e7c2d75ccee22e36bf2">
+      <source xml:lang="en">Search databases in this workspace</source>
+    </trans-unit>
     <trans-unit id="++CODE++bf02e2b6200125d467ce1c048b8124906131963d7af4568a0b538aecede4da47">
       <source xml:lang="en">Search extension shortcut</source>
     </trans-unit>
@@ -11531,6 +11559,9 @@
     </trans-unit>
     <trans-unit id="++CODE++bc3bcf661413197025acab2526194bf65df4d86bd96fa5078ee7ba151add72f9">
       <source xml:lang="en">Search schema objects</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f4ee7345a5b64aa66ceeb40c3e81916c4db6006c8e50a2b87a3124ac58190acb">
+      <source xml:lang="en">Search servers and databases</source>
     </trans-unit>
     <trans-unit id="++CODE++6801207d5994165123a10ab767fd9439130fae500f8c407877ae5070843b906d">
       <source xml:lang="en">Search settings...</source>
@@ -12669,6 +12700,9 @@
     </trans-unit>
     <trans-unit id="++CODE++47c88f5cd9d2cfc141f3799f4299a4630cd28556d91c7fed3f16ebb6bba69bd5">
       <source xml:lang="en">Subscription is required</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a151f2e912fe8d5b31e07dae6315f861d39160480d78848a0cdadfb51f09d327">
+      <source xml:lang="en">Subscriptions</source>
     </trans-unit>
     <trans-unit id="++CODE++0035c67b91c2dd1e5f7a1fd9010b07ee0cdc93e578c2baf656dfc411a80f4b78">
       <source xml:lang="en">Subtree Cost</source>
@@ -14721,6 +14755,9 @@
     <trans-unit id="++CODE++d53a5854df209c578705bfaec402128f2a44624d1e435ae700ef0f56c958c15e">
       <source xml:lang="en">Workspace is required</source>
     </trans-unit>
+    <trans-unit id="++CODE++1377264ba3b0a7172621971b49ac3e82e33b64b14328d9275d02807e67ea8460">
+      <source xml:lang="en">Workspaces</source>
+    </trans-unit>
     <trans-unit id="++CODE++24eaaedc380dc1d8805ec936ffdf0f1e4943475ac07a1fcab04f049c8d83cf30">
       <source xml:lang="en">World outline</source>
     </trans-unit>
@@ -15658,6 +15695,10 @@
       <source xml:lang="en">{0} issues</source>
       <note>{0} is the number of issues</note>
     </trans-unit>
+    <trans-unit id="++CODE++eab34c6ef50c085dd743bb6e2c14b3c4eee04dfe717290fe14ab162d1057c428">
+      <source xml:lang="en">{0} items</source>
+      <note>{0} is the number of databases, endpoints and warehouses</note>
+    </trans-unit>
     <trans-unit id="++CODE++73afd2cf9e611fa484ed41a837c246f7ced8b96bfa508814d3066138e7a26b07">
       <source xml:lang="en">{0} min</source>
       <note>{0} is a number of minutes</note>
@@ -15695,6 +15736,10 @@
       <source xml:lang="en">{0} of the total of all queries, {1}</source>
       <note>{0} is a percentage, for example 91.3%
 {1} is the exact value, for example 34,630 ms</note>
+    </trans-unit>
+    <trans-unit id="++CODE++80c66ce46fd47d944fa1671c8f007e8962481fbdb29b58feefc5677abb443d21">
+      <source xml:lang="en">{0} of {1}</source>
+      <note>{0} is how many items match the filter, {1} is how many there are</note>
     </trans-unit>
     <trans-unit id="++CODE++48f8bded11e525503381f9350e33b4f291585451934e4dfff2baed0e7a8959a3">
       <source xml:lang="en">{0} of {1}</source>
@@ -15811,6 +15856,10 @@
     <trans-unit id="++CODE++00e1f9b501086ed75248767b54cc5caa0b62853d91c148fa2da0b388be7a6388">
       <source xml:lang="en">{0} selected</source>
       <note>{0} is the number of selected rows</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c0575826d16499faa917f5e88911f2cb237375077091144572bb9eafaf264090">
+      <source xml:lang="en">{0} servers · {1} databases</source>
+      <note>{0} is a number of servers, {1} a number of databases</note>
     </trans-unit>
     <trans-unit id="++CODE++95fa4a329ceeda46847f23c83d8b2df1c86ab5e6ec17645bd1ade313919d0481">
       <source xml:lang="en">{0} setting imported</source>

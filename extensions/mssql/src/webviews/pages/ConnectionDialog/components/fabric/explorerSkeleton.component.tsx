@@ -3,22 +3,19 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { makeStyles, Skeleton, SkeletonItem } from "@fluentui/react-components";
+import { makeStyles, mergeClasses, Skeleton, SkeletonItem } from "@fluentui/react-components";
 import { CONTROL_HEIGHT } from "../../compactControls.styles";
-import { useSqlExplorerStyles } from "./sqlExplorer.styles";
+import { DEFAULT_LIST_WIDTH, useSqlExplorerStyles } from "./sqlExplorer.styles";
 
 const useStyles = makeStyles({
-    leftPane: {
-        width: "250px",
-        flexShrink: 0,
-        borderRight: "1px solid var(--vscode-panel-border)",
-        backgroundColor: "var(--vscode-sideBar-background)",
-    },
     /** Same box as a small input, so the placeholder does not jump when the control appears. */
     control: {
         width: "100%",
         height: `${CONTROL_HEIGHT}px`,
         borderRadius: "2px",
+    },
+    label: {
+        width: "120px",
     },
 });
 
@@ -68,27 +65,44 @@ export const SqlExplorerSkeleton = ({ label }: { label: string }) => {
 
     return (
         <div className={explorerStyles.sqlExplorerWrapper}>
-            <div className={explorerStyles.frame}>
-                <div className={explorerStyles.toolbar}>
-                    {[0, 1].map((i) => (
-                        <div key={i} className={explorerStyles.toolbarField}>
-                            <ControlSkeleton label={label} />
-                        </div>
-                    ))}
+            <div className={explorerStyles.headerRow}>
+                <Skeleton aria-label={label} className={styles.label}>
+                    <SkeletonItem size={12} />
+                </Skeleton>
+                <div className={explorerStyles.pickers}>
+                    <div className={explorerStyles.accountPicker}>
+                        <ControlSkeleton label={label} />
+                    </div>
+                    <div className={explorerStyles.tenantPicker}>
+                        <ControlSkeleton label={label} />
+                    </div>
                 </div>
-                <div className={explorerStyles.workspaceExplorer}>
-                    <div className={styles.leftPane}>
-                        <div className={explorerStyles.paneHeader}>
-                            <ControlSkeleton label={label} />
-                        </div>
-                        <SkeletonRows count={8} label={label} />
+            </div>
+            <div className={explorerStyles.frame}>
+                <div className={explorerStyles.listPane} style={{ width: DEFAULT_LIST_WIDTH }}>
+                    <div className={explorerStyles.listHeader}>
+                        <Skeleton aria-label={label} className={styles.label}>
+                            <SkeletonItem size={8} />
+                        </Skeleton>
                     </div>
-                    <div className={explorerStyles.workspaceContentList}>
-                        <div className={explorerStyles.paneHeader}>
-                            <ControlSkeleton label={label} />
-                        </div>
-                        <SkeletonRows count={8} columns={2} label={label} />
+                    <div className={mergeClasses(explorerStyles.listSearch)}>
+                        <ControlSkeleton label={label} />
                     </div>
+                    <SkeletonRows count={8} label={label} />
+                </div>
+                <div className={explorerStyles.dragHandle} />
+                <div className={explorerStyles.contentPane}>
+                    <div className={explorerStyles.contentHeader}>
+                        <div className={explorerStyles.contentTitleRow}>
+                            <Skeleton aria-label={label} className={styles.label}>
+                                <SkeletonItem size={12} />
+                            </Skeleton>
+                            <div className={explorerStyles.contentSearch}>
+                                <ControlSkeleton label={label} />
+                            </div>
+                        </div>
+                    </div>
+                    <SkeletonRows count={9} columns={2} label={label} />
                 </div>
             </div>
         </div>

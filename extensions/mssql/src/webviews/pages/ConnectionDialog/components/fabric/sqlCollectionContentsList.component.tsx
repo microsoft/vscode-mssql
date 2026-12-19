@@ -3,92 +3,139 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { Link, mergeClasses, SearchBox, Text, ToggleButton } from "@fluentui/react-components";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
-    DataGridHeader,
-    DataGridHeaderCell,
-    TableColumnDefinition,
-    createTableColumn,
-    Text,
-    TableRowData,
-    TableColumnSizingOptions,
-    Menu,
-    MenuTrigger,
-    Tooltip,
-    MenuButton,
-    MenuList,
-    MenuPopover,
-    MenuItemRadio,
-    MenuCheckedValueChangeEvent,
-    MenuCheckedValueChangeData,
-    Link,
-    SearchBox,
-} from "@fluentui/react-components";
-import {
-    DataGridBody,
-    DataGrid,
-    DataGridRow,
-    DataGridCell,
-} from "@fluentui-contrib/react-data-grid-react-window";
-import {
-    SqlDbInfo,
-    SqlCollectionInfo,
-    SqlArtifactTypes,
-} from "../../../../../sharedInterfaces/fabric";
-import {
-    useState,
-    useMemo,
-    ReactNode,
-    CSSProperties,
-    KeyboardEvent,
-    useRef,
-    useLayoutEffect,
-} from "react";
-import {
-    ErrorCircleRegular,
-    ChevronRight16Regular,
     ChevronDown16Regular,
+    ChevronRight16Regular,
     Database16Regular,
+    ErrorCircleRegular,
 } from "@fluentui/react-icons";
+import { KeyboardEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+    SqlArtifactTypes,
+    SqlCollectionInfo,
+    SqlDbInfo,
+} from "../../../../../sharedInterfaces/fabric";
+import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
 import { locConstants as Loc } from "../../../../common/locConstants";
 import { KeyCode } from "../../../../common/keys";
-import { EXPLORER_ROW_HEIGHT, useSqlExplorerStyles } from "./sqlExplorer.styles";
-import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
-import { FilterIcon } from "../../../../common/icons/filter";
 import { useVscodeWebview } from "../../../../common/vscodeWebviewProvider";
 import { getItemIconUrl } from "../browseIcons";
 import { HighlightedText, matchesQuery } from "../highlightedText.component";
+import { ALL_TYPES } from "../../browseState";
+import { GRID_ROW_HEIGHT, useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { SkeletonRows } from "./explorerSkeleton.component";
 
-/** Height of the grid's column header row. */
-const GRID_HEADER_HEIGHT = 28;
-
-/** Tracks the height of an element, so the virtualized grid can fill its pane exactly. */
-function useElementHeight<T extends HTMLElement>() {
-    // eslint-disable-next-line no-restricted-syntax -- React refs start as null
-    const ref = useRef<T | null>(null);
-    const [height, setHeight] = useState(0);
-
-    useLayoutEffect(() => {
-        const element = ref.current;
-        if (!element) {
-            return;
-        }
-        setHeight(element.clientHeight);
-        const observer = new ResizeObserver(() => setHeight(element.clientHeight));
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-
-    return { ref, height };
+/** One row of the grid: an item, or (Azure) a server and the databases under it. */
+interface GridRow {
+    id: string;
+    item: SqlDbInfo;
+    name: string;
+    detail: string;
+    kind: "item" | "server" | "database";
+    databaseCount?: number;
+    isExpanded?: boolean;
 }
 
+const typeChips = [
+    { value: ALL_TYPES, label: () => Loc.connectionDialog.allTypes },
+    { value: SqlArtifactTypes.SqlDatabase, label: () => Loc.connectionDialog.sqlDatabaseChip },
+    {
+        value: SqlArtifactTypes.SqlAnalyticsEndpoint,
+        label: () => Loc.connectionDialog.analyticsEndpointChip,
+    },
+    { value: SqlArtifactTypes.Warehouse, label: () => Loc.connectionDialog.warehouseChip },
+];
+
+function sortDatabaseNames(names: string[]): string[] {
+    return [...names].sort((a, b) => {
+        if (a.toLowerCase() === "master") return -1;
+        if (b.toLowerCase() === "master") return 1;
+        return a.localeCompare(b);
+    });
+}
+
+/** Builds the Azure rows: servers, and the databases of expanded or matching servers. */
+function buildServerRows(servers: SqlDbInfo[], query: string, expanded: Set<string>): GridRow[] {
+    const searching = query.trim().length > 0;
+    const rows: GridRow[] = [];
+
+    for (const server of servers) {
+        const serverMatches =
+            matchesQuery(server.displayName, query) || matchesQuery(server.resourceGroup, query);
+        const matchingDatabases = searching
+            ? server.databases.filter((db) => matchesQuery(db, query))
+            : server.databases;
+        if (!serverMatches && matchingDatabases.length === 0) {
+            continue;
+        }
+
+        // While searching, open servers whose databases match so the matches show.
+        const isExpanded =
+            expanded.has(server.id) ||
+            (searching && matchingDatabases.length > 0 && !serverMatches);
+
+        rows.push({
+            id: server.id,
+            item: server,
+            name: server.displayName,
+            detail: server.resourceGroup ?? "",
+            kind: "server",
+            databaseCount: server.databases.length,
+            isExpanded,
+        });
+
+        if (isExpanded) {
+            for (const dbName of sortDatabaseNames(
+                serverMatches ? server.databases : matchingDatabases,
+            )) {
+                rows.push({
+                    id: `${server.id}::${dbName}`,
+                    item: {
+                        ...server,
+                        id: `${server.id}::${dbName}`,
+                        displayName: dbName,
+                        databases: [dbName],
+                    },
+                    name: dbName,
+                    detail: "",
+                    kind: "database",
+                });
+            }
+        }
+    }
+    return rows;
+}
+
+/** Builds the Fabric rows: one per database, endpoint, or warehouse. */
+function buildItemRows(items: SqlDbInfo[], query: string, typeFilter: string): GridRow[] {
+    return items
+        .filter((item) => typeFilter === ALL_TYPES || item.type === typeFilter)
+        .map((item) => ({
+            id: item.id,
+            item,
+            name: item.displayName,
+            detail: getTypeDisplayName(item.type),
+            kind: "item" as const,
+        }))
+        .filter((row) => matchesQuery(row.name, query) || matchesQuery(row.detail, query));
+}
+
+/** The servers or databases of the selected subscription or workspace. */
 export const SqlCollectionContentsList = ({
-    onSelectDatabase,
-    selectedWorkspace,
+    variant,
+    collection,
     loadStatus,
-    showTypeFilter = true,
-    showResourceGroupColumn = false,
-    expandableServers = false,
+    query,
+    onQueryChange,
+    typeFilter,
+    onTypeFilterChange,
+    expandedServerIds,
+    onExpandedServerIdsChange,
+    selectedItemId,
+    onSelectItem,
+    searchPlaceholder,
     selectCollectionMessage,
     loadingCollectionsMessage,
     errorLoadingCollectionsMessage,
@@ -100,430 +147,320 @@ export const SqlCollectionContentsList = ({
 }: SqlCollectionContentsListProps) => {
     const styles = useSqlExplorerStyles();
     const { themeKind: theme } = useVscodeWebview();
-    const [searchFilter, setSearchFilter] = useState("");
-    const [selectedRowId, setSelectedRowId] = useState<string | undefined>(undefined);
-    const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>(
-        ArtifactTypeFilter.ShowAll,
+    // eslint-disable-next-line no-restricted-syntax -- React refs start as null
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const [focusIndex, setFocusIndex] = useState(0);
+    const [shouldFocusRow, setShouldFocusRow] = useState(false);
+
+    const isAzure = variant === "azure";
+    const expanded = useMemo(() => new Set(expandedServerIds), [expandedServerIds]);
+    const items = collection?.databases ?? [];
+
+    const rows = useMemo(
+        () =>
+            isAzure
+                ? buildServerRows(items, query, expanded)
+                : buildItemRows(items, query, typeFilter),
+        [isAzure, items, query, expanded, typeFilter],
     );
-    const [expandedServerIds, setExpandedServerIds] = useState<Set<string>>(new Set());
-    const body = useElementHeight<HTMLDivElement>();
 
-    //#region Hooks
+    const virtualizer = useVirtualizer({
+        count: rows.length,
+        getScrollElement: () => scrollRef.current,
+        estimateSize: () => GRID_ROW_HEIGHT,
+        overscan: 8,
+    });
 
-    // The rows to show for the selected collection, filter, and search query.
-    const items = useMemo(() => {
-        if (!selectedWorkspace?.databases) {
-            return [];
+    // Keep the roving focus index on a row that exists.
+    useEffect(() => {
+        if (focusIndex >= rows.length && rows.length > 0) {
+            setFocusIndex(rows.length - 1);
         }
+    }, [rows.length, focusIndex]);
 
-        const servers = selectedWorkspace.databases;
-        const q = searchFilter.trim().toLowerCase();
-
-        if (expandableServers) {
-            const result: SqlDbGridItem[] = [];
-            for (const s of servers) {
-                const serverNameMatch =
-                    matchesQuery(s.displayName, q) || matchesQuery(s.resourceGroup, q);
-                const matchingDbs = q
-                    ? s.databases.filter((db) => matchesQuery(db, q))
-                    : s.databases;
-
-                if (!serverNameMatch && matchingDbs.length === 0) {
-                    continue;
-                }
-
-                const isExpanded =
-                    expandedServerIds.has(s.id) ||
-                    (q.length > 0 && matchingDbs.length > 0 && !serverNameMatch);
-
-                result.push({
-                    ...s,
-                    typeDisplayName: getTypeDisplayName(s.type),
-                    isServerRow: true,
-                    isExpanded,
-                });
-
-                if (isExpanded) {
-                    const dbsToShow = serverNameMatch ? s.databases : matchingDbs;
-                    const sortedDbs = [...dbsToShow].sort((a, b) => {
-                        if (a.toLowerCase() === "master") return -1;
-                        if (b.toLowerCase() === "master") return 1;
-                        return a.localeCompare(b);
-                    });
-                    for (const dbName of sortedDbs) {
-                        result.push({
-                            id: `${s.id}::${dbName}`,
-                            server: s.server,
-                            displayName: dbName,
-                            databases: [dbName],
-                            type: s.type,
-                            typeDisplayName: Loc.connectionDialog.databaseLabel,
-                            collectionId: s.collectionId,
-                            collectionName: s.collectionName,
-                            tenantId: s.tenantId,
-                            resourceGroup: s.resourceGroup,
-                            isDatabaseRow: true,
-                            parentServer: s,
-                        });
-                    }
-                }
-            }
-            return result;
-        }
-
-        // Flat mode (Fabric)
-        return servers
-            .map((db) => ({ ...db, typeDisplayName: getTypeDisplayName(db.type) }))
-            .filter(
-                (item) =>
-                    selectedTypeFilter === ArtifactTypeFilter.ShowAll ||
-                    item.type === selectedTypeFilter,
-            )
-            .filter(
-                (item) =>
-                    matchesQuery(item.displayName, q) ||
-                    matchesQuery(item.typeDisplayName, q) ||
-                    matchesQuery(item.resourceGroup, q),
-            );
-    }, [
-        selectedWorkspace?.databases,
-        searchFilter,
-        selectedTypeFilter,
-        expandableServers,
-        expandedServerIds,
-    ]);
-
-    const columns = useMemo((): TableColumnDefinition<SqlDbGridItem>[] => {
-        const highlighted = (text: string) => <HighlightedText text={text} query={searchFilter} />;
-
-        const cols: TableColumnDefinition<SqlDbGridItem>[] = [
-            createTableColumn<SqlDbGridItem>({
-                columnId: "name",
-                compare: (a, b) => a.displayName.localeCompare(b.displayName),
-                renderHeaderCell: () => (
-                    <span className={styles.gridHeaderCell}>
-                        {Loc.connectionDialog.nameColumnHeader}
-                    </span>
-                ),
-                renderCell: (item) => (
-                    <DataGridCell>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "6px",
-                                width: "100%",
-                                minWidth: 0,
-                                paddingLeft: item.isDatabaseRow ? "22px" : 0,
-                            }}>
-                            {item.isServerRow &&
-                                (item.isExpanded ? (
-                                    <ChevronDown16Regular style={{ flexShrink: 0 }} />
-                                ) : (
-                                    <ChevronRight16Regular style={{ flexShrink: 0 }} />
-                                ))}
-                            {item.isDatabaseRow ? (
-                                <Database16Regular className={styles.itemIcon} />
-                            ) : (
-                                <img
-                                    src={getItemIconUrl(item.type, theme)}
-                                    alt={item.typeDisplayName}
-                                    title={item.typeDisplayName}
-                                    className={styles.itemIcon}
-                                />
-                            )}
-                            <Tooltip
-                                content={item.displayName}
-                                relationship="label"
-                                positioning="above-start">
-                                <Text truncate className={styles.hideTextOverflowCell}>
-                                    {highlighted(item.displayName)}
-                                </Text>
-                            </Tooltip>
-                        </div>
-                    </DataGridCell>
-                ),
-            }),
-        ];
-
-        if (!expandableServers) {
-            cols.push(
-                createTableColumn<SqlDbGridItem>({
-                    columnId: "type",
-                    compare: (a, b) => a.typeDisplayName.localeCompare(b.typeDisplayName),
-                    renderHeaderCell: () => (
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "2px",
-                                minWidth: 0,
-                            }}>
-                            <span className={styles.gridHeaderCell}>
-                                {Loc.connectionDialog.typeColumnHeader}
-                            </span>
-                            {showTypeFilter && (
-                                <Menu>
-                                    <MenuTrigger>
-                                        <Tooltip
-                                            content={Loc.connectionDialog.filterByType}
-                                            relationship="label">
-                                            <MenuButton
-                                                icon={<FilterIcon />}
-                                                appearance="transparent"
-                                                size="small"
-                                                onClick={(e) => e.stopPropagation()}
-                                            />
-                                        </Tooltip>
-                                    </MenuTrigger>
-                                    <MenuPopover onClick={(e) => e.stopPropagation()}>
-                                        <MenuList
-                                            checkedValues={{ sqlType: [selectedTypeFilter] }}
-                                            onCheckedValueChange={handleFilterOptionChanged}>
-                                            <MenuItemRadio
-                                                name="sqlType"
-                                                value={ArtifactTypeFilter.ShowAll}>
-                                                {Loc.connectionDialog.showAll}
-                                            </MenuItemRadio>
-                                            <MenuItemRadio
-                                                name="sqlType"
-                                                value={ArtifactTypeFilter.SqlDatabase}>
-                                                {Loc.connectionDialog.sqlDatabase}
-                                            </MenuItemRadio>
-                                            <MenuItemRadio
-                                                name="sqlType"
-                                                value={ArtifactTypeFilter.SqlAnalyticsEndpoint}>
-                                                {Loc.connectionDialog.sqlAnalyticsEndpoint}
-                                            </MenuItemRadio>
-                                            <MenuItemRadio
-                                                name="sqlType"
-                                                value={ArtifactTypeFilter.Warehouse}>
-                                                {Loc.connectionDialog.warehouse}
-                                            </MenuItemRadio>
-                                        </MenuList>
-                                    </MenuPopover>
-                                </Menu>
-                            )}
-                        </div>
-                    ),
-                    renderCell: (item) => (
-                        <DataGridCell>
-                            <Text truncate className={styles.hideTextOverflowCell}>
-                                {highlighted(item.typeDisplayName)}
-                            </Text>
-                        </DataGridCell>
-                    ),
-                }),
-            );
-        }
-
-        if (showResourceGroupColumn) {
-            cols.push(
-                createTableColumn<SqlDbGridItem>({
-                    columnId: "resourceGroup",
-                    compare: (a, b) => (a.resourceGroup ?? "").localeCompare(b.resourceGroup ?? ""),
-                    renderHeaderCell: () => (
-                        <span className={styles.gridHeaderCell}>
-                            {Loc.connectionDialog.resourceGroupColumnHeader}
-                        </span>
-                    ),
-                    renderCell: (item) => {
-                        const value = item.isDatabaseRow ? "" : (item.resourceGroup ?? "");
-                        return (
-                            <DataGridCell>
-                                <Text
-                                    truncate
-                                    className={styles.hideTextOverflowCell}
-                                    title={value}>
-                                    {highlighted(value)}
-                                </Text>
-                            </DataGridCell>
-                        );
-                    },
-                }),
-            );
-        }
-
-        return cols;
-    }, [
-        theme,
-        selectedTypeFilter,
-        showTypeFilter,
-        showResourceGroupColumn,
-        expandableServers,
-        searchFilter,
-        styles,
-    ]);
-
-    function toggleServerExpanded(serverId: string) {
-        setExpandedServerIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(serverId)) {
-                next.delete(serverId);
-            } else {
-                next.add(serverId);
-            }
-            return next;
-        });
-    }
-
-    function handleRowActivated(item: SqlDbGridItem) {
-        if (item.isServerRow) {
-            toggleServerExpanded(item.id);
+    // Move DOM focus after arrow keys scroll a new row into view.
+    useEffect(() => {
+        if (!shouldFocusRow) {
             return;
         }
-        // Database row (or flat-mode row): select it
-        setSelectedRowId(item.id);
-        onSelectDatabase(item);
+        const element = scrollRef.current?.querySelector<HTMLElement>(
+            `[data-index="${focusIndex}"]`,
+        );
+        element?.focus();
+        setShouldFocusRow(false);
+    });
+
+    const countText = !collection
+        ? undefined
+        : isAzure
+          ? Loc.connectionDialog.serverAndDatabaseCount(
+                items.length,
+                items.reduce((sum, server) => sum + server.databases.length, 0),
+            )
+          : Loc.connectionDialog.itemCount(items.length);
+
+    function toggleServer(serverId: string, open?: boolean) {
+        const isOpen = expanded.has(serverId);
+        if (open === isOpen) {
+            return;
+        }
+        onExpandedServerIdsChange(
+            isOpen
+                ? expandedServerIds.filter((id) => id !== serverId)
+                : [...expandedServerIds, serverId],
+        );
     }
 
-    function handleFilterOptionChanged(
-        _event: MenuCheckedValueChangeEvent,
-        data: MenuCheckedValueChangeData,
-    ) {
-        setSelectedTypeFilter(data.checkedItems[0]);
+    function activate(row: GridRow) {
+        if (row.kind === "server") {
+            toggleServer(row.id);
+        } else {
+            onSelectItem(row.id, row.item);
+        }
     }
 
-    //#endregion Hooks
+    function moveFocus(index: number) {
+        const next = Math.max(0, Math.min(rows.length - 1, index));
+        setFocusIndex(next);
+        virtualizer.scrollToIndex(next);
+        setShouldFocusRow(true);
+    }
 
-    //#region Render helper methods
-
-    const skeletonColumns = (expandableServers ? 1 : 2) + (showResourceGroupColumn ? 1 : 0);
+    function handleRowKeyDown(e: KeyboardEvent, row: GridRow, index: number) {
+        switch (e.code) {
+            case KeyCode.Enter:
+            case KeyCode.Space:
+                activate(row);
+                break;
+            case KeyCode.ArrowDown:
+                moveFocus(index + 1);
+                break;
+            case KeyCode.ArrowUp:
+                moveFocus(index - 1);
+                break;
+            case "Home":
+                moveFocus(0);
+                break;
+            case "End":
+                moveFocus(rows.length - 1);
+                break;
+            case KeyCode.ArrowRight:
+                if (row.kind === "server") {
+                    toggleServer(row.id, true);
+                }
+                break;
+            case KeyCode.ArrowLeft:
+                if (row.kind === "server") {
+                    toggleServer(row.id, false);
+                }
+                break;
+            default:
+                return;
+        }
+        e.preventDefault();
+    }
 
     const renderMessage = (content: ReactNode) => (
-        <div className={styles.workspaceContentMessageContainer} role="alert" aria-live="polite">
+        <div className={styles.messageContainer} role="status" aria-live="polite">
             {content}
         </div>
     );
 
-    const renderError = (message: string | undefined, withSignIn = false) =>
+    const renderError = (message: string | undefined, collectionLevel: boolean) =>
         renderMessage(
             <>
                 <ErrorCircleRegular className={styles.errorIcon} />
-                <Text className={styles.messageText}>{message}</Text>
-                {withSignIn && onSignIntoTenant && (
+                <Text>{message}</Text>
+                {collectionLevel && onSignIntoTenant && (
                     <Link onClick={onSignIntoTenant}>{Loc.common.signIn}</Link>
                 )}
-                {withSignIn && !onSignIntoTenant && onRetry && (
+                {collectionLevel && !onSignIntoTenant && onRetry && (
                     <Link onClick={onRetry}>{Loc.common.retry}</Link>
                 )}
             </>,
         );
 
-    const renderGridContent = (): ReactNode => {
+    const skeleton = (label: string) => <SkeletonRows count={9} columns={2} label={label} />;
+
+    const renderBody = (): ReactNode => {
         switch (loadStatus.status) {
             case ApiStatus.NotStarted:
                 return undefined;
             case ApiStatus.Loading:
-                return (
-                    <SkeletonRows
-                        count={10}
-                        columns={skeletonColumns}
-                        label={loadingCollectionsMessage ?? ""}
-                    />
-                );
+                return skeleton(loadingCollectionsMessage ?? "");
             case ApiStatus.Error:
                 return renderError(loadStatus.message ?? errorLoadingCollectionsMessage, true);
         }
 
-        if (!selectedWorkspace) {
+        if (!collection) {
             return renderMessage(loadStatus.message ?? selectCollectionMessage);
         }
 
-        switch (selectedWorkspace.loadStatus.status) {
+        switch (collection.loadStatus.status) {
             case ApiStatus.NotStarted:
             case ApiStatus.Loading:
-                return (
-                    <SkeletonRows
-                        count={10}
-                        columns={skeletonColumns}
-                        label={loadingDatabasesMessage?.(selectedWorkspace.displayName) ?? ""}
-                    />
-                );
+                return skeleton(loadingDatabasesMessage?.(collection.displayName) ?? "");
             case ApiStatus.Error:
                 return renderError(
-                    selectedWorkspace.loadStatus.message ?? errorLoadingDatabasesMessage,
+                    collection.loadStatus.message ?? errorLoadingDatabasesMessage,
+                    false,
                 );
         }
 
-        if (selectedWorkspace.databases.length === 0) {
-            return renderMessage(noDatabasesInCollectionMessage?.(selectedWorkspace.displayName));
+        if (items.length === 0) {
+            return renderMessage(noDatabasesInCollectionMessage?.(collection.displayName));
         }
 
-        return renderDataGrid();
+        return (
+            <>
+                <div className={styles.gridHeader} role="row">
+                    <span className={styles.nameColumn} role="columnheader">
+                        {Loc.connectionDialog.nameColumnHeader}
+                    </span>
+                    <span className={styles.secondColumn} role="columnheader">
+                        {isAzure
+                            ? Loc.connectionDialog.resourceGroupColumnHeader
+                            : Loc.connectionDialog.typeColumnHeader}
+                    </span>
+                </div>
+                <div className={styles.gridScroll} ref={scrollRef}>
+                    <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+                        {virtualizer.getVirtualItems().map((virtualRow) => {
+                            const row = rows[virtualRow.index];
+                            const isSelected = row.kind !== "server" && row.id === selectedItemId;
+                            return (
+                                <div
+                                    key={row.id}
+                                    data-index={virtualRow.index}
+                                    role="row"
+                                    aria-selected={row.kind === "server" ? undefined : isSelected}
+                                    aria-expanded={
+                                        row.kind === "server" ? row.isExpanded : undefined
+                                    }
+                                    aria-level={
+                                        isAzure ? (row.kind === "database" ? 2 : 1) : undefined
+                                    }
+                                    tabIndex={virtualRow.index === focusIndex ? 0 : -1}
+                                    className={mergeClasses(
+                                        styles.gridRow,
+                                        isSelected && styles.gridRowSelected,
+                                    )}
+                                    style={{
+                                        position: "absolute",
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        transform: `translateY(${virtualRow.start}px)`,
+                                    }}
+                                    onClick={() => {
+                                        setFocusIndex(virtualRow.index);
+                                        activate(row);
+                                    }}
+                                    onKeyDown={(e) => handleRowKeyDown(e, row, virtualRow.index)}>
+                                    <span
+                                        className={styles.nameColumn}
+                                        role="gridcell"
+                                        style={{ paddingLeft: row.kind === "database" ? 24 : 0 }}
+                                        title={row.name}>
+                                        {row.kind === "server" &&
+                                            (row.isExpanded ? (
+                                                <ChevronDown16Regular className={styles.chevron} />
+                                            ) : (
+                                                <ChevronRight16Regular className={styles.chevron} />
+                                            ))}
+                                        {row.kind === "database" ? (
+                                            <Database16Regular className={styles.itemIcon} />
+                                        ) : (
+                                            <img
+                                                src={getItemIconUrl(row.item.type, theme)}
+                                                alt=""
+                                                className={styles.itemIcon}
+                                            />
+                                        )}
+                                        <span
+                                            className={mergeClasses(
+                                                styles.itemName,
+                                                row.kind === "server" && styles.serverName,
+                                            )}>
+                                            <HighlightedText text={row.name} query={query} />
+                                        </span>
+                                        {row.kind === "server" && (
+                                            <span className={styles.countBadge}>
+                                                {row.databaseCount}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span
+                                        className={styles.secondColumn}
+                                        role="gridcell"
+                                        title={row.detail}>
+                                        <HighlightedText text={row.detail} query={query} />
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </>
+        );
     };
 
-    const renderDataGrid = () => (
-        <DataGrid
-            items={items}
-            columns={columns}
-            getRowId={(item: SqlDbGridItem) => item.id}
-            size="extra-small"
-            focusMode="composite"
-            resizableColumns
-            columnSizingOptions={
-                showResourceGroupColumn ? columnSizingOptionsWithResourceGroup : columnSizingOptions
-            }
-            sortable={!expandableServers}
-            style={{ width: "100%", minWidth: 0 }}>
-            <DataGridHeader>
-                <DataGridRow style={{ height: `${GRID_HEADER_HEIGHT}px` }}>
-                    {({ renderHeaderCell }: { renderHeaderCell: () => React.ReactNode }) => (
-                        <DataGridHeaderCell>{renderHeaderCell()}</DataGridHeaderCell>
-                    )}
-                </DataGridRow>
-            </DataGridHeader>
-            <DataGridBody<SqlDbGridItem>
-                itemSize={EXPLORER_ROW_HEIGHT}
-                height={Math.max(body.height - GRID_HEADER_HEIGHT, EXPLORER_ROW_HEIGHT)}
-                width={"100%"}>
-                {renderRow}
-            </DataGridBody>
-        </DataGrid>
-    );
-
-    function renderRow(
-        { item, rowId }: TableRowData<SqlDbGridItem>,
-        style: CSSProperties,
-    ): ReactNode {
-        const isSelected = !item.isServerRow && selectedRowId === item.id;
-        return (
-            <DataGridRow<SqlDbGridItem>
-                key={rowId}
-                className={isSelected ? styles.selectedDataGridRow : undefined}
-                style={{ ...style, cursor: "pointer" }}
-                aria-expanded={item.isServerRow ? !!item.isExpanded : undefined}
-                onClick={() => handleRowActivated(item)}
-                onKeyDown={(e: KeyboardEvent) => {
-                    if (e.code === KeyCode.Enter || e.code === KeyCode.Space) {
-                        handleRowActivated(item);
-                        e.preventDefault();
-                    }
-                }}>
-                {({ renderCell }: { renderCell: (item: SqlDbGridItem) => ReactNode }) => (
-                    <>{renderCell(item)}</>
-                )}
-            </DataGridRow>
-        );
-    }
-
-    //#endregion
-
     return (
-        <div className={styles.workspaceContentList}>
-            <div className={styles.paneHeader}>
-                <SearchBox
-                    className={styles.paneSearch}
-                    size="small"
-                    placeholder={Loc.connectionDialog.filterByKeyword}
-                    aria-label={Loc.connectionDialog.filterByKeyword}
-                    value={searchFilter}
-                    onChange={(_e, data) => setSearchFilter(data.value ?? "")}
-                />
+        <div
+            className={styles.contentPane}
+            role={collection && items.length > 0 ? (isAzure ? "treegrid" : "grid") : undefined}
+            aria-label={collection?.displayName}>
+            <div className={styles.contentHeader}>
+                <div className={styles.contentTitleRow}>
+                    <div className={styles.contentTitle}>
+                        {collection && (
+                            <>
+                                <span className={styles.contentName} title={collection.displayName}>
+                                    {collection.displayName}
+                                </span>
+                                {collection.loadStatus.status === ApiStatus.Loaded && (
+                                    <span className={styles.contentCount}>{countText}</span>
+                                )}
+                            </>
+                        )}
+                    </div>
+                    <SearchBox
+                        className={styles.contentSearch}
+                        size="small"
+                        placeholder={searchPlaceholder}
+                        aria-label={searchPlaceholder}
+                        value={query}
+                        onChange={(_e, data) => onQueryChange(data.value ?? "")}
+                    />
+                </div>
+                {!isAzure && (
+                    <div
+                        className={styles.chips}
+                        role="radiogroup"
+                        aria-label={Loc.connectionDialog.filterByType}>
+                        {typeChips.map((chip) => {
+                            const checked = typeFilter === chip.value;
+                            return (
+                                <ToggleButton
+                                    key={chip.value}
+                                    size="small"
+                                    role="radio"
+                                    aria-checked={checked}
+                                    checked={checked}
+                                    appearance={checked ? "primary" : "subtle"}
+                                    className={mergeClasses(
+                                        styles.chip,
+                                        checked && styles.chipSelected,
+                                    )}
+                                    onClick={() => onTypeFilterChange(chip.value)}>
+                                    {chip.label()}
+                                </ToggleButton>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
-            <div ref={body.ref} className={styles.workspaceContentBody}>
-                {renderGridContent()}
-            </div>
+            {renderBody()}
         </div>
     );
 };
@@ -547,72 +484,29 @@ export function getTypeDisplayName(artifactType: string): string {
     }
 }
 
-const ArtifactTypeFilter = {
-    ShowAll: "ShowAll",
-    ...SqlArtifactTypes,
-} as const;
-
 export interface SqlCollectionContentsListProps {
-    onSelectDatabase: (database: SqlDbInfo) => void;
-    selectedWorkspace: SqlCollectionInfo | undefined;
+    /** Azure shows servers with expandable databases; Fabric shows items with type chips. */
+    variant: "azure" | "fabric";
+    collection: SqlCollectionInfo | undefined;
     /** Load status of the collection list */
     loadStatus: Status;
-    /** Whether to show the type filter menu button (default: true) */
-    showTypeFilter?: boolean;
-    /** Whether to show the Resource Group column (default: false) */
-    showResourceGroupColumn?: boolean;
-    /**
-     * When true, each "database" (treated as a server in this mode) is rendered as an
-     * expandable parent row whose children are the actual databases on that server.
-     * Server rows toggle expansion on click and are not selectable; only the
-     * revealed database rows are selectable. (default: false)
-     */
-    expandableServers?: boolean;
-    /** Message to show when no workspace is selected */
+    query: string;
+    onQueryChange: (query: string) => void;
+    typeFilter: string;
+    onTypeFilterChange: (typeFilter: string) => void;
+    expandedServerIds: string[];
+    onExpandedServerIdsChange: (ids: string[]) => void;
+    selectedItemId: string | undefined;
+    onSelectItem: (itemId: string, item: SqlDbInfo) => void;
+    searchPlaceholder: string;
     selectCollectionMessage?: string;
-    /** Message to show while workspace list is loading */
     loadingCollectionsMessage?: string;
-    /** Message to show on workspace list load error */
     errorLoadingCollectionsMessage?: string;
-    /** Message to show while databases/servers are loading (receives workspace displayName) */
     loadingDatabasesMessage?: (collectionName?: string) => string;
-    /** Message to show on database/server load error */
     errorLoadingDatabasesMessage?: string;
-    /** Message to show when no databases/servers are found (receives workspace displayName) */
     noDatabasesInCollectionMessage?: (collectionName?: string) => string;
     /** Callback to sign into the tenant when not signed in */
     onSignIntoTenant?: () => void;
     /** Loads again after a failure */
     onRetry?: () => void;
 }
-
-interface SqlDbGridItem extends SqlDbInfo {
-    typeDisplayName: string;
-    /** Expandable-mode: this row represents a server (parent). */
-    isServerRow?: boolean;
-    /** Expandable-mode: this row represents a single database (child). */
-    isDatabaseRow?: boolean;
-    /** Expandable-mode: whether the server row is currently expanded. */
-    isExpanded?: boolean;
-    /** Expandable-mode: backreference to the parent server's SqlDbInfo. */
-    parentServer?: SqlDbInfo;
-}
-
-const columnSizingOptions: TableColumnSizingOptions = {
-    name: {
-        minWidth: 80,
-        idealWidth: 200,
-    },
-    type: {
-        minWidth: 80,
-        idealWidth: 160,
-    },
-};
-
-const columnSizingOptionsWithResourceGroup: TableColumnSizingOptions = {
-    ...columnSizingOptions,
-    resourceGroup: {
-        minWidth: 80,
-        idealWidth: 160,
-    },
-};

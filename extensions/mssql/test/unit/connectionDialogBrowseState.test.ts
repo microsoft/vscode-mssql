@@ -322,6 +322,38 @@ suite("Connection dialog browse state", () => {
         expect(refreshEntraAccounts).to.have.been.calledWith("account-2");
     });
 
+    test("keeps each mode's picks, and keeps searches but drops picks on a tenant change", async () => {
+        handle(GetBrowseCollectionsRequest.type.method).returns(collections(2));
+        handle(SignIntoBrowseTenantRequest.type.method).returns({
+            signedIn: true,
+            tenants: [
+                { id: "tenant-1", name: "Tenant 1", isSignedIn: true },
+                { id: "tenant-2", name: "Tenant 2", isSignedIn: true },
+            ],
+        });
+        await actions.ensureLoaded(azure);
+        actions.selectCollection(azure, "c-1");
+        actions.setView(azure, {
+            collectionQuery: "prod",
+            typeFilter: "SQLDatabase",
+            selectedItemId: "server::db",
+            expandedServerIds: ["server"],
+        });
+        actions.setView(fabric, { contentsQuery: "sales" });
+
+        expect(store.getState().modes[azure].view.selectedCollectionId).to.equal("c-1");
+        expect(store.getState().modes[fabric].view.contentsQuery).to.equal("sales");
+
+        await actions.selectTenant(azure, "tenant-2");
+
+        const view = store.getState().modes[azure].view;
+        expect(view.collectionQuery).to.equal("prod");
+        expect(view.typeFilter).to.equal("SQLDatabase");
+        expect(view.selectedCollectionId).to.be.undefined;
+        expect(view.selectedItemId).to.be.undefined;
+        expect(view.expandedServerIds).to.be.empty;
+    });
+
     test("selectCollection loads contents that failed before", async () => {
         handle(GetBrowseCollectionsRequest.type.method).returns(collections(1));
         const getContents = handlers.get(GetBrowseCollectionContentsRequest.type.method)!;
