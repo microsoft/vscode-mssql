@@ -10,12 +10,16 @@ import { useBrowseSelector } from "../../connectionDialogSelector";
 import { ConnectionDialogContext } from "../../connectionDialogStateProvider";
 import { useCompactControlStyles } from "../../compactControls.styles";
 import SqlExplorerHeader from "./sqlExplorerHeader.component";
-import { SqlCollectionContentsList } from "./sqlCollectionContentsList.component";
+import { SelectIntent, SqlCollectionContentsList } from "./sqlCollectionContentsList.component";
 import { SqlCollectionList } from "./sqlCollectionList.component";
 import { SqlDbInfo, SqlCollectionInfo } from "../../../../../sharedInterfaces/fabric";
 import { DEFAULT_LIST_WIDTH, useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
-import { BrowseMode, ConnectionInputMode } from "../../../../../sharedInterfaces/connectionDialog";
+import {
+    BrowseMode,
+    ConnectionInputMode,
+    IConnectionDialogProfile,
+} from "../../../../../sharedInterfaces/connectionDialog";
 import { locConstants as Loc } from "../../../../common/locConstants";
 import { SubscriptionIcon, WorkspaceIcon } from "../browseIcons";
 
@@ -24,9 +28,11 @@ export const SqlExplorer = ({
     mode,
     onSelectCollection,
     onSelectDatabase,
+    connectionFields,
     strings,
 }: SqlExplorerProps) => {
-    const browseActions = useContext(ConnectionDialogContext)!.browseActions;
+    const context = useContext(ConnectionDialogContext)!;
+    const browseActions = context.browseActions;
     const collections = useBrowseSelector((s) => s.modes[mode].collections);
     const collectionsLoadStatus = useBrowseSelector((s) => s.modes[mode].collectionsStatus);
     const favoritedIds = useBrowseSelector((s) => s.modes[mode].favoriteIds);
@@ -62,6 +68,15 @@ export const SqlExplorer = ({
         : strings.loadingCollectionsMessage;
     const visibleCollections = tenantsLoading || blockedMessage ? [] : collections;
     const selectedCollection = visibleCollections.find((c) => c.id === view.selectedCollectionId);
+
+    async function selectDatabase(database: SqlDbInfo, intent: SelectIntent) {
+        await onSelectDatabase(database);
+        if (intent === "connect") {
+            context.connect();
+        } else if (intent === "next") {
+            context.focusNextStep(connectionFields);
+        }
+    }
 
     const handleCollectionSelected = useCallback(
         (collection: SqlCollectionInfo) => {
@@ -146,9 +161,9 @@ export const SqlExplorer = ({
                         browseActions.setView(mode, { expandedServerIds })
                     }
                     selectedItemId={view.selectedItemId}
-                    onSelectItem={(selectedItemId, item) => {
+                    onSelectItem={(selectedItemId, item, intent) => {
                         browseActions.setView(mode, { selectedItemId });
-                        onSelectDatabase(item);
+                        void selectDatabase(item, intent);
                     }}
                     searchPlaceholder={strings.contentsSearchPlaceholder}
                     selectCollectionMessage={strings.selectCollectionMessage}
@@ -195,6 +210,9 @@ export interface SqlExplorerProps {
     /** The browse mode whose collections to show */
     mode: BrowseMode;
     onSelectCollection?: (collection: SqlCollectionInfo) => void;
-    onSelectDatabase: (database: SqlDbInfo) => void;
+    /** Fills the form from the database. Resolves once the form has the values. */
+    onSelectDatabase: (database: SqlDbInfo) => void | Promise<void>;
+    /** The form fields shown under the explorer, where Enter on a database moves focus next. */
+    connectionFields: (field: keyof IConnectionDialogProfile) => boolean;
     strings: SqlExplorerStrings;
 }

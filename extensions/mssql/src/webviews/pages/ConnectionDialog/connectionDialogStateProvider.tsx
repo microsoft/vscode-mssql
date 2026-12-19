@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { createContext, useEffect, useMemo } from "react";
+import { createContext, useEffect, useMemo, useRef } from "react";
 import {
     AddFirewallRuleDialogProps,
     AddFirewallRuleRequest,
@@ -61,6 +61,13 @@ import {
     validateField,
 } from "./connectionFormRules";
 import { BrowseActions, BrowseStore, createBrowseActions, createBrowseStore } from "./browseState";
+import {
+    ConnectButtonId,
+    fieldSelector,
+    FocusTargets,
+    focusIdSelector,
+    focusWhenReady,
+} from "./focus";
 
 /** The dialog's UI state. It lives only in the webview. */
 export interface ConnectionDialogViewState {
@@ -102,7 +109,26 @@ export interface ConnectionDialogContextValue extends ConnectionDialogContextPro
     browseActions: BrowseActions;
     /** Loads the initial data. The provider calls it once on mount. */
     initialize: () => Promise<void>;
+    /** Reads the message to screen readers through a polite live region. */
+    announce: (message: string) => void;
+    /**
+     * Moves focus to what the user has to do next: the first empty required field that
+     * `include` allows, or the Connect button when none is left.
+     */
+    focusNextStep: (include?: (field: keyof IConnectionDialogProfile) => boolean) => void;
 }
+
+const visuallyHidden: React.CSSProperties = {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    margin: "-1px",
+    padding: 0,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+    border: 0,
+};
 
 const ConnectionDialogContext = createContext<ConnectionDialogContextValue | undefined>(undefined);
 
@@ -147,6 +173,8 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         ConnectionDialogWebviewState,
         ConnectionDialogReducers
     >();
+    // eslint-disable-next-line no-restricted-syntax -- React refs start as null
+    const liveRegionRef = useRef<HTMLDivElement | null>(null);
 
     const value = useMemo<ConnectionDialogContextValue>(() => {
         const store = createStore<ConnectionDialogViewState>(initialViewState);
@@ -165,6 +193,42 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         /** The database list key currently shown in the form. */
         let activeDatabaseFetchKey = "";
         const databaseListCache = new Map<string, FormItemOptions[]>();
+
+        //#region Focus and announcements
+
+        let announceTimer: ReturnType<typeof setTimeout> | undefined;
+
+        function announce(message: string) {
+            const region = liveRegionRef.current;
+            if (!region) {
+                return;
+            }
+            // Clear first, so that the same message is read again.
+            region.textContent = "";
+            clearTimeout(announceTimer);
+            announceTimer = setTimeout(() => {
+                region.textContent = message;
+            }, 100);
+        }
+
+        function focusNextStep(
+            include: (field: keyof IConnectionDialogProfile) => boolean = () => true,
+        ) {
+            const state = store.getState();
+            const field = state.connectionComponents.mainOptions.find((option) => {
+                const component = state.formComponents[option];
+                const value = state.formState[option];
+                return (
+                    include(option) &&
+                    component?.required &&
+                    !component.hidden &&
+                    (value === undefined || value === "")
+                );
+            });
+            focusWhenReady(field ? fieldSelector(field) : `#${ConnectButtonId}`);
+        }
+
+        //#endregion
 
         //#region State helpers
 
@@ -402,6 +466,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 asNewDraft,
             });
             applyLoadedConnection(loaded);
+            focusNextStep();
         }
 
         async function initialize() {
@@ -423,6 +488,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 connectionComponents: data.connectionComponents,
             });
             applyLoadedConnection(data);
+            focusNextStep();
         }
 
         //#endregion
@@ -450,6 +516,11 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     }
                     return { formComponents, connectionStatus: ApiStatus.Error };
                 });
+                const firstInvalid =
+                    state.connectionComponents.mainOptions.find((option) =>
+                        invalidFields.includes(option),
+                    ) ?? invalidFields[0];
+                focusWhenReady(fieldSelector(firstInvalid));
                 return;
             }
 
@@ -459,6 +530,11 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 formMessage: undefined,
                 formComponents: clearValidation(s),
             }));
+            announce(
+                action === ConnectionSubmitAction.TestConnection
+                    ? locConstants.connectionDialog.testing
+                    : locConstants.connectionDialog.connecting,
+            );
 
             try {
                 const result = await extensionRpc.sendRequest(SubmitConnectionRequest.type, {
@@ -475,11 +551,21 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                         action === ConnectionSubmitAction.TestConnection &&
                         result.status === ApiStatus.Loaded,
                 });
+                if (
+                    action === ConnectionSubmitAction.TestConnection &&
+                    result.status === ApiStatus.Loaded
+                ) {
+                    announce(locConstants.connectionDialog.testConnectionSucceeded);
+                }
+                if (result.formMessage && !result.dialog) {
+                    focusWhenReady(focusIdSelector(FocusTargets.formMessage));
+                }
             } catch (error) {
                 update({
                     connectionStatus: ApiStatus.Error,
                     formMessage: { message: String(error) },
                 });
+                focusWhenReady(focusIdSelector(FocusTargets.formMessage));
             }
         }
 
@@ -557,6 +643,8 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 refreshEntraAccounts,
             }),
             initialize,
+            announce,
+            focusNextStep,
             formAction,
             loadConnectionForEdit: (connection) => void loadConnection(connection, false),
             loadConnectionAsNewDraft: (connection) => void loadConnection(connection, true),
@@ -585,6 +673,10 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     return { selectedInputMode: inputMode, formMessage: undefined, formState };
                 });
                 void loadEntraOptions("authenticationType");
+                if (inputMode !== ConnectionInputMode.Parameters) {
+                    // The explorer search renders once the accounts and collections load.
+                    focusWhenReady(focusIdSelector(FocusTargets.browseSearch), 15000);
+                }
             },
             connect: () => void submit(ConnectionSubmitAction.Connect),
             testConnection: () => void submit(ConnectionSubmitAction.TestConnection),
@@ -773,6 +865,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
     return (
         <ConnectionDialogContext.Provider value={value}>
             {children}
+            <div ref={liveRegionRef} role="status" aria-live="polite" style={visuallyHidden} />
         </ConnectionDialogContext.Provider>
     );
 };

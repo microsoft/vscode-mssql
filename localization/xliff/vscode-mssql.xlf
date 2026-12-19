@@ -15811,6 +15811,10 @@
       <source xml:lang="en">{0} renderable</source>
       <note>{0} is the number of renderable spatial features</note>
     </trans-unit>
+    <trans-unit id="++CODE++8d7af0a167022f3b5d92c661c69c7b4a81fc610bf954739597c8dad93437faf5">
+      <source xml:lang="en">{0} results</source>
+      <note>Read by screen readers after a search. {0} is how many rows match</note>
+    </trans-unit>
     <trans-unit id="++CODE++08d28ae712434acde7968129899d99a2085a2a11f46288f0ae410bbc1d7af999">
       <source xml:lang="en">{0} rows</source>
       <note>{0} is the number of rows</note>
@@ -16003,6 +16007,10 @@
       <source xml:lang="en">{0}: {1}</source>
       <note>{0} is the qualified table name
 {1} is the change description</note>
+    </trans-unit>
+    <trans-unit id="++CODE++23af21e34551dcceadafe976823d8a95616bc9d4e7c54558fe655a73e442b2d9">
+      <source xml:lang="en">{0}: {1}</source>
+      <note>Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12</note>
     </trans-unit>
     <trans-unit id="++CODE++2b85e133b4abad5a9f5b85b3dd903a3f1f84db64680beb66977f6e44743f2434">
       <source xml:lang="en">{0}: {1}</source>

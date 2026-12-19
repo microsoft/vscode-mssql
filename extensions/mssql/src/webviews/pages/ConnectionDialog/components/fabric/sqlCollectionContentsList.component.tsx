@@ -26,6 +26,13 @@ import { HighlightedText, matchesQuery } from "../highlightedText.component";
 import { ALL_TYPES } from "../../browseState";
 import { GRID_ROW_HEIGHT, useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { SkeletonRows } from "./explorerSkeleton.component";
+import { useAnnouncement } from "../../connectionDialogSelector";
+
+/**
+ * What the user wants after picking a database: only to select it (click, Space), to move on to
+ * the next field (Enter), or to connect right away (Ctrl+Enter).
+ */
+export type SelectIntent = "select" | "next" | "connect";
 
 /** One row of the grid: an item, or (Azure) a server and the databases under it. */
 interface GridRow {
@@ -199,6 +206,16 @@ export const SqlCollectionContentsList = ({
             )
           : Loc.connectionDialog.itemCount(items.length);
 
+    const isFiltered = query.trim().length > 0 || (!isAzure && typeFilter !== ALL_TYPES);
+    useAnnouncement(
+        collection?.loadStatus.status !== ApiStatus.Loaded
+            ? undefined
+            : isFiltered
+              ? Loc.connectionDialog.searchResultCount(rows.length)
+              : countText &&
+                Loc.connectionDialog.listCountAnnouncement(collection.displayName, countText),
+    );
+
     function toggleServer(serverId: string, open?: boolean) {
         const isOpen = expanded.has(serverId);
         if (open === isOpen) {
@@ -211,11 +228,11 @@ export const SqlCollectionContentsList = ({
         );
     }
 
-    function activate(row: GridRow) {
+    function activate(row: GridRow, intent: SelectIntent = "select") {
         if (row.kind === "server") {
             toggleServer(row.id);
         } else {
-            onSelectItem(row.id, row.item);
+            onSelectItem(row.id, row.item, intent);
         }
     }
 
@@ -229,6 +246,9 @@ export const SqlCollectionContentsList = ({
     function handleRowKeyDown(e: KeyboardEvent, row: GridRow, index: number) {
         switch (e.code) {
             case KeyCode.Enter:
+            case "NumpadEnter":
+                activate(row, e.ctrlKey || e.metaKey ? "connect" : "next");
+                break;
             case KeyCode.Space:
                 activate(row);
                 break;
@@ -497,7 +517,7 @@ export interface SqlCollectionContentsListProps {
     expandedServerIds: string[];
     onExpandedServerIdsChange: (ids: string[]) => void;
     selectedItemId: string | undefined;
-    onSelectItem: (itemId: string, item: SqlDbInfo) => void;
+    onSelectItem: (itemId: string, item: SqlDbInfo, intent: SelectIntent) => void;
     searchPlaceholder: string;
     selectCollectionMessage?: string;
     loadingCollectionsMessage?: string;

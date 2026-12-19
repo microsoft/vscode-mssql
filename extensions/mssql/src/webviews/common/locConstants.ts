@@ -1442,6 +1442,20 @@ export class LocConstants {
                     args: [servers, databases],
                     comment: ["{0} is a number of servers, {1} a number of databases"],
                 }),
+            listCountAnnouncement: (listName: string, count: string) =>
+                l10n.t({
+                    message: "{0}: {1}",
+                    args: [listName, count],
+                    comment: [
+                        "Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12",
+                    ],
+                }),
+            searchResultCount: (count: number) =>
+                l10n.t({
+                    message: "{0} results",
+                    args: [count],
+                    comment: ["Read by screen readers after a search. {0} is how many rows match"],
+                }),
             resetToDefaults: l10n.t("Reset to defaults"),
             done: l10n.t("Done"),
             connections: l10n.t("Connections"),

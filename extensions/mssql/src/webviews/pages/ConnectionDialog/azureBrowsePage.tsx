@@ -9,6 +9,7 @@ import { useBrowseSelector } from "./connectionDialogSelector";
 import {
     AuthenticationType,
     ConnectionInputMode,
+    IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
 import { BrowseConnectionFields } from "./components/browseConnectionFields.component";
 import { locConstants as Loc } from "../../common/locConstants";
@@ -20,6 +21,10 @@ import { SqlExplorer } from "./components/fabric/sqlExplorer.component";
 export const azureLogoColor = () => {
     return require(`../../media/azure-color.svg`);
 };
+
+/** The form fields under the explorer. The explorer fills in the rest. */
+const azureConnectionFields = (field: keyof IConnectionDialogProfile) =>
+    !["server", "port", "database"].includes(field);
 
 export const AzureBrowsePage = () => {
     const context = useContext(ConnectionDialogContext);
@@ -63,6 +68,7 @@ export const AzureBrowsePage = () => {
                         onSelectCollection={() =>
                             context.setConnectionProperties({ server: "", database: "" })
                         }
+                        connectionFields={azureConnectionFields}
                         onSelectDatabase={(db) => {
                             const { selectedAccountId, selectedTenantId } =
                                 context.browseStore.getState();
@@ -101,9 +107,7 @@ export const AzureBrowsePage = () => {
                         }}
                     />
 
-                    <BrowseConnectionFields
-                        include={(field) => !["server", "port", "database"].includes(field)}
-                    />
+                    <BrowseConnectionFields include={azureConnectionFields} />
                 </>
             )}
         </div>

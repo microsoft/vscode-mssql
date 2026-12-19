@@ -51,6 +51,7 @@ import { FabricBrowsePage } from "./fabricBrowsePage";
 import { AzureIcon20, FabricIcon20 } from "../../common/icons/fluentIcons";
 import { ChangePasswordDialog } from "../ChangePassword/changePasswordDialog";
 import { DialogMessage } from "../../common/dialogMessage";
+import { FocusTargets } from "./focus";
 
 function renderContent(selectedInputMode: ConnectionInputMode): ReactNode {
     switch (selectedInputMode) {
@@ -85,6 +86,15 @@ const useStyles = makeStyles({
         width: "100%",
         boxSizing: "border-box",
         padding: "0 16px",
+    },
+    formMessage: {
+        marginBottom: "12px",
+        borderRadius: "4px",
+        outlineOffset: "1px",
+        // Focus only lands here from code, which :focus-visible does not always match.
+        ":focus": {
+            outline: "1px solid var(--vscode-focusBorder)",
+        },
     },
     skeletonRow: {
         display: "grid",
@@ -142,11 +152,19 @@ export const ConnectionInfoFormContainer = () => {
             <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
             <div className={mergeClasses(styles.formContent, compactStyles.root)}>
                 {formMessage && (
-                    <DialogMessage
-                        message={formMessage}
-                        onMessageButtonClicked={context.messageButtonClicked}
-                        onCloseMessage={context.closeMessage}
-                    />
+                    // Focus moves here when a connection fails. The label reads the message.
+                    <div
+                        data-focus-id={FocusTargets.formMessage}
+                        tabIndex={-1}
+                        role="group"
+                        aria-label={formMessage.message}
+                        className={styles.formMessage}>
+                        <DialogMessage
+                            message={formMessage}
+                            onMessageButtonClicked={context.messageButtonClicked}
+                            onCloseMessage={context.closeMessage}
+                        />
+                    </div>
                 )}
 
                 {dialog?.type === "trustServerCert" && (

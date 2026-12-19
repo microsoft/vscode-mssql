@@ -45,6 +45,7 @@ import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
 import { HighlightedText, matchesQuery } from "./components/highlightedText.component";
+import { useAnnouncement } from "./connectionDialogSelector";
 import { useCompactControlStyles } from "./compactControls.styles";
 
 const actionsClassName = "connectionRowActions";
@@ -299,6 +300,16 @@ export const ConnectionsListContainer = ({
         void refresh();
     }, [refresh]);
 
+    const recent = describeConnections(lists?.recentConnections, query);
+    const saved = describeConnections(lists?.savedConnections, query);
+    const isSearching = !!query.trim() && !!lists;
+    const noMatches = isSearching && recent.length === 0 && saved.length === 0;
+    useAnnouncement(
+        isSearching
+            ? locConstants.connectionDialog.searchResultCount(recent.length + saved.length)
+            : undefined,
+    );
+
     if (context === undefined) {
         return undefined;
     }
@@ -317,10 +328,6 @@ export const ConnectionsListContainer = ({
     const removeRecent = async (connection: IConnectionDialogProfile) => {
         setLists(await extensionRpc.sendRequest(RemoveRecentConnectionRequest.type, connection));
     };
-
-    const recent = describeConnections(lists?.recentConnections, query);
-    const saved = describeConnections(lists?.savedConnections, query);
-    const noMatches = !!query.trim() && lists && recent.length === 0 && saved.length === 0;
 
     const copyAction = (item: ConnectionListItem): RowAction => ({
         icon: <Copy16Regular />,

@@ -4233,6 +4233,16 @@
         "message": "{0} servers · {1} databases",
         "comment": ["{0} is a number of servers, {1} a number of databases"]
     },
+    "{0}: {1}/Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12": {
+        "message": "{0}: {1}",
+        "comment": [
+            "Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12"
+        ]
+    },
+    "{0} results/Read by screen readers after a search. {0} is how many rows match": {
+        "message": "{0} results",
+        "comment": ["Read by screen readers after a search. {0} is how many rows match"]
+    },
     "Reset to defaults": "Reset to defaults",
     "Recent/Heading of the recent connections list": {
         "message": "Recent",

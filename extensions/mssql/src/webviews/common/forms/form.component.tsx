@@ -277,7 +277,11 @@ export const FormField = <
         );
 
     return (
-        <div className={formStyles.formComponentDiv} key={idx}>
+        <div
+            className={formStyles.formComponentDiv}
+            key={idx}
+            // Lets a page find and focus a field by its property name.
+            data-form-field={String(component.propertyName)}>
             <Field
                 validationMessage={component.validation?.validationMessage ?? ""}
                 orientation={component.type === FormItemType.Checkbox ? "horizontal" : "vertical"}

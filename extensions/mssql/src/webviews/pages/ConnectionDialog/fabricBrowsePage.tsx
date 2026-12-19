@@ -134,10 +134,11 @@ export const FabricBrowsePage = () => {
                             context.setConnectionProperties({ server: "", database: "" })
                         }
                         onSelectDatabase={handleDatabaseSelected}
+                        connectionFields={fabricConnectionFields}
                     />
 
                     <BrowseConnectionFields
-                        include={(field) => fabricAuthOptions.includes(field)}
+                        include={fabricConnectionFields}
                         disabled={["authenticationType"]}
                     />
                 </>
@@ -154,6 +155,10 @@ const fabricAuthOptions: (keyof IConnectionDialogProfile)[] = [
     "accountId",
     "tenantId",
 ];
+
+/** The form fields under the explorer. The explorer fills in the rest. */
+const fabricConnectionFields = (field: keyof IConnectionDialogProfile) =>
+    fabricAuthOptions.includes(field);
 
 function generateProfileName(database: SqlDbInfo) {
     return `${database.displayName} (${getTypeDisplayName(database.type)})`;

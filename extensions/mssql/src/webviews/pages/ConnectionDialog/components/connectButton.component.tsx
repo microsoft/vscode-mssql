@@ -22,8 +22,9 @@ import { useConnectionDialogSelector } from "../connectionDialogSelector";
 import { ApiStatus } from "../../../../sharedInterfaces/webview";
 import { ConnectionSubmitAction } from "../../../../sharedInterfaces/connectionDialog";
 import { locConstants } from "../../../common/locConstants";
+import { ConnectButtonId } from "../focus";
 
-export const ConnectButtonId = "connectButton";
+export { ConnectButtonId };
 
 const useStyles = makeStyles({
     // A filled secondary button, like VS Code's own dialogs: no outline.

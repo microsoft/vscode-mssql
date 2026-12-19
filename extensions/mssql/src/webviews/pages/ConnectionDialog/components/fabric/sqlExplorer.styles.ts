@@ -137,6 +137,11 @@ export const useSqlExplorerStyles = makeStyles({
         "&:hover [data-star], &:focus-within [data-star]": {
             visibility: "visible",
         },
+        // The same ring as the grid rows and VS Code lists, in place of Fluent's thick one.
+        "&:focus[data-fui-focus-visible]": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "-1px",
+        },
     },
     listItemSelected: {
         backgroundColor: "var(--vscode-list-activeSelectionBackground)",

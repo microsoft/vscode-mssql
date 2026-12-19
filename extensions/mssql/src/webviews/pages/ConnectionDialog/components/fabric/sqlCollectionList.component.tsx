@@ -28,6 +28,8 @@ import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
 import { KeyCode } from "../../../../common/keys";
 import { HighlightedText, matchesQuery } from "../highlightedText.component";
 import { SkeletonRows } from "./explorerSkeleton.component";
+import { useAnnouncement } from "../../connectionDialogSelector";
+import { FocusTargets } from "../../focus";
 
 /** The subscriptions or workspaces of the selected tenant, with favorites first. */
 export const SqlCollectionList = ({
@@ -102,6 +104,9 @@ export const SqlCollectionList = ({
             : query.trim()
               ? Loc.connectionDialog.shownOfTotal(matches.length, collections.length)
               : String(collections.length);
+    useAnnouncement(
+        countText ? Loc.connectionDialog.listCountAnnouncement(title, countText) : undefined,
+    );
 
     const toggleLabel = isCollapsed ? expandLabel : collapseLabel;
     const toggleButton = (
@@ -203,6 +208,8 @@ export const SqlCollectionList = ({
                 size="small"
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
+                // The dialog focuses this search when the user switches to Azure or Fabric.
+                data-focus-id={FocusTargets.browseSearch}
                 value={query}
                 onChange={(_e, data) => onQueryChange(data.value ?? "")}
             />
