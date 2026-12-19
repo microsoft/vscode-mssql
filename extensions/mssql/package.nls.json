@@ -336,6 +336,7 @@
     "mssql.userFeedback": "Send Feedback",
     "mssql.selectedAzureSubscriptions": "Selected Azure subscriptions for browsing and managing servers and databases",
     "mssql.selectedFabricWorkspaces": "Selected Microsoft Fabric workspaces for browsing and managing SQL databases",
+    "mssql.connectionDialog.showAzureDataStudioImport": "Show the Import from Azure Data Studio button in the connection dialog",
     "mssql.schemaDesigner": "Visualize and Design Schema...",
     "mssql.buildDataApi": "Build Data API...",
     "mssql.sharedConnections.getActiveEditorConnectionId": "Shared Connections: Get Active Editor Connection ID",

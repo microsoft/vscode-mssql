@@ -50,6 +50,7 @@ import {
     LoadedConnection,
     MessageButtonClickedNotification,
     OpenAzureDataStudioMigrationRequest,
+    SetAzureDataStudioImportVisibleNotification,
     OpenOptionInfoLinkNotification,
     ParseConnectionStringRequest,
     ParseConnectionStringResult,
@@ -90,7 +91,12 @@ import { generateConnectionComponents, groupAdvancedOptions } from "./formCompon
 import { WebviewPanelController } from "../controllers/webviewPanelController";
 import { ConnectionCredentials } from "../models/connectionCredentials";
 import { Deferred } from "../protocol";
-import { cmdOpenAzureDataStudioMigration, defaultDatabase, Links } from "../constants/constants";
+import {
+    cmdOpenAzureDataStudioMigration,
+    configShowAzureDataStudioImport,
+    defaultDatabase,
+    Links,
+} from "../constants/constants";
 import * as AzureConstants from "../azure/constants";
 import { AddFirewallRuleState } from "../sharedInterfaces/addFirewallRule";
 import {
@@ -306,6 +312,9 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
             formComponents,
             connectionComponents,
             defaultConnection: getDefaultConnection() as IConnectionDialogProfile,
+            showAzureDataStudioImport: vscode.workspace
+                .getConfiguration()
+                .get<boolean>(configShowAzureDataStudioImport, true),
             ...loaded,
         };
     }
@@ -454,6 +463,19 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
         this.onRequest(OpenAzureDataStudioMigrationRequest.type, async () => {
             await vscode.commands.executeCommand(cmdOpenAzureDataStudioMigration);
         });
+
+        this.onNotification(
+            SetAzureDataStudioImportVisibleNotification.type,
+            async ({ visible }) => {
+                await vscode.workspace
+                    .getConfiguration()
+                    .update(
+                        configShowAzureDataStudioImport,
+                        visible,
+                        vscode.ConfigurationTarget.Global,
+                    );
+            },
+        );
 
         //#endregion
 

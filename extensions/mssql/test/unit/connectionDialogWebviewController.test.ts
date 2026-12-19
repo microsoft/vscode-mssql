@@ -39,6 +39,7 @@ import {
     LoadConnectionRequest,
     LoadedConnection,
     MessageButtonClickedNotification,
+    SetAzureDataStudioImportVisibleNotification,
     ParseConnectionStringRequest,
     ParseConnectionStringResult,
     RemoveRecentConnectionRequest,
@@ -793,6 +794,33 @@ suite("ConnectionDialogWebviewController Tests", () => {
             expect(result.formMessage?.message)
                 .to.contain(errorMessage)
                 .and.to.contain(errorPasswordExpired);
+        });
+    });
+
+    suite("Azure Data Studio import button", () => {
+        test("is shown by default", async () => {
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.showAzureDataStudioImport).to.be.true;
+        });
+
+        test("saves the choice to the user settings", async () => {
+            const update = sandbox.stub().resolves();
+            sandbox
+                .stub(vscode.workspace, "getConfiguration")
+                .returns({ update } as unknown as vscode.WorkspaceConfiguration);
+
+            await notificationHandlers.get(
+                SetAzureDataStudioImportVisibleNotification.type.method,
+            )!({ visible: false });
+
+            expect(update).to.have.been.calledOnceWith(
+                "mssql.connectionDialog.showAzureDataStudioImport",
+                false,
+                vscode.ConfigurationTarget.Global,
+            );
         });
     });
 

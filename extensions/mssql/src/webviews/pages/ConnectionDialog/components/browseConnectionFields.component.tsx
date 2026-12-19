@@ -5,7 +5,7 @@
 
 import { useContext } from "react";
 import { makeStyles } from "@fluentui/react-components";
-import { FormField } from "../../../common/forms/form.component";
+import { MemoFormField } from "../../../common/forms/form.component";
 import {
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
@@ -14,6 +14,26 @@ import {
 } from "../../../../sharedInterfaces/connectionDialog";
 import { ConnectionDialogContext } from "../connectionDialogStateProvider";
 import { useConnectionDialogSelector } from "../connectionDialogSelector";
+
+const DISABLED_PROPS = { disabled: true };
+const FIELD_PROPS = { orientation: "horizontal" } as const;
+
+/** The spec without its action buttons, kept per spec so the memoized field can skip renders. */
+const withoutActionButtons = new WeakMap<
+    ConnectionDialogFormItemSpec,
+    ConnectionDialogFormItemSpec
+>();
+function stripActionButtons(component: ConnectionDialogFormItemSpec): ConnectionDialogFormItemSpec {
+    if (!component.actionButtons) {
+        return component;
+    }
+    let stripped = withoutActionButtons.get(component);
+    if (!stripped) {
+        stripped = { ...component, actionButtons: [] };
+        withoutActionButtons.set(component, stripped);
+    }
+    return stripped;
+}
 
 const useStyles = makeStyles({
     fields: {
@@ -52,7 +72,7 @@ export const BrowseConnectionFields = ({
                     return undefined;
                 }
                 return (
-                    <FormField<
+                    <MemoFormField<
                         IConnectionDialogProfile,
                         ConnectionDialogFormState,
                         ConnectionDialogFormItemSpec,
@@ -62,14 +82,10 @@ export const BrowseConnectionFields = ({
                         context={context}
                         formState={formState}
                         // The account picker above the explorer already offers sign-in.
-                        component={
-                            component.actionButtons
-                                ? { ...component, actionButtons: [] }
-                                : component
-                        }
+                        component={stripActionButtons(component)}
                         idx={0}
-                        props={{ orientation: "horizontal" }}
-                        componentProps={disabled.includes(field) ? { disabled: true } : undefined}
+                        props={FIELD_PROPS}
+                        componentProps={disabled.includes(field) ? DISABLED_PROPS : undefined}
                     />
                 );
             })}

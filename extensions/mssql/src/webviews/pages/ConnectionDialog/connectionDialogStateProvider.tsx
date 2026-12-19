@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { createContext, useEffect, useMemo, useRef } from "react";
+import { createContext, useLayoutEffect, useMemo, useRef } from "react";
 import {
     AddFirewallRuleDialogProps,
     AddFirewallRuleRequest,
@@ -34,6 +34,7 @@ import {
     OpenOptionInfoLinkNotification,
     ParseConnectionStringRequest,
     SignIntoAzureForFirewallRuleRequest,
+    SetAzureDataStudioImportVisibleNotification,
     SignIntoEntraAccountRequest,
     SubmitConnectionRequest,
 } from "../../../sharedInterfaces/connectionDialog";
@@ -61,6 +62,7 @@ import {
     validateField,
 } from "./connectionFormRules";
 import { BrowseActions, BrowseStore, createBrowseActions, createBrowseStore } from "./browseState";
+import { takePrefetchedInitialData } from "./prefetch";
 import {
     ConnectButtonId,
     fieldSelector,
@@ -85,6 +87,8 @@ export interface ConnectionDialogViewState {
     readyToConnect: boolean;
     formMessage: DialogMessageSpec | undefined;
     dialog: IDialogProps | undefined;
+    /** Undefined until the initial data arrives, so the button does not flash for users who hid it. */
+    showAzureDataStudioImport: boolean | undefined;
 }
 
 const initialViewState: ConnectionDialogViewState = {
@@ -101,6 +105,7 @@ const initialViewState: ConnectionDialogViewState = {
     readyToConnect: false,
     formMessage: undefined,
     dialog: undefined,
+    showAzureDataStudioImport: undefined,
 };
 
 export interface ConnectionDialogContextValue extends ConnectionDialogContextProps {
@@ -116,6 +121,8 @@ export interface ConnectionDialogContextValue extends ConnectionDialogContextPro
      * `include` allows, or the Connect button when none is left.
      */
     focusNextStep: (include?: (field: keyof IConnectionDialogProfile) => boolean) => void;
+    /** Shows or hides the Import from Azure Data Studio button, and remembers the choice. */
+    setAzureDataStudioImportVisible: (visible: boolean) => void;
 }
 
 const visuallyHidden: React.CSSProperties = {
@@ -470,7 +477,8 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         }
 
         async function initialize() {
-            const data = await extensionRpc.sendRequest(GetConnectionDialogInitialDataRequest.type);
+            const data = await (takePrefetchedInitialData() ??
+                extensionRpc.sendRequest(GetConnectionDialogInitialDataRequest.type));
 
             originalLabels = captureOriginalLabels(data.formComponents);
             defaultConnection = data.defaultConnection;
@@ -486,6 +494,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 isInitialized: true,
                 formComponents,
                 connectionComponents: data.connectionComponents,
+                showAzureDataStudioImport: data.showAzureDataStudioImport,
             });
             applyLoadedConnection(data);
             focusNextStep();
@@ -645,6 +654,13 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             initialize,
             announce,
             focusNextStep,
+            setAzureDataStudioImportVisible: (visible) => {
+                store.setState({ showAzureDataStudioImport: visible });
+                void extensionRpc.sendNotification(
+                    SetAzureDataStudioImportVisibleNotification.type,
+                    { visible },
+                );
+            },
             formAction,
             loadConnectionForEdit: (connection) => void loadConnection(connection, false),
             loadConnectionAsNewDraft: (connection) => void loadConnection(connection, true),
@@ -856,7 +872,9 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         return commands;
     }, [extensionRpc]);
 
-    useEffect(() => {
+    // A layout effect: when the prefetched data has already arrived, the form replaces the
+    // skeleton before the first paint.
+    useLayoutEffect(() => {
         value.initialize().catch((error: unknown) => {
             value.log.error(`Failed to load the connection dialog: ${String(error)}`);
         });

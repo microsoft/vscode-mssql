@@ -6537,6 +6537,9 @@
     <trans-unit id="++CODE++7e6fefff0f0aeb6ca93086d3855d0406bdd0ee53b56771f8c794cf07af6598b7">
       <source xml:lang="en">Hidden</source>
     </trans-unit>
+    <trans-unit id="++CODE++ac20a57bfde0bbc40bfe70895eb1cfacc944aaff06ca784053623c569b3e1b3d">
+      <source xml:lang="en">Hide</source>
+    </trans-unit>
     <trans-unit id="++CODE++cf7a4462cdb4e65708d6da34fafbdbd520b0300850a68be92f1fe3d5be3811d2">
       <source xml:lang="en">Hide Changes</source>
     </trans-unit>
@@ -6548,6 +6551,12 @@
     </trans-unit>
     <trans-unit id="++CODE++594683ed5533aeeab2a537f670f9a1ae7394eef4784dc9398b23309a6b88a965">
       <source xml:lang="en">Hide Definition</source>
+    </trans-unit>
+    <trans-unit id="++CODE++84446f9983623b93b95e3efca7e8f16d873860ef6d03ade77029c67738a82835">
+      <source xml:lang="en">Hide Import from Azure Data Studio</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d5998ade8deb647578ead5cce9271a46fb73aece14bc1b5f50e1d985ac015d6f">
+      <source xml:lang="en">Hide Import from Azure Data Studio?</source>
     </trans-unit>
     <trans-unit id="++CODE++44900cb30578cbda86187326c4e7acfddc7828094583ff5d097f6080464aa6fc">
       <source xml:lang="en">Hide New Password</source>
@@ -8083,6 +8092,9 @@
     </trans-unit>
     <trans-unit id="++CODE++0149b409a73e8498a5256e13dbf70225738e9e1fed0d976e20ad8ef338cc2d22">
       <source xml:lang="en">More Query Actions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f8d46c2570e70736d62beb6e2e8df321d7cb4842a2b894f2025c47b31871d9f1">
+      <source xml:lang="en">More actions</source>
     </trans-unit>
     <trans-unit id="++CODE++0c94b5f19becc4862e3862d599e2d386c40079841aba3ab70d05241df1ff6802">
       <source xml:lang="en">More actions for {0}</source>
@@ -12209,6 +12221,9 @@
     <trans-unit id="++CODE++e81c58bb24f1416d99471c5c886ec3d6f77f3bbbc89455d332a4259b7116a2fe">
       <source xml:lang="en">Show Extensions</source>
     </trans-unit>
+    <trans-unit id="++CODE++3f9c3c5ce3b16a67758a1805fb7e5fdd8b919721da467455c496d115f89671b2">
+      <source xml:lang="en">Show Import from Azure Data Studio</source>
+    </trans-unit>
     <trans-unit id="++CODE++8c6f0777a59f6d55efb68be5323e48061f19e0b2c036c9f34f3ea7655eeaead2">
       <source xml:lang="en">Show MSSQL output</source>
     </trans-unit>
@@ -13171,6 +13186,9 @@
     </trans-unit>
     <trans-unit id="++CODE++9cb184bfbce8489983076e7d2b758fba742453f68e82aa907ad3b48c7247c61f">
       <source xml:lang="en">The built-in administrator login for the developer container.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3c3f96768cfa2c4d31f915f2f868c066f68cdea90a41474ebdc66627c12b2828">
+      <source xml:lang="en">The button stays hidden the next time you open this dialog. To show it again, use this menu or the mssql.connectionDialog.showAzureDataStudioImport setting.</source>
     </trans-unit>
     <trans-unit id="++CODE++d7c54293989298ee3944f49558ec6882f3cdee331b1959779bb00e2e6921be28">
       <source xml:lang="en">The cancel request did not complete in time. The editor&apos;s execution state has been reset.</source>
@@ -17714,6 +17732,9 @@
     </trans-unit>
     <trans-unit id="mssql.objectExplorer.v2.showSystemDatabases.description">
       <source xml:lang="en">Show system databases in Connections (Private Preview).</source>
+    </trans-unit>
+    <trans-unit id="mssql.connectionDialog.showAzureDataStudioImport">
+      <source xml:lang="en">Show the Import from Azure Data Studio button in the connection dialog</source>
     </trans-unit>
     <trans-unit id="mssql.queryCodeLens.showSqlCmdMode">
       <source xml:lang="en">Show the SQLCMD mode as CodeLens at the top of the editor. Click to toggle the mode for that SQL document.</source>

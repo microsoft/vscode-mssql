@@ -24,15 +24,16 @@ import {
     Field,
     Link,
     makeStyles,
+    Radio,
+    RadioGroup,
     Skeleton,
     SkeletonItem,
     mergeClasses,
 } from "@fluentui/react-components";
 import { useCompactControlStyles } from "./compactControls.styles";
-import { SegmentedControl } from "../../common/segmentedControl";
 import { Form20Regular } from "@fluentui/react-icons";
-import { FormField, useFormStyles } from "../../common/forms/form.component";
-import { ReactNode, useContext } from "react";
+import { MemoFormField, useFormStyles } from "../../common/forms/form.component";
+import { ReactNode, useContext, useMemo } from "react";
 
 import { AzureBrowsePage } from "./azureBrowsePage";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
@@ -65,22 +66,9 @@ function renderContent(selectedInputMode: ConnectionInputMode): ReactNode {
 }
 
 const useStyles = makeStyles({
-    inputTypeRow: {
+    inputLink: {
         display: "flex",
-        flexWrap: "wrap",
         alignItems: "center",
-        gap: "8px 16px",
-        minHeight: "24px",
-    },
-    inputTypeButton: {
-        gap: "6px",
-        fontWeight: "normal",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-    },
-    inputTypeIcon: {
-        width: "16px",
-        height: "16px",
     },
     formContent: {
         width: "100%",
@@ -119,12 +107,72 @@ const FormSkeleton = ({ rowClassName }: { rowClassName: string }) => (
     </Skeleton>
 );
 
+const FIELD_PROPS = { orientation: "horizontal" } as const;
+
+/**
+ * Profile name and connection group. Reads the form state here rather than in the container, so
+ * that a keystroke renders these two memoized fields and not the whole page.
+ */
+const ProfileAndGroupFields = () => {
+    const context = useContext(ConnectionDialogContext)!;
+    const formState = useConnectionDialogSelector((s) => s.formState);
+    const profileName = useConnectionDialogSelector((s) => s.formComponents.profileName);
+    const groupId = useConnectionDialogSelector((s) => s.formComponents.groupId);
+
+    const groupComponentProps = useMemo(
+        () => ({
+            onSelect: (option: SearchableDropdownOptions) => {
+                if (option.value === CREATE_NEW_GROUP_ID) {
+                    context.openCreateConnectionGroupDialog();
+                } else {
+                    context.formAction({
+                        propertyName: "groupId",
+                        isAction: false,
+                        value: option.value,
+                    });
+                }
+            },
+            renderDecoration: (option: SearchableDropdownOptions) =>
+                renderColorSwatch(option.color),
+        }),
+        [context],
+    );
+
+    return (
+        <>
+            <MemoFormField<
+                IConnectionDialogProfile,
+                ConnectionDialogFormState,
+                ConnectionDialogFormItemSpec,
+                ConnectionDialogContextProps
+            >
+                context={context}
+                formState={formState}
+                component={profileName as ConnectionDialogFormItemSpec}
+                idx={0}
+                props={FIELD_PROPS}
+            />
+            <MemoFormField<
+                IConnectionDialogProfile,
+                ConnectionDialogFormState,
+                ConnectionDialogFormItemSpec,
+                ConnectionDialogContextProps
+            >
+                context={context}
+                formState={formState}
+                component={groupId as ConnectionDialogFormItemSpec}
+                idx={0}
+                props={FIELD_PROPS}
+                componentProps={groupComponentProps}
+            />
+        </>
+    );
+};
+
 export const ConnectionInfoFormContainer = () => {
     const context = useContext(ConnectionDialogContext)!;
     const dialog = useConnectionDialogSelector((s) => s.dialog);
     const formMessage = useConnectionDialogSelector((s) => s.formMessage);
-    const formState = useConnectionDialogSelector((s) => s.formState);
-    const formComponents = useConnectionDialogSelector((s) => s.formComponents);
     const selectedInputMode = useConnectionDialogSelector((s) => s.selectedInputMode);
     const isInitialized = useConnectionDialogSelector((s) => s.isInitialized);
     const formStyles = useFormStyles();
@@ -202,78 +250,49 @@ export const ConnectionInfoFormContainer = () => {
                     />
                 )}
 
-                <FormField<
-                    IConnectionDialogProfile,
-                    ConnectionDialogFormState,
-                    ConnectionDialogFormItemSpec,
-                    ConnectionDialogContextProps
-                >
-                    context={context}
-                    formState={formState}
-                    component={formComponents["profileName"] as ConnectionDialogFormItemSpec}
-                    idx={0}
-                    props={{ orientation: "horizontal" }}
-                />
-
-                <FormField<
-                    IConnectionDialogProfile,
-                    ConnectionDialogFormState,
-                    ConnectionDialogFormItemSpec,
-                    ConnectionDialogContextProps
-                >
-                    context={context}
-                    formState={formState}
-                    component={formComponents["groupId"] as ConnectionDialogFormItemSpec}
-                    idx={0}
-                    props={{ orientation: "horizontal" }}
-                    componentProps={{
-                        onSelect: (option: SearchableDropdownOptions) => {
-                            if (option.value === CREATE_NEW_GROUP_ID) {
-                                context.openCreateConnectionGroupDialog();
-                            } else {
-                                context.formAction({
-                                    propertyName: "groupId",
-                                    isAction: false,
-                                    value: option.value,
-                                });
-                            }
-                        },
-                        renderDecoration: (option: SearchableDropdownOptions) => {
-                            return renderColorSwatch(option.color);
-                        },
-                    }}
-                />
+                <ProfileAndGroupFields />
 
                 <div className={formStyles.formComponentDiv}>
                     <Field label={locConstants.connectionDialog.inputType} orientation="horizontal">
-                        <div className={styles.inputTypeRow}>
-                            <SegmentedControl<ConnectionInputMode>
-                                ariaLabel={locConstants.connectionDialog.inputType}
-                                value={selectedInputMode}
-                                onValueChange={(mode) => context.setConnectionInputType(mode)}
-                                buttonClassName={styles.inputTypeButton}
-                                options={[
-                                    {
-                                        value: ConnectionInputMode.Parameters,
-                                        label: locConstants.connectionDialog.parameters,
-                                        icon: <Form20Regular className={styles.inputTypeIcon} />,
-                                    },
-                                    {
-                                        value: ConnectionInputMode.AzureBrowse,
-                                        label: locConstants.connectionDialog.browseAzure,
-                                        icon: <AzureIcon20 className={styles.inputTypeIcon} />,
-                                    },
-                                    {
-                                        value: ConnectionInputMode.FabricBrowse,
-                                        label: locConstants.connectionDialog.browseFabric,
-                                        icon: <FabricIcon20 className={styles.inputTypeIcon} />,
-                                    },
-                                ]}
+                        <RadioGroup
+                            onChange={(_, data) => {
+                                context.setConnectionInputType(data.value as ConnectionInputMode);
+                            }}
+                            value={selectedInputMode}>
+                            <Radio
+                                value={ConnectionInputMode.Parameters}
+                                label={
+                                    <div className={styles.inputLink}>
+                                        <Form20Regular style={{ marginRight: "8px" }} />
+                                        {locConstants.connectionDialog.parameters}
+                                        <span style={{ margin: "0 8px" }} />
+                                        <Link
+                                            onClick={() => context.openConnectionStringDialog()}
+                                            inline>
+                                            {locConstants.connectionDialog.loadFromConnectionString}
+                                        </Link>
+                                    </div>
+                                }
                             />
-                            <Link onClick={() => context.openConnectionStringDialog()}>
-                                {locConstants.connectionDialog.loadFromConnectionString}
-                            </Link>
-                        </div>
+                            <Radio
+                                value={ConnectionInputMode.AzureBrowse}
+                                label={
+                                    <div className={styles.inputLink}>
+                                        <AzureIcon20 style={{ marginRight: "8px" }} />
+                                        {locConstants.connectionDialog.browseAzure}
+                                    </div>
+                                }
+                            />
+                            <Radio
+                                value={ConnectionInputMode.FabricBrowse}
+                                label={
+                                    <div className={styles.inputLink}>
+                                        <FabricIcon20 style={{ marginRight: "8px" }} />
+                                        {locConstants.connectionDialog.browseFabric}
+                                    </div>
+                                }
+                            />
+                        </RadioGroup>
                     </Field>
                 </div>
                 {renderContent(selectedInputMode)}

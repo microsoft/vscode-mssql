@@ -4176,6 +4176,12 @@
                             "type": "string"
                         }
                     },
+                    "mssql.connectionDialog.showAzureDataStudioImport": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "%mssql.connectionDialog.showAzureDataStudioImport%",
+                        "scope": "application"
+                    },
                     "mssql.azureActiveDirectory": {
                         "type": "string",
                         "default": "AuthCodeGrant",

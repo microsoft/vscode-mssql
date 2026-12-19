@@ -22,7 +22,7 @@ import { Dismiss20Regular } from "@fluentui/react-icons";
 
 import { locConstants } from "../../../common/locConstants";
 import { useContext, useState } from "react";
-import { FormField } from "../../../common/forms/form.component";
+import { MemoFormField } from "../../../common/forms/form.component";
 import { ConnectionDialogContext } from "../connectionDialogStateProvider";
 import { useConnectionDialogSelector } from "../connectionDialogSelector";
 import {
@@ -208,7 +208,7 @@ export const AdvancedOptionsDrawer = ({
                                         isOptionVisible(formComponents[optionName]),
                                     )
                                     .map((optionName) => (
-                                        <FormField<
+                                        <MemoFormField<
                                             IConnectionDialogProfile,
                                             ConnectionDialogFormState,
                                             ConnectionDialogFormItemSpec,

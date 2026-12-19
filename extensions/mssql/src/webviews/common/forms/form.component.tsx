@@ -41,7 +41,7 @@ import {
     sortOptionsWithFavorites,
 } from "../../../sharedInterfaces/form";
 import { ApiStatus } from "../../../sharedInterfaces/webview";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { FluentOptionIcons, SearchableDropdown } from "../searchableDropdown.component";
 import { locConstants } from "../locConstants";
 import { EventType, KeyCode } from "../keys";
@@ -368,6 +368,49 @@ export const FormField = <
         </div>
     );
 };
+
+function shallowEqualProps(a: object | undefined, b: object | undefined): boolean {
+    if (a === b) {
+        return true;
+    }
+    if (!a || !b) {
+        return false;
+    }
+    const aKeys = Object.keys(a);
+    return (
+        aKeys.length === Object.keys(b).length &&
+        aKeys.every((key) =>
+            Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+        )
+    );
+}
+
+/**
+ * A FormField that renders again only when its own value, its spec, or its props change.
+ * Form controls read only their own property from the form state, so a keystroke in one field
+ * does not render the others. Pass stable `componentProps` (for example from useMemo), or the
+ * field renders on every parent render as before.
+ */
+interface MemoFormFieldProps {
+    context: unknown;
+    formState: Record<PropertyKey, unknown> | undefined;
+    component: { propertyName: PropertyKey } | undefined;
+    idx: number;
+    props?: object;
+    componentProps?: object;
+}
+
+export const MemoFormField = memo(
+    FormField as unknown as (props: MemoFormFieldProps) => React.ReactNode,
+    (prev, next) =>
+        prev.component === next.component &&
+        prev.context === next.context &&
+        prev.idx === next.idx &&
+        prev.formState?.[prev.component?.propertyName as PropertyKey] ===
+            next.formState?.[next.component?.propertyName as PropertyKey] &&
+        shallowEqualProps(prev.props, next.props) &&
+        shallowEqualProps(prev.componentProps, next.componentProps),
+) as unknown as typeof FormField;
 
 export const FormCombobox = <
     TForm,

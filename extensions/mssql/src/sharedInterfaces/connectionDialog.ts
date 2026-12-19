@@ -237,6 +237,8 @@ export interface ConnectionDialogInitialData {
     formMessage?: DialogMessageSpec;
     /** The values of a new connection; "Reset to defaults" restores advanced options to these. */
     defaultConnection: IConnectionDialogProfile;
+    /** Whether the sidebar shows the Import from Azure Data Studio button (a user setting). */
+    showAzureDataStudioImport: boolean;
 }
 
 export namespace GetConnectionDialogInitialDataRequest {
@@ -571,6 +573,13 @@ export namespace ToggleBrowseFavoriteRequest {
 export namespace OpenOptionInfoLinkNotification {
     export const type = new NotificationType<{ option: FormItemOptions }>(
         "connectionDialog/openOptionInfoLink",
+    );
+}
+
+/** Saves whether the sidebar shows the Import from Azure Data Studio button. */
+export namespace SetAzureDataStudioImportVisibleNotification {
+    export const type = new NotificationType<{ visible: boolean }>(
+        "connectionDialog/setAzureDataStudioImportVisible",
     );
 }
 

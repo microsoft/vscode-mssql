@@ -8,6 +8,7 @@ import {
     ChevronLeft16Regular,
     ChevronRight16Regular,
     Cloud16Regular,
+    MoreHorizontal16Regular,
     Copy16Regular,
     Database16Regular,
     Delete16Regular,
@@ -17,7 +18,18 @@ import {
 } from "@fluentui/react-icons";
 import {
     Button,
+    Dialog,
+    DialogActions,
+    DialogBody,
+    DialogContent,
+    DialogSurface,
+    DialogTitle,
     makeStyles,
+    Menu,
+    MenuItem,
+    MenuList,
+    MenuPopover,
+    MenuTrigger,
     mergeClasses,
     SearchBox,
     shorthands,
@@ -45,8 +57,9 @@ import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
 import { HighlightedText, matchesQuery } from "./components/highlightedText.component";
-import { useAnnouncement } from "./connectionDialogSelector";
+import { useAnnouncement, useConnectionDialogSelector } from "./connectionDialogSelector";
 import { useCompactControlStyles } from "./compactControls.styles";
+import { takePrefetchedConnectionLists } from "./prefetch";
 
 const actionsClassName = "connectionRowActions";
 const azureDataStudioIcon = require("../../media/azureDataStudio.svg");
@@ -178,28 +191,16 @@ const useStyles = makeStyles({
         flexDirection: "column",
         gap: "6px",
     },
-    // One band with the dialog's own footer: the same height, border, and background as
-    // DialogPageShell (12px padding around 32px buttons, 1px border). The negative margins run
-    // it to the pane's edges, past the sidebar padding set in connectionPage.tsx.
-    footer: {
+    adsButton: {
         flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        boxSizing: "border-box",
-        height: "57px",
-        margin: "8px -12px -16px",
-        padding: "0 12px",
-        borderTop: "1px solid var(--vscode-editorGroup-border)",
-        backgroundColor: "var(--vscode-editorWidget-background, var(--vscode-editor-background))",
-    },
-    footerIcon: {
-        width: "16px",
-        height: "16px",
-    },
-    footerButton: {
+        marginBottom: "6px",
         width: "100%",
         justifyContent: "flex-start",
         fontWeight: 400,
+    },
+    adsIcon: {
+        width: "16px",
+        height: "16px",
     },
 });
 
@@ -291,13 +292,21 @@ export const ConnectionsListContainer = ({
     >();
     const [lists, setLists] = useState<ConnectionLists | undefined>(undefined);
     const [query, setQuery] = useState("");
+    const [isHideAdsDialogOpen, setIsHideAdsDialogOpen] = useState(false);
+    const showAdsImport = useConnectionDialogSelector((s) => s.showAzureDataStudioImport);
 
     const refresh = useCallback(async () => {
         setLists(await extensionRpc.sendRequest(GetConnectionListsRequest.type));
     }, [extensionRpc]);
 
     useEffect(() => {
-        void refresh();
+        // The first load was requested when the script started (see prefetch.ts).
+        const prefetched = takePrefetchedConnectionLists();
+        if (prefetched) {
+            prefetched.then(setLists, () => void refresh());
+        } else {
+            void refresh();
+        }
     }, [refresh]);
 
     const recent = describeConnections(lists?.recentConnections, query);
@@ -443,9 +452,86 @@ export const ConnectionsListContainer = ({
                             aria-label={locConstants.common.refresh}
                             onClick={() => void refresh()}
                         />
+                        <Menu positioning="below-end">
+                            <MenuTrigger disableButtonEnhancement>
+                                <Button
+                                    className={styles.iconButton}
+                                    icon={<MoreHorizontal16Regular />}
+                                    appearance="subtle"
+                                    size="small"
+                                    title={locConstants.connectionDialog.moreConnectionsActions}
+                                    aria-label={
+                                        locConstants.connectionDialog.moreConnectionsActions
+                                    }
+                                />
+                            </MenuTrigger>
+                            <MenuPopover>
+                                <MenuList>
+                                    {showAdsImport === false ? (
+                                        <MenuItem
+                                            onClick={() =>
+                                                context.setAzureDataStudioImportVisible(true)
+                                            }>
+                                            {
+                                                locConstants.connectionDialog
+                                                    .showAzureDataStudioImport
+                                            }
+                                        </MenuItem>
+                                    ) : (
+                                        <MenuItem onClick={() => setIsHideAdsDialogOpen(true)}>
+                                            {
+                                                locConstants.connectionDialog
+                                                    .hideAzureDataStudioImport
+                                            }
+                                        </MenuItem>
+                                    )}
+                                </MenuList>
+                            </MenuPopover>
+                        </Menu>
                     </>
                 )}
             </div>
+            {!isCollapsed && showAdsImport && (
+                <Button
+                    className={styles.adsButton}
+                    appearance="secondary"
+                    size="small"
+                    icon={<img src={azureDataStudioIcon} alt="" className={styles.adsIcon} />}
+                    onClick={async () => {
+                        await extensionRpc.sendRequest(OpenAzureDataStudioMigrationRequest.type);
+                    }}>
+                    {locConstants.connectionDialog.importFromAzureDataStudio}
+                </Button>
+            )}
+            <Dialog
+                open={isHideAdsDialogOpen}
+                onOpenChange={(_e, data) => setIsHideAdsDialogOpen(data.open)}>
+                <DialogSurface>
+                    <DialogBody>
+                        <DialogTitle>
+                            {locConstants.connectionDialog.hideAzureDataStudioImportTitle}
+                        </DialogTitle>
+                        <DialogContent>
+                            {locConstants.connectionDialog.hideAzureDataStudioImportBody}
+                        </DialogContent>
+                        <DialogActions>
+                            <Button
+                                appearance="primary"
+                                onClick={() => {
+                                    context.setAzureDataStudioImportVisible(false);
+                                    setIsHideAdsDialogOpen(false);
+                                }}>
+                                {locConstants.connectionDialog.hide}
+                            </Button>
+                            <Button
+                                appearance="secondary"
+                                onClick={() => setIsHideAdsDialogOpen(false)}>
+                                {locConstants.common.cancel}
+                            </Button>
+                        </DialogActions>
+                    </DialogBody>
+                </DialogSurface>
+            </Dialog>
             {!isCollapsed && (
                 <SearchBox
                     className={styles.search}
@@ -508,24 +594,6 @@ export const ConnectionsListContainer = ({
                     </>
                 )}
             </div>
-            {!isCollapsed && (
-                <div className={styles.footer}>
-                    <Button
-                        className={styles.footerButton}
-                        appearance="subtle"
-                        size="small"
-                        icon={
-                            <img src={azureDataStudioIcon} alt="" className={styles.footerIcon} />
-                        }
-                        onClick={async () => {
-                            await extensionRpc.sendRequest(
-                                OpenAzureDataStudioMigrationRequest.type,
-                            );
-                        }}>
-                        {locConstants.connectionDialog.importFromAzureDataStudio}
-                    </Button>
-                </div>
-            )}
         </div>
     );
 };

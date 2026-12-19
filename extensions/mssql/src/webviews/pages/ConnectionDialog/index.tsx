@@ -8,6 +8,10 @@ import "../../index.css";
 import { VscodeWebviewProvider } from "../../common/vscodeWebviewProvider";
 import { ConnectionPage } from "./connectionPage";
 import { ConnectionDialogStateProvider } from "./connectionDialogStateProvider";
+import { prefetchConnectionDialogData } from "./prefetch";
+
+// Before React: these run in parallel with the webview provider's startup requests.
+prefetchConnectionDialogData();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
     <VscodeWebviewProvider>
