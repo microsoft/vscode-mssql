@@ -4820,6 +4820,12 @@ export class RestoreDatabase {
 }
 
 export class ServiceClient {
+    public static unsupportedPlatform = (platform: string, architecture: string) =>
+        l10n.t({
+            message: "Unsupported platform: {0} and architecture: {1}",
+            args: [platform, architecture],
+            comment: ["{0} is the operating system platform", "{1} is the processor architecture"],
+        });
     public static runtimeNotFoundError = l10n.t(
         "A required .NET runtime could not be found or installed.",
     );

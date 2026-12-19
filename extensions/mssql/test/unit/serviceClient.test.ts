@@ -390,6 +390,69 @@ suite("Service Client tests", () => {
             registration.dispose();
             expect(dispose).to.have.been.calledOnce;
         });
+
+        suite("when the extension is deactivated", () => {
+            let subscriptions: vscode.Disposable[];
+            let finishStart: (error?: Error) => void;
+            let kill: sinon.SinonStub;
+
+            setup(() => {
+                subscriptions = [];
+                kill = sandbox.stub();
+                sandbox.stub(languageClient, "serverProcess").get(() => ({ kill }));
+                languageClient.start.returns(
+                    new Promise<void>((resolve, reject) => {
+                        finishStart = (error) => (error ? reject(error) : resolve());
+                    }),
+                );
+                (serviceClient.initializeForPlatform as sinon.SinonStub).restore();
+                testServiceProvider.tryGetServerInstallFolder.resolves("folder");
+            });
+
+            function launch(): Promise<void | Error> {
+                return serviceClient
+                    .initialize({
+                        logUri: vscode.Uri.file("/logs"),
+                        subscriptions,
+                    } as unknown as vscode.ExtensionContext)
+                    .catch((error) => error);
+            }
+
+            const deactivate = () =>
+                subscriptions.forEach((subscription) => subscription.dispose());
+
+            test("ends a service that is still starting and tries no other launch", async () => {
+                const showErrorMessageStub = sandbox.stub(vscode.window, "showErrorMessage");
+                const launched = launch();
+                await settle();
+                await settle();
+                expect(languageClient.start).to.have.been.calledOnce;
+
+                deactivate();
+                expect(kill).to.have.been.calledOnce;
+                expect(languageClient.stop).not.to.have.been.called;
+
+                finishStart(new Error("connection closed"));
+                expect(await launched).to.be.instanceOf(Error);
+                expect(languageClient.start).to.have.been.calledOnce;
+                expect(testServiceProvider.downloadAndGetServerInstallFolder).not.to.have.been
+                    .called;
+                expect(showErrorMessageStub).not.to.have.been.called;
+            });
+
+            test("stops a service that has started", async () => {
+                languageClient.stop.resolves();
+                const launched = launch();
+                await settle();
+                await settle();
+                finishStart();
+                expect(await launched).to.equal(undefined);
+
+                deactivate();
+                expect(languageClient.stop).to.have.been.calledOnce;
+                expect(kill).not.to.have.been.called;
+            });
+        });
     });
 
     suite("initializeForPlatform", () => {

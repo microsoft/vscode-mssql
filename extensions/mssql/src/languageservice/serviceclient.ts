@@ -177,6 +177,8 @@ export default class SqlToolsServiceClient {
     private _client: LanguageClient = undefined;
     /** Set while the service starts, and kept if it fails. Messages sent meanwhile wait for it. */
     private _launch: Promise<void> | undefined;
+    /** Set when the extension is deactivated, which can happen while the service is still starting. */
+    private _deactivated = false;
     /** Registers the handlers that were added before there was a client to add them to. */
     private readonly _earlyHandlers = new Set<(client: LanguageClient) => void>();
     private _formattingFailurePromptOpen = false;
@@ -254,13 +256,24 @@ export default class SqlToolsServiceClient {
         if (!platformInfo.isValidRuntime) {
             const unsupportedPlatformMessage = `Unsupported platform: ${platformInfo.platform} and architecture: ${platformInfo.architecture}`;
             logger.error(unsupportedPlatformMessage);
-            void vscode.window.showErrorMessage(unsupportedPlatformMessage);
+            void vscode.window.showErrorMessage(
+                ServiceClient.unsupportedPlatform(platformInfo.platform, platformInfo.architecture),
+            );
             throw new Error(unsupportedPlatformMessage);
         }
 
         logger.debug(`Detected runtime: ${platformInfo.platform} ${platformInfo.architecture}`);
 
+        const throwIfDeactivated = () => {
+            if (this._deactivated) {
+                throw new Error(
+                    "The extension was deactivated while SQL Tools Service was starting.",
+                );
+            }
+        };
+
         const launchServer = async (serverInstallFolder: string, runtime: Runtime) => {
+            throwIfDeactivated();
             this._sqlToolsServicePath = serverInstallFolder;
             await this.initializeLanguageClient(serverInstallFolder, runtime, context);
         };
@@ -321,6 +334,7 @@ export default class SqlToolsServiceClient {
          * Attempt to launch portable version of service next, if not present then download and launch it.
          */
         try {
+            throwIfDeactivated();
             let portableServerPath = await this._server.tryGetServerInstallFolder(Runtime.Portable);
             const launchType: ServiceLaunchType = portableServerPath
                 ? "portableInstalled"
@@ -347,6 +361,7 @@ export default class SqlToolsServiceClient {
          * fallback and should be removed once we have confidence in the reliability of our portable service.
          */
         try {
+            throwIfDeactivated();
             this.showOutputChannelPreservingFocus();
             const downloadedServerPath = await this._server.downloadAndGetServerInstallFolder(
                 platformInfo.runtimeId,
@@ -359,6 +374,9 @@ export default class SqlToolsServiceClient {
             );
             return;
         } catch (err) {
+            if (this._deactivated) {
+                throw err;
+            }
             logger.error(
                 `Failed to download and launch SQL Tools Service: ${getErrorMessage(err)}`,
             );
@@ -427,10 +445,27 @@ export default class SqlToolsServiceClient {
         }
 
         if (context !== undefined) {
+            // Registered before the client starts, because the extension can be deactivated while
+            // the service is still launching. A client that is starting cannot be stopped, so
+            // its process is ended instead.
+            const client = this.client;
+            let started = false;
+            context.subscriptions.push({
+                dispose: () => {
+                    this._deactivated = true;
+                    if (started) {
+                        void client.stop();
+                    } else {
+                        client.serverProcess?.kill();
+                    }
+                },
+            });
+
             // Create the language clients and start them.
             Perf.marker("mssql.sts.spawn.begin", "begin");
             try {
                 await this.client.start();
+                started = true;
             } catch (error) {
                 Perf.marker("mssql.sts.spawn.end", "end", {
                     error: true,
@@ -442,14 +477,6 @@ export default class SqlToolsServiceClient {
             Perf.setStsPid(stsPid);
             Perf.marker("mssql.sts.spawn.end", "end", { pid: stsPid ?? null });
             Perf.marker("mssql.sts.ready", "instant", { pid: stsPid ?? null });
-
-            // Push the disposable to the context's subscriptions so that the
-            // client can be deactivated on extension deactivation
-            context.subscriptions.push({
-                dispose: () => {
-                    void this.client.stop();
-                },
-            });
         }
     }
 
@@ -826,9 +853,9 @@ export default class SqlToolsServiceClient {
             return add(this._client);
         }
         // Starting the service can go through several clients until one works, so add to each.
-        let added: vscode.Disposable | undefined;
+        const added: vscode.Disposable[] = [];
         const register = (client: LanguageClient) => {
-            added = add(client);
+            added.push(add(client));
         };
         this._earlyHandlers.add(register);
         if (this._client !== undefined) {
@@ -837,7 +864,7 @@ export default class SqlToolsServiceClient {
         return {
             dispose: () => {
                 this._earlyHandlers.delete(register);
-                added?.dispose();
+                added.forEach((registration) => registration.dispose());
             },
         };
     }
