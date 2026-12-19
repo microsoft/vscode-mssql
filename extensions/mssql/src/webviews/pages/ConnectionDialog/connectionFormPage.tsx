@@ -11,7 +11,7 @@ import { FormField } from "../../common/forms/form.component";
 import {
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
 
@@ -66,7 +66,7 @@ export const ConnectionFormPage = () => {
     ) => (
         <FormField<
             IConnectionDialogProfile,
-            ConnectionDialogWebviewState,
+            ConnectionDialogFormState,
             ConnectionDialogFormItemSpec,
             ConnectionDialogContextProps
         >

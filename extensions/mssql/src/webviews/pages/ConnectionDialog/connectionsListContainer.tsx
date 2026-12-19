@@ -24,16 +24,19 @@ import {
     tokens,
     Image,
 } from "@fluentui/react-components";
-import { MouseEventHandler, useContext, useEffect, useId, useState } from "react";
+import { MouseEventHandler, useCallback, useContext, useEffect, useId, useState } from "react";
 
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
-import { useConnectionDialogSelector } from "./connectionDialogSelector";
 import { getConnectionCardKey } from "./connectionCardUtils";
 import {
     ConnectionDialogReducers,
     ConnectionDialogWebviewState,
+    ConnectionLists,
+    DeleteSavedConnectionRequest,
+    GetConnectionListsRequest,
     IConnectionDialogProfile,
     OpenAzureDataStudioMigrationRequest,
+    RemoveRecentConnectionRequest,
 } from "../../../sharedInterfaces/connectionDialog";
 import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
@@ -133,12 +136,34 @@ export const ConnectionsListContainer = ({
     const styles = useStyles();
     const connectionsListId = useId();
     const context = useContext(ConnectionDialogContext);
-    const savedConnections = useConnectionDialogSelector((s) => s.savedConnections) ?? [];
-    const recentConnections = useConnectionDialogSelector((s) => s.recentConnections) ?? [];
     const { extensionRpc } = useVscodeWebview<
         ConnectionDialogWebviewState,
         ConnectionDialogReducers
     >();
+    const [{ savedConnections, recentConnections }, setConnectionLists] = useState<ConnectionLists>(
+        { savedConnections: [], recentConnections: [] },
+    );
+
+    const refreshConnectionsList = useCallback(async () => {
+        setConnectionLists(await extensionRpc.sendRequest(GetConnectionListsRequest.type));
+    }, [extensionRpc]);
+
+    const deleteSavedConnection = async (connection: IConnectionDialogProfile) => {
+        const lists = await extensionRpc.sendRequest(DeleteSavedConnectionRequest.type, connection);
+        if (lists) {
+            setConnectionLists(lists);
+        }
+    };
+
+    const removeRecentConnection = async (connection: IConnectionDialogProfile) => {
+        setConnectionLists(
+            await extensionRpc.sendRequest(RemoveRecentConnectionRequest.type, connection),
+        );
+    };
+
+    useEffect(() => {
+        void refreshConnectionsList();
+    }, [refreshConnectionsList]);
     const hasRecentConnections = recentConnections.length > 0;
     const toggleLabel = isCollapsed
         ? locConstants.connectionDialog.expandConnectionsSidebar
@@ -192,7 +217,7 @@ export const ConnectionsListContainer = ({
                             <Button
                                 icon={<ArrowClockwise16Filled />}
                                 appearance="subtle"
-                                onClick={context.refreshConnectionsList}
+                                onClick={() => void refreshConnectionsList()}
                                 title={locConstants.common.refresh}
                             />
                         </div>
@@ -220,7 +245,7 @@ export const ConnectionsListContainer = ({
                                             {
                                                 icon: <Dismiss16Regular />,
                                                 onClick: (e) => {
-                                                    context.removeRecentConnection(connection);
+                                                    void removeRecentConnection(connection);
                                                     e.stopPropagation();
                                                 },
                                                 tooltip: () =>
@@ -246,7 +271,7 @@ export const ConnectionsListContainer = ({
                     <Button
                         icon={<ArrowClockwise16Filled />}
                         appearance="subtle"
-                        onClick={context.refreshConnectionsList}
+                        onClick={() => void refreshConnectionsList()}
                         title={locConstants.common.refresh}
                     />
                 </div>
@@ -272,7 +297,7 @@ export const ConnectionsListContainer = ({
                                     {
                                         icon: <Delete16Regular />,
                                         onClick: (e) => {
-                                            context.deleteSavedConnection(connection);
+                                            void deleteSavedConnection(connection);
                                             e.stopPropagation();
                                         },
                                         tooltip: () =>

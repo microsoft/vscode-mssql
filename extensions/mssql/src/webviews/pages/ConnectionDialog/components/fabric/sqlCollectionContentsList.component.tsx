@@ -48,7 +48,6 @@ import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, ColorThemeKind, Status } from "../../../../../sharedInterfaces/webview";
 import { themeType } from "../../../../common/utils";
 import { FilterIcon } from "../../../../common/icons/filter";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
 import { useVscodeWebview } from "../../../../common/vscodeWebviewProvider";
 
 export const SqlCollectionContentsList = ({
@@ -68,9 +67,6 @@ export const SqlCollectionContentsList = ({
     onSignIntoTenant,
 }: SqlCollectionContentsListProps) => {
     const styles = useSqlExplorerStyles();
-    const fabricWorkspacesLoadStatus = useConnectionDialogSelector(
-        (s) => s.fabricWorkspacesLoadStatus,
-    );
     const { themeKind: theme } = useVscodeWebview();
     const [selectedRowId, setSelectedRowId] = useState<string | undefined>(undefined);
     const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>(
@@ -78,8 +74,7 @@ export const SqlCollectionContentsList = ({
     );
     const [expandedServerIds, setExpandedServerIds] = useState<Set<string>>(new Set());
 
-    // Use prop override if provided, otherwise fall back to store
-    const effectiveCollectionsLoadStatus = loadStatusProp ?? fabricWorkspacesLoadStatus;
+    const effectiveCollectionsLoadStatus = loadStatusProp;
 
     //#region Hooks
 
@@ -640,8 +635,8 @@ export interface SqlCollectionContentsListProps {
     selectedWorkspace: SqlCollectionInfo | undefined;
     searchFilter?: string;
     typeFilter?: string[];
-    /** Override the store's fabricWorkspacesLoadStatus */
-    loadStatus?: Status;
+    /** Load status of the collection list */
+    loadStatus: Status;
     /** Whether to show the type filter menu button (default: true) */
     showTypeFilter?: boolean;
     /** Whether to show the Resource Group column (default: false) */

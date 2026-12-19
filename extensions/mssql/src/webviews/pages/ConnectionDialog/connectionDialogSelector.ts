@@ -3,18 +3,37 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { useContext } from "react";
 import {
-    ConnectionDialogReducers,
-    ConnectionDialogWebviewState,
-} from "../../../sharedInterfaces/connectionDialog";
-import { useVscodeSelector } from "../../common/useVscodeSelector";
+    ConnectionDialogContext,
+    ConnectionDialogContextValue,
+    ConnectionDialogViewState,
+} from "./connectionDialogStateProvider";
+import { BrowseViewState } from "./browseState";
+import { useStoreSelector } from "./store";
 
+function useDialogContext(): ConnectionDialogContextValue {
+    const context = useContext(ConnectionDialogContext);
+    if (!context) {
+        throw new Error(
+            "Connection dialog hooks must be used within ConnectionDialogStateProvider",
+        );
+    }
+    return context;
+}
+
+/** Reads a slice of the dialog's local state. Renders again only when the slice changes. */
 export function useConnectionDialogSelector<T>(
-    selector: (state: ConnectionDialogWebviewState) => T,
+    selector: (state: ConnectionDialogViewState) => T,
     equals?: (a: T, b: T) => boolean,
-) {
-    return useVscodeSelector<ConnectionDialogWebviewState, ConnectionDialogReducers, T>(
-        selector,
-        equals,
-    );
+): T {
+    return useStoreSelector(useDialogContext().store, selector, equals);
+}
+
+/** Reads a slice of the Azure and Fabric browse state. */
+export function useBrowseSelector<T>(
+    selector: (state: BrowseViewState) => T,
+    equals?: (a: T, b: T) => boolean,
+): T {
+    return useStoreSelector(useDialogContext().browseStore, selector, equals);
 }

@@ -26,7 +26,7 @@ import {
     ConnectionComponentGroup,
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     IConnectionDialogProfile,
 } from "../../../../sharedInterfaces/connectionDialog";
 import { useAccordionStyles } from "../../../common/styles";
@@ -137,7 +137,7 @@ export const AdvancedOptionsDrawer = ({
                                                 return (
                                                     <FormField<
                                                         IConnectionDialogProfile,
-                                                        ConnectionDialogWebviewState,
+                                                        ConnectionDialogFormState,
                                                         ConnectionDialogFormItemSpec,
                                                         ConnectionDialogContextProps
                                                     >

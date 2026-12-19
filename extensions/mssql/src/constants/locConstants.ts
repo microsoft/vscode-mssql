@@ -1496,7 +1496,6 @@ export class ObjectExplorerV2 {
 export class ConnectionDialog {
     public static connectionDialog = l10n.t("Connection Dialog");
     public static microsoftAccount = l10n.t("Microsoft Account");
-    public static microsoftAccountIsRequired = l10n.t("Microsoft Account is required");
     public static selectAnAccount = l10n.t("Select an account");
     public static addAccount = l10n.t("Add account");
     public static savePassword = l10n.t("Save Password");
@@ -1509,8 +1508,6 @@ export class ConnectionDialog {
         "[Optional] Enter a display name for this connection profile",
     );
     public static connectionGroup = l10n.t("Connection Group");
-    public static serverIsRequired = l10n.t("Server is required");
-    public static usernameIsRequired = l10n.t("User name is required");
     public static connectionString = l10n.t("Connection String");
     public static connectionStringIsRequired = l10n.t("Connection string is required");
     public static signIn = l10n.t("Sign in");
@@ -1529,17 +1526,6 @@ export class ConnectionDialog {
     public static kerberosAuthTooltip = l10n.t(
         "Kerberos must be configured to use Windows Authentication on macOS and Linux. Click the info icon to learn more.",
     );
-    public static applicationClientId = l10n.t("Application (Client) ID");
-    public static applicationClientIdTooltip = l10n.t(
-        "The Application (Client) ID of your Microsoft Entra app registration.",
-    );
-    public static clientSecret = l10n.t("Client Secret");
-    public static clientSecretTooltip = l10n.t(
-        "The client secret for your Microsoft Entra app registration.",
-    );
-    public static applicationClientIdIsRequired = l10n.t("Application (Client) ID is required.");
-    public static clientSecretIsRequired = l10n.t("Client secret is required.");
-    public static saveSecret = l10n.t("Save Secret");
     public static createConnectionGroup = l10n.t("+ Create Connection Group");
     public static selectConnectionGroup = l10n.t("Select a connection group");
     public static searchConnectionGroups = l10n.t("Search connection groups");

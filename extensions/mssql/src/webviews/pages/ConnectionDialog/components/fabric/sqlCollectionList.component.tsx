@@ -37,7 +37,6 @@ import { locConstants as Loc } from "../../../../common/locConstants";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
 import { KeyCode } from "../../../../common/keys";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
 
 export const SqlCollectionList = ({
     workspaces,
@@ -56,12 +55,8 @@ export const SqlCollectionList = ({
     collapseLabel,
 }: SqlCollectionListProps) => {
     const styles = useSqlExplorerStyles();
-    const fabricWorkspacesLoadStatus = useConnectionDialogSelector(
-        (s) => s.fabricWorkspacesLoadStatus,
-    );
 
-    // Use prop override if provided, otherwise fall back to store
-    const effectiveLoadStatus = loadStatusProp ?? fabricWorkspacesLoadStatus;
+    const effectiveLoadStatus = loadStatusProp;
 
     const [isExplorerCollapsed, setIsExplorerCollapsed] = useState(false);
 
@@ -397,8 +392,8 @@ export interface SqlCollectionListProps {
     workspaces: SqlCollectionInfo[];
     onSelectWorkspace: (workspace: SqlCollectionInfo) => void;
     selectedWorkspace?: SqlCollectionInfo;
-    /** Override the store's fabricWorkspacesLoadStatus */
-    loadStatus?: Status;
+    /** Load status of the collection list */
+    loadStatus: Status;
     /** aria-label for the list */
     listLabel?: string;
     /** Placeholder for the search input */

@@ -3,33 +3,122 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { createContext, useMemo } from "react";
+import { createContext, useEffect, useMemo } from "react";
 import {
+    AddFirewallRuleDialogProps,
+    AddFirewallRuleRequest,
+    AZURE_SIGN_IN_ACTION_ID,
+    AuthenticationType,
+    ChangeConnectionPasswordRequest,
+    ConnectionComponentsInfo,
     ConnectionDialogContextProps,
+    ConnectionDialogMessageButtons,
     ConnectionDialogReducers,
     ConnectionDialogWebviewState,
     ConnectionInputMode,
+    ConnectionStringDialogProps,
+    ConnectionSubmitAction,
+    CreateConnectionGroupRequest,
+    GetConnectionDialogInitialDataRequest,
     GetConnectionDisplayNameRequest,
+    GetConnectionStringRequest,
+    GetCreateConnectionGroupDialogRequest,
+    GetDatabaseListRequest,
+    GetEntraAccountsRequest,
+    GetEntraTenantsRequest,
     GetSqlAnalyticsEndpointUriFromFabricRequest,
     IConnectionDialogProfile,
+    IDialogProps,
+    LoadConnectionRequest,
+    LoadedConnection,
+    MessageButtonClickedNotification,
     OpenOptionInfoLinkNotification,
+    ParseConnectionStringRequest,
+    SignIntoAzureForFirewallRuleRequest,
+    SignIntoEntraAccountRequest,
+    SubmitConnectionRequest,
 } from "../../../sharedInterfaces/connectionDialog";
 import { FirewallRuleSpec } from "../../../sharedInterfaces/firewallRule";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
 import { getCoreRPCs } from "../../common/utils";
 import { ConnectionGroupSpec } from "../../../sharedInterfaces/connectionGroup";
 import { SqlDbInfo } from "../../../sharedInterfaces/fabric";
+import { ChangePasswordResult } from "../../../sharedInterfaces/changePassword";
+import { FormEvent, FormItemOptions } from "../../../sharedInterfaces/form";
+import { DialogMessageSpec } from "../../../sharedInterfaces/dialogMessage";
+import { ApiStatus } from "../../../sharedInterfaces/webview";
+import { locConstants } from "../../common/locConstants";
+import { createStore, Store } from "./store";
 import {
-    ChangePasswordResult,
-    ChangePasswordWebviewRequest,
-} from "../../../sharedInterfaces/changePassword";
-import { FormItemOptions } from "../../../sharedInterfaces/form";
+    applyFieldRules,
+    captureOriginalLabels,
+    cleanConnection,
+    DATABASE_FETCH_TRIGGER_PROPS,
+    FormComponents,
+    getDatabaseFetchKey,
+    getInvalidFields,
+    isReadyForDatabaseFetch,
+    OriginalLabels,
+    validateField,
+} from "./connectionFormRules";
+import { BrowseActions, BrowseStore, createBrowseActions, createBrowseStore } from "./browseState";
 
-const ConnectionDialogContext = createContext<ConnectionDialogContextProps | undefined>(undefined);
+/** The dialog's UI state. It lives only in the webview. */
+export interface ConnectionDialogViewState {
+    /** False until the initial data arrives. */
+    isInitialized: boolean;
+    formState: IConnectionDialogProfile;
+    formComponents: FormComponents;
+    connectionComponents: ConnectionComponentsInfo;
+    selectedInputMode: ConnectionInputMode;
+    isEditingConnection: boolean;
+    editingConnectionDisplayName: string | undefined;
+    connectionStatus: ApiStatus;
+    connectionAction: ConnectionSubmitAction;
+    testConnectionSucceeded: boolean;
+    readyToConnect: boolean;
+    formMessage: DialogMessageSpec | undefined;
+    dialog: IDialogProps | undefined;
+}
+
+const initialViewState: ConnectionDialogViewState = {
+    isInitialized: false,
+    formState: {} as IConnectionDialogProfile,
+    formComponents: {},
+    connectionComponents: { mainOptions: [], groupedAdvancedOptions: [] },
+    selectedInputMode: ConnectionInputMode.Parameters,
+    isEditingConnection: false,
+    editingConnectionDisplayName: undefined,
+    connectionStatus: ApiStatus.NotStarted,
+    connectionAction: ConnectionSubmitAction.Connect,
+    testConnectionSucceeded: false,
+    readyToConnect: false,
+    formMessage: undefined,
+    dialog: undefined,
+};
+
+export interface ConnectionDialogContextValue extends ConnectionDialogContextProps {
+    store: Store<ConnectionDialogViewState>;
+    browseStore: BrowseStore;
+    browseActions: BrowseActions;
+    /** Loads the initial data. The provider calls it once on mount. */
+    initialize: () => Promise<void>;
+}
+
+const ConnectionDialogContext = createContext<ConnectionDialogContextValue | undefined>(undefined);
 
 interface ConnectionDialogProviderProps {
     children: React.ReactNode;
 }
+
+const signInActionButton = {
+    id: AZURE_SIGN_IN_ACTION_ID,
+    get label() {
+        return locConstants.connectionDialog.signIn;
+    },
+    // Action buttons run through formAction; the callback is not used in the webview.
+    callback: () => undefined,
+};
 
 const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = ({ children }) => {
     const { extensionRpc } = useVscodeWebview<
@@ -37,150 +126,586 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         ConnectionDialogReducers
     >();
 
-    const commands = useMemo<ConnectionDialogContextProps>(
-        () => ({
-            ...getCoreRPCs(extensionRpc),
-            loadConnectionForEdit: function (connection: IConnectionDialogProfile): void {
-                extensionRpc.action("loadConnectionForEdit", {
-                    connection: connection,
+    const value = useMemo<ConnectionDialogContextValue>(() => {
+        const store = createStore<ConnectionDialogViewState>(initialViewState);
+        const browseStore = createBrowseStore();
+
+        let originalLabels: OriginalLabels = {};
+        let lastSubmitAction = ConnectionSubmitAction.Connect;
+        /** Incremented by each Entra load, to drop results that a newer load replaced. */
+        let entraLoadCounter = 0;
+        let databaseFetchCounter = 0;
+        /** The database list key currently shown in the form. */
+        let activeDatabaseFetchKey = "";
+        const databaseListCache = new Map<string, FormItemOptions[]>();
+
+        //#region State helpers
+
+        /** Applies an update and recomputes the derived fields (visibility, ready-to-connect). */
+        function update(
+            change:
+                | Partial<ConnectionDialogViewState>
+                | ((state: ConnectionDialogViewState) => Partial<ConnectionDialogViewState>),
+        ) {
+            store.setState((state) => {
+                const partial = typeof change === "function" ? change(state) : change;
+                const next = { ...state, ...partial };
+                const formComponents = applyFieldRules(
+                    next.formComponents,
+                    next.formState,
+                    originalLabels,
+                );
+                const readyToConnect =
+                    getInvalidFields(next.formState, formComponents, activeFields(next)).length ===
+                    0;
+                return { ...partial, formComponents, readyToConnect };
+            });
+        }
+
+        function activeFields(state: ConnectionDialogViewState) {
+            return [...state.connectionComponents.mainOptions, "groupId" as const];
+        }
+
+        function updateComponent(
+            propertyName: keyof IConnectionDialogProfile,
+            change: Partial<NonNullable<FormComponents[keyof IConnectionDialogProfile]>>,
+        ) {
+            update((state) => {
+                const component = state.formComponents[propertyName];
+                if (!component) {
+                    return {};
+                }
+                return {
+                    formComponents: {
+                        ...state.formComponents,
+                        [propertyName]: { ...component, ...change },
+                    },
+                };
+            });
+        }
+
+        function setProfile(values: Partial<IConnectionDialogProfile>) {
+            update((state) => ({ formState: { ...state.formState, ...values } }));
+        }
+
+        function clearValidation(state: ConnectionDialogViewState): FormComponents {
+            const next: FormComponents = {};
+            for (const [key, component] of Object.entries(state.formComponents)) {
+                next[key as keyof IConnectionDialogProfile] = component.validation
+                    ? { ...component, validation: undefined }
+                    : component;
+            }
+            return next;
+        }
+
+        //#endregion
+
+        //#region Microsoft Entra accounts for the form
+
+        /**
+         * Loads the Microsoft account and tenant options when the form uses Entra MFA, and picks
+         * a default account and tenant when none is set.
+         */
+        async function loadEntraOptions(trigger: keyof IConnectionDialogProfile) {
+            const state = store.getState();
+            if (
+                state.formState.authenticationType !== AuthenticationType.AzureMFA ||
+                !["authenticationType", "accountId"].includes(trigger)
+            ) {
+                return;
+            }
+
+            const loadId = ++entraLoadCounter;
+            const accountComponent = state.formComponents.accountId;
+            if (!accountComponent?.options?.length) {
+                updateComponent("accountId", { loadStatus: { status: ApiStatus.Loading } });
+            }
+
+            try {
+                const accounts = await extensionRpc.sendRequest(GetEntraAccountsRequest.type);
+                if (loadId !== entraLoadCounter) {
+                    return;
+                }
+
+                updateComponent("accountId", {
+                    options: accounts,
+                    actionButtons: [signInActionButton],
+                    loadStatus: { status: ApiStatus.Loaded },
                 });
-            },
-            loadConnectionAsNewDraft: function (connection: IConnectionDialogProfile): void {
-                extensionRpc.action("loadConnectionAsNewDraft", {
-                    connection: connection,
-                });
-            },
-            formAction: function (event): void {
-                extensionRpc.action("formAction", {
-                    event: event,
-                });
-            },
-            setConnectionInputType: function (inputMode: ConnectionInputMode): void {
-                extensionRpc.action("setConnectionInputType", {
-                    inputMode: inputMode,
-                });
-            },
-            connect: function (): void {
-                extensionRpc.action("connect");
-            },
-            testConnection: function (): void {
-                extensionRpc.action("testConnection");
-            },
-            saveWithoutConnecting: function (): void {
-                extensionRpc.action("saveWithoutConnecting");
-            },
-            retryLastSubmitAction: function (): void {
-                extensionRpc.action("retryLastSubmitAction");
-            },
-            addFirewallRule: function (firewallRuleSpec: FirewallRuleSpec): void {
-                extensionRpc.action("addFirewallRule", {
-                    firewallRuleSpec,
-                });
-            },
-            createConnectionGroup: function (connectionGroupSpec: ConnectionGroupSpec): void {
-                extensionRpc.action("createConnectionGroup", {
-                    connectionGroupSpec,
-                });
-            },
-            openCreateConnectionGroupDialog: function (): void {
-                extensionRpc.action("openCreateConnectionGroupDialog");
-            },
-            closeDialog: function (): void {
-                extensionRpc.action("closeDialog");
-            },
-            closeMessage: function (): void {
-                extensionRpc.action("closeMessage");
-            },
-            refreshConnectionsList: function (): void {
-                extensionRpc.action("refreshConnectionsList");
-            },
-            deleteSavedConnection: function (connection: IConnectionDialogProfile): void {
-                extensionRpc.action("deleteSavedConnection", {
-                    connection: connection,
-                });
-            },
-            removeRecentConnection: function (connection: IConnectionDialogProfile): void {
-                extensionRpc.action("removeRecentConnection", {
-                    connection: connection,
-                });
-            },
-            loadFromConnectionString: function (connectionString: string): void {
-                extensionRpc.action("loadFromConnectionString", {
-                    connectionString: connectionString,
-                });
-            },
-            openConnectionStringDialog: function (): void {
-                extensionRpc.action("openConnectionStringDialog");
-            },
-            signIntoAzureForFirewallRule: function (): void {
-                extensionRpc.action("signIntoAzureForFirewallRule");
-            },
-            signIntoAzureForBrowse: function (
-                browseTarget: ConnectionInputMode.AzureBrowse | ConnectionInputMode.FabricBrowse,
-            ): void {
-                extensionRpc.action("signIntoAzureForBrowse", {
-                    browseTarget,
-                });
-            },
-            selectAzureAccount: (accountId: string) => {
-                extensionRpc.action("selectAzureAccount", {
+
+                let accountId = store.getState().formState.accountId;
+                if (!accountId && trigger === "authenticationType" && accounts[0]) {
+                    accountId = accounts[0].value;
+                    setProfile({ accountId });
+                }
+
+                if (!accountId) {
+                    updateComponent("tenantId", { options: [] });
+                    return;
+                }
+
+                const tenants = await extensionRpc.sendRequest(GetEntraTenantsRequest.type, {
                     accountId,
                 });
-            },
-            setSelectedTenantId: (tenantId: string) => {
-                extensionRpc.action("setSelectedTenantId", {
-                    tenantId,
+                if (loadId !== entraLoadCounter) {
+                    return;
+                }
+
+                updateComponent("tenantId", { options: tenants });
+                const tenantId = store.getState().formState.tenantId;
+                if (tenants.length > 0 && !tenants.some((t) => t.value === tenantId)) {
+                    // if expected tenantId is not in the list of tenants, set it to the first tenant
+                    setProfile({ tenantId: tenants[0].value });
+                }
+            } catch (error) {
+                extensionRpc.log.error(`Error loading Microsoft accounts: ${String(error)}`);
+                updateComponent("accountId", { loadStatus: { status: ApiStatus.Loaded } });
+            }
+        }
+
+        async function refreshEntraAccounts(selectAccountId?: string) {
+            const accounts = await extensionRpc.sendRequest(GetEntraAccountsRequest.type);
+            updateComponent("accountId", { options: accounts });
+            if (selectAccountId) {
+                setProfile({ accountId: selectAccountId });
+            }
+            await loadEntraOptions("accountId");
+        }
+
+        async function signIntoEntraAccount() {
+            updateComponent("accountId", { loadStatus: { status: ApiStatus.Loading } });
+            const result = await extensionRpc.sendRequest(SignIntoEntraAccountRequest.type);
+
+            if (!result.accounts) {
+                updateComponent("accountId", { loadStatus: { status: ApiStatus.Loaded } });
+                return;
+            }
+
+            updateComponent("accountId", { options: result.accounts });
+            const currentAccountId = store.getState().formState.accountId;
+            setProfile({
+                accountId: result.newAccountId ?? currentAccountId ?? result.accounts[0]?.value,
+            });
+            await loadEntraOptions("accountId");
+        }
+
+        //#endregion
+
+        //#region Database list
+
+        function triggerDatabaseFetchIfReady() {
+            const profile = store.getState().formState;
+
+            if (!isReadyForDatabaseFetch(profile)) {
+                if (activeDatabaseFetchKey !== "") {
+                    activeDatabaseFetchKey = "";
+                    updateComponent("database", { options: [], loadStatus: undefined });
+                }
+                return;
+            }
+
+            const fetchKey = getDatabaseFetchKey(profile);
+            if (fetchKey !== activeDatabaseFetchKey) {
+                void loadDatabaseList(profile, fetchKey);
+            }
+        }
+
+        async function loadDatabaseList(profile: IConnectionDialogProfile, fetchKey: string) {
+            const fetchId = ++databaseFetchCounter;
+            activeDatabaseFetchKey = fetchKey;
+
+            const cached = databaseListCache.get(fetchKey);
+            if (cached) {
+                updateComponent("database", { options: cached, loadStatus: undefined });
+                return;
+            }
+
+            updateComponent("database", {
+                options: [],
+                loadStatus: { status: ApiStatus.Loading },
+            });
+
+            const state = store.getState();
+            const result = await extensionRpc.sendRequest(
+                GetDatabaseListRequest.type,
+                cleanConnection(profile, state.formComponents),
+            );
+
+            // A newer fetch replaced this one.
+            if (fetchId !== databaseFetchCounter) {
+                return;
+            }
+
+            if (result.options) {
+                databaseListCache.set(fetchKey, result.options);
+                updateComponent("database", { options: result.options, loadStatus: undefined });
+            } else {
+                activeDatabaseFetchKey = "";
+                updateComponent("database", {
+                    loadStatus: { status: ApiStatus.Error, message: result.errorMessage },
+                });
+            }
+        }
+
+        //#endregion
+
+        //#region Loading connections
+
+        function applyLoadedConnection(loaded: LoadedConnection) {
+            update((state) => ({
+                formState: loaded.connection,
+                isEditingConnection: loaded.isEditingConnection,
+                editingConnectionDisplayName: loaded.editingConnectionDisplayName,
+                selectedInputMode: ConnectionInputMode.Parameters,
+                formMessage: loaded.formMessage,
+                testConnectionSucceeded: false,
+                connectionStatus: ApiStatus.NotStarted,
+                formComponents: clearValidation(state),
+            }));
+
+            void loadEntraOptions("authenticationType");
+            triggerDatabaseFetchIfReady();
+        }
+
+        async function loadConnection(connection: IConnectionDialogProfile, asNewDraft: boolean) {
+            const loaded = await extensionRpc.sendRequest(LoadConnectionRequest.type, {
+                connection,
+                asNewDraft,
+            });
+            applyLoadedConnection(loaded);
+        }
+
+        async function initialize() {
+            const data = await extensionRpc.sendRequest(GetConnectionDialogInitialDataRequest.type);
+
+            originalLabels = captureOriginalLabels(data.formComponents);
+            const formComponents = { ...data.formComponents };
+            if (formComponents.accountId) {
+                formComponents.accountId = {
+                    ...formComponents.accountId,
+                    actionButtons: [signInActionButton],
+                };
+            }
+
+            update({
+                isInitialized: true,
+                formComponents,
+                connectionComponents: data.connectionComponents,
+            });
+            applyLoadedConnection(data);
+        }
+
+        //#endregion
+
+        //#region Submit
+
+        async function submit(action: ConnectionSubmitAction) {
+            lastSubmitAction = action;
+            const state = store.getState();
+            const connection = cleanConnection(state.formState, state.formComponents);
+            const invalidFields = getInvalidFields(
+                connection,
+                state.formComponents,
+                activeFields(state),
+            );
+
+            if (invalidFields.length > 0) {
+                update((s) => {
+                    const formComponents = { ...s.formComponents };
+                    for (const field of invalidFields) {
+                        formComponents[field] = {
+                            ...formComponents[field]!,
+                            validation: validateField(field, connection),
+                        };
+                    }
+                    return { formComponents, connectionStatus: ApiStatus.Error };
+                });
+                return;
+            }
+
+            update((s) => ({
+                connectionAction: action,
+                connectionStatus: ApiStatus.Loading,
+                formMessage: undefined,
+                formComponents: clearValidation(s),
+            }));
+
+            try {
+                const result = await extensionRpc.sendRequest(SubmitConnectionRequest.type, {
+                    connection,
+                    action,
+                    inputMode: state.selectedInputMode,
+                });
+
+                update({
+                    connectionStatus: result.status,
+                    formMessage: result.formMessage,
+                    dialog: result.dialog,
+                    testConnectionSucceeded:
+                        action === ConnectionSubmitAction.TestConnection &&
+                        result.status === ApiStatus.Loaded,
+                });
+            } catch (error) {
+                update({
+                    connectionStatus: ApiStatus.Error,
+                    formMessage: { message: String(error) },
+                });
+            }
+        }
+
+        //#endregion
+
+        //#region Form events
+
+        function setField(
+            propertyName: keyof IConnectionDialogProfile,
+            value: IConnectionDialogProfile[keyof IConnectionDialogProfile],
+            updateValidation: boolean,
+        ) {
+            update((state) => {
+                const formState = { ...state.formState, [propertyName]: value };
+                const component = state.formComponents[propertyName];
+                const formComponents =
+                    updateValidation && component
+                        ? {
+                              ...state.formComponents,
+                              [propertyName]: {
+                                  ...component,
+                                  validation: validateField(propertyName, formState),
+                              },
+                          }
+                        : state.formComponents;
+
+                return {
+                    formState,
+                    formComponents,
+                    testConnectionSucceeded:
+                        propertyName === "profileName" || propertyName === "groupId"
+                            ? state.testConnectionSucceeded
+                            : false,
+                };
+            });
+
+            void loadEntraOptions(propertyName);
+
+            if (updateValidation && DATABASE_FETCH_TRIGGER_PROPS.includes(propertyName)) {
+                triggerDatabaseFetchIfReady();
+            }
+        }
+
+        function formAction(event: FormEvent<IConnectionDialogProfile>) {
+            if (event.isAction) {
+                if (event.value === AZURE_SIGN_IN_ACTION_ID) {
+                    void signIntoEntraAccount();
+                }
+                return;
+            }
+
+            setField(event.propertyName, event.value, !!event.updateValidation);
+        }
+
+        //#endregion
+
+        const commands: ConnectionDialogContextValue = {
+            ...getCoreRPCs(extensionRpc),
+            store,
+            browseStore,
+            browseActions: createBrowseActions(browseStore, extensionRpc, {
+                showMessage: (message) => update({ formMessage: { message } }),
+                refreshEntraAccounts,
+            }),
+            initialize,
+            formAction,
+            loadConnectionForEdit: (connection) => void loadConnection(connection, false),
+            loadConnectionAsNewDraft: (connection) => void loadConnection(connection, true),
+            setConnectionInputType: (inputMode) => {
+                update((state) => {
+                    if (inputMode === ConnectionInputMode.Parameters) {
+                        return { selectedInputMode: inputMode, formMessage: undefined };
+                    }
+                    // Don't port connection information when switching to a browse mode
+                    const formState = { ...state.formState };
+                    delete (formState as Partial<IConnectionDialogProfile>).server;
+                    delete (formState as Partial<IConnectionDialogProfile>).database;
+                    delete (formState as Partial<IConnectionDialogProfile>).user;
+                    return { selectedInputMode: inputMode, formMessage: undefined, formState };
                 });
             },
-            toggleFavoriteCollection: (collectionId: string, inputMode: ConnectionInputMode) => {
-                extensionRpc.action("toggleFavoriteCollection", { collectionId, inputMode });
+            connect: () => void submit(ConnectionSubmitAction.Connect),
+            testConnection: () => void submit(ConnectionSubmitAction.TestConnection),
+            saveWithoutConnecting: () => void submit(ConnectionSubmitAction.SaveWithoutConnecting),
+            retryLastSubmitAction: () => void submit(lastSubmitAction),
+            closeDialog: () => update({ dialog: undefined }),
+            closeMessage: () => update({ formMessage: undefined }),
+            addFirewallRule: async (firewallRuleSpec: FirewallRuleSpec) => {
+                const dialog = store.getState().dialog as AddFirewallRuleDialogProps;
+                update({
+                    dialog: {
+                        ...dialog,
+                        props: { ...dialog.props, addFirewallRuleStatus: ApiStatus.Loading },
+                    } as AddFirewallRuleDialogProps,
+                });
+
+                const result = await extensionRpc.sendRequest(AddFirewallRuleRequest.type, {
+                    firewallRuleSpec,
+                    server: store.getState().formState.server,
+                });
+
+                if (result.errorMessage) {
+                    update({ dialog: undefined, formMessage: { message: result.errorMessage } });
+                    return;
+                }
+
+                update({ dialog: undefined });
+                await submit(lastSubmitAction);
             },
-            selectSqlCollection: (collectionId: string) => {
-                extensionRpc.action("selectSqlCollection", {
-                    collectionId,
+            openCreateConnectionGroupDialog: async () => {
+                const dialog = await extensionRpc.sendRequest(
+                    GetCreateConnectionGroupDialogRequest.type,
+                );
+                update({ dialog });
+            },
+            createConnectionGroup: async (connectionGroupSpec: ConnectionGroupSpec) => {
+                const result = await extensionRpc.sendRequest(
+                    CreateConnectionGroupRequest.type,
+                    connectionGroupSpec,
+                );
+                updateComponent("groupId", { options: result.groupOptions });
+                update((state) => ({
+                    dialog: undefined,
+                    formMessage: result.errorMessage ? { message: result.errorMessage } : undefined,
+                    formState: result.groupId
+                        ? { ...state.formState, groupId: result.groupId }
+                        : state.formState,
+                }));
+            },
+            loadFromConnectionString: async (connectionString: string) => {
+                const result = await extensionRpc.sendRequest(ParseConnectionStringRequest.type, {
+                    connectionString,
+                    currentConnection: store.getState().formState,
+                });
+
+                if (result.errorMessage) {
+                    update((state) =>
+                        state.dialog?.type === "loadFromConnectionString"
+                            ? {
+                                  dialog: {
+                                      ...state.dialog,
+                                      connectionStringError: result.errorMessage,
+                                  } as ConnectionStringDialogProps,
+                              }
+                            : { formMessage: { message: result.errorMessage! } },
+                    );
+                    return;
+                }
+
+                update((state) => ({
+                    formState: result.connection!,
+                    dialog: undefined,
+                    formMessage: result.formMessage,
+                    testConnectionSucceeded: false,
+                    formComponents: clearValidation(state),
+                }));
+                void loadEntraOptions("accountId");
+            },
+            openConnectionStringDialog: async () => {
+                update({
+                    selectedInputMode: ConnectionInputMode.Parameters,
+                    formMessage: undefined,
+                });
+                const state = store.getState();
+                const connectionString = await extensionRpc.sendRequest(
+                    GetConnectionStringRequest.type,
+                    cleanConnection(state.formState, state.formComponents),
+                );
+                update({
+                    dialog: {
+                        type: "loadFromConnectionString",
+                        connectionString,
+                    } as ConnectionStringDialogProps,
                 });
             },
-            signIntoTenantForBrowse: () => {
-                extensionRpc.action("signIntoTenantForBrowse", {});
+            signIntoAzureForFirewallRule: async () => {
+                const dialog = store.getState().dialog;
+                if (dialog?.type !== "addFirewallRule") {
+                    return;
+                }
+                const props = await extensionRpc.sendRequest(
+                    SignIntoAzureForFirewallRuleRequest.type,
+                    (dialog as AddFirewallRuleDialogProps).props,
+                );
+                update({ dialog: { ...dialog, props } as AddFirewallRuleDialogProps });
             },
+            messageButtonClicked: (buttonId: string) => {
+                update({ formMessage: undefined });
+                if (buttonId === ConnectionDialogMessageButtons.signInToAzure) {
+                    void signIntoEntraAccount();
+                } else {
+                    void extensionRpc.sendNotification(MessageButtonClickedNotification.type, {
+                        buttonId,
+                    });
+                }
+            },
+            setConnectionProperties: (values: Partial<IConnectionDialogProfile>) => {
+                update((state) => ({
+                    formState: { ...state.formState, ...values },
+                    testConnectionSucceeded: false,
+                }));
+                if ("authenticationType" in values) {
+                    void loadEntraOptions("authenticationType");
+                } else if ("accountId" in values) {
+                    void loadEntraOptions("accountId");
+                }
+            },
+            refreshEntraAccounts,
             openInfoLink: (option: FormItemOptions) => {
                 void extensionRpc.sendNotification(OpenOptionInfoLinkNotification.type, {
                     option,
                 });
             },
-            messageButtonClicked: (buttonId: string) => {
-                extensionRpc.action("messageButtonClicked", {
-                    buttonId,
-                });
-            },
-            getConnectionDisplayName: async function (
-                connectionProfile: IConnectionDialogProfile,
-            ): Promise<string> {
+            getConnectionDisplayName: async (connection: IConnectionDialogProfile) => {
                 return await extensionRpc.sendRequest(
                     GetConnectionDisplayNameRequest.type,
-                    connectionProfile,
+                    connection,
                 );
             },
-            getSqlAnalyticsEndpointUriFromFabric: async function (
-                sqlDb: SqlDbInfo,
-            ): Promise<string> {
+            getSqlAnalyticsEndpointUriFromFabric: async (sqlDb: SqlDbInfo) => {
                 return await extensionRpc.sendRequest(
                     GetSqlAnalyticsEndpointUriFromFabricRequest.type,
                     sqlDb,
                 );
             },
-            changePassword: async function (newPassword: string): Promise<ChangePasswordResult> {
-                return await extensionRpc.sendRequest(
-                    ChangePasswordWebviewRequest.type,
-                    newPassword,
+            changePassword: async (
+                newPassword: string,
+            ): Promise<ChangePasswordResult | undefined> => {
+                const result = await extensionRpc.sendRequest(
+                    ChangeConnectionPasswordRequest.type,
+                    { connection: store.getState().formState, newPassword },
                 );
+                if (!result.result) {
+                    return result;
+                }
+
+                update((state) => ({
+                    dialog: undefined,
+                    formState: { ...state.formState, password: newPassword },
+                }));
+                await submit(lastSubmitAction);
+                return undefined;
             },
-        }),
-        [extensionRpc],
-    );
+        };
+
+        return commands;
+    }, [extensionRpc]);
+
+    useEffect(() => {
+        value.initialize().catch((error: unknown) => {
+            value.log.error(`Failed to load the connection dialog: ${String(error)}`);
+        });
+    }, [value]);
 
     return (
-        <ConnectionDialogContext.Provider value={commands}>
+        <ConnectionDialogContext.Provider value={value}>
             {children}
         </ConnectionDialogContext.Provider>
     );

@@ -3,20 +3,20 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
-import { useConnectionDialogSelector } from "./connectionDialogSelector";
+import { useBrowseSelector, useConnectionDialogSelector } from "./connectionDialogSelector";
 import { Label, makeStyles } from "@fluentui/react-components";
 import { FormField } from "../../common/forms/form.component";
 import {
     AuthenticationType,
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     ConnectionInputMode,
     IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
-import { SqlDbInfo, SqlCollectionInfo, SqlArtifactTypes } from "../../../sharedInterfaces/fabric";
+import { SqlDbInfo, SqlArtifactTypes } from "../../../sharedInterfaces/fabric";
 import { locConstants as Loc } from "../../common/locConstants";
 import { ApiStatus } from "../../../sharedInterfaces/webview";
 import EntraSignInEmpty from "./components/entraSignInEmpty.component";
@@ -25,74 +25,59 @@ import { getTypeDisplayName } from "./components/fabric/sqlCollectionContentsLis
 
 export const FabricBrowsePage = () => {
     const context = useContext(ConnectionDialogContext);
-    const loadingAzureAccountsStatus = useConnectionDialogSelector(
-        (s) => s.loadingAzureAccountsStatus,
-    );
-    const azureAccounts = useConnectionDialogSelector((s) => s.azureAccounts);
-    const favoritedFabricWorkspaceIds = useConnectionDialogSelector(
-        (s) => s.favoritedFabricWorkspaceIds,
-    );
+    const loadingAzureAccountsStatus = useBrowseSelector((s) => s.accountsStatus);
+    const azureAccounts = useBrowseSelector((s) => s.accounts);
     const formState = useConnectionDialogSelector((s) => s.formState);
     const mainOptions = useConnectionDialogSelector((s) => s.connectionComponents.mainOptions);
     const formComponents = useConnectionDialogSelector((s) => s.formComponents);
-    const selectedAccountId = useConnectionDialogSelector((s) => s.selectedAccountId);
-    const selectedTenantId = useConnectionDialogSelector((s) => s.selectedTenantId);
+    const styles = useStyles();
+
+    useEffect(() => {
+        void context?.browseActions.ensureLoaded(ConnectionInputMode.FabricBrowse);
+    }, [context]);
 
     if (context === undefined) {
         return undefined;
     }
 
     const log = context.log;
-    const styles = useStyles();
 
-    function setConnectionProperty(propertyName: keyof IConnectionDialogProfile, value: string) {
-        context!.formAction({ propertyName, value, isAction: false });
-    }
-
-    function handleSignIntoMicrosoftAccount() {
-        context?.signIntoAzureForBrowse(ConnectionInputMode.FabricBrowse);
-    }
-
-    function handleSelectAccountId(accountId: string) {
-        context!.selectAzureAccount(accountId);
-    }
-
-    function handleSelectTenantId(tenantId: string) {
-        context!.setSelectedTenantId(tenantId);
-    }
-
-    function handleSelectWorkspace(collection: SqlCollectionInfo) {
-        context!.selectSqlCollection(collection.id);
-    }
-
-    function setCommonConnectionProperties(database: SqlDbInfo) {
-        setConnectionProperty("profileName", generateProfileName(database));
-        setConnectionProperty("authenticationType", AuthenticationType.AzureMFA);
-        setConnectionProperty("accountId", selectedAccountId ?? "");
-        setConnectionProperty("tenantId", selectedTenantId ?? "");
+    function setCommonConnectionProperties(
+        database: SqlDbInfo,
+        values: Partial<IConnectionDialogProfile>,
+    ) {
+        const { selectedAccountId, selectedTenantId } = context!.browseStore.getState();
+        context!.setConnectionProperties({
+            ...values,
+            profileName: generateProfileName(database),
+            authenticationType: AuthenticationType.AzureMFA,
+            accountId: selectedAccountId ?? "",
+            tenantId: selectedTenantId ?? "",
+        });
     }
 
     async function handleDatabaseSelected(database: SqlDbInfo) {
         switch (database.type) {
             case SqlArtifactTypes.SqlAnalyticsEndpoint: {
                 const serverUrl = await context!.getSqlAnalyticsEndpointUriFromFabric(database);
-                setConnectionProperty("server", serverUrl);
-                setCommonConnectionProperties(database);
+                setCommonConnectionProperties(database, { server: serverUrl });
 
                 return;
             }
             case SqlArtifactTypes.SqlDatabase:
-                setConnectionProperty("server", database.server);
-                setConnectionProperty("database", database.databases[0]);
-                setCommonConnectionProperties(database);
-                // Database Hub opens the database by its Fabric item ID.
-                setConnectionProperty("resourceId", database.id);
+                setCommonConnectionProperties(database, {
+                    server: database.server,
+                    database: database.databases[0],
+                    // Database Hub opens the database by its Fabric item ID.
+                    resourceId: database.id,
+                });
 
                 return;
             case SqlArtifactTypes.Warehouse:
-                setConnectionProperty("server", database.server);
-                setConnectionProperty("database", database.displayName);
-                setCommonConnectionProperties(database);
+                setCommonConnectionProperties(database, {
+                    server: database.server,
+                    database: database.displayName,
+                });
 
                 return;
             default:
@@ -112,12 +97,13 @@ export const FabricBrowsePage = () => {
                 linkText={Loc.connectionDialog.signIntoFabric}
                 loadingText={Loc.connectionDialog.loadingFabricAccounts}
                 onSignInClick={() => {
-                    context.signIntoAzureForBrowse(ConnectionInputMode.FabricBrowse);
+                    void context.browseActions.signIn(ConnectionInputMode.FabricBrowse);
                 }}
             />
             {loadingAzureAccountsStatus === ApiStatus.Loaded && hasAccounts && (
                 <>
                     <SqlExplorer
+                        mode={ConnectionInputMode.FabricBrowse}
                         strings={{
                             title: Loc.connectionDialog.fabricDatabases,
                             collectionListLabel: Loc.connectionDialog.fabricWorkspaces,
@@ -140,16 +126,10 @@ export const FabricBrowsePage = () => {
                             expandCollectionListLabel:
                                 Loc.connectionDialog.expandFabricWorkspaceExplorer,
                         }}
-                        onSignIntoMicrosoftAccount={handleSignIntoMicrosoftAccount}
-                        onSelectAccountId={handleSelectAccountId}
-                        onSelectTenantId={handleSelectTenantId}
-                        onSelectCollection={handleSelectWorkspace}
-                        onSelectDatabase={handleDatabaseSelected}
-                        favoritedIds={favoritedFabricWorkspaceIds}
-                        onToggleFavorite={(id) =>
-                            context.toggleFavoriteCollection(id, ConnectionInputMode.FabricBrowse)
+                        onSelectCollection={() =>
+                            context.setConnectionProperties({ server: "", database: "" })
                         }
-                        onSignIntoTenant={() => context.signIntoTenantForBrowse()}
+                        onSelectDatabase={handleDatabaseSelected}
                     />
 
                     {formState.server && (
@@ -176,7 +156,7 @@ export const FabricBrowsePage = () => {
                                         return (
                                             <FormField<
                                                 IConnectionDialogProfile,
-                                                ConnectionDialogWebviewState,
+                                                ConnectionDialogFormState,
                                                 ConnectionDialogFormItemSpec,
                                                 ConnectionDialogContextProps
                                             >

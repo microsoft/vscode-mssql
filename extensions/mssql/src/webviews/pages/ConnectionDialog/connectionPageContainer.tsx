@@ -9,7 +9,7 @@ import {
     AddFirewallRuleDialogProps,
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     ConnectionInputMode,
     ConnectionStringDialogProps,
     IConnectionDialogProfile,
@@ -20,7 +20,15 @@ import {
     CREATE_NEW_GROUP_ID,
     CreateConnectionGroupDialogProps,
 } from "../../../sharedInterfaces/connectionGroup";
-import { Field, Link, makeStyles, Radio, RadioGroup } from "@fluentui/react-components";
+import {
+    Field,
+    Link,
+    makeStyles,
+    Radio,
+    RadioGroup,
+    Skeleton,
+    SkeletonItem,
+} from "@fluentui/react-components";
 import { Form20Regular } from "@fluentui/react-icons";
 import { FormField, useFormStyles } from "../../common/forms/form.component";
 import { ReactNode, useContext } from "react";
@@ -64,7 +72,28 @@ const useStyles = makeStyles({
         boxSizing: "border-box",
         padding: "0 16px",
     },
+    skeletonRow: {
+        display: "grid",
+        gridTemplateColumns: "33% 1fr",
+        gap: "12px",
+        alignItems: "center",
+        marginBottom: "16px",
+    },
 });
+
+const SKELETON_ROWS = 7;
+
+/** Placeholder rows shown until the dialog's initial data arrives. */
+const FormSkeleton = ({ rowClassName }: { rowClassName: string }) => (
+    <Skeleton aria-label={locConstants.connectionDialog.loadingConnectionForm}>
+        {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <div key={i} className={rowClassName}>
+                <SkeletonItem size={16} />
+                <SkeletonItem size={24} />
+            </div>
+        ))}
+    </Skeleton>
+);
 
 export const ConnectionInfoFormContainer = () => {
     const context = useContext(ConnectionDialogContext)!;
@@ -73,8 +102,17 @@ export const ConnectionInfoFormContainer = () => {
     const formState = useConnectionDialogSelector((s) => s.formState);
     const formComponents = useConnectionDialogSelector((s) => s.formComponents);
     const selectedInputMode = useConnectionDialogSelector((s) => s.selectedInputMode);
+    const isInitialized = useConnectionDialogSelector((s) => s.isInitialized);
     const formStyles = useFormStyles();
     const styles = useStyles();
+
+    if (!isInitialized) {
+        return (
+            <div className={styles.formContent}>
+                <FormSkeleton rowClassName={styles.skeletonRow} />
+            </div>
+        );
+    }
 
     const changePasswordDialogState =
         dialog?.type === "changePassword" ? (dialog as ChangePasswordDialogProps).props : undefined;
@@ -133,7 +171,7 @@ export const ConnectionInfoFormContainer = () => {
 
                 <FormField<
                     IConnectionDialogProfile,
-                    ConnectionDialogWebviewState,
+                    ConnectionDialogFormState,
                     ConnectionDialogFormItemSpec,
                     ConnectionDialogContextProps
                 >
@@ -146,7 +184,7 @@ export const ConnectionInfoFormContainer = () => {
 
                 <FormField<
                     IConnectionDialogProfile,
-                    ConnectionDialogWebviewState,
+                    ConnectionDialogFormState,
                     ConnectionDialogFormItemSpec,
                     ConnectionDialogContextProps
                 >

@@ -3,48 +3,38 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { Label } from "@fluentui/react-components";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
+import { useBrowseSelector } from "../../connectionDialogSelector";
+import { ConnectionDialogContext } from "../../connectionDialogStateProvider";
 import SqlExplorerHeader from "./sqlExplorerHeader.component";
 import { SqlCollectionContentsList } from "./sqlCollectionContentsList.component";
 import { SqlCollectionList } from "./sqlCollectionList.component";
 import { SqlDbInfo, SqlCollectionInfo } from "../../../../../sharedInterfaces/fabric";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
+import { BrowseMode } from "../../../../../sharedInterfaces/connectionDialog";
 import { locConstants as Loc } from "../../../../common/locConstants";
 
 export const SqlExplorer = ({
-    onSignIntoMicrosoftAccount,
-    onSelectAccountId,
-    onSelectTenantId,
+    mode,
     onSelectCollection,
     onSelectDatabase,
-    collections: collectionsProp,
-    collectionsLoadStatus,
     strings,
     showTypeFilter,
     showResourceGroupColumn,
     expandableServers,
-    favoritedIds,
-    onToggleFavorite,
-    onSignIntoTenant,
 }: SqlExplorerProps) => {
-    const fabricWorkspaces = useConnectionDialogSelector((s) => s.fabricWorkspaces);
-    const fabricWorkspacesLoadStatus = useConnectionDialogSelector(
-        (s) => s.fabricWorkspacesLoadStatus,
-    );
-    const loadingAzureTenantsStatus = useConnectionDialogSelector(
-        (s) => s.loadingAzureTenantsStatus,
-    );
-    const notSignedInTenant = useConnectionDialogSelector((s) => s.notSignedInTenant);
-
-    // Use prop override if provided, otherwise fall back to store
-    const collections = collectionsProp ?? fabricWorkspaces;
+    const browseActions = useContext(ConnectionDialogContext)!.browseActions;
+    const collections = useBrowseSelector((s) => s.modes[mode].collections);
+    const collectionsLoadStatus = useBrowseSelector((s) => s.modes[mode].collectionsStatus);
+    const favoritedIds = useBrowseSelector((s) => s.modes[mode].favoriteIds);
+    const tenantsStatus = useBrowseSelector((s) => s.tenantsStatus);
+    const notSignedInTenant = useBrowseSelector((s) => s.notSignedInTenant);
 
     // When tenants are still loading, show a loading state in both panels
     // so the user doesn't see stale data from the previous account selection.
-    const tenantsLoading = loadingAzureTenantsStatus === ApiStatus.Loading;
+    const tenantsLoading = tenantsStatus === ApiStatus.Loading;
 
     const notSignedInErrorMessage = notSignedInTenant
         ? Loc.connectionDialog.notSignedIntoTenant(notSignedInTenant.name)
@@ -54,7 +44,7 @@ export const SqlExplorer = ({
         ? { status: ApiStatus.Loading }
         : notSignedInTenant
           ? { status: ApiStatus.Error }
-          : (collectionsLoadStatus ?? fabricWorkspacesLoadStatus);
+          : collectionsLoadStatus;
     const effectiveLoadingMessage = tenantsLoading
         ? Loc.azure.loadingTenants
         : strings?.loadingCollectionsMessage;
@@ -99,21 +89,10 @@ export const SqlExplorer = ({
         return collections.find((w) => w.id === selectedCollectionId);
     }, [collections, selectedCollectionId]);
 
-    function handleSignIntoMicrosoftAccount() {
-        onSignIntoMicrosoftAccount();
-    }
-
-    function handleSelectAccountId(accountId: string) {
-        onSelectAccountId(accountId);
-    }
-
-    function handleSelectTenantId(tenantId: string) {
-        onSelectTenantId(tenantId);
-    }
-
     function handleCollectionSelected(collection: SqlCollectionInfo) {
         setSelectedCollectionId(collection.id);
-        onSelectCollection(collection);
+        browseActions.selectCollection(mode, collection.id);
+        onSelectCollection?.(collection);
     }
 
     function handleDatabaseSelected(database: SqlDbInfo) {
@@ -130,9 +109,9 @@ export const SqlExplorer = ({
             )}
             <SqlExplorerHeader
                 searchValue={searchFilter}
-                onSignIntoMicrosoftAccount={handleSignIntoMicrosoftAccount}
-                onSelectAccountId={handleSelectAccountId}
-                onSelectTenantId={handleSelectTenantId}
+                onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
+                onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
+                onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
                 onSearchValueChanged={handleSearchValueChanged}
             />
             <div className={sqlStyles.workspaceExplorer}>
@@ -151,7 +130,7 @@ export const SqlExplorer = ({
                         notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
                     }
                     favoritedIds={favoritedIds}
-                    onToggleFavorite={onToggleFavorite}
+                    onToggleFavorite={(id) => void browseActions.toggleFavorite(mode, id)}
                     width={sidebarWidth}
                     collapseLabel={strings?.collapseCollectionListLabel}
                     expandLabel={strings?.expandCollectionListLabel}
@@ -175,7 +154,11 @@ export const SqlExplorer = ({
                     showTypeFilter={showTypeFilter}
                     showResourceGroupColumn={showResourceGroupColumn}
                     expandableServers={expandableServers}
-                    onSignIntoTenant={notSignedInTenant ? onSignIntoTenant : undefined}
+                    onSignIntoTenant={
+                        notSignedInTenant
+                            ? () => void browseActions.signIntoSelectedTenant(mode)
+                            : undefined
+                    }
                 />
             </div>
         </div>
@@ -210,12 +193,8 @@ export interface SqlExplorerStrings {
 }
 
 export interface SqlExplorerProps {
-    /** Override collections (instead of reading from store) */
-    collections?: SqlCollectionInfo[];
-    /** Override collection list load status (instead of reading from store) */
-    collectionsLoadStatus?: Status;
-    /** IDs of favorited collections (sorted to top with filled star) */
-    favoritedIds?: string[];
+    /** The browse mode whose collections to show */
+    mode: BrowseMode;
     /** Whether to show the type filter menu button (default: true) */
     showTypeFilter?: boolean;
     /** Whether to show the Resource Group column (default: false) */
@@ -227,15 +206,8 @@ export interface SqlExplorerProps {
      * (default: false)
      */
     expandableServers?: boolean;
-    onSignIntoMicrosoftAccount: () => void;
-    onSelectAccountId: (accountId: string) => void;
-    onSelectTenantId: (tenantId: string) => void;
-    onSelectCollection: (collection: SqlCollectionInfo) => void;
+    onSelectCollection?: (collection: SqlCollectionInfo) => void;
     onSelectDatabase: (database: SqlDbInfo) => void;
-    /** Called when the user clicks the star for a collection */
-    onToggleFavorite?: (collectionId: string) => void;
-    /** Called when the user clicks "Sign in" from the not-signed-in error state */
-    onSignIntoTenant?: () => void;
     /** UI strings bundle */
     strings: SqlExplorerStrings;
 }

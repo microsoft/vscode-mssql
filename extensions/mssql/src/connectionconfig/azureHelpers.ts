@@ -17,11 +17,7 @@ import { getCloudProviderSettings } from "../azure/providerSettings";
 import { IAccount, ITenant } from "../models/contracts/azure";
 import { FormItemOptions } from "../sharedInterfaces/form";
 import { AzureAccountService } from "../services/azureAccountService";
-import {
-    AuthenticationType,
-    AzureSqlServerInfo,
-    ConnectionDialogWebviewState,
-} from "../sharedInterfaces/connectionDialog";
+import { AuthenticationType, AzureSqlServerInfo } from "../sharedInterfaces/connectionDialog";
 import { TelemetryActions, TelemetryViews } from "../sharedInterfaces/telemetry";
 import { sendErrorEvent } from "extension-toolkit/vscode";
 import { getErrorMessage, listAllIterator } from "../utils/utils";
@@ -1197,15 +1193,12 @@ export const VsCodeAzureAuth = {
 /**
  *  * @returns true if the user selected subscriptions, false if they canceled the selection quickpick
  */
-export async function promptForAzureSubscriptionFilter(
-    state: ConnectionDialogWebviewState,
-    logger: ILogger,
-): Promise<boolean> {
+export async function promptForAzureSubscriptionFilter(logger: ILogger): Promise<boolean> {
     try {
         const result = await VsCodeAzureHelper.signIn();
 
         if (!result?.auth) {
-            state.formMessage = { message: LocalizedConstants.azureSignInFailed };
+            void vscode.window.showErrorMessage(LocalizedConstants.azureSignInFailed);
             return false;
         }
 
@@ -1230,8 +1223,10 @@ export async function promptForAzureSubscriptionFilter(
 
         return true;
     } catch (error) {
-        state.formMessage = { message: LocalizedConstants.errorLoadingAzureSubscriptions };
-        logger.error(state.formMessage.message + "\n" + getErrorMessage(error));
+        void vscode.window.showErrorMessage(LocalizedConstants.errorLoadingAzureSubscriptions);
+        logger.error(
+            `${LocalizedConstants.errorLoadingAzureSubscriptions}: ${getErrorMessage(error)}`,
+        );
         return false;
     }
 }

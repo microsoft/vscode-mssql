@@ -1389,6 +1389,26 @@ export class LocConstants {
 
     public get connectionDialog() {
         return {
+            serverIsRequired: l10n.t("Server is required"),
+            usernameIsRequired: l10n.t("User name is required"),
+            microsoftAccountIsRequired: l10n.t("Microsoft Account is required"),
+            tenantIdIsRequired: l10n.t("Tenant ID is required"),
+            invalidPort: l10n.t("Port must be a number between 1 and 65535"),
+            applicationClientId: l10n.t("Application (Client) ID"),
+            applicationClientIdTooltip: l10n.t(
+                "The Application (Client) ID of your Microsoft Entra app registration.",
+            ),
+            clientSecret: l10n.t("Client Secret"),
+            clientSecretTooltip: l10n.t(
+                "The client secret for your Microsoft Entra app registration.",
+            ),
+            applicationClientIdIsRequired: l10n.t("Application (Client) ID is required."),
+            clientSecretIsRequired: l10n.t("Client secret is required."),
+            saveSecret: l10n.t("Save Secret"),
+            signIn: l10n.t("Sign in"),
+            loadingConnectionForm: l10n.t("Loading the connection form"),
+            searchConnections: l10n.t("Search connections"),
+            noMatchingConnections: l10n.t("No connections match your search."),
             searchFabricWorkspaces: l10n.t("Search workspaces..."),
             loadingFabricAccounts: l10n.t("Loading Fabric Accounts"),
             fabricAccount: l10n.t("Fabric Account"),

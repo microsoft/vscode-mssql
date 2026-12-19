@@ -19,7 +19,7 @@ import { ApiStatus } from "../../../../../sharedInterfaces/webview";
 import { locConstants as Loc } from "../../../../common/locConstants";
 import { addNewMicrosoftAccount } from "../../../../common/constants";
 import { KeyCode } from "../../../../common/keys";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
+import { useBrowseSelector } from "../../connectionDialogSelector";
 
 const SqlExplorerHeader = ({
     onSignIntoMicrosoftAccount,
@@ -31,11 +31,11 @@ const SqlExplorerHeader = ({
 }: SqlExplorerHeaderProps) => {
     const styles = useStyles();
 
-    const azureAccounts = useConnectionDialogSelector((s) => s.azureAccounts);
-    const azureTenants = useConnectionDialogSelector((s) => s.azureTenants);
-    const selectedAccountId = useConnectionDialogSelector((s) => s.selectedAccountId);
-    const selectedTenantId = useConnectionDialogSelector((s) => s.selectedTenantId);
-    const azureTenantsLoadStatus = useConnectionDialogSelector((s) => s.loadingAzureTenantsStatus);
+    const azureAccounts = useBrowseSelector((s) => s.accounts);
+    const azureTenants = useBrowseSelector((s) => s.tenants);
+    const selectedAccountId = useBrowseSelector((s) => s.selectedAccountId);
+    const selectedTenantId = useBrowseSelector((s) => s.selectedTenantId);
+    const azureTenantsLoadStatus = useBrowseSelector((s) => s.tenantsStatus);
 
     const [selectedAccountName, setSelectedAccountName] = useState<string>("");
     const [selectedTenantName, setSelectedTenantName] = useState<string>("");

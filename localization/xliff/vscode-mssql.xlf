@@ -7449,6 +7449,9 @@
     <trans-unit id="++CODE++136a37d2ee433b1eb4302a84ebee86659922e34ca61c2383bc863191b5aeeafa">
       <source xml:lang="en">Loading text view...</source>
     </trans-unit>
+    <trans-unit id="++CODE++29c8ee1577c0cbb38ba4b8a33333d55b7b36809c808ead5b3159dcf45745f520">
+      <source xml:lang="en">Loading the connection form</source>
+    </trans-unit>
     <trans-unit id="++CODE++58878f300e53ea741b29ea101504537639f39f997791a5950d225f8353fad887">
       <source xml:lang="en">Loading workspaces</source>
     </trans-unit>
@@ -8441,6 +8444,9 @@
     </trans-unit>
     <trans-unit id="++CODE++d18636c17dc92fc54f5bdfe772accc735102320ced199e661929abf23131693d">
       <source xml:lang="en">No connections found</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e0476d2a6a7d2ce65cd0198301e0e0932d368b7dd42e648a1faa67311b0e7a1a">
+      <source xml:lang="en">No connections match your search.</source>
     </trans-unit>
     <trans-unit id="++CODE++9fc475057175144b8fcda9ed4418c5a9aaba01234c96fc1798278f52a9235eff">
       <source xml:lang="en">No connections were found in the file.</source>
@@ -11478,6 +11484,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4f5103123c8a9080ba6c1595ab5f058a1aa4715fe8c1aa2b956b6512f28cc365">
       <source xml:lang="en">Search connection groups</source>
+    </trans-unit>
+    <trans-unit id="++CODE++b8826956a24d2179754b43ab719fc7c67e86cf2b7b46fa24a6918f468b3e5ac2">
+      <source xml:lang="en">Search connections</source>
     </trans-unit>
     <trans-unit id="++CODE++1cf83a1fe892674a1b2059008782602852d4c3b4221b53634aca36f143cf56e3">
       <source xml:lang="en">Search databases</source>

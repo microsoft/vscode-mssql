@@ -8,12 +8,9 @@ import * as sinon from "sinon";
 import sinonChai from "sinon-chai";
 import * as chai from "chai";
 import { expect } from "chai";
+import * as jsonRpc from "vscode-jsonrpc/node";
 
-import {
-    CLEAR_TOKEN_CACHE,
-    ConnectionDialogWebviewController,
-    OPEN_KERBEROS_HELP,
-} from "../../src/connectionconfig/connectionDialogWebviewController";
+import { ConnectionDialogWebviewController } from "../../src/connectionconfig/connectionDialogWebviewController";
 import {
     Common as CommonLoc,
     ConnectionDialog as Loc,
@@ -22,11 +19,37 @@ import {
 import MainController from "../../src/controllers/mainController";
 import { ObjectExplorerProvider } from "../../src/objectExplorer/objectExplorerProvider";
 import {
-    AddFirewallRuleDialogProps,
+    AddFirewallRuleRequest,
     AuthenticationType,
+    BrowseCollectionsResult,
+    ConnectionDialogInitialData,
+    ConnectionDialogMessageButtons,
     ConnectionInputMode,
-    ConnectionStringDialogProps,
+    ConnectionLists,
+    ConnectionSubmitAction,
+    DatabaseListResult,
+    DeleteSavedConnectionRequest,
+    GetBrowseCollectionsRequest,
+    GetBrowseTenantsRequest,
+    GetConnectionDialogInitialDataRequest,
+    GetConnectionListsRequest,
+    GetDatabaseListRequest,
     IConnectionDialogProfile,
+    LoadConnectionRequest,
+    LoadedConnection,
+    MessageButtonClickedNotification,
+    ParseConnectionStringRequest,
+    ParseConnectionStringResult,
+    RemoveRecentConnectionRequest,
+    SignIntoBrowseTenantRequest,
+    SignIntoEntraAccountRequest,
+    SubmitConnectionParams,
+    SubmitConnectionRequest,
+    SubmitConnectionResult,
+    ToggleBrowseFavoriteRequest,
+    BrowseTenantsResult,
+    EntraSignInResult,
+    BrowseTenantSignInResult,
 } from "../../src/sharedInterfaces/connectionDialog";
 import { ApiStatus } from "../../src/sharedInterfaces/webview";
 import ConnectionManager, {
@@ -54,16 +77,10 @@ import {
     stubTelemetry,
     stubUseMsalEntraMfaAuthConfig,
     stubUserSurvey,
+    stubWebviewConnectionRpc,
+    stubWebviewPanel,
 } from "./utils";
-import {
-    stubVscodeAzureSignIn,
-    mockAccounts,
-    stubVscodeAzureHelperGetAccounts,
-    stubVscodeAzureTenantsForAccount,
-    mockServerName,
-    mockUserName,
-    mockTenants,
-} from "./azureHelperStubs";
+import { mockAccounts, mockServerName, mockUserName, mockTenants } from "./azureHelperStubs";
 import * as AzureHelpers from "../../src/connectionconfig/azureHelpers";
 import { CreateSessionResponse } from "../../src/models/contracts/objectExplorer/createSessionRequest";
 import { TreeNodeInfo } from "../../src/objectExplorer/nodes/treeNodeInfo";
@@ -73,17 +90,17 @@ import { MsalAzureController } from "../../src/azure/msal/msalAzureController";
 import { errorPasswordExpired, Links } from "../../src/constants/constants";
 import { FirewallRuleSpec } from "../../src/sharedInterfaces/firewallRule";
 import { FirewallService } from "../../src/firewall/firewallService";
-import { AddFirewallRuleState } from "../../src/sharedInterfaces/addFirewallRule";
-import { deepClone } from "../../src/models/utils";
 
 chai.use(sinonChai);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Handler = (params?: any) => Promise<any>;
 
 suite("ConnectionDialogWebviewController Tests", () => {
     let sandbox: sinon.SinonSandbox;
 
     let controller: ConnectionDialogWebviewController;
     let mockContext: vscode.ExtensionContext;
-    let messageBoxes: ReturnType<typeof stubMessageBoxes>;
     let mainController: MainController;
     let connectionManager: sinon.SinonStubbedInstance<ConnectionManager>;
     let connectionStore: sinon.SinonStubbedInstance<ConnectionStore>;
@@ -92,7 +109,9 @@ suite("ConnectionDialogWebviewController Tests", () => {
     let mockObjectExplorerProvider: sinon.SinonStubbedInstance<ObjectExplorerProvider>;
     let azureAccountService: sinon.SinonStubbedInstance<AzureAccountService>;
     let serviceClientMock: sinon.SinonStubbedInstance<SqlToolsServerClient>;
-    let loadVscodeEntraDataAsyncStub: sinon.SinonStub;
+    let requestHandlers: Map<string, Handler>;
+    let notificationHandlers: Map<string, Handler>;
+    let panel: vscode.WebviewPanel;
 
     const testMruConnection = {
         profileSource: CredentialsQuickPickItemType.Mru,
@@ -107,9 +126,41 @@ suite("ConnectionDialogWebviewController Tests", () => {
         groupId: ConnectionConfig.ROOT_GROUP_ID,
     } as IConnectionProfileWithSource;
 
+    /** Calls the request handler that the controller registered for this request type. */
+    function request<P, R>(type: jsonRpc.RequestType<P, R, void>, params?: P): Promise<R> {
+        const handler = requestHandlers.get(type.method);
+        expect(handler, `no handler registered for ${type.method}`).to.not.be.undefined;
+        return handler!(params) as Promise<R>;
+    }
+
+    async function createController(
+        connectionToEdit?: IConnectionDialogProfile,
+        initialConnectionGroup?: IConnectionGroup,
+        openAsNewDraft?: boolean,
+    ): Promise<ConnectionDialogWebviewController> {
+        const rpc = stubWebviewConnectionRpc(sandbox);
+        requestHandlers = rpc.requestHandlers as unknown as Map<string, Handler>;
+        notificationHandlers = rpc.notificationHandlers as unknown as Map<string, Handler>;
+        (jsonRpc.createMessageConnection as sinon.SinonStub).returns(rpc.connection);
+
+        controller = new ConnectionDialogWebviewController(
+            mockContext,
+            mainController,
+            mockObjectExplorerProvider,
+            connectionToEdit,
+            initialConnectionGroup,
+            openAsNewDraft,
+        );
+        observeWebviewReady(controller);
+        await controller.initialized;
+        return controller;
+    }
+
     setup(async () => {
         sandbox = sinon.createSandbox();
         initializeIconUtils();
+        stubTelemetry(sandbox);
+        stubUserSurvey(sandbox);
 
         const globalState = {
             get: sandbox.stub().callsFake((_key, defaultValue) => defaultValue),
@@ -121,7 +172,7 @@ suite("ConnectionDialogWebviewController Tests", () => {
             subscriptions: [],
             globalState,
         } as unknown as vscode.ExtensionContext;
-        messageBoxes = stubMessageBoxes(sandbox);
+        stubMessageBoxes(sandbox);
         mockObjectExplorerProvider = sandbox.createStubInstance(ObjectExplorerProvider);
 
         connectionManager = sandbox.createStubInstance(ConnectionManager);
@@ -136,21 +187,16 @@ suite("ConnectionDialogWebviewController Tests", () => {
         sandbox.stub(connectionManager, "connectionUI").get(() => connectionUi);
         sandbox.stub(connectionManager, "client").get(() => serviceClientMock);
 
-        connectionConfig.getGroupById.resolves({
+        connectionConfig.getGroupById.returns({
             id: ConnectionConfig.ROOT_GROUP_ID,
             name: ConnectionConfig.ROOT_GROUP_ID,
             configSource: vscode.ConfigurationTarget.Global,
         } as IConnectionGroup);
+        connectionUi.getConnectionGroupOptions.resolves([]);
 
         connectionStore.getMaxRecentConnectionsCount.returns(5);
         connectionStore.readAllConnections.resolves([testMruConnection, testSavedConnection]);
-        connectionStore.readAllConnectionGroups.resolves([
-            {
-                id: ConnectionConfig.ROOT_GROUP_ID,
-                name: ConnectionConfig.ROOT_GROUP_ID,
-                configSource: vscode.ConfigurationTarget.Global,
-            },
-        ]);
+        connectionStore.lookupPassword.resolves(undefined);
 
         azureAccountService.getAccounts.resolves([
             {
@@ -176,22 +222,11 @@ suite("ConnectionDialogWebviewController Tests", () => {
         mainController.azureAccountService = azureAccountService;
         await mainController["initializeObjectExplorer"](mockObjectExplorerProvider);
 
-        // Neutralize the constructor's fire-and-forget background VS Code Entra data load so it
-        // does not call updateState after the controller is disposed.
-        // Tests that use the real method restore this stub first.
-        loadVscodeEntraDataAsyncStub = sandbox
-            .stub(ConnectionDialogWebviewController.prototype, "loadVscodeEntraDataAsync")
-            .resolves();
+        panel = stubWebviewPanel(sandbox);
+        sandbox.stub(vscode.window, "createWebviewPanel").returns(panel);
+        sandbox.stub(jsonRpc, "createMessageConnection");
 
-        controller = new ConnectionDialogWebviewController(
-            mockContext,
-            mainController,
-            mockObjectExplorerProvider,
-            undefined /* connection to edit */,
-        );
-
-        observeWebviewReady(controller);
-        await controller.initialized;
+        await createController();
     });
 
     teardown(() => {
@@ -199,8 +234,16 @@ suite("ConnectionDialogWebviewController Tests", () => {
     });
 
     suite("Initialization", () => {
-        test("should initialize correctly for new connection", async () => {
-            const expectedInitialFormState = {
+        test("keeps no webview state", () => {
+            expect(controller.state).to.deep.equal({});
+        });
+
+        test("returns the form and a default profile for a new connection", async () => {
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.connection).to.deep.equal({
                 authenticationType: "SqlLogin",
                 connectTimeout: 30,
                 commandTimeout: 30,
@@ -212,46 +255,20 @@ suite("ConnectionDialogWebviewController Tests", () => {
                 password: "",
                 user: "",
                 groupId: ConnectionConfig.ROOT_GROUP_ID,
-            };
-
-            expect(controller.state.formState).to.deep.equal(
-                expectedInitialFormState,
-                "Initial form state is incorrect",
-            );
-
-            expect(controller.state.formMessage).to.deep.equal(
-                undefined,
-                "Should be no error in the initial state",
-            );
-
-            expect(controller.state.connectionStatus).to.equal(
-                ApiStatus.NotStarted,
-                "Connection status should be NotStarted",
-            );
-
-            expect(controller.state.azureAccounts).to.be.empty;
-
-            expect(controller.state.loadingAzureAccountsStatus).to.equal(
-                ApiStatus.NotStarted,
-                "Azure account load status should be NotStarted",
-            );
-
-            expect(controller.state.azureSubscriptionsLoadStatus.status).to.equal(
-                ApiStatus.NotStarted,
-                "Azure subscription load status should be NotStarted",
-            );
-
-            expect(controller.state.formComponents).to.contains.all.keys(["server", "user"]);
-
-            expect(controller.state.formComponents).to.contains.all.keys([
+            });
+            expect(data.formMessage).to.be.undefined;
+            expect(data.isEditingConnection).to.be.false;
+            expect(data.editingConnectionDisplayName).to.be.undefined;
+            expect(data.formComponents).to.contain.all.keys([
+                "server",
+                "user",
                 "profileName",
                 "savePassword",
                 "accountId",
                 "tenantId",
                 "connectionString",
             ]);
-
-            expect(controller.state.connectionComponents.mainOptions).to.deep.equal([
+            expect(data.connectionComponents.mainOptions).to.deep.equal([
                 "server",
                 "port",
                 "trustServerCertificate",
@@ -264,25 +281,126 @@ suite("ConnectionDialogWebviewController Tests", () => {
                 "database",
                 "encrypt",
             ]);
+        });
 
-            expect(controller.state.selectedInputMode).to.equal(ConnectionInputMode.Parameters);
-            expect(controller.state.isEditingConnection).to.be.false;
-            expect(controller.state.editingConnectionDisplayName).to.be.undefined;
-            expect(controller.state.savedConnections).to.have.lengthOf(1);
-            expect(controller.state.savedConnections[0]).to.deep.include(testSavedConnection);
+        test("form specs carry no functions, so they survive serialization", async () => {
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
 
-            expect(controller.state.recentConnections).to.have.lengthOf(1);
-            expect(controller.state.recentConnections).to.deep.include(testMruConnection);
-            expect(connectionStore.readAllConnections).to.have.been.calledWith(true, 5);
-            expect(
-                controller.state.readyToConnect,
-                "Incomplete connection dialog should not be ready to connect",
-            ).to.be.false;
+            const functionPaths: string[] = [];
+            const visit = (value: unknown, path: string) => {
+                if (typeof value === "function") {
+                    functionPaths.push(path);
+                } else if (value && typeof value === "object") {
+                    for (const [key, child] of Object.entries(value)) {
+                        visit(child, `${path}.${key}`);
+                    }
+                }
+            };
+            visit(data.formComponents, "formComponents");
+
+            expect(functionPaths).to.be.empty;
+        });
+
+        test("loads the connection to edit", async () => {
+            const editedConnection = {
+                profileName: "Test Server to Edit",
+                server: "SavedServer,1500",
+                database: "SavedDatabase",
+                authenticationType: AuthenticationType.SqlLogin,
+                user: "testUser",
+                password: "testPassword",
+                groupId: "test-group-id",
+            } as IConnectionDialogProfile;
+
+            await createController(editedConnection);
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.connection.server).to.equal("SavedServer");
+            expect(data.connection.port).to.equal(1500);
+            expect(data.connection.groupId).to.equal("test-group-id");
+            expect(data.isEditingConnection).to.be.true;
+            expect(data.editingConnectionDisplayName).to.not.be.undefined;
+            expect(controller["_connectionBeingEdited"]).to.deep.include({
+                profileName: "Test Server to Edit",
+                server: "SavedServer",
+                password: "testPassword",
+            });
+        });
+
+        test("prefills an initial draft without editing the saved connection", async () => {
+            await createController(
+                {
+                    id: "existing-id",
+                    profileName: "Existing",
+                    server: "server",
+                    groupId: "some-group",
+                } as IConnectionDialogProfile,
+                undefined,
+                true /* openAsNewDraft */,
+            );
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.isEditingConnection).to.be.false;
+            expect(data.connection.id).to.be.undefined;
+            expect(data.connection.profileName).to.equal("Existing");
+            expect(data.connection.groupId).to.equal(ConnectionConfig.ROOT_GROUP_ID);
+            expect(controller["_connectionBeingEdited"]).to.be.undefined;
+        });
+
+        test("uses the initial connection group when one is given", async () => {
+            await createController(undefined, {
+                id: "group-1",
+                name: "Group 1",
+            } as IConnectionGroup);
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.connection.groupId).to.equal("group-1");
+        });
+
+        test("normalizes a compatible Entra account ID", async () => {
+            stubUseMsalEntraMfaAuthConfig(sandbox, true);
+            await createController({
+                server: "server",
+                authenticationType: AuthenticationType.AzureMFA,
+                accountId: "testuserid.some-tenant",
+            } as IConnectionDialogProfile);
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.connection.accountId).to.equal("TestUserId");
+            expect(data.formMessage).to.be.undefined;
+        });
+
+        test("offers sign-in when the Entra account is not found", async () => {
+            stubUseMsalEntraMfaAuthConfig(sandbox, true);
+            await createController({
+                server: "server",
+                authenticationType: AuthenticationType.AzureMFA,
+                accountId: "missing-account",
+                tenantId: "tenant",
+            } as IConnectionDialogProfile);
+            const data = await request<void, ConnectionDialogInitialData>(
+                GetConnectionDialogInitialDataRequest.type,
+            );
+
+            expect(data.connection.accountId).to.be.undefined;
+            expect(data.connection.tenantId).to.be.undefined;
+            expect(data.formMessage?.buttons).to.deep.equal([
+                { id: ConnectionDialogMessageButtons.signInToAzure, label: Loc.signIn },
+            ]);
         });
 
         suite("Configuration location", () => {
-            test("new connection inherits its workspace parent location", async () => {
-                connectionConfig.getGroupById.resetBehavior();
+            test("new connection inherits its workspace parent location", () => {
                 connectionConfig.getGroupById.returns({
                     id: "workspace-parent",
                     name: "Workspace Parent",
@@ -290,7 +408,7 @@ suite("ConnectionDialogWebviewController Tests", () => {
                     configSource: vscode.ConfigurationTarget.Workspace,
                 });
 
-                const preparedConnection = await controller["prepareConnectionForSave"]({
+                const preparedConnection = controller["prepareConnectionForSave"]({
                     server: "test-server",
                     authenticationType: AuthenticationType.Integrated,
                     groupId: "workspace-parent",
@@ -303,9 +421,8 @@ suite("ConnectionDialogWebviewController Tests", () => {
                     .be.undefined;
             });
 
-            test("new connection inherits its workspace folder parent location", async () => {
+            test("new connection inherits its workspace folder parent location", () => {
                 const workspaceFolderUri = vscode.Uri.file("/workspace/folder").toString();
-                connectionConfig.getGroupById.resetBehavior();
                 connectionConfig.getGroupById.returns({
                     id: "folder-parent",
                     name: "Folder Parent",
@@ -314,7 +431,7 @@ suite("ConnectionDialogWebviewController Tests", () => {
                     workspaceFolderUri,
                 });
 
-                const preparedConnection = await controller["prepareConnectionForSave"]({
+                const preparedConnection = controller["prepareConnectionForSave"]({
                     server: "test-server",
                     authenticationType: AuthenticationType.Integrated,
                     groupId: "folder-parent",
@@ -328,1588 +445,480 @@ suite("ConnectionDialogWebviewController Tests", () => {
                 ).to.equal(workspaceFolderUri);
             });
         });
+    });
 
-        test("should hide the recent profile name when the saved profile database differs", async () => {
-            const sharedSavedConnection = {
-                id: "shared-profile-id",
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Profile,
-                server: "SharedServer",
-                database: "SavedDatabase",
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionProfileWithSource;
-            const sharedRecentConnection = {
-                id: "shared-profile-id",
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Mru,
-                server: "SharedServer",
-                database: "RecentDatabase",
-            } as IConnectionProfileWithSource;
+    suite("Connection lists", () => {
+        test("returns saved and recent connections using the configured MRU limit", async () => {
+            const lists = await request<void, ConnectionLists>(GetConnectionListsRequest.type);
 
+            expect(connectionStore.readAllConnections).to.have.been.calledWith(true, 5);
+            expect(lists.savedConnections).to.have.lengthOf(1);
+            expect(lists.savedConnections[0]).to.deep.include(testSavedConnection);
+            expect(lists.recentConnections).to.have.lengthOf(1);
+            expect(lists.recentConnections[0]).to.deep.include(testMruConnection);
+        });
+
+        test("hides the recent profile name when the saved profile database differs", async () => {
             connectionStore.readAllConnections.resolves([
-                sharedRecentConnection,
-                sharedSavedConnection,
+                {
+                    id: "shared-profile-id",
+                    profileName: "Shared Profile",
+                    profileSource: CredentialsQuickPickItemType.Mru,
+                    server: "SharedServer",
+                    database: "RecentDatabase",
+                } as IConnectionProfileWithSource,
+                {
+                    id: "shared-profile-id",
+                    profileName: "Shared Profile",
+                    profileSource: CredentialsQuickPickItemType.Profile,
+                    server: "SharedServer",
+                    database: "SavedDatabase",
+                } as IConnectionProfileWithSource,
             ]);
 
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                undefined,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
+            const lists = await request<void, ConnectionLists>(GetConnectionListsRequest.type);
 
-            expect(controller.state.recentConnections).to.have.lengthOf(1);
-            expect(controller.state.recentConnections[0].profileName).to.be.undefined;
-            expect(controller.state.savedConnections[0].profileName).to.equal("Shared Profile");
+            expect(lists.recentConnections[0].profileName).to.be.undefined;
+            expect(lists.savedConnections[0].profileName).to.equal("Shared Profile");
         });
 
-        test("should keep the recent profile name when one database is empty and the other is master", async () => {
-            const sharedSavedConnection = {
-                id: "shared-profile-id",
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Profile,
-                server: "SharedServer",
-                database: "master",
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionProfileWithSource;
-            const sharedRecentConnection = {
-                id: "shared-profile-id",
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Mru,
-                server: "SharedServer",
-                database: "",
-            } as IConnectionProfileWithSource;
-
+        test("keeps the recent profile name when one database is empty and the other is master", async () => {
             connectionStore.readAllConnections.resolves([
-                sharedRecentConnection,
-                sharedSavedConnection,
+                {
+                    id: "shared-profile-id",
+                    profileName: "Shared Profile",
+                    profileSource: CredentialsQuickPickItemType.Mru,
+                    server: "SharedServer",
+                    database: "",
+                } as IConnectionProfileWithSource,
+                {
+                    id: "shared-profile-id",
+                    profileName: "Shared Profile",
+                    profileSource: CredentialsQuickPickItemType.Profile,
+                    server: "SharedServer",
+                    database: "master",
+                } as IConnectionProfileWithSource,
             ]);
 
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                undefined,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
+            const lists = await request<void, ConnectionLists>(GetConnectionListsRequest.type);
 
-            expect(controller.state.recentConnections).to.have.lengthOf(1);
-            expect(controller.state.recentConnections[0].profileName).to.equal("Shared Profile");
+            expect(lists.recentConnections[0].profileName).to.equal("Shared Profile");
         });
 
-        test("should keep the recent profile name when ids are missing and only the profile name matches", async () => {
-            const sharedSavedConnection = {
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Profile,
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.AzureMFA,
-                accountId: "saved-account-id",
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionProfileWithSource;
-            const sharedRecentConnection = {
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Mru,
-                server: "RecentServer",
-                database: "RecentDatabase",
-                authenticationType: AuthenticationType.AzureMFA,
-                accountId: "recent-account-id",
-            } as IConnectionProfileWithSource;
+        test("removing a recent connection clears only the MRU entry", async () => {
+            let current: IConnectionProfileWithSource[] = [testSavedConnection, testMruConnection];
+            connectionStore.readAllConnections.callsFake(async () => current);
+            connectionStore.removeRecentlyUsed.callsFake(async () => {
+                current = [testSavedConnection];
+            });
 
-            connectionStore.readAllConnections.resolves([
-                sharedRecentConnection,
-                sharedSavedConnection,
-            ]);
+            const lists = await request(RemoveRecentConnectionRequest.type, testMruConnection);
 
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                undefined,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
-
-            expect(controller.state.recentConnections).to.have.lengthOf(1);
-            expect(controller.state.recentConnections[0].profileName).to.equal("Shared Profile");
+            expect(connectionStore.removeRecentlyUsed).to.have.been.calledWith(testMruConnection);
+            expect(lists.recentConnections).to.be.empty;
+            expect(lists.savedConnections).to.have.lengthOf(1);
         });
 
-        test("should hide the recent profile name when ids are missing and the core identity matches", async () => {
-            const sharedSavedConnection = {
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Profile,
-                server: "SharedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.AzureMFA,
-                accountId: "user@example.com",
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionProfileWithSource;
-            const sharedRecentConnection = {
-                profileName: "Shared Profile",
-                profileSource: CredentialsQuickPickItemType.Mru,
-                server: "SharedServer",
-                database: "RecentDatabase",
-                authenticationType: AuthenticationType.AzureMFA,
-                accountId: "user@example.com.tenant-id",
-            } as IConnectionProfileWithSource;
+        test("deleting a saved connection returns undefined when the user cancels", async () => {
+            sandbox.stub(vscode.window, "showQuickPick").resolves(CommonLoc.cancel as never);
 
-            connectionStore.readAllConnections.resolves([
-                sharedRecentConnection,
-                sharedSavedConnection,
-            ]);
+            const lists = await request(DeleteSavedConnectionRequest.type, testSavedConnection);
 
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                undefined,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
-
-            expect(controller.state.recentConnections).to.have.lengthOf(1);
-            expect(controller.state.recentConnections[0].profileName).to.be.undefined;
+            expect(lists).to.be.undefined;
+            expect(connectionStore.removeProfile).to.not.have.been.called;
         });
 
-        test("should initialize correctly when editing connection", async () => {
-            const editedConnection = {
-                profileName: "Test Server to Edit",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.Integrated,
-                groupId: "test-group-id",
-            } as IConnectionDialogProfile;
+        test("deleting a saved connection returns the new lists when confirmed", async () => {
+            sandbox.stub(vscode.window, "showQuickPick").resolves(CommonLoc.delete as never);
 
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                editedConnection,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
+            const lists = await request(DeleteSavedConnectionRequest.type, testSavedConnection);
 
-            expect(controller["_connectionBeingEdited"]).to.deep.equal(
-                { ...editedConnection, password: undefined },
-                "Form state should be the same as the connection being edited",
-            );
-
-            expect(
-                controller.state.readyToConnect,
-                "should be ready to connect when launched with a profile to edit",
-            ).to.be.true;
-            expect(controller.state.isEditingConnection).to.be.true;
-            expect(controller.state.editingConnectionDisplayName).to.not.be.undefined;
-        });
-
-        test("should initialize correctly when editing connection with password", async () => {
-            const editedConnection = {
-                profileName: "Test Server to Edit",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.SqlLogin,
-                user: "testUser",
-                password: "testPassword",
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionDialogProfile;
-
-            controller = new ConnectionDialogWebviewController(
-                mockContext,
-                mainController,
-                mockObjectExplorerProvider,
-                editedConnection,
-            );
-            observeWebviewReady(controller);
-            await controller.initialized;
-
-            expect(controller["_connectionBeingEdited"]).to.deep.equal(
-                editedConnection,
-                "Form state should be the same as the connection being edited",
-            );
-
-            expect(
-                controller.state.readyToConnect,
-                "should be ready to connect when launched with a profile to edit",
-            ).to.be.true;
-            expect(controller.state.isEditingConnection).to.be.true;
-            expect(controller.state.editingConnectionDisplayName).to.not.be.undefined;
-        });
-
-        test("should show optional user and hide password fields for ActiveDirectoryDefault", async () => {
-            controller.state.connectionProfile.authenticationType =
-                AuthenticationType.ActiveDirectoryDefault;
-
-            await controller.updateItemVisibility();
-
-            expect(controller.state.formComponents.user.hidden).to.not.be.true;
-            expect(controller.state.formComponents.password.hidden).to.be.true;
-            expect(controller.state.formComponents.savePassword.hidden).to.be.true;
-            expect(controller.state.formComponents.accountId.hidden).to.be.true;
-            expect(controller.state.formComponents.tenantId.hidden).to.be.true;
+            expect(connectionStore.removeProfile).to.have.been.calledOnce;
+            expect(lists).to.not.be.undefined;
         });
     });
 
-    suite("Reducers", () => {
-        test("refreshConnectionsList reloads connections using the configured MRU limit", async () => {
-            const refreshedMruConnection = {
-                ...testMruConnection,
-                server: "RefreshedMruServer",
-            };
-            const refreshedSavedConnection = {
-                ...testSavedConnection,
-                server: "RefreshedSavedServer",
-            };
+    suite("LoadConnection", () => {
+        const savedConnection = {
+            id: "saved-id",
+            profileName: "Saved",
+            server: "server",
+            authenticationType: AuthenticationType.Integrated,
+            groupId: "group",
+        } as IConnectionDialogProfile;
 
-            connectionStore.readAllConnections.resetHistory();
-            connectionStore.readAllConnections.resolves([
-                refreshedMruConnection,
-                refreshedSavedConnection,
-            ]);
+        test("edits a saved connection", async () => {
+            const loaded = await request<unknown, LoadedConnection>(LoadConnectionRequest.type, {
+                connection: savedConnection,
+                asNewDraft: false,
+            });
 
-            await controller["_reducerHandlers"].get("refreshConnectionsList")(
-                controller.state,
-                {},
-            );
-
-            expect(connectionStore.readAllConnections).to.have.been.calledWith(true, 5);
-            expect(controller.state.recentConnections).to.deep.include(refreshedMruConnection);
-            expect(controller.state.savedConnections).to.deep.include(refreshedSavedConnection);
+            expect(loaded.isEditingConnection).to.be.true;
+            expect(loaded.connection.id).to.equal("saved-id");
+            expect(controller["_connectionBeingEdited"]?.id).to.equal("saved-id");
         });
 
-        test("removeRecentConnection clears only the MRU entry and reloads with the configured limit", async () => {
-            const sharedSavedConnection = {
-                ...testSavedConnection,
-                id: "shared-profile-id",
-                server: "SharedServer",
-                database: "SharedDatabase",
-            };
-            const sharedRecentConnection = {
-                ...testMruConnection,
-                id: "shared-profile-id",
-                server: "SharedServer",
-                database: "SharedDatabase",
-            };
-            let currentConnections = [sharedSavedConnection, sharedRecentConnection];
-
-            connectionStore.readAllConnections.resetHistory();
-            connectionStore.readAllConnections.callsFake(async () => currentConnections);
-            connectionStore.removeRecentlyUsed.callsFake(async () => {
-                currentConnections = [sharedSavedConnection];
+        test("copies a connection into a new draft", async () => {
+            await request(LoadConnectionRequest.type, {
+                connection: savedConnection,
+                asNewDraft: false,
+            });
+            const loaded = await request<unknown, LoadedConnection>(LoadConnectionRequest.type, {
+                connection: savedConnection,
+                asNewDraft: true,
             });
 
-            await controller["_reducerHandlers"].get("removeRecentConnection")(controller.state, {
-                connection: sharedRecentConnection,
-            });
-
-            expect(connectionStore.removeRecentlyUsed).to.have.been.calledWith(
-                sharedRecentConnection,
-            );
-            expect(connectionStore.readAllConnections).to.have.been.calledWith(true, 5);
-            expect(controller.state.savedConnections).to.deep.include(sharedSavedConnection);
-            expect(controller.state.recentConnections).to.be.empty;
-        });
-
-        suite("setConnectionInputType", () => {
-            // Browse-mode reducers delegate to BrowseProvider instances; provider behavior is
-            // covered separately in browseProvider.test.ts. Here we stub the providers and
-            // assert that the controller wires the reducers to the correct provider methods.
-            let azureLoadCollections: sinon.SinonStub;
-            let azureAutoLoadContents: sinon.SinonStub;
-            let fabricLoadCollections: sinon.SinonStub;
-            let fabricAutoLoadContents: sinon.SinonStub;
-
-            setup(() => {
-                azureLoadCollections = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollections")
-                    .resolves();
-                azureAutoLoadContents = sandbox
-                    .stub(controller["_azureBrowseProvider"], "autoLoadContents")
-                    .resolves();
-                fabricLoadCollections = sandbox
-                    .stub(controller["_fabricBrowseProvider"], "loadCollections")
-                    .resolves();
-                fabricAutoLoadContents = sandbox
-                    .stub(controller["_fabricBrowseProvider"], "autoLoadContents")
-                    .resolves();
-            });
-
-            test("Should set connection input type correctly for Parameters", async () => {
-                expect(controller.state.selectedInputMode).to.equal(
-                    ConnectionInputMode.Parameters,
-                    "Default input mode should be Parameters",
-                );
-
-                await controller["_reducerHandlers"].get("setConnectionInputType")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.Parameters,
-                    },
-                );
-
-                expect(controller.state.selectedInputMode).to.equal(
-                    ConnectionInputMode.Parameters,
-                    "Should set connection input type to Parameters",
-                );
-                expect(azureLoadCollections.notCalled).to.be.true;
-                expect(fabricLoadCollections.notCalled).to.be.true;
-            });
-
-            test("delegates to the Azure provider when switching to AzureBrowse", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                await controller["_reducerHandlers"].get("setConnectionInputType")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.AzureBrowse,
-                    },
-                );
-
-                expect(controller.state.selectedInputMode).to.equal(
-                    ConnectionInputMode.AzureBrowse,
-                );
-                expect(azureLoadCollections.calledOnce).to.be.true;
-                expect(azureAutoLoadContents.calledOnce).to.be.true;
-                expect(fabricLoadCollections.notCalled).to.be.true;
-            });
-
-            test("delegates to the Fabric provider when switching to FabricBrowse", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                await controller["_reducerHandlers"].get("setConnectionInputType")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.FabricBrowse,
-                    },
-                );
-
-                expect(controller.state.selectedInputMode).to.equal(
-                    ConnectionInputMode.FabricBrowse,
-                );
-                expect(fabricLoadCollections.calledOnce).to.be.true;
-                expect(fabricAutoLoadContents.calledOnce).to.be.true;
-                expect(azureLoadCollections.notCalled).to.be.true;
-            });
-
-            test("skips the provider load when collections are already loaded", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                controller.state.azureSubscriptions = [
-                    {
-                        id: "sub-1",
-                        displayName: "Sub 1",
-                        tenantId: mockTenants[0].tenantId,
-                        databases: [],
-                        loadStatus: { status: ApiStatus.Loaded },
-                    },
-                ];
-                controller.state.azureSubscriptionsLoadStatus = { status: ApiStatus.Loaded };
-
-                await controller["_reducerHandlers"].get("setConnectionInputType")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.AzureBrowse,
-                    },
-                );
-
-                expect(azureLoadCollections.notCalled).to.be.true;
-                expect(azureAutoLoadContents.notCalled).to.be.true;
-            });
-
-            test("clears connection profile fields when switching into a browse mode", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                controller.state.connectionProfile.server = "old-server";
-                controller.state.connectionProfile.database = "old-db";
-
-                await controller["_reducerHandlers"].get("setConnectionInputType")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.FabricBrowse,
-                    },
-                );
-
-                expect(controller.state.connectionProfile.server).to.be.undefined;
-                expect(controller.state.connectionProfile.database).to.be.undefined;
-            });
-        });
-
-        suite("selectAzureAccount", () => {
-            test("clears both providers, invalidates caches, and reloads via the active provider", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                const azureClear = sandbox.spy(
-                    controller["_azureBrowseProvider"],
-                    "clearCollectionsState",
-                );
-                const fabricClear = sandbox.spy(
-                    controller["_fabricBrowseProvider"],
-                    "clearCollectionsState",
-                );
-                const azureInvalidate = sandbox.spy(
-                    controller["_azureBrowseProvider"],
-                    "invalidateCache",
-                );
-                const fabricInvalidate = sandbox.spy(
-                    controller["_fabricBrowseProvider"],
-                    "invalidateCache",
-                );
-                const azureLoad = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollections")
-                    .resolves();
-                sandbox.stub(controller["_azureBrowseProvider"], "autoLoadContents").resolves();
-
-                controller.state.selectedAccountId = "old-account-id";
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-
-                await controller["_reducerHandlers"].get("selectAzureAccount")(controller.state, {
-                    accountId: mockAccounts.signedInAccount.id,
-                });
-
-                expect(controller.state.selectedAccountId).to.equal(
-                    mockAccounts.signedInAccount.id,
-                );
-                expect(azureClear.calledOnce).to.be.true;
-                expect(fabricClear.calledOnce).to.be.true;
-                expect(azureInvalidate.calledOnce).to.be.true;
-                expect(fabricInvalidate.calledOnce).to.be.true;
-                expect(azureLoad.calledOnce).to.be.true;
-            });
-
-            test("is a no-op when the account is already selected and tenants are loaded", async () => {
-                const getAccountsStub = stubVscodeAzureHelperGetAccounts(sandbox);
-                stubVscodeAzureSignIn(sandbox);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                controller.state.selectedAccountId = mockAccounts.signedInAccount.id;
-                controller.state.azureTenants = [
-                    {
-                        id: mockTenants[0].tenantId,
-                        name: mockTenants[0].displayName,
-                        isSignedIn: true,
-                    },
-                ];
-
-                await controller["_reducerHandlers"].get("selectAzureAccount")(controller.state, {
-                    accountId: mockAccounts.signedInAccount.id,
-                });
-
-                expect(getAccountsStub.called).to.be.false;
-            });
-        });
-
-        suite("setSelectedTenantId", () => {
-            test("is a no-op when tenant unchanged", async () => {
-                const signInStub = stubVscodeAzureSignIn(sandbox);
-                const azureLoad = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollections")
-                    .resolves();
-
-                controller.state.selectedTenantId = mockTenants[0].tenantId;
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-
-                await controller["_reducerHandlers"].get("setSelectedTenantId")(controller.state, {
-                    tenantId: mockTenants[0].tenantId,
-                });
-
-                expect(signInStub.called).to.be.false;
-                expect(azureLoad.called).to.be.false;
-            });
-
-            test("delegates to the active provider when tenant changes", async () => {
-                const azureLoad = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollections")
-                    .resolves();
-                const azureAutoLoad = sandbox
-                    .stub(controller["_azureBrowseProvider"], "autoLoadContents")
-                    .resolves();
-                const fabricLoad = sandbox
-                    .stub(controller["_fabricBrowseProvider"], "loadCollections")
-                    .resolves();
-
-                controller.state.selectedAccountId = mockAccounts.signedInAccount.id;
-                controller.state.selectedTenantId = mockTenants[1].tenantId;
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-
-                await controller["_reducerHandlers"].get("setSelectedTenantId")(controller.state, {
-                    tenantId: mockTenants[0].tenantId,
-                });
-
-                expect(controller.state.selectedTenantId).to.equal(mockTenants[0].tenantId);
-                expect(
-                    azureLoad.calledOnceWith(
-                        controller.state,
-                        mockAccounts.signedInAccount.id,
-                        mockTenants[0].tenantId,
-                    ),
-                ).to.be.true;
-                expect(azureAutoLoad.calledOnce).to.be.true;
-                expect(fabricLoad.notCalled).to.be.true;
-            });
-
-            test("reloads all tenants after signing into a signed-out tenant", async () => {
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getAccountById")
-                    .resolves(mockAccounts.signedInAccount);
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getTenantsForAccount")
-                    .resolves(mockTenants.slice(0, 2));
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getHomeTenantIdForAccount")
-                    .returns(mockTenants[0].tenantId);
-
-                const provider = sandbox.createStubInstance(VSCodeAzureSubscriptionProvider);
-                provider.signIn.resolves(true);
-                provider.isSignedIn.resolves(true);
-                sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getProvider").returns(provider);
-                sandbox.stub(controller["_azureBrowseProvider"], "loadCollections").resolves();
-                sandbox.stub(controller["_azureBrowseProvider"], "autoLoadContents").resolves();
-
-                const selectedTenant = mockTenants[0];
-                controller.state.selectedAccountId = mockAccounts.signedInAccount.id;
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-                controller.state.azureTenants = [
-                    {
-                        id: selectedTenant.tenantId,
-                        name: selectedTenant.tenantId,
-                        isSignedIn: false,
-                    },
-                ];
-
-                await controller["_reducerHandlers"].get("setSelectedTenantId")(controller.state, {
-                    tenantId: selectedTenant.tenantId,
-                });
-
-                expect(controller.state.azureTenants).to.deep.equal(
-                    mockTenants.slice(0, 2).map((tenant) => ({
-                        id: tenant.tenantId,
-                        name: tenant.displayName,
-                        isSignedIn: true,
-                    })),
-                );
-                expect(controller.state.selectedTenantId).to.equal(selectedTenant.tenantId);
-                expect(provider.signIn).to.have.been.calledWith(
-                    undefined,
-                    mockAccounts.signedInAccount,
-                );
-            });
-        });
-
-        suite("signIntoAzureForBrowse", () => {
-            setup(() => {
-                sandbox.stub(controller["_azureBrowseProvider"], "loadCollections").resolves();
-                sandbox.stub(controller["_azureBrowseProvider"], "autoLoadContents").resolves();
-                sandbox.stub(controller["_fabricBrowseProvider"], "loadCollections").resolves();
-                sandbox.stub(controller["_fabricBrowseProvider"], "autoLoadContents").resolves();
-            });
-
-            test("refreshes auth account options and selects the newly added account when VS Code Entra authentication is used", async () => {
-                stubUseMsalEntraMfaAuthConfig(sandbox, false);
-                stubVscodeAzureSignIn(sandbox);
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                    .resolves([mockAccounts.signedInAccount]);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                // Restore the constructor-time stub so the reducer's call to the real
-                // implementation refreshes the auth form's account/tenant options.
-                loadVscodeEntraDataAsyncStub.restore();
-
-                controller.state.azureAccounts = [];
-                controller.state.connectionProfile.authenticationType = AuthenticationType.AzureMFA;
-
-                await controller["_reducerHandlers"].get("signIntoAzureForBrowse")(
-                    controller.state,
-                    { browseTarget: ConnectionInputMode.AzureBrowse },
-                );
-
-                const accountComponent = controller.state.formComponents["accountId"];
-                expect(
-                    accountComponent.options.some(
-                        (o) => o.value === mockAccounts.signedInAccount.id,
-                    ),
-                    "auth account options should include the newly added account",
-                ).to.be.true;
-                expect(controller.state.connectionProfile.accountId).to.equal(
-                    mockAccounts.signedInAccount.id,
-                );
-
-                const tenantComponent = controller.state.formComponents["tenantId"];
-                expect(
-                    tenantComponent.options.length,
-                    "tenant options should be populated for the newly selected account",
-                ).to.be.greaterThan(0);
-                expect(controller.state.connectionProfile.tenantId).to.equal(
-                    mockTenants[0].tenantId,
-                );
-            });
-
-            test("does not alter auth form account options or connectionProfile.accountId when MSAL Entra MFA authentication is used", async () => {
-                stubUseMsalEntraMfaAuthConfig(sandbox, true);
-                stubVscodeAzureSignIn(sandbox);
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                    .resolves([mockAccounts.signedInAccount]);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                const accountComponent = controller.state.formComponents["accountId"];
-                const originalOptions = [{ displayName: "existing", value: "existing-account-id" }];
-                accountComponent.options = originalOptions;
-                controller.state.connectionProfile.accountId = "existing-account-id";
-
-                // Reset any calls made during controller construction so we only observe
-                // calls triggered by this reducer invocation.
-                loadVscodeEntraDataAsyncStub.resetHistory();
-
-                await controller["_reducerHandlers"].get("signIntoAzureForBrowse")(
-                    controller.state,
-                    { browseTarget: ConnectionInputMode.AzureBrowse },
-                );
-
-                // Browse sign-in still succeeds and selects the browsed account...
-                expect(controller.state.selectedAccountId).to.equal(
-                    mockAccounts.signedInAccount.id,
-                );
-                // ...but the auth form's account selection/options are untouched.
-                expect(controller.state.connectionProfile.accountId).to.equal(
-                    "existing-account-id",
-                );
-                expect(accountComponent.options).to.deep.equal(originalOptions);
-                expect(loadVscodeEntraDataAsyncStub.called).to.be.false;
-            });
-
-            test("leaves the existing auth selection unchanged when no new account was added", async () => {
-                stubUseMsalEntraMfaAuthConfig(sandbox, false);
-                stubVscodeAzureSignIn(sandbox);
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                    .resolves([mockAccounts.signedInAccount]);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                // The account is already known before sign-in, so re-authenticating it should
-                // not be treated as a newly added account.
-                controller.state.azureAccounts = [
-                    {
-                        id: mockAccounts.signedInAccount.id,
-                        name: mockAccounts.signedInAccount.label,
-                    },
-                ];
-
-                const accountComponent = controller.state.formComponents["accountId"];
-                const originalOptions = [{ displayName: "existing", value: "existing-account-id" }];
-                accountComponent.options = originalOptions;
-                controller.state.connectionProfile.accountId = "existing-account-id";
-
-                loadVscodeEntraDataAsyncStub.resetHistory();
-
-                await controller["_reducerHandlers"].get("signIntoAzureForBrowse")(
-                    controller.state,
-                    { browseTarget: ConnectionInputMode.AzureBrowse },
-                );
-
-                expect(loadVscodeEntraDataAsyncStub.called).to.be.false;
-                expect(controller.state.connectionProfile.accountId).to.equal(
-                    "existing-account-id",
-                );
-                expect(accountComponent.options).to.deep.equal(originalOptions);
-            });
-
-            test("applies the same event-scoped auth synchronization for FabricBrowse", async () => {
-                stubUseMsalEntraMfaAuthConfig(sandbox, false);
-                stubVscodeAzureSignIn(sandbox);
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                    .resolves([mockAccounts.signedInAccount]);
-                stubVscodeAzureTenantsForAccount(sandbox);
-
-                loadVscodeEntraDataAsyncStub.restore();
-
-                controller.state.azureAccounts = [];
-                controller.state.connectionProfile.authenticationType = AuthenticationType.AzureMFA;
-
-                await controller["_reducerHandlers"].get("signIntoAzureForBrowse")(
-                    controller.state,
-                    { browseTarget: ConnectionInputMode.FabricBrowse },
-                );
-
-                // The event-scoped auth synchronization added by this reducer applies
-                // regardless of browseTarget, so FabricBrowse sign-in refreshes the same
-                // auth form account options as AzureBrowse sign-in.
-                const accountComponent = controller.state.formComponents["accountId"];
-                expect(
-                    accountComponent.options.some(
-                        (o) => o.value === mockAccounts.signedInAccount.id,
-                    ),
-                    "auth account options should refresh for FabricBrowse sign-in too",
-                ).to.be.true;
-                expect(controller.state.connectionProfile.accountId).to.equal(
-                    mockAccounts.signedInAccount.id,
-                );
-            });
-        });
-
-        suite("toggleFavoriteCollection", () => {
-            test("delegates to the Azure provider for AzureBrowse", async () => {
-                const azureToggle = sandbox
-                    .stub(controller["_azureBrowseProvider"], "toggleFavorite")
-                    .resolves();
-                const fabricToggle = sandbox
-                    .stub(controller["_fabricBrowseProvider"], "toggleFavorite")
-                    .resolves();
-
-                await controller["_reducerHandlers"].get("toggleFavoriteCollection")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.AzureBrowse,
-                        collectionId: "sub-1",
-                    },
-                );
-
-                expect(azureToggle.calledOnceWith(controller.state, "sub-1")).to.be.true;
-                expect(fabricToggle.notCalled).to.be.true;
-            });
-
-            test("delegates to the Fabric provider for FabricBrowse", async () => {
-                const azureToggle = sandbox
-                    .stub(controller["_azureBrowseProvider"], "toggleFavorite")
-                    .resolves();
-                const fabricToggle = sandbox
-                    .stub(controller["_fabricBrowseProvider"], "toggleFavorite")
-                    .resolves();
-
-                await controller["_reducerHandlers"].get("toggleFavoriteCollection")(
-                    controller.state,
-                    {
-                        inputMode: ConnectionInputMode.FabricBrowse,
-                        collectionId: "ws-1",
-                    },
-                );
-
-                expect(fabricToggle.calledOnceWith(controller.state, "ws-1")).to.be.true;
-                expect(azureToggle.notCalled).to.be.true;
-            });
-        });
-
-        suite("selectSqlCollection", () => {
-            test("loads contents via the active provider for an unloaded collection", async () => {
-                const azureLoadContents = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollectionContents")
-                    .resolves();
-
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-                controller.state.azureSubscriptions = [
-                    {
-                        id: "sub-1",
-                        displayName: "Sub 1",
-                        tenantId: mockTenants[0].tenantId,
-                        databases: [],
-                        loadStatus: { status: ApiStatus.NotStarted },
-                    },
-                ];
-
-                await controller["_reducerHandlers"].get("selectSqlCollection")(controller.state, {
-                    collectionId: "sub-1",
-                });
-
-                expect(azureLoadContents.calledOnce).to.be.true;
-                expect(azureLoadContents.firstCall.args[1].id).to.equal("sub-1");
-            });
-
-            test("skips contents load when collection is already Loaded", async () => {
-                const azureLoadContents = sandbox
-                    .stub(controller["_azureBrowseProvider"], "loadCollectionContents")
-                    .resolves();
-
-                controller.state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-                controller.state.azureSubscriptions = [
-                    {
-                        id: "sub-1",
-                        displayName: "Sub 1",
-                        tenantId: mockTenants[0].tenantId,
-                        databases: [],
-                        loadStatus: { status: ApiStatus.Loaded },
-                    },
-                ];
-
-                await controller["_reducerHandlers"].get("selectSqlCollection")(controller.state, {
-                    collectionId: "sub-1",
-                });
-
-                expect(azureLoadContents.notCalled).to.be.true;
-            });
-        });
-
-        test("loadConnectionForEdit", async () => {
-            controller.state.formMessage = { message: "Sample error" };
-
-            expect(
-                controller["_connectionBeingEdited"],
-                "should not be a connection being edited at first",
-            ).to.be.undefined;
-
-            expect(
-                controller.state.readyToConnect,
-                "should not be ready to connect before profile has been loaded",
-            ).to.be.false;
-
-            const testConnection = {
-                profileName: "Test Server to Edit",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.Integrated,
-            } as IConnectionDialogProfile;
-
-            await controller["_reducerHandlers"].get("loadConnectionForEdit")(controller.state, {
-                connection: testConnection,
-            });
-
-            expect(
-                controller["_connectionBeingEdited"],
-                "connection being edited should have the same properties as the one passed to the reducer",
-            ).to.deep.include(testConnection);
-            expect(
-                controller["_connectionBeingEdited"],
-                "connection being edited should be a clone of the one passed to the reducer, not the original",
-            ).to.not.equal(testConnection);
-
-            expect(
-                controller.state.formMessage,
-                "Error should be cleared after loading the connection",
-            ).to.be.undefined;
-
-            expect(
-                controller.state.readyToConnect,
-                "should be ready to connect after profile has been loaded",
-            ).to.be.true;
-            expect(controller.state.isEditingConnection).to.be.true;
-            expect(controller.state.editingConnectionDisplayName).to.not.be.undefined;
-        });
-
-        test("saveWithoutConnecting updates an edited connection", async () => {
-            connectionStore.updateProfile.resolves(true);
-            const testConnection = {
-                id: "saved-profile-id",
-                profileName: "Test Server to Edit",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.Integrated,
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionDialogProfile;
-            await controller["_reducerHandlers"].get("loadConnectionForEdit")(controller.state, {
-                connection: testConnection,
-            });
-
-            await controller["_reducerHandlers"].get("saveWithoutConnecting")(controller.state, {});
-
-            expect(connectionStore.updateProfile).to.have.been.calledOnce;
-            expect(connectionStore.updateProfile.firstCall.args[1]).to.deep.include(testConnection);
-            expect(connectionStore.saveProfile).to.not.have.been.called;
-            expect(connectionStore.removeProfile).to.not.have.been.called;
-            expect(mockObjectExplorerProvider.removeConnectionNodes).to.have.been.calledWith(
-                [sinon.match(testConnection)],
-                { preserveProfiles: true },
-            );
+            expect(loaded.isEditingConnection).to.be.false;
+            expect(loaded.connection.id).to.be.undefined;
+            expect(loaded.connection.profileName).to.be.undefined;
+            expect(loaded.connection.groupId).to.equal("group");
             expect(controller["_connectionBeingEdited"]).to.be.undefined;
-            expect(controller.state.connectionStatus).to.equal(ApiStatus.Loaded);
+        });
+    });
+
+    suite("Submit", () => {
+        let mockConnectionNode: TreeNodeInfo;
+        const testConnection = {
+            server: "localhost",
+            user: "testUser",
+            password: "testPassword",
+            authenticationType: AuthenticationType.SqlLogin,
+            groupId: ConnectionConfig.ROOT_GROUP_ID,
+        } as IConnectionDialogProfile;
+
+        function submit(
+            action: ConnectionSubmitAction,
+            connection: IConnectionDialogProfile = testConnection,
+        ): Promise<SubmitConnectionResult> {
+            return request<SubmitConnectionParams, SubmitConnectionResult>(
+                SubmitConnectionRequest.type,
+                { connection, action, inputMode: ConnectionInputMode.Parameters },
+            );
+        }
+
+        function stubConnectionFailure(errorType: SqlConnectionErrorType, errorMessage: string) {
+            connectionManager.connect.resolves(false);
+            connectionManager.getConnectionInfo.returns({
+                errorNumber:
+                    errorType === SqlConnectionErrorType.PasswordExpired ? errorPasswordExpired : 0,
+                errorMessage,
+                messages: errorMessage,
+                credentials: { server: mockServerName, user: mockUserName },
+            } as ConnectionInfo);
+            sandbox.stub(ConnectionManagerModule, "getSqlConnectionErrorType").resolves(errorType);
+        }
+
+        setup(() => {
+            mockConnectionNode = new TreeNodeInfo(
+                "testNode",
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                "Database",
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+            );
+            mockObjectExplorerProvider.createSession.resolves({
+                sessionId: "testSessionId",
+                rootNode: mockConnectionNode,
+                success: true,
+            } as CreateSessionResponse);
+            mainController.objectExplorerTree = {
+                reveal: sandbox.stub().resolves(),
+            } as unknown as vscode.TreeView<TreeNodeInfo>;
         });
 
-        test("saveWithoutConnecting keeps an edited connection open when updating is cancelled", async () => {
-            connectionStore.updateProfile.resolves(false);
-            const testConnection = {
-                id: "saved-profile-id",
-                profileName: "Test Server to Edit",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.Integrated,
-                groupId: ConnectionConfig.ROOT_GROUP_ID,
-            } as IConnectionDialogProfile;
-            await controller["_reducerHandlers"].get("loadConnectionForEdit")(controller.state, {
-                connection: testConnection,
-            });
-
-            await controller["_reducerHandlers"].get("saveWithoutConnecting")(controller.state, {});
-
-            expect(connectionStore.updateProfile).to.have.been.calledOnce;
-            expect(connectionStore.saveProfile).to.not.have.been.called;
-            expect(connectionStore.removeProfile).to.not.have.been.called;
-            expect(mockObjectExplorerProvider.removeConnectionNodes).to.not.have.been.called;
-            expect(controller["_connectionBeingEdited"]).to.deep.include(testConnection);
-            expect(controller.state.connectionStatus).to.equal(ApiStatus.NotStarted);
-        });
-
-        test("loadConnectionAsNewDraft", async () => {
-            controller.state.formMessage = { message: "Sample error" };
+        test("connect tests, saves, opens a session, and closes the dialog", async () => {
             connectionManager.connect.resolves(true);
-            connectionManager.listDatabases.resolves(["SavedDatabase", "OtherDatabase"]);
 
-            const testConnection = {
-                id: "existing-profile-id",
-                profileName: "Test Profile",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.Integrated,
-                configSource: vscode.ConfigurationTarget.Workspace,
-            } as IConnectionProfileWithSource;
+            const result = await submit(ConnectionSubmitAction.Connect);
 
-            await controller["_reducerHandlers"].get("loadConnectionAsNewDraft")(controller.state, {
-                connection: testConnection,
-            });
-
-            expect(
-                controller["_connectionBeingEdited"],
-                "new draft mode should not track a profile as being edited",
-            ).to.be.undefined;
-            expect(controller.state.connectionProfile.id).to.be.undefined;
-            expect(controller.state.connectionProfile.profileName).to.be.undefined;
-            expect(
-                (controller.state.connectionProfile as IConnectionProfileWithSource).configSource,
-            ).to.be.undefined;
-            expect(controller.state.isEditingConnection).to.be.false;
-            expect(controller.state.editingConnectionDisplayName).to.be.undefined;
-            expect(controller.state.formMessage).to.be.undefined;
-            expect(controller.state.readyToConnect).to.be.true;
-            expect(controller.state.connectionProfile.database).to.equal("SavedDatabase");
-            expect(connectionManager.connect).to.have.been.called;
-
-            // Ensure source object wasn't mutated
-            expect(testConnection.id).to.equal("existing-profile-id");
-            expect(testConnection.profileName).to.equal("Test Profile");
-            expect(testConnection.configSource).to.equal(vscode.ConfigurationTarget.Workspace);
+            expect(result.status).to.equal(ApiStatus.Loaded);
+            expect(connectionManager.connect).to.have.been.calledOnce;
+            expect(connectionStore.saveProfile).to.have.been.calledOnce;
+            expect(mockObjectExplorerProvider.createSession).to.have.been.calledOnce;
+            expect(panel.dispose).to.have.been.called;
         });
 
-        test("loadConnection normalizes legacy Entra account ids when VS Code account mode is enabled", async () => {
-            stubUseMsalEntraMfaAuthConfig(sandbox, false);
-            sandbox
-                .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                .resolves([mockAccounts.signedInAccount]);
-            sandbox
-                .stub(AzureHelpers.VsCodeAzureHelper, "getTenantsForAccount")
-                .resolves([mockTenants[0], mockTenants[1]]);
+        test("connect combines server and port", async () => {
+            connectionManager.connect.resolves(true);
 
-            // Pre-populate the Entra account and tenant caches
-            loadVscodeEntraDataAsyncStub.restore();
-            await controller["loadVscodeEntraDataAsync"]();
+            await submit(ConnectionSubmitAction.Connect, { ...testConnection, port: 1500 });
 
-            const testConnection = {
-                profileName: "Test Entra Connection",
-                server: "SavedServer",
-                database: "SavedDatabase",
-                authenticationType: AuthenticationType.AzureMFA,
-                accountId: mockAccounts.signedInAccount.id.split(".")[0],
-                tenantId: mockTenants[0].tenantId,
-            } as IConnectionDialogProfile;
-
-            await controller["_reducerHandlers"].get("loadConnectionForEdit")(controller.state, {
-                connection: testConnection,
-            });
-
-            expect(controller.state.connectionProfile.accountId).to.equal(
-                mockAccounts.signedInAccount.id,
+            expect(connectionStore.saveProfile).to.have.been.calledWith(
+                sinon.match({ server: "localhost,1500" }),
             );
-            expect(controller.state.connectionProfile.tenantId).to.equal(mockTenants[0].tenantId);
         });
 
-        test("does not load tenants for every VS Code account in the background", async () => {
-            stubUseMsalEntraMfaAuthConfig(sandbox, false);
-            sandbox
-                .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-                .resolves([mockAccounts.signedInAccount, mockAccounts.notSignedInAccount]);
-            const getTenantsForAccount = sandbox.stub(
-                AzureHelpers.VsCodeAzureHelper,
-                "getTenantsForAccount",
+        test("connect updates an edited connection with the final saved fields", async () => {
+            connectionManager.connect.resolves(true);
+            connectionStore.updateProfile.callsFake(async (profile) => {
+                profile.server = "latest-server";
+                profile.database = "latest-database";
+                delete profile.containerName;
+                return true;
+            });
+            await request(LoadConnectionRequest.type, {
+                connection: { ...testConnection, id: "editing-profile", containerName: "old" },
+                asNewDraft: false,
+            });
+
+            await submit(ConnectionSubmitAction.Connect, {
+                ...testConnection,
+                id: "editing-profile",
+            });
+
+            expect(connectionStore.updateProfile).to.have.been.called;
+            expect(mockObjectExplorerProvider.createSession).to.have.been.calledWith(
+                sinon
+                    .match({
+                        server: "latest-server",
+                        database: "latest-database",
+                        password: "testPassword",
+                    })
+                    .and(sinon.match((profile) => !Object.hasOwn(profile, "containerName"))),
+            );
+        });
+
+        test("test connection only checks connectivity", async () => {
+            connectionManager.connect.resolves(true);
+
+            const result = await submit(ConnectionSubmitAction.TestConnection);
+
+            expect(result.status).to.equal(ApiStatus.Loaded);
+            expect(connectionManager.connect).to.have.been.calledOnce;
+            expect(connectionStore.saveProfile).to.not.have.been.called;
+            expect(mockObjectExplorerProvider.createSession).to.not.have.been.called;
+            expect(panel.dispose).to.not.have.been.called;
+        });
+
+        test("save without connecting only saves", async () => {
+            const result = await submit(ConnectionSubmitAction.SaveWithoutConnecting);
+
+            expect(result.status).to.equal(ApiStatus.Loaded);
+            expect(connectionManager.connect).to.not.have.been.called;
+            expect(connectionStore.saveProfile).to.have.been.calledOnce;
+            expect(panel.dispose).to.have.been.called;
+        });
+
+        test("keeps an edited connection open when updating is canceled", async () => {
+            connectionStore.updateProfile.resolves(false);
+            await request(LoadConnectionRequest.type, {
+                connection: { ...testConnection, id: "editing-profile" },
+                asNewDraft: false,
+            });
+
+            const result = await submit(ConnectionSubmitAction.SaveWithoutConnecting);
+
+            expect(result.status).to.equal(ApiStatus.NotStarted);
+            expect(panel.dispose).to.not.have.been.called;
+        });
+
+        test("asks to trust the server certificate", async () => {
+            stubConnectionFailure(
+                SqlConnectionErrorType.TrustServerCertificateNotEnabled,
+                "Trust server certificate required",
             );
 
-            await controller["loadVscodeEntraDataAsync"]();
+            const result = await submit(ConnectionSubmitAction.TestConnection);
 
-            expect(getTenantsForAccount).to.not.have.been.called;
+            expect(result.status).to.equal(ApiStatus.Error);
+            expect(result.dialog?.type).to.equal("trustServerCert");
+            expect(result.formMessage).to.be.undefined;
         });
 
-        suite("connect", () => {
-            let mockConnectionNode: TreeNodeInfo;
-            let testFormState: IConnectionDialogProfile;
-
-            setup(() => {
-                stubTelemetry(sandbox);
-                stubUserSurvey(sandbox);
-
-                mockConnectionNode = new TreeNodeInfo(
-                    "testNode",
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    "Database",
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                );
-
-                testFormState = {
-                    server: "localhost",
-                    user: "testUser",
-                    password: "testPassword",
-                    authenticationType: AuthenticationType.SqlLogin,
-                    groupId: ConnectionConfig.ROOT_GROUP_ID,
-                } as IConnectionDialogProfile;
-            });
-
-            test("connect happy path", async () => {
-                mockObjectExplorerProvider.createSession.resolves({
-                    sessionId: "testSessionId",
-                    rootNode: mockConnectionNode,
-                    success: true,
-                } as CreateSessionResponse);
-
-                connectionManager.connect.resolves(true);
-
-                const mockObjectExplorerTree = {
-                    reveal: sandbox.stub().resolves(),
-                } as unknown as vscode.TreeView<TreeNodeInfo>;
-
-                mainController.objectExplorerTree = mockObjectExplorerTree;
-
-                // Run test
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(connectionManager.connect.calledOnce).to.be.true;
-                expect(connectionStore.saveProfile.calledOnce).to.be.true;
-                expect(mockObjectExplorerProvider.createSession.calledOnce).to.be.true;
-            });
-
-            test("Connect uses the final saved profile fields and retains in-memory credentials", async () => {
-                connectionStore.updateProfile.callsFake(async (profile) => {
-                    profile.server = "latest-server";
-                    profile.database = "latest-database";
-                    delete profile.containerName;
-                    return true;
-                });
-                mockObjectExplorerProvider.createSession.resolves({
-                    sessionId: "testSessionId",
-                    rootNode: mockConnectionNode,
-                    success: true,
-                } as CreateSessionResponse);
-                connectionManager.connect.resolves(true);
-                mainController.objectExplorerTree = {
-                    reveal: sandbox.stub().resolves(),
-                } as unknown as vscode.TreeView<TreeNodeInfo>;
-                const original = {
-                    ...testFormState,
-                    id: "editing-profile",
-                    containerName: "old-container",
-                };
-                await controller["_reducerHandlers"].get("loadConnectionForEdit")(
-                    controller.state,
-                    { connection: original },
-                );
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(connectionStore.updateProfile).to.have.been.called;
-                expect(mockObjectExplorerProvider.createSession).to.have.been.calledWith(
-                    sinon
-                        .match({
-                            server: "latest-server",
-                            database: "latest-database",
-                            password: "testPassword",
-                        })
-                        .and(sinon.match((profile) => !Object.hasOwn(profile, "containerName"))),
-                );
-            });
-
-            test("testConnection only validates connectivity without saving or creating session", async () => {
-                connectionManager.connect.resolves(true);
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("testConnection")(controller.state, {});
-
-                expect(connectionManager.connect.calledOnce).to.be.true;
-                expect(connectionStore.saveProfile.notCalled).to.be.true;
-                expect(mockObjectExplorerProvider.createSession.notCalled).to.be.true;
-                expect(controller.state.connectionStatus).to.equal(ApiStatus.Loaded);
-                expect(controller.state.testConnectionSucceeded).to.be.true;
-            });
-
-            test("saveWithoutConnecting only saves connection profile", async () => {
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("saveWithoutConnecting")(
-                    controller.state,
-                    {},
-                );
-
-                expect(connectionManager.connect.notCalled).to.be.true;
-                expect(connectionStore.saveProfile.calledOnce).to.be.true;
-                expect(mockObjectExplorerProvider.createSession.notCalled).to.be.true;
-                expect(controller.state.testConnectionSucceeded).to.be.false;
-            });
-
-            test("retryLastSubmitAction replays test connection action for trust cert flow", async () => {
-                const trustCertErrorMessage = "Trust server certificate required";
-                connectionManager.connect.onFirstCall().resolves(false);
-                connectionManager.connect.onSecondCall().resolves(true);
-                connectionManager.getConnectionInfo.returns({
-                    errorNumber: 18456,
-                    errorMessage: trustCertErrorMessage,
-                    messages: trustCertErrorMessage,
-                    credentials: {
-                        server: mockServerName,
-                        user: mockUserName,
-                    },
-                } as ConnectionInfo);
-
-                sandbox
-                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
-                    .resolves(SqlConnectionErrorType.TrustServerCertificateNotEnabled);
-
-                controller.state.formState = testFormState;
-                await controller["_reducerHandlers"].get("testConnection")(controller.state, {});
-
-                expect(controller.state.dialog?.type).to.equal("trustServerCert");
-                expect(connectionManager.connect.calledOnce).to.be.true;
-
-                await controller["_reducerHandlers"].get("retryLastSubmitAction")(
-                    controller.state,
-                    {},
-                );
-
-                expect(connectionManager.connect.calledTwice).to.be.true;
-                expect(connectionStore.saveProfile.notCalled).to.be.true;
-                expect(mockObjectExplorerProvider.createSession.notCalled).to.be.true;
-            });
-
-            test("afterSetFormProperty clears test connection success indicator", async () => {
-                controller.state.formState = testFormState;
-                connectionManager.connect.resolves(true);
-
-                await controller["_reducerHandlers"].get("testConnection")(controller.state, {});
-                expect(controller.state.testConnectionSucceeded).to.be.true;
-
-                await controller["_reducerHandlers"].get("formAction")(controller.state, {
-                    event: {
-                        propertyName: "server",
-                        value: "localhost2",
-                        isAction: false,
-                    },
-                });
-
-                expect(controller.state.testConnectionSucceeded).to.be.false;
-            });
-
-            test("afterSetFormProperty keeps success indicator for profileName and groupId", async () => {
-                controller.state.formState = testFormState;
-                connectionManager.connect.resolves(true);
-
-                await controller["_reducerHandlers"].get("testConnection")(controller.state, {});
-                expect(controller.state.testConnectionSucceeded).to.be.true;
-
-                await controller["_reducerHandlers"].get("formAction")(controller.state, {
-                    event: {
-                        propertyName: "profileName",
-                        value: "My profile",
-                        isAction: false,
-                    },
-                });
-                expect(controller.state.testConnectionSucceeded).to.be.true;
-
-                await controller["_reducerHandlers"].get("formAction")(controller.state, {
-                    event: {
-                        propertyName: "groupId",
-                        value: ConnectionConfig.ROOT_GROUP_ID,
-                        isAction: false,
-                    },
-                });
-                expect(controller.state.testConnectionSucceeded).to.be.true;
-            });
-
-            test("displays actionable error message for multiple_matching_tokens_error", async () => {
-                mockObjectExplorerProvider.createSession.resolves({
-                    sessionId: "testSessionId",
-                    rootNode: mockConnectionNode,
-                    success: true,
-                } as CreateSessionResponse);
-
-                const errorMessage = `Error: Connection failed due to ${multiple_matching_tokens_error}`;
-
-                connectionManager.connect.rejects(new Error(errorMessage));
-
-                // Run test
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(controller.state.formMessage).to.not.be.undefined;
-                expect(controller.state.formMessage.message).to.equal(errorMessage);
-                expect(controller.state.formMessage.buttons).to.deep.equal([
-                    { id: CLEAR_TOKEN_CACHE, label: "Clear token cache" },
-                ]);
-            });
-
-            test("displays error when attempting to create OE session fails", async () => {
-                const errorMessage = "Test createSession error";
-                mockObjectExplorerProvider.createSession.rejects(new Error(errorMessage));
-
-                connectionManager.connect.resolves(true);
-
-                // Run test
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(controller.state.formMessage).to.not.be.undefined;
-                expect(controller.state.connectionStatus).to.equal(ApiStatus.Error);
-                expect(controller.state.formMessage.message).to.equal(errorMessage);
-            });
-
-            test("displays Kerberos guidance for an unhandled Kerberos connection error", async () => {
-                const errorMessage = "Cannot authenticate using Kerberos";
-                connectionManager.connect.resolves(false);
-                connectionManager.getConnectionInfo.returns({
-                    errorNumber: 0,
-                    errorMessage,
-                    messages: errorMessage,
-                    credentials: {
-                        server: mockServerName,
-                        user: mockUserName,
-                    },
-                } as ConnectionInfo);
-                sandbox
-                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
-                    .resolves(SqlConnectionErrorType.KerberosNonWindows);
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(controller.state.dialog).to.be.undefined;
-                expect(controller.state.formMessage).to.deep.equal({
-                    message: errorMessage,
-                    buttons: [{ id: OPEN_KERBEROS_HELP, label: CommonLoc.learnMore }],
-                });
-            });
-
-            test("keeps the specialized error flow when a handled error mentions Kerberos", async () => {
-                const errorMessage = "Kerberos connection requires trusting the certificate";
-                connectionManager.connect.resolves(false);
-                connectionManager.getConnectionInfo.returns({
-                    errorNumber: 0,
-                    errorMessage,
-                    messages: errorMessage,
-                    credentials: {
-                        server: mockServerName,
-                        user: mockUserName,
-                    },
-                } as ConnectionInfo);
-                sandbox
-                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
-                    .resolves(SqlConnectionErrorType.TrustServerCertificateNotEnabled);
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(controller.state.dialog?.type).to.equal("trustServerCert");
-                expect(controller.state.formMessage).to.be.undefined;
-            });
-
-            test("displays password changed dialog upon password expired error", async () => {
-                mockObjectExplorerProvider.createSession.resolves({
-                    sessionId: "testSessionId",
-                    rootNode: mockConnectionNode,
-                    success: true,
-                } as CreateSessionResponse);
-
-                const errorMessage = "Your password has expired and needs to be changed.";
-
-                connectionManager.connect.resolves(false);
-
-                connectionManager.getConnectionInfo.returns({
-                    errorNumber: errorPasswordExpired,
-                    errorMessage,
-                    messages: errorMessage,
-                    credentials: {
-                        server: mockServerName,
-                        user: mockUserName,
-                    },
-                } as ConnectionInfo);
-
-                // Run test
-                controller.state.formState = testFormState;
-
-                await controller["_reducerHandlers"].get("connect")(controller.state, {});
-
-                expect(controller.state.formMessage).to.not.be.undefined;
-                expect(controller.state.formMessage.message)
-                    .to.contain(errorMessage)
-                    .and.to.contain(errorPasswordExpired);
-            });
-        });
-
-        suite("messageButtonClicked", () => {
-            test("clearTokenCache", async () => {
-                controller.state.formMessage = {
-                    message: "You need to clear your token cache",
-                    buttons: [{ id: CLEAR_TOKEN_CACHE, label: "Clear token cache" }],
-                };
-
-                const azureControllerStub = sandbox.createStubInstance(MsalAzureController);
-
-                connectionManager.azureController = azureControllerStub;
-
-                await controller["_reducerHandlers"].get("messageButtonClicked")(controller.state, {
-                    buttonId: CLEAR_TOKEN_CACHE,
-                });
-
-                expect(controller.state.formMessage).to.be.undefined;
-                expect(azureControllerStub.clearTokenCache).to.have.been.calledOnce;
-            });
-
-            test("openKerberosHelp", async () => {
-                const openExternalStub = sandbox.stub(vscode.env, "openExternal").resolves(true);
-
-                await controller["_reducerHandlers"].get("messageButtonClicked")(controller.state, {
-                    buttonId: OPEN_KERBEROS_HELP,
-                });
-
-                expect(openExternalStub).to.have.been.calledOnceWith(
-                    vscode.Uri.parse(Links.authKerberosHelp),
-                );
-            });
-
-            test("unknown button", async () => {
-                const unknownButtonId = "unknownButtonId";
-
-                await controller["_reducerHandlers"].get("messageButtonClicked")(controller.state, {
-                    buttonId: unknownButtonId,
-                });
-            });
-        });
-
-        suite("addFirewallRule", () => {
-            test("displays error upon failure to create firewall rule", async () => {
-                const testFirewallSpec: FirewallRuleSpec = {} as FirewallRuleSpec;
-                const errorMessage = "Test create firewall rule error";
-
-                const mockFirewallService = sandbox.createStubInstance(FirewallService);
-                mockFirewallService.createFirewallRuleWithVscodeAccount.throws(
-                    new Error(errorMessage),
-                );
-
-                sandbox.stub(connectionManager, "firewallService").get(() => mockFirewallService);
-
-                controller.state.dialog = {
-                    type: "addFirewallRule",
-                    props: {
-                        addFirewallRuleStatus: { status: ApiStatus.NotStarted },
-                    } as unknown as AddFirewallRuleState,
-                } as AddFirewallRuleDialogProps;
-
-                await controller["_reducerHandlers"].get("addFirewallRule")(controller.state, {
-                    firewallRuleSpec: testFirewallSpec,
-                });
-
-                expect(controller.state.formMessage).to.not.be.undefined;
-                expect(controller.state.formMessage.message).to.equal(errorMessage);
-                expect(controller.state.dialog).to.be.undefined;
-            });
-        });
-
-        suite("loadFromConnectionString", () => {
-            setup(() => {
-                // Pin the authentication mode so the Azure MFA
-                // path uses the stubbed azureAccountService instead of waiting on the
-                // background VS Code Entra data load (`_entraDataLoaded`), which depends
-                // on real `vscode.authentication` APIs and hangs in CI.
-                stubUseMsalEntraMfaAuthConfig(sandbox, true);
-            });
-
-            async function runConnectionStringScenario(
-                mockOutput: ConnectionDetails,
-                errorMessage?: string,
-            ) {
-                const connectionString = "doesn't actually matter for this test";
-
-                if (errorMessage) {
-                    connectionManager.parseConnectionString.throws(new Error(errorMessage));
-                } else {
-                    connectionManager.parseConnectionString.resolves(mockOutput);
-                }
-
-                controller.state.dialog = {
-                    type: "loadFromConnectionString",
-                    connectionString: connectionString,
-                } as ConnectionStringDialogProps;
-
-                await controller["_reducerHandlers"].get("loadFromConnectionString")(
-                    controller.state,
-                    {
-                        connectionString: connectionString,
-                    },
-                );
-            }
-
-            test("should load connection details from connection string with SQL Auth", async () => {
-                const parsedDetails = {
-                    options: {
-                        server: "myServer",
-                        database: "myDB",
-                        user: "myUser",
-                        password: "myPassword",
-                        authenticationType: AuthenticationType.SqlLogin,
-                    },
-                } as ConnectionDetails;
-
-                await runConnectionStringScenario(parsedDetails);
-
-                expect(controller.state.connectionProfile.server).to.equal("myServer");
-                expect(controller.state.connectionProfile.database).to.equal("myDB");
-                expect(controller.state.connectionProfile.user).to.equal("myUser");
-                expect(controller.state.connectionProfile.authenticationType).to.equal(
-                    AuthenticationType.SqlLogin,
-                );
-                expect(controller.state.dialog, "dialog should be closed").to.be.undefined;
-            });
-
-            test("should load connection details from connection string with Azure MFA", async () => {
-                const parsedDetails = {
-                    options: {
-                        server: "myServer",
-                        database: "myDB",
-                        authenticationType: AuthenticationType.AzureMFA,
-                    },
-                } as ConnectionDetails;
-
-                await runConnectionStringScenario(parsedDetails);
-
-                expect(controller.state.connectionProfile.server).to.equal("myServer");
-                expect(controller.state.connectionProfile.database).to.equal("myDB");
-                expect(controller.state.connectionProfile.authenticationType).to.equal(
-                    AuthenticationType.AzureMFA,
-                );
-                expect(controller.state.dialog, "dialog should be closed").to.be.undefined;
-            });
-
-            test("should load connection details from connection string with ActiveDirectoryDefault", async () => {
-                const parsedDetails = {
-                    options: {
-                        server: "myServer",
-                        database: "myDB",
-                        authenticationType: AuthenticationType.ActiveDirectoryDefault,
-                    },
-                } as ConnectionDetails;
-
-                await runConnectionStringScenario(parsedDetails);
-
-                expect(controller.state.connectionProfile.server).to.equal("myServer");
-                expect(controller.state.connectionProfile.database).to.equal("myDB");
-                expect(controller.state.connectionProfile.authenticationType).to.equal(
-                    AuthenticationType.ActiveDirectoryDefault,
-                );
-                expect(controller.state.dialog, "dialog should be closed").to.be.undefined;
-            });
-
-            test("should display error message if connection string has unsupported authentication type", async () => {
-                const parsedDetails = {
-                    options: {
-                        server: "myServer",
-                        database: "myDB",
-                        authenticationType: "UnknownAuthType", // unsupported
-                    },
-                } as ConnectionDetails;
-
-                const blankConnectionProfile = deepClone(controller.state.connectionProfile);
-
-                await runConnectionStringScenario(parsedDetails);
-
-                expect(controller.state.connectionProfile).to.deep.equal(
-                    blankConnectionProfile,
-                    "Connection profile should not be updated",
-                );
-                expect(
-                    (controller.state.dialog as ConnectionStringDialogProps).connectionStringError,
-                ).to.contain("UnknownAuthType");
-            });
-
-            test("should display error message if parsing connection string throws", async () => {
-                const errorMessage = "Parse error";
-                await runConnectionStringScenario(undefined, errorMessage);
-
-                expect(
-                    (controller.state.dialog as ConnectionStringDialogProps).connectionStringError,
-                ).to.contain(errorMessage);
-            });
-        });
-
-        test("refreshUnauthenticatedTenants", async () => {
-            const unauthenticated = mockTenants[1];
-
-            const fakeAuth = {
-                getTenants: sandbox.stub().resolves([mockTenants[0], mockTenants[1]]),
-            } as unknown as VSCodeAzureSubscriptionProvider;
-
-            sandbox
-                .stub(AzureHelpers.VsCodeAzureAuth, "getUnauthenticatedTenants")
-                .resolves([unauthenticated]);
-
-            await controller["refreshUnauthenticatedTenants"](controller.state, fakeAuth);
-
-            expect(controller.state.unauthenticatedAzureTenants).to.have.lengthOf(1);
-            expect(controller.state.unauthenticatedAzureTenants[0]).to.include({
-                tenantId: unauthenticated.tenantId,
-                accountId: unauthenticated.account.id,
-            });
-
-            expect(controller.state.azureTenantStatus).to.deep.equal([
+        test("offers to clear the token cache for multiple_matching_tokens_error", async () => {
+            const errorMessage = `Error: Connection failed due to ${multiple_matching_tokens_error}`;
+            connectionManager.connect.rejects(new Error(errorMessage));
+
+            const result = await submit(ConnectionSubmitAction.Connect);
+
+            expect(result.status).to.equal(ApiStatus.Error);
+            expect(result.formMessage?.message).to.equal(errorMessage);
+            expect(result.formMessage?.buttons).to.deep.equal([
                 {
-                    accountId: mockTenants[0].account.id,
-                    accountName: mockTenants[0].account.label,
-                    signedInTenants: [mockTenants[0].displayName],
+                    id: ConnectionDialogMessageButtons.clearTokenCache,
+                    label: Loc.clearTokenCache,
                 },
             ]);
         });
+
+        test("reports an Object Explorer session failure", async () => {
+            const errorMessage = "Test createSession error";
+            mockObjectExplorerProvider.createSession.rejects(new Error(errorMessage));
+            connectionManager.connect.resolves(true);
+
+            const result = await submit(ConnectionSubmitAction.Connect);
+
+            expect(result.status).to.equal(ApiStatus.Error);
+            expect(result.formMessage?.message).to.equal(errorMessage);
+            expect(panel.dispose).to.not.have.been.called;
+        });
+
+        test("adds Kerberos guidance to an unhandled Kerberos error", async () => {
+            const errorMessage = "Cannot authenticate using Kerberos";
+            stubConnectionFailure(SqlConnectionErrorType.KerberosNonWindows, errorMessage);
+
+            const result = await submit(ConnectionSubmitAction.Connect);
+
+            expect(result.dialog).to.be.undefined;
+            expect(result.formMessage).to.deep.equal({
+                message: errorMessage,
+                buttons: [
+                    {
+                        id: ConnectionDialogMessageButtons.openKerberosHelp,
+                        label: CommonLoc.learnMore,
+                    },
+                ],
+            });
+        });
+
+        test("asks to change an expired password", async () => {
+            const errorMessage = "Your password has expired and needs to be changed.";
+            stubConnectionFailure(SqlConnectionErrorType.PasswordExpired, errorMessage);
+
+            const result = await submit(ConnectionSubmitAction.Connect);
+
+            expect(result.dialog?.type).to.equal("changePassword");
+            expect(result.formMessage?.message)
+                .to.contain(errorMessage)
+                .and.to.contain(errorPasswordExpired);
+        });
     });
 
-    test("getAzureActionButtons", async () => {
-        // Tests the MSAL path (non-VS-Code-accounts)
-        stubUseMsalEntraMfaAuthConfig(sandbox, true);
-        controller.state.connectionProfile.authenticationType = AuthenticationType.AzureMFA;
-        controller.state.connectionProfile.accountId = "TestEntraAccountId";
+    suite("Message buttons", () => {
+        test("clears the token cache", async () => {
+            const azureControllerStub = sandbox.createStubInstance(MsalAzureController);
+            connectionManager.azureController = azureControllerStub;
 
-        const actionButtons = await controller["getAzureActionButtons"]();
-        expect(actionButtons.length).to.equal(1, "Should always have the Sign In button");
-        expect(actionButtons[0].id).to.equal("azureSignIn");
+            await notificationHandlers.get(MessageButtonClickedNotification.type.method)!({
+                buttonId: ConnectionDialogMessageButtons.clearTokenCache,
+            });
 
-        controller.state.connectionProfile.authenticationType = AuthenticationType.AzureMFA;
-        controller.state.connectionProfile.accountId = "TestUserId";
+            expect(azureControllerStub.clearTokenCache).to.have.been.calledOnce;
+        });
 
-        const buttons = await controller["getAzureActionButtons"]();
-        expect(buttons.length).to.equal(1, "Should not surface token refresh for MSAL auth");
-        expect(buttons[0].id).to.equal("azureSignIn");
-        expect(azureAccountService.getAccountSecurityToken).to.not.have.been.called;
-        expect(messageBoxes.showErrorMessage).to.not.have.been.called;
+        test("opens the Kerberos help", async () => {
+            const openExternalStub = sandbox.stub(vscode.env, "openExternal").resolves(true);
+
+            await notificationHandlers.get(MessageButtonClickedNotification.type.method)!({
+                buttonId: ConnectionDialogMessageButtons.openKerberosHelp,
+            });
+
+            expect(openExternalStub).to.have.been.calledOnceWith(
+                vscode.Uri.parse(Links.authKerberosHelp),
+            );
+        });
     });
 
-    suite("database loading", () => {
-        const sqlLoginProfile: IConnectionDialogProfile = {
+    test("returns the error when adding a firewall rule fails", async () => {
+        const errorMessage = "Test create firewall rule error";
+        const mockFirewallService = sandbox.createStubInstance(FirewallService);
+        mockFirewallService.createFirewallRuleWithVscodeAccount.throws(new Error(errorMessage));
+        sandbox.stub(connectionManager, "firewallService").get(() => mockFirewallService);
+
+        const result = await request(AddFirewallRuleRequest.type, {
+            firewallRuleSpec: {} as FirewallRuleSpec,
+            server: "server",
+        });
+
+        expect(result.errorMessage).to.equal(errorMessage);
+    });
+
+    suite("Connection strings", () => {
+        function parse(details?: ConnectionDetails, errorMessage?: string) {
+            if (errorMessage) {
+                connectionManager.parseConnectionString.throws(new Error(errorMessage));
+            } else {
+                connectionManager.parseConnectionString.resolves(details);
+            }
+            return request<unknown, ParseConnectionStringResult>(
+                ParseConnectionStringRequest.type,
+                {
+                    connectionString: "doesn't matter",
+                    currentConnection: {
+                        profileName: "Current",
+                        groupId: "group",
+                    } as IConnectionDialogProfile,
+                },
+            );
+        }
+
+        test("parses a SQL login connection string and keeps the profile name and group", async () => {
+            const result = await parse({
+                options: {
+                    server: "myServer",
+                    database: "myDB",
+                    user: "myUser",
+                    password: "myPassword",
+                    authenticationType: AuthenticationType.SqlLogin,
+                },
+            } as ConnectionDetails);
+
+            expect(result.errorMessage).to.be.undefined;
+            expect(result.connection).to.deep.include({
+                server: "myServer",
+                database: "myDB",
+                user: "myUser",
+                authenticationType: AuthenticationType.SqlLogin,
+                profileName: "Current",
+                groupId: "group",
+                savePassword: true,
+            });
+        });
+
+        test("parses an Entra MFA connection string", async () => {
+            stubUseMsalEntraMfaAuthConfig(sandbox, true);
+
+            const result = await parse({
+                options: {
+                    server: "myServer",
+                    database: "myDB",
+                    authenticationType: AuthenticationType.AzureMFA,
+                },
+            } as ConnectionDetails);
+
+            expect(result.connection?.authenticationType).to.equal(AuthenticationType.AzureMFA);
+        });
+
+        test("rejects an unsupported authentication type", async () => {
+            const result = await parse({
+                options: {
+                    server: "myServer",
+                    authenticationType: "UnknownAuthType",
+                },
+            } as ConnectionDetails);
+
+            expect(result.connection).to.be.undefined;
+            expect(result.errorMessage).to.contain("UnknownAuthType");
+        });
+
+        test("returns the parse error", async () => {
+            const result = await parse(undefined, "Parse error");
+
+            expect(result.errorMessage).to.contain("Parse error");
+        });
+    });
+
+    suite("Database list", () => {
+        const sqlLoginProfile = {
             server: "localhost",
+            port: 1500,
             authenticationType: AuthenticationType.SqlLogin,
             user: "sa",
             password: "Password1!",
-            groupId: ConnectionConfig.ROOT_GROUP_ID,
         } as IConnectionDialogProfile;
+
+        function getDatabaseList() {
+            return request<IConnectionDialogProfile, DatabaseListResult>(
+                GetDatabaseListRequest.type,
+                sqlLoginProfile,
+            );
+        }
 
         setup(() => {
             connectionManager.connect.resolves(true);
@@ -1917,316 +926,206 @@ suite("ConnectionDialogWebviewController Tests", () => {
             connectionManager.disconnect.resolves();
         });
 
-        test("isConnectionReadyForDatabaseFetch", () => {
-            const check = (profile: IConnectionDialogProfile) =>
-                controller["isConnectionReadyForDatabaseFetch"](profile);
+        test("returns user databases first, then system databases", async () => {
+            const result = await getDatabaseList();
 
-            // Missing server — always false
-            expect(check({ ...sqlLoginProfile, server: "" })).to.be.false;
-
-            // SqlLogin — requires user + password
-            expect(check({ ...sqlLoginProfile, user: "" })).to.be.false;
-            expect(check({ ...sqlLoginProfile, password: "" })).to.be.false;
-            expect(check({ ...sqlLoginProfile })).to.be.true;
-
-            // AzureMFA — requires accountId
-            expect(
-                check({
-                    server: "localhost",
-                    authenticationType: AuthenticationType.AzureMFA,
-                } as IConnectionDialogProfile),
-            ).to.be.false;
-            expect(
-                check({
-                    server: "localhost",
-                    authenticationType: AuthenticationType.AzureMFA,
-                    accountId: "user@example.com",
-                } as IConnectionDialogProfile),
-            ).to.be.true;
-
-            // Integrated and ActiveDirectoryDefault — server only
-            expect(
-                check({
-                    server: "localhost",
-                    authenticationType: AuthenticationType.Integrated,
-                } as IConnectionDialogProfile),
-            ).to.be.true;
-            expect(
-                check({
-                    server: "localhost",
-                    authenticationType: AuthenticationType.ActiveDirectoryDefault,
-                } as IConnectionDialogProfile),
-            ).to.be.true;
+            expect(result.options?.map((o) => o.value)).to.deep.equal(["mydb", "master", "tempdb"]);
+            expect(result.options?.map((o) => o.groupName)).to.deep.equal([
+                Loc.userDatabasesGroup,
+                Loc.systemDatabasesGroup,
+                Loc.systemDatabasesGroup,
+            ]);
+            expect(connectionManager.connect).to.have.been.calledWith(
+                sinon.match.string,
+                sinon.match({ server: "localhost,1500", database: "" }),
+            );
+            expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
 
-        test("buildDatabaseFetchKey includes connection fields but excludes password", () => {
-            const base = {
-                server: "myServer",
-                authenticationType: AuthenticationType.SqlLogin,
-                user: "sa",
-                accountId: "acc1",
-                tenantId: "ten1",
-            } as IConnectionDialogProfile;
+        test("returns the connection error", async () => {
+            const errorMessage = "Login failed for user 'sa'";
+            connectionManager.connect.resolves(false);
+            connectionManager.getConnectionInfo.returns({
+                errorMessage,
+                errorNumber: 18456,
+                messages: errorMessage,
+                credentials: { server: "localhost", user: "sa" },
+            } as ConnectionInfo);
+            sandbox
+                .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
+                .resolves(SqlConnectionErrorType.Generic);
 
-            controller.state.connectionProfile = { ...base, password: "pw1" };
-            const key1 = controller["buildDatabaseFetchKey"]();
-            controller.state.connectionProfile = { ...base, password: "pw2" };
-            const key2 = controller["buildDatabaseFetchKey"]();
+            const result = await getDatabaseList();
 
-            expect(key1)
-                .to.include("myServer")
-                .and.include("sa")
-                .and.include("acc1")
-                .and.include("ten1");
-            expect(key1).to.not.include("pw1");
-            expect(key1).to.equal(key2, "password changes should not bust the cache key");
+            expect(result.options).to.be.undefined;
+            expect(result.errorMessage).to.equal(Loc.unableToLoadDatabaseList(errorMessage));
+            expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
 
-        suite("loadDatabaseList", () => {
-            test("success: populates options and clears loadStatus", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-                await controller["loadDatabaseList"]();
+        test("explains a trust server certificate error", async () => {
+            connectionManager.connect.resolves(false);
+            connectionManager.getConnectionInfo.returns({
+                errorMessage: "connection failed",
+                errorNumber: 0,
+                messages: "",
+                credentials: { server: "localhost", user: "sa" },
+            } as ConnectionInfo);
+            sandbox
+                .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
+                .resolves(SqlConnectionErrorType.TrustServerCertificateNotEnabled);
 
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.options).to.have.lengthOf(3);
-                // user DBs first, then system DBs, each group sorted alphabetically
-                expect(dbComponent.options.map((o) => o.value)).to.deep.equal([
-                    "mydb",
-                    "master",
-                    "tempdb",
-                ]);
-                expect(dbComponent.options.map((o) => o.groupName)).to.deep.equal([
-                    Loc.userDatabasesGroup,
-                    Loc.systemDatabasesGroup,
-                    Loc.systemDatabasesGroup,
-                ]);
-                expect(dbComponent.loadStatus).to.be.undefined;
-                expect(connectionManager.disconnect.calledOnce).to.be.true;
-            });
+            const result = await getDatabaseList();
 
-            test("success: caches result so second call skips connect", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-                await controller["loadDatabaseList"]();
-                expect(connectionManager.connect.calledOnce).to.be.true;
-
-                await controller["loadDatabaseList"]();
-                expect(
-                    connectionManager.connect.calledOnce,
-                    "second call should be served from cache without connecting",
-                ).to.be.true;
-
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.options).to.have.lengthOf(3);
-                expect(dbComponent.loadStatus).to.be.undefined;
-            });
-
-            test("failed connection: sets error loadStatus with connection error message", async () => {
-                const errorMessage = "Login failed for user 'sa'";
-                connectionManager.connect.resolves(false);
-                connectionManager.getConnectionInfo.returns({
-                    errorMessage,
-                    errorNumber: 18456,
-                    messages: errorMessage,
-                    credentials: { server: "localhost", user: "sa" },
-                } as ConnectionInfo);
-                sandbox
-                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
-                    .resolves(SqlConnectionErrorType.Generic);
-
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-                await controller["loadDatabaseList"]();
-
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.loadStatus?.status).to.equal(ApiStatus.Error);
-                expect(dbComponent.loadStatus?.message).to.equal(
-                    Loc.unableToLoadDatabaseList(errorMessage),
-                );
-                expect(connectionManager.disconnect.calledOnce).to.be.true;
-            });
-
-            test("TrustServerCertificate error: message contains trust cert guidance", async () => {
-                connectionManager.connect.resolves(false);
-                connectionManager.getConnectionInfo.returns({
-                    errorMessage: "connection failed",
-                    errorNumber: 0,
-                    messages: "",
-                    credentials: { server: "localhost", user: "sa" },
-                } as ConnectionInfo);
-                sandbox
-                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
-                    .resolves(SqlConnectionErrorType.TrustServerCertificateNotEnabled);
-
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-                await controller["loadDatabaseList"]();
-
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.loadStatus?.status).to.equal(ApiStatus.Error);
-                expect(dbComponent.loadStatus?.message).to.equal(
-                    Loc.unableToLoadDatabaseList(
-                        ConnectionLoc.trustServerCertificateMustBeEnabledMessage,
-                    ),
-                );
-            });
-
-            test("exception during fetch: sets error loadStatus", async () => {
-                const errorMessage = "network timeout";
-                connectionManager.connect.rejects(new Error(errorMessage));
-
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-                await controller["loadDatabaseList"]();
-
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.loadStatus?.status).to.equal(ApiStatus.Error);
-                expect(dbComponent.loadStatus?.message).to.include(errorMessage);
-                expect(connectionManager.disconnect.calledOnce).to.be.true;
-            });
-
-            test("superseded request does not update state", async () => {
-                let resolveConnect: (val: boolean) => void;
-                connectionManager.connect.returns(
-                    new Promise((res) => {
-                        resolveConnect = res;
-                    }),
-                );
-
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-
-                // Start first fetch (will hang on connect)
-                const firstFetch = controller["loadDatabaseList"]();
-
-                // Increment token to supersede it
-                controller["_dbFetchCounter"]++;
-
-                // Resolve the connect so the first fetch can continue to completion
-                resolveConnect(true);
-                await firstFetch;
-
-                // State should not have been updated by the superseded first fetch
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.options).to.deep.equal(
-                    [],
-                    "superseded fetch should not populate options",
-                );
-            });
+            expect(result.errorMessage).to.equal(
+                Loc.unableToLoadDatabaseList(
+                    ConnectionLoc.trustServerCertificateMustBeEnabledMessage,
+                ),
+            );
         });
 
-        suite("afterSetFormProperty integration", () => {
-            async function setFormProperty(
-                propertyName: keyof IConnectionDialogProfile,
-                value: string,
-                isBlur = false,
-            ) {
-                await controller["_reducerHandlers"].get("formAction")(controller.state, {
-                    event: { propertyName, value, isAction: false, updateValidation: isBlur },
-                });
-            }
+        test("returns an exception as an error", async () => {
+            connectionManager.connect.rejects(new Error("network timeout"));
 
-            async function blurFormProperty(
-                propertyName: keyof IConnectionDialogProfile,
-                value: string,
-            ) {
-                return setFormProperty(propertyName, value, true);
-            }
+            const result = await getDatabaseList();
 
-            async function flushMicrotasks() {
-                // Allow fire-and-forget loadDatabaseList to complete
-                await new Promise<void>((resolve) => setImmediate(resolve));
-            }
-
-            test("triggers fetch on blur when sufficient SqlLogin credentials are set", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-
-                await blurFormProperty("server", "localhost");
-                await flushMicrotasks();
-
-                expect(
-                    connectionManager.connect.calledOnce,
-                    "should connect when all SqlLogin fields are present and field is blurred",
-                ).to.be.true;
-            });
-
-            test("does not trigger fetch on change (only on blur)", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-
-                await setFormProperty("server", "localhost");
-                await flushMicrotasks();
-
-                expect(
-                    connectionManager.connect.called,
-                    "should not connect on keystroke change, only on blur",
-                ).to.be.false;
-            });
-
-            test("clears database options when auth info becomes insufficient", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-
-                // First load databases successfully
-                await controller["loadDatabaseList"]();
-                expect(controller.state.formComponents["database"].options).to.have.lengthOf(3);
-
-                // Now remove the user on blur, making info insufficient
-                await blurFormProperty("user", "");
-
-                const dbComponent = controller.state.formComponents["database"];
-                expect(dbComponent.options).to.deep.equal(
-                    [],
-                    "options should be cleared when auth is incomplete",
-                );
-                expect(dbComponent.loadStatus).to.be.undefined;
-            });
-
-            test("does not re-fetch when fetchKey is unchanged", async () => {
-                controller.state.connectionProfile = { ...sqlLoginProfile };
-
-                await controller["loadDatabaseList"]();
-                expect(connectionManager.connect.calledOnce).to.be.true;
-
-                await blurFormProperty("server", sqlLoginProfile.server);
-                await flushMicrotasks();
-
-                expect(
-                    connectionManager.connect.calledOnce,
-                    "should not re-fetch when fetchKey is unchanged",
-                ).to.be.true;
-            });
+            expect(result.errorMessage).to.include("network timeout");
+            expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
     });
 
-    test("getAzureActionButtons uses VS Code sign-in when VS Code account mode is enabled", async () => {
-        loadVscodeEntraDataAsyncStub.restore();
-        stubUseMsalEntraMfaAuthConfig(sandbox, false);
+    suite("Entra sign-in for the form", () => {
+        test("returns the new account in VS Code accounts mode", async () => {
+            stubUseMsalEntraMfaAuthConfig(sandbox, false);
+            const getAccounts = sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getAccounts");
+            getAccounts.onFirstCall().resolves([]);
+            getAccounts.resolves([mockAccounts.signedInAccount]);
+            const signIn = sandbox.stub().resolves(true);
+            sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getProvider").returns({
+                signIn,
+            } as unknown as VSCodeAzureSubscriptionProvider);
 
-        sandbox
-            .stub(AzureHelpers.VsCodeAzureHelper, "getAccounts")
-            .resolves([mockAccounts.signedInAccount]);
-        sandbox
-            .stub(AzureHelpers.VsCodeAzureHelper, "getTenantsForAccount")
-            .resolves([mockTenants[0], mockTenants[1]]);
+            const result = await request<void, EntraSignInResult>(SignIntoEntraAccountRequest.type);
 
-        const signInStub = sandbox.stub().callsFake(() => {
-            return true;
+            expect(signIn).to.have.been.calledOnce;
+            expect(result.newAccountId).to.equal(mockAccounts.signedInAccount.id);
+            expect(result.accounts?.map((a) => a.value)).to.deep.equal([
+                mockAccounts.signedInAccount.id,
+            ]);
         });
 
-        sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getProvider").returns({
-            signIn: signInStub,
-        } as unknown as VSCodeAzureSubscriptionProvider);
+        test("returns nothing when the user cancels", async () => {
+            stubUseMsalEntraMfaAuthConfig(sandbox, false);
+            sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getAccounts").resolves([]);
+            sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getProvider").returns({
+                signIn: sandbox.stub().resolves(false),
+            } as unknown as VSCodeAzureSubscriptionProvider);
 
-        controller.state.connectionProfile.authenticationType = AuthenticationType.AzureMFA;
-        controller.state.connectionProfile.accountId = mockAccounts.signedInAccount.id;
+            const result = await request<void, EntraSignInResult>(SignIntoEntraAccountRequest.type);
 
-        const buttons = await controller["getAzureActionButtons"]();
-        expect(buttons).to.have.lengthOf(1);
-        expect(buttons[0].id).to.equal("azureSignIn");
+            expect(result.accounts).to.be.undefined;
+        });
+    });
 
-        await buttons[0].callback();
+    suite("Browse", () => {
+        function stubTenants(signedIn: boolean[]) {
+            sandbox
+                .stub(AzureHelpers.VsCodeAzureHelper, "getAccountById")
+                .resolves(mockAccounts.signedInAccount);
+            sandbox
+                .stub(AzureHelpers.VsCodeAzureHelper, "getTenantsForAccount")
+                .resolves(mockTenants.slice(0, 2));
+            sandbox
+                .stub(AzureHelpers.VsCodeAzureHelper, "getHomeTenantIdForAccount")
+                .returns(mockTenants[1].tenantId);
+            const provider = sandbox.createStubInstance(VSCodeAzureSubscriptionProvider);
+            provider.isSignedIn.callsFake(
+                async (tenantId) =>
+                    signedIn[mockTenants.findIndex((t) => t.tenantId === tenantId)] ?? false,
+            );
+            provider.signIn.resolves(true);
+            sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getProvider").returns(provider);
+            return provider;
+        }
 
-        expect(signInStub).to.have.been.calledOnce;
+        test("defaults to the home tenant when it is signed in", async () => {
+            stubTenants([true, true]);
+
+            const result = await request<unknown, BrowseTenantsResult>(
+                GetBrowseTenantsRequest.type,
+                { accountId: mockAccounts.signedInAccount.id },
+            );
+
+            expect(result.tenants).to.have.lengthOf(2);
+            expect(result.defaultTenantId).to.equal(mockTenants[1].tenantId);
+        });
+
+        test("falls back to the first signed-in tenant", async () => {
+            stubTenants([true, false]);
+
+            const result = await request<unknown, BrowseTenantsResult>(
+                GetBrowseTenantsRequest.type,
+                { accountId: mockAccounts.signedInAccount.id },
+            );
+
+            expect(result.defaultTenantId).to.equal(mockTenants[0].tenantId);
+        });
+
+        test("signs in to the home tenant without a tenant ID and reloads all tenants", async () => {
+            const provider = stubTenants([true, true]);
+
+            const result = await request<unknown, BrowseTenantSignInResult>(
+                SignIntoBrowseTenantRequest.type,
+                {
+                    accountId: mockAccounts.signedInAccount.id,
+                    tenantId: mockTenants[1].tenantId,
+                },
+            );
+
+            expect(provider.signIn).to.have.been.calledWith(
+                undefined,
+                mockAccounts.signedInAccount,
+            );
+            expect(result.signedIn).to.be.true;
+            expect(result.tenants.map((t) => t.id)).to.deep.equal(
+                mockTenants.slice(0, 2).map((t) => t.tenantId),
+            );
+        });
+
+        test("loads collections from the provider for the mode", async () => {
+            const fabricResult: BrowseCollectionsResult = { collections: [], favoriteIds: [] };
+            const azureLoad = sandbox.stub(controller["_azureBrowseProvider"], "loadCollections");
+            const fabricLoad = sandbox
+                .stub(controller["_fabricBrowseProvider"], "loadCollections")
+                .resolves(fabricResult);
+
+            const result = await request(GetBrowseCollectionsRequest.type, {
+                mode: ConnectionInputMode.FabricBrowse,
+                accountId: "account",
+                tenantId: "tenant",
+            });
+
+            expect(result).to.equal(fabricResult);
+            expect(fabricLoad).to.have.been.calledOnceWith("account", "tenant");
+            expect(azureLoad).to.not.have.been.called;
+        });
+
+        test("toggles a favorite through the provider for the mode", async () => {
+            const toggle = sandbox
+                .stub(controller["_azureBrowseProvider"], "toggleFavorite")
+                .resolves(["sub-1"]);
+
+            const favorites = await request(ToggleBrowseFavoriteRequest.type, {
+                mode: ConnectionInputMode.AzureBrowse,
+                collectionId: "sub-1",
+            });
+
+            expect(toggle).to.have.been.calledOnceWith("sub-1");
+            expect(favorites).to.deep.equal(["sub-1"]);
+        });
     });
 
     suite("Server and port handling", () => {
         test("splits a combined 'server,port' into separate server and port fields on load", async () => {
-            connectionStore.lookupPassword.resolves("");
-
             const result = await controller["initializeConnectionForDialog"]({
                 server: "localhost,1433",
                 database: "master",
@@ -2238,11 +1137,8 @@ suite("ConnectionDialogWebviewController Tests", () => {
         });
 
         test("leaves the server untouched on load when it has no port", async () => {
-            connectionStore.lookupPassword.resolves("");
-
             const result = await controller["initializeConnectionForDialog"]({
                 server: "localhost",
-                database: "master",
                 password: "pw",
             } as IConnectionDialogProfile);
 
@@ -2251,11 +1147,8 @@ suite("ConnectionDialogWebviewController Tests", () => {
         });
 
         test("leaves the server untouched on load when the port is not a number", async () => {
-            connectionStore.lookupPassword.resolves("");
-
             const result = await controller["initializeConnectionForDialog"]({
                 server: "localhost,namedInstance",
-                database: "master",
                 password: "pw",
             } as IConnectionDialogProfile);
 
@@ -2263,45 +1156,14 @@ suite("ConnectionDialogWebviewController Tests", () => {
             expect(result.port).to.be.undefined;
         });
 
-        test("combines separate server and port into 'server,port' for serialization", () => {
-            const connection = {
-                server: "localhost",
-                port: 1433,
-            } as IConnectionDialogProfile;
-
-            controller["combineServerAndPort"](connection);
-
-            expect(connection.server).to.equal("localhost,1433");
-            expect(connection.port).to.be.undefined;
-        });
-
         test("does not append a comma when the port is blank", () => {
-            const connection = {
-                server: "localhost",
-            } as IConnectionDialogProfile;
+            const connection = { server: "localhost" } as IConnectionDialogProfile;
             Object.assign(connection, { port: "" });
 
             controller["combineServerAndPort"](connection);
 
             expect(connection.server).to.equal("localhost");
             expect(connection.port).to.be.undefined;
-        });
-
-        test("accepts a blank port", () => {
-            const validation = controller.state.formComponents.port.validate(controller.state, "");
-
-            expect(validation.isValid).to.be.true;
-            expect(validation.validationMessage).to.equal("");
-        });
-
-        test("rejects a nonnumeric port", () => {
-            const validation = controller.state.formComponents.port.validate(
-                controller.state,
-                "not-a-port",
-            );
-
-            expect(validation.isValid).to.be.false;
-            expect(validation.validationMessage).to.not.equal("");
         });
 
         test("does not combine when the server already contains a port", () => {
@@ -2313,17 +1175,6 @@ suite("ConnectionDialogWebviewController Tests", () => {
             controller["combineServerAndPort"](connection);
 
             expect(connection.server).to.equal("localhost,1500");
-            expect(connection.port).to.be.undefined;
-        });
-
-        test("leaves the server unchanged when no port is set", () => {
-            const connection = {
-                server: "localhost",
-            } as IConnectionDialogProfile;
-
-            controller["combineServerAndPort"](connection);
-
-            expect(connection.server).to.equal("localhost");
             expect(connection.port).to.be.undefined;
         });
     });

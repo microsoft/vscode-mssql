@@ -4,84 +4,38 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscodeMssql from "vscode-mssql";
-import { FormItemSpec, FormContextProps, FormState, FormReducers, FormItemOptions } from "./form";
+import { FormItemSpec, FormContextProps, FormState, FormItemOptions } from "./form";
 import { FirewallRuleSpec } from "./firewallRule";
-import { ApiStatus, Status } from "./webview";
 import { AddFirewallRuleState } from "./addFirewallRule";
 import { ConnectionGroupSpec, ConnectionGroupState } from "./connectionGroup";
 import { NotificationType, RequestType } from "vscode-jsonrpc";
 import { SqlDbInfo, SqlCollectionInfo } from "./fabric";
 import { ChangePasswordResult, ChangePasswordWebviewState } from "./changePassword";
 import { DialogMessageSpec } from "./dialogMessage";
+import { ApiStatus } from "./webview";
 
-export class ConnectionDialogWebviewState
-    implements
-        FormState<
-            IConnectionDialogProfile,
-            ConnectionDialogWebviewState,
-            ConnectionDialogFormItemSpec
-        >
-{
-    /** the underlying connection profile for the form target; same as `connectionProfile` */
-    formState: IConnectionDialogProfile = {} as IConnectionDialogProfile;
-    /** The underlying connection profile for the form target; a more intuitively-named alias for `formState` */
-    get connectionProfile(): IConnectionDialogProfile {
-        return this.formState;
-    }
-    set connectionProfile(value: IConnectionDialogProfile) {
-        this.formState = value;
-    }
+/**
+ * The connection dialog keeps no shared webview state. The webview owns all of its UI state and
+ * talks to the extension only through the requests and notifications in this file.
+ *
+ * Do not add fields here. Each state update sends the whole object to the webview, which is what
+ * made this dialog slow. Add a request or a notification instead.
+ */
+export type ConnectionDialogWebviewState = Record<string, never>;
 
-    formComponents: Partial<Record<keyof IConnectionDialogProfile, ConnectionDialogFormItemSpec>> =
-        {};
+/** The connection dialog registers no reducers. See {@link ConnectionDialogWebviewState}. */
+export type ConnectionDialogReducers = Record<string, never>;
 
-    public selectedInputMode: ConnectionInputMode = ConnectionInputMode.Parameters;
-    public connectionComponents: ConnectionComponentsInfo = {
-        mainOptions: [],
-        groupedAdvancedOptions: [],
-    };
-    public azureAccounts: IAzureAccount[] = [];
-    public loadingAzureAccountsStatus: ApiStatus = ApiStatus.NotStarted;
-    public loadingAzureTenantsStatus: ApiStatus = ApiStatus.NotStarted;
-    /**
-     * The Azure subscriptions available to browse. Each subscription's `databases` array is
-     * populated with the SQL servers (and their databases) in that subscription as they are
-     * loaded by `BrowseProvider.loadCollectionContents`.
-     */
-    public azureSubscriptions: AzureSubscriptionInfo[] = [];
-    public azureSubscriptionsLoadStatus: Status = { status: ApiStatus.NotStarted };
-    public unauthenticatedAzureTenants: IUnauthenticatedAzureTenant[] = [];
-    public azureTenantStatus: IAzureTenantStatus[] = [];
-    public savedConnections: IConnectionDialogProfile[] = [];
-    public recentConnections: IConnectionDialogProfile[] = [];
-    public isEditingConnection: boolean = false;
-    public editingConnectionDisplayName: string | undefined;
-    public connectionStatus: ApiStatus = ApiStatus.NotStarted;
-    public connectionAction: ConnectionSubmitAction = ConnectionSubmitAction.Connect;
-    public testConnectionSucceeded: boolean = false;
-    public readyToConnect: boolean = false;
-    public formMessage: DialogMessageSpec | undefined;
-    public dialog: IDialogProps | undefined;
-
-    public selectedAccountId: string | undefined;
-    public azureTenants: IAzureTenant[] = [];
-    public selectedTenantId: string | undefined;
-    public fabricWorkspacesLoadStatus: Status = { status: ApiStatus.NotStarted };
-    public fabricWorkspaces: SqlCollectionInfo[] = [];
-    public favoritedAzureSubscriptionIds: string[] = [];
-    public favoritedFabricWorkspaceIds: string[] = [];
-    public notSignedInTenant: { id: string; name: string } | undefined;
-
-    constructor(params?: Partial<ConnectionDialogWebviewState>) {
-        for (const key in params) {
-            if (key in this) {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- safe due to key in this check being a Partial of the class
-                (this as any)[key as keyof ConnectionDialogWebviewState] =
-                    params[key as keyof ConnectionDialogWebviewState]!;
-            }
-        }
-    }
-}
+/**
+ * Form state for the connection form. It lives only in the webview; it never crosses the RPC
+ * boundary as a whole.
+ */
+export interface ConnectionDialogFormState
+    extends FormState<
+        IConnectionDialogProfile,
+        ConnectionDialogFormState,
+        ConnectionDialogFormItemSpec
+    > {}
 
 export interface IAzureAccount {
     id: string;
@@ -92,24 +46,6 @@ export interface IAzureTenant {
     id: string;
     name: string;
     isSignedIn: boolean;
-}
-
-export interface IUnauthenticatedAzureTenant {
-    tenantId: string;
-    tenantName?: string;
-    accountId: string;
-    accountName: string;
-}
-
-export interface IAzureTenantSignInStatus {
-    totalTenants: number;
-    signedInTenants: number;
-}
-
-export interface IAzureTenantStatus {
-    accountId: string;
-    accountName: string;
-    signedInTenants: string[];
 }
 
 export interface IDialogProps {
@@ -166,7 +102,7 @@ export interface ConnectionComponentGroup {
 export interface ConnectionDialogFormItemSpec
     extends FormItemSpec<
         IConnectionDialogProfile,
-        ConnectionDialogWebviewState,
+        ConnectionDialogFormState,
         ConnectionDialogFormItemSpec
     > {
     optionCategory?: string;
@@ -178,6 +114,9 @@ export enum ConnectionInputMode {
     AzureBrowse = "azureBrowse",
     FabricBrowse = "fabricBrowse",
 }
+
+/** The browse modes. */
+export type BrowseMode = ConnectionInputMode.AzureBrowse | ConnectionInputMode.FabricBrowse;
 
 export enum ConnectionSubmitAction {
     Connect = "connect",
@@ -236,8 +175,23 @@ export enum AuthenticationType {
     None = "None",
 }
 
+/** IDs of the buttons that the dialog can show on a form message. */
+export const ConnectionDialogMessageButtons = {
+    clearTokenCache: "clearTokenCache",
+    signInToAzure: "signInToAzure",
+    openKerberosHelp: "openKerberosHelp",
+} as const;
+
+/** ID of the "Sign in" action button on the Microsoft account field. */
+export const AZURE_SIGN_IN_ACTION_ID = "azureSignIn";
+
+/** Per-mode limit for auto-loading the contents of every collection on the current tenant. */
+export const AZURE_SUBSCRIPTION_AUTOLOAD_LIMIT = 20;
+/** Fabric REST API rate-limits to 50 requests/user/minute; each workspace takes three requests, so leave some headroom */
+export const FABRIC_WORKSPACE_AUTOLOAD_LIMIT = 7;
+
+/** Commands the webview components can run. The webview implements them with local state and requests. */
 export interface ConnectionDialogContextProps extends FormContextProps<IConnectionDialogProfile> {
-    // Reducers
     loadConnectionForEdit: (connection: IConnectionDialogProfile) => void;
     loadConnectionAsNewDraft: (connection: IConnectionDialogProfile) => void;
     setConnectionInputType: (inputType: ConnectionInputMode) => void;
@@ -250,71 +204,346 @@ export interface ConnectionDialogContextProps extends FormContextProps<IConnecti
     addFirewallRule: (firewallRuleSpec: FirewallRuleSpec) => void;
     openCreateConnectionGroupDialog: () => void;
     createConnectionGroup: (connectionGroupSpec: ConnectionGroupSpec) => void;
-    refreshConnectionsList: () => void;
-    deleteSavedConnection(connection: IConnectionDialogProfile): void;
-    removeRecentConnection(connection: IConnectionDialogProfile): void;
     loadFromConnectionString: (connectionString: string) => void;
     openConnectionStringDialog: () => void;
     signIntoAzureForFirewallRule: () => void;
-    signIntoAzureForBrowse: (
-        browseTarget: ConnectionInputMode.AzureBrowse | ConnectionInputMode.FabricBrowse,
-    ) => void;
-    selectAzureAccount: (accountId: string) => void;
-    setSelectedTenantId: (tenantId: string) => void;
-    selectSqlCollection: (collectionId: string) => void;
-    toggleFavoriteCollection: (collectionId: string, inputMode: ConnectionInputMode) => void;
-    signIntoTenantForBrowse: () => void;
     messageButtonClicked: (buttonId: string) => void;
+    /** Sets several profile fields at once, for example after a pick in Azure or Fabric browse. */
+    setConnectionProperties: (values: Partial<IConnectionDialogProfile>) => void;
+    /** Reloads the Microsoft account list of the form, for example after a browse sign-in. */
+    refreshEntraAccounts: (selectAccountId?: string) => Promise<void>;
 
-    // Request handlers
     getConnectionDisplayName: (connection: IConnectionDialogProfile) => Promise<string>;
     getSqlAnalyticsEndpointUriFromFabric: (sqlEndpoint: SqlDbInfo) => Promise<string>;
-    changePassword: (newPassword: string) => Promise<ChangePasswordResult>;
+    changePassword: (newPassword: string) => Promise<ChangePasswordResult | undefined>;
 }
 
-export interface ConnectionDialogReducers extends FormReducers<IConnectionDialogProfile> {
-    setConnectionInputType: {
-        inputMode: ConnectionInputMode;
-    };
-    loadConnectionForEdit: {
-        connection: IConnectionDialogProfile;
-    };
-    loadConnectionAsNewDraft: {
-        connection: IConnectionDialogProfile;
-    };
-    connect: {};
-    testConnection: {};
-    saveWithoutConnecting: {};
-    retryLastSubmitAction: {};
-    addFirewallRule: {
-        firewallRuleSpec: FirewallRuleSpec;
-    };
-    createConnectionGroup: {
-        connectionGroupSpec: ConnectionGroupSpec;
-    };
-    openCreateConnectionGroupDialog: {};
-    closeDialog: {};
-    closeMessage: {};
-    refreshConnectionsList: {};
-    deleteSavedConnection: {
-        connection: IConnectionDialogProfile;
-    };
-    removeRecentConnection: {
-        connection: IConnectionDialogProfile;
-    };
-    loadFromConnectionString: { connectionString: string };
-    openConnectionStringDialog: {};
-    signIntoAzureForFirewallRule: {};
-    signIntoAzureForBrowse: {
-        browseTarget: ConnectionInputMode.AzureBrowse | ConnectionInputMode.FabricBrowse;
-    };
-    selectAzureAccount: { accountId: string };
-    setSelectedTenantId: { tenantId: string };
-    selectSqlCollection: { collectionId: string };
-    toggleFavoriteCollection: { collectionId: string; inputMode: ConnectionInputMode };
-    signIntoTenantForBrowse: {};
-    messageButtonClicked: { buttonId: string };
+//#region Requests: initialization and form
+
+/** Everything the dialog needs for its first render. */
+export interface ConnectionDialogInitialData {
+    formComponents: Partial<Record<keyof IConnectionDialogProfile, ConnectionDialogFormItemSpec>>;
+    connectionComponents: ConnectionComponentsInfo;
+    /** The profile to start from: defaults, the connection being edited, or a copied draft. */
+    connection: IConnectionDialogProfile;
+    isEditingConnection: boolean;
+    editingConnectionDisplayName?: string;
+    /** A message to show when the dialog opens, for example an Entra account that was not found. */
+    formMessage?: DialogMessageSpec;
 }
+
+export namespace GetConnectionDialogInitialDataRequest {
+    export const type = new RequestType<void, ConnectionDialogInitialData, void>(
+        "connectionDialog/getInitialData",
+    );
+}
+
+/** A connection loaded into the form, prepared by the extension. */
+export interface LoadedConnection {
+    connection: IConnectionDialogProfile;
+    isEditingConnection: boolean;
+    editingConnectionDisplayName?: string;
+    formMessage?: DialogMessageSpec;
+}
+
+export interface LoadConnectionParams {
+    connection: IConnectionDialogProfile;
+    /** True to copy the connection into a new draft instead of editing it. */
+    asNewDraft: boolean;
+}
+
+export namespace LoadConnectionRequest {
+    export const type = new RequestType<LoadConnectionParams, LoadedConnection, void>(
+        "connectionDialog/loadConnection",
+    );
+}
+
+export interface EntraTenantsParams {
+    accountId: string;
+}
+
+export namespace GetEntraAccountsRequest {
+    export const type = new RequestType<void, FormItemOptions[], void>(
+        "connectionDialog/getEntraAccounts",
+    );
+}
+
+export namespace GetEntraTenantsRequest {
+    export const type = new RequestType<EntraTenantsParams, FormItemOptions[], void>(
+        "connectionDialog/getEntraTenants",
+    );
+}
+
+export interface EntraSignInResult {
+    /** Undefined when the user canceled sign-in. */
+    accounts?: FormItemOptions[];
+    newAccountId?: string;
+}
+
+export namespace SignIntoEntraAccountRequest {
+    export const type = new RequestType<void, EntraSignInResult, void>(
+        "connectionDialog/signIntoEntraAccount",
+    );
+}
+
+export interface DatabaseListResult {
+    /** Database options, grouped into user and system databases. */
+    options?: FormItemOptions[];
+    errorMessage?: string;
+}
+
+export namespace GetDatabaseListRequest {
+    export const type = new RequestType<IConnectionDialogProfile, DatabaseListResult, void>(
+        "connectionDialog/getDatabaseList",
+    );
+}
+
+//#endregion
+
+//#region Requests: submit and sub-dialogs
+
+export interface SubmitConnectionParams {
+    /** The profile with hidden fields already cleared by the webview. */
+    connection: IConnectionDialogProfile;
+    action: ConnectionSubmitAction;
+    inputMode: ConnectionInputMode;
+}
+
+export interface SubmitConnectionResult {
+    /**
+     * Loaded on success, Error on failure, NotStarted when the user canceled a step.
+     * The dialog closes after a successful connect or save.
+     */
+    status: ApiStatus;
+    formMessage?: DialogMessageSpec;
+    dialog?: IDialogProps;
+}
+
+export namespace SubmitConnectionRequest {
+    export const type = new RequestType<SubmitConnectionParams, SubmitConnectionResult, void>(
+        "connectionDialog/submit",
+    );
+}
+
+export interface AddFirewallRuleParams {
+    firewallRuleSpec: FirewallRuleSpec;
+    server: string;
+}
+
+export namespace AddFirewallRuleRequest {
+    export const type = new RequestType<AddFirewallRuleParams, { errorMessage?: string }, void>(
+        "connectionDialog/addFirewallRule",
+    );
+}
+
+export namespace SignIntoAzureForFirewallRuleRequest {
+    export const type = new RequestType<AddFirewallRuleState, AddFirewallRuleState, void>(
+        "connectionDialog/signIntoAzureForFirewallRule",
+    );
+}
+
+export interface ChangeConnectionPasswordParams {
+    connection: IConnectionDialogProfile;
+    newPassword: string;
+}
+
+export namespace ChangeConnectionPasswordRequest {
+    export const type = new RequestType<ChangeConnectionPasswordParams, ChangePasswordResult, void>(
+        "connectionDialog/changePassword",
+    );
+}
+
+export namespace GetCreateConnectionGroupDialogRequest {
+    export const type = new RequestType<void, CreateConnectionGroupDialogProps, void>(
+        "connectionDialog/getCreateConnectionGroupDialog",
+    );
+}
+
+export interface CreateConnectionGroupResult {
+    groupId?: string;
+    errorMessage?: string;
+    groupOptions: FormItemOptions[];
+}
+
+export namespace CreateConnectionGroupRequest {
+    export const type = new RequestType<ConnectionGroupSpec, CreateConnectionGroupResult, void>(
+        "connectionDialog/createConnectionGroup",
+    );
+}
+
+export namespace GetConnectionStringRequest {
+    export const type = new RequestType<IConnectionDialogProfile, string, void>(
+        "connectionDialog/getConnectionString",
+    );
+}
+
+export interface ParseConnectionStringParams {
+    connectionString: string;
+    currentConnection: IConnectionDialogProfile;
+}
+
+export interface ParseConnectionStringResult {
+    connection?: IConnectionDialogProfile;
+    errorMessage?: string;
+    formMessage?: DialogMessageSpec;
+}
+
+export namespace ParseConnectionStringRequest {
+    export const type = new RequestType<
+        ParseConnectionStringParams,
+        ParseConnectionStringResult,
+        void
+    >("connectionDialog/parseConnectionString");
+}
+
+/** Handles a form message button that needs the extension: clear token cache, Kerberos help. */
+export namespace MessageButtonClickedNotification {
+    export const type = new NotificationType<{ buttonId: string }>(
+        "connectionDialog/messageButtonClicked",
+    );
+}
+
+//#endregion
+
+//#region Requests: saved and recent connections
+
+export interface ConnectionLists {
+    savedConnections: IConnectionDialogProfile[];
+    recentConnections: IConnectionDialogProfile[];
+}
+
+export namespace GetConnectionListsRequest {
+    export const type = new RequestType<void, ConnectionLists, void>(
+        "connectionDialog/getConnectionLists",
+    );
+}
+
+/** Returns the new lists, or undefined when the user canceled the delete. */
+export namespace DeleteSavedConnectionRequest {
+    export const type = new RequestType<
+        IConnectionDialogProfile,
+        ConnectionLists | undefined,
+        void
+    >("connectionDialog/deleteSavedConnection");
+}
+
+export namespace RemoveRecentConnectionRequest {
+    export const type = new RequestType<IConnectionDialogProfile, ConnectionLists, void>(
+        "connectionDialog/removeRecentConnection",
+    );
+}
+
+//#endregion
+
+//#region Requests: Azure and Fabric browse
+
+export namespace GetBrowseAccountsRequest {
+    export const type = new RequestType<void, IAzureAccount[], void>(
+        "connectionDialog/getBrowseAccounts",
+    );
+}
+
+export interface BrowseSignInResult {
+    accounts: IAzureAccount[];
+    /**
+     * Set when the new account also belongs in the Microsoft account field of the form (VS Code
+     * accounts mode). The form reloads its accounts and selects this one.
+     */
+    formAccountId?: string;
+    /** The account to select: the one just added, or the first one. */
+    selectedAccountId?: string;
+    /** The account that did not exist before sign-in, if any. */
+    newAccountId?: string;
+    errorMessage?: string;
+}
+
+export namespace SignIntoBrowseAccountRequest {
+    export const type = new RequestType<void, BrowseSignInResult, void>(
+        "connectionDialog/signIntoBrowseAccount",
+    );
+}
+
+export interface BrowseTenantsResult {
+    tenants: IAzureTenant[];
+    /** The home tenant if signed in, else the first signed-in tenant, else the first tenant. */
+    defaultTenantId?: string;
+    errorMessage?: string;
+}
+
+export namespace GetBrowseTenantsRequest {
+    export const type = new RequestType<{ accountId: string }, BrowseTenantsResult, void>(
+        "connectionDialog/getBrowseTenants",
+    );
+}
+
+export interface BrowseTenantSignInResult {
+    signedIn: boolean;
+    tenants: IAzureTenant[];
+}
+
+export namespace SignIntoBrowseTenantRequest {
+    export const type = new RequestType<
+        { accountId: string; tenantId: string },
+        BrowseTenantSignInResult,
+        void
+    >("connectionDialog/signIntoBrowseTenant");
+}
+
+/** A subscription or workspace, without its contents. */
+export interface BrowseCollection {
+    id: string;
+    displayName: string;
+    tenantId: string;
+}
+
+export interface BrowseCollectionsParams {
+    mode: BrowseMode;
+    accountId: string;
+    tenantId: string;
+}
+
+export interface BrowseCollectionsResult {
+    collections: BrowseCollection[];
+    favoriteIds: string[];
+    /** Set when the load failed. */
+    errorMessage?: string;
+    /** Shown in place of the list when it is empty. */
+    emptyMessage?: string;
+}
+
+export namespace GetBrowseCollectionsRequest {
+    export const type = new RequestType<BrowseCollectionsParams, BrowseCollectionsResult, void>(
+        "connectionDialog/getBrowseCollections",
+    );
+}
+
+export interface BrowseCollectionContentsParams {
+    mode: BrowseMode;
+    collection: BrowseCollection;
+}
+
+export interface BrowseCollectionContentsResult {
+    databases: SqlDbInfo[];
+    /** Set when the load failed, fully or in part. */
+    errorMessage?: string;
+}
+
+export namespace GetBrowseCollectionContentsRequest {
+    export const type = new RequestType<
+        BrowseCollectionContentsParams,
+        BrowseCollectionContentsResult,
+        void
+    >("connectionDialog/getBrowseCollectionContents");
+}
+
+/** Returns the new list of favorite IDs for the mode. */
+export namespace ToggleBrowseFavoriteRequest {
+    export const type = new RequestType<{ mode: BrowseMode; collectionId: string }, string[], void>(
+        "connectionDialog/toggleBrowseFavorite",
+    );
+}
+
+//#endregion
 
 export namespace OpenOptionInfoLinkNotification {
     export const type = new NotificationType<{ option: FormItemOptions }>(

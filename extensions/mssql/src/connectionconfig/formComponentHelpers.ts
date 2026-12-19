@@ -9,18 +9,13 @@ import {
     ConnectionComponentGroup,
     ConnectionComponentsInfo,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     IConnectionDialogProfile,
 } from "../sharedInterfaces/connectionDialog";
-import {
-    FormItemActionButton,
-    FormItemOptions,
-    FormItemSpec,
-    FormItemType,
-} from "../sharedInterfaces/form";
+import { FormItemOptions, FormItemSpec, FormItemType } from "../sharedInterfaces/form";
 import { sendErrorEvent } from "extension-toolkit/vscode";
 import { TelemetryActions, TelemetryViews } from "../sharedInterfaces/telemetry";
-import { Common, ConnectionDialog as Loc } from "../constants/locConstants";
+import { ConnectionDialog as Loc } from "../constants/locConstants";
 import { CapabilitiesResult, GetCapabilitiesRequest } from "../models/contracts/connection";
 import { getErrorMessage } from "../utils/utils";
 import ConnectionManager from "../controllers/connectionManager";
@@ -31,8 +26,6 @@ const logger = getLogger("ConnectionComponents");
 
 export async function generateConnectionComponents(
     connectionManager: ConnectionManager,
-    azureAccountOptions: Promise<FormItemOptions[]>,
-    azureActionButtons: Promise<FormItemActionButton[]>,
     connectionGroupOptions: Promise<FormItemOptions[]>,
 ): Promise<Record<keyof IConnectionDialogProfile, ConnectionDialogFormItemSpec>> {
     // get list of connection options from Tools Service
@@ -83,12 +76,7 @@ export async function generateConnectionComponents(
         }
     }
 
-    await completeFormComponents(
-        result,
-        await azureAccountOptions,
-        await azureActionButtons,
-        await connectionGroupOptions,
-    );
+    completeFormComponents(result, await connectionGroupOptions);
 
     return result;
 }
@@ -132,11 +120,7 @@ export function groupAdvancedOptions(
 
 export function convertToFormComponent(
     connOption: ConnectionOption,
-): FormItemSpec<
-    IConnectionDialogProfile,
-    ConnectionDialogWebviewState,
-    ConnectionDialogFormItemSpec
-> {
+): FormItemSpec<IConnectionDialogProfile, ConnectionDialogFormState, ConnectionDialogFormItemSpec> {
     switch (connOption.valueType) {
         case "boolean":
             return {
@@ -195,10 +179,12 @@ export function convertToFormComponent(
     }
 }
 
-export async function completeFormComponents(
+/**
+ * Adds the fields that STS does not describe. The webview handles validation, field visibility,
+ * the Microsoft account options and the account "Sign in" button.
+ */
+export function completeFormComponents(
     components: Partial<Record<keyof IConnectionDialogProfile, ConnectionDialogFormItemSpec>>,
-    azureAccountOptions: FormItemOptions[],
-    azureActionButtons: FormItemActionButton[],
     connectionGroupOptions: FormItemOptions[],
 ) {
     // Add additional components that are not part of the connection options
@@ -227,24 +213,8 @@ export async function completeFormComponents(
         label: Loc.microsoftAccount,
         required: true,
         type: FormItemType.Dropdown,
-        options: azureAccountOptions,
+        options: [],
         placeholder: Loc.selectAnAccount,
-        actionButtons: azureActionButtons,
-        validate: (state: ConnectionDialogWebviewState, value: string) => {
-            if (
-                state.connectionProfile.authenticationType === AuthenticationType.AzureMFA &&
-                !value
-            ) {
-                return {
-                    isValid: false,
-                    validationMessage: Loc.microsoftAccountIsRequired,
-                };
-            }
-            return {
-                isValid: true,
-                validationMessage: "",
-            };
-        },
         isAdvancedOption: false,
     };
 
@@ -256,21 +226,6 @@ export async function completeFormComponents(
         options: [],
         hidden: true,
         placeholder: Loc.selectATenant,
-        validate: (state: ConnectionDialogWebviewState, value: string) => {
-            if (
-                state.connectionProfile.authenticationType === AuthenticationType.AzureMFA &&
-                !value
-            ) {
-                return {
-                    isValid: false,
-                    validationMessage: Loc.tenantIdIsRequired,
-                };
-            }
-            return {
-                isValid: true,
-                validationMessage: "",
-            };
-        },
         isAdvancedOption: false,
     };
 
@@ -299,7 +254,6 @@ export async function completeFormComponents(
         }
     }
 
-    // add missing validation functions for generated components
     if (components["database"]) {
         components["database"] = {
             ...components["database"],
@@ -307,75 +261,6 @@ export async function completeFormComponents(
             options: [],
             freeform: true, // allow users to enter a database that isn't populated automatically (e.g. user doesn't have LIST permission)
             placeholder: Loc.selectDatabase,
-        };
-    }
-
-    components["server"].validate = (state: ConnectionDialogWebviewState, value: string) => {
-        if (!value) {
-            return {
-                isValid: false,
-                validationMessage: Loc.serverIsRequired,
-            };
-        }
-        return {
-            isValid: true,
-            validationMessage: "",
-        };
-    };
-
-    if (components["port"]) {
-        components["port"].validate = (_state: ConnectionDialogWebviewState, value) => {
-            const portValue = String(value ?? "").trim();
-            const port = Number(portValue);
-            const isValid =
-                portValue.length === 0 || (Number.isInteger(port) && port >= 1 && port <= 65535);
-
-            return {
-                isValid,
-                validationMessage: isValid ? "" : Common.invalidPort,
-            };
-        };
-    }
-
-    components["user"].validate = (state: ConnectionDialogWebviewState, value: string) => {
-        if (
-            (state.connectionProfile.authenticationType === AuthenticationType.SqlLogin ||
-                state.connectionProfile.authenticationType ===
-                    AuthenticationType.ActiveDirectoryServicePrincipal) &&
-            !value
-        ) {
-            return {
-                isValid: false,
-                validationMessage:
-                    state.connectionProfile.authenticationType ===
-                    AuthenticationType.ActiveDirectoryServicePrincipal
-                        ? Loc.applicationClientIdIsRequired
-                        : Loc.usernameIsRequired,
-            };
-        }
-        return {
-            isValid: true,
-            validationMessage: "",
-        };
-    };
-
-    if (components["password"]) {
-        components["password"].validate = (state: ConnectionDialogWebviewState, value: string) => {
-            if (
-                state.connectionProfile.authenticationType ===
-                    AuthenticationType.ActiveDirectoryServicePrincipal &&
-                !value &&
-                !state.connectionProfile.emptyPasswordInput
-            ) {
-                return {
-                    isValid: false,
-                    validationMessage: Loc.clientSecretIsRequired,
-                };
-            }
-            return {
-                isValid: true,
-                validationMessage: "",
-            };
         };
     }
 }
