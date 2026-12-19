@@ -1519,8 +1519,8 @@ suite("Azure SQL container configuration", () => {
                 AzureSqlDatabaseRequests.DetectContainerEngines,
             ).firstCall.args[1];
             const results = await detect(undefined, CancellationToken.None);
-            expect(results[ContainerEngine.Docker].success).to.be.true;
-            expect(results[ContainerEngine.Podman].success).to.be.false;
+            expect(results[ContainerEngine.Docker]?.success).to.be.true;
+            expect(results[ContainerEngine.Podman]?.success).to.be.false;
             expect(telemetry.sendActionEvent).to.have.been.calledWith(
                 TelemetryViews.AzureContainer,
                 "DetectContainerEngines",

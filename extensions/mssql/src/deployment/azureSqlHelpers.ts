@@ -6,6 +6,7 @@
 import {
     AzureSqlDatabaseRequests,
     ContainerEngine,
+    ContainerEngineDetectionResults,
     ContainerEnginePrerequisite,
     ContainerEnginePrerequisiteResult,
     AzureSqlContainerForm,
@@ -13,6 +14,7 @@ import {
     AzureSqlContainerProvisioningResult,
     AzureSqlContainerProvisioningStep,
     azureSqlContainerProvisioningSteps as containerProvisioningSteps,
+    getSupportedContainerEngines,
     isAzureSqlContainerEntraAuthentication,
 } from "../sharedInterfaces/azureSqlDatabase";
 import { getErrorMessage } from "../utils/utils";
@@ -725,18 +727,16 @@ export function validateAzureSqlContainerForm(
     return errors;
 }
 
-export async function detectContainerEngines(): Promise<
-    Record<ContainerEngine, ContainerEnginePrerequisiteResult>
->;
+export async function detectContainerEngines(): Promise<ContainerEngineDetectionResults>;
 export async function detectContainerEngines(
     checkPrerequisite: typeof checkContainerEnginePrerequisite,
-): Promise<Record<ContainerEngine, ContainerEnginePrerequisiteResult>>;
+): Promise<ContainerEngineDetectionResults>;
 export async function detectContainerEngines(
     checkPrerequisite = checkContainerEnginePrerequisite,
-): Promise<Record<ContainerEngine, ContainerEnginePrerequisiteResult>> {
+): Promise<ContainerEngineDetectionResults> {
     fixPath();
     const detectionResults = await Promise.all(
-        Object.values(ContainerEngine).map(async (engine) => {
+        getSupportedContainerEngines(os.platform()).map(async (engine) => {
             const result = await checkPrerequisite(
                 engine,
                 ContainerEnginePrerequisite.Installation,
@@ -745,10 +745,7 @@ export async function detectContainerEngines(
         }),
     );
 
-    return Object.fromEntries(detectionResults) as Record<
-        ContainerEngine,
-        ContainerEnginePrerequisiteResult
-    >;
+    return Object.fromEntries(detectionResults);
 }
 
 export async function checkContainerEnginePrerequisite(
