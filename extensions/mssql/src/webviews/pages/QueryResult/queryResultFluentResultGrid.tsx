@@ -40,6 +40,7 @@ import {
 import { QueryResultCommandsContext } from "./queryResultStateProvider";
 import { useQueryResultSelector } from "./queryResultSelector";
 import { getFluentResultGridInitialFrozenColumnIndex } from "../../common/FluentResultGrid/internal/fluentResultGridState";
+import { isFluentResultGridSingleColumnSelection } from "../../common/FluentResultGrid/internal/fluentResultGridSelection";
 
 const DEFAULT_FONT_SIZE = 12;
 const BASE_ROW_PADDING = 12;
@@ -110,6 +111,7 @@ function getQueryResultFluentGridCommandConfiguration(): FluentResultGridCommand
                 placements: [placement.CellContextMenu],
                 groupId: "copyAs",
                 order: 250,
+                isEnabled: (context) => isFluentResultGridSingleColumnSelection(context.selection),
             },
             {
                 id: FluentResultGridCommand.CopyAsInsertInto,
@@ -511,6 +513,10 @@ const QueryResultFluentResultGrid = forwardRef<ResultGridHandle, ResultGridProps
                     context.showCopyIndicator();
                     break;
                 case FluentResultGridCommand.CopyAsInClause:
+                    // A keyboard shortcut reaches here without the menu's isEnabled check.
+                    if (!isFluentResultGridSingleColumnSelection(selection)) {
+                        break;
+                    }
                     await context.extensionRpc.sendRequest(qr.CopyAsInClauseRequest.type, {
                         uri,
                         batchId: event.batchId,
