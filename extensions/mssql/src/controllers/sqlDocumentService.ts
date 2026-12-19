@@ -312,7 +312,7 @@ export default class SqlDocumentService implements vscode.Disposable {
 
         // Remove diagnostics for the related file
         let diagnostics = SqlToolsServerClient.instance.diagnosticCollection;
-        if (diagnostics.has(doc.uri)) {
+        if (diagnostics?.has(doc.uri)) {
             diagnostics.delete(doc.uri);
         }
 

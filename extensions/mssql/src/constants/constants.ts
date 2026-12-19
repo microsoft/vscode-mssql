@@ -470,14 +470,11 @@ export const serviceDownloading = "Downloading";
 export const serviceInstalled = "Sql Tools Service installed";
 
 export const sqlToolsServiceName = "SQLToolsService";
-export const resourceServiceName = "AzureResourceProvider";
 export const resourceProviderId = "azurePublicCloud";
 export const sqlToolsServiceConfigKey = "service";
 export const v1SqlToolsServiceConfigKey = "v1Service";
 export const scriptSelectText = "SELECT TOP (1000) * FROM ";
 export const tenantDisplayName = "Microsoft";
-export const windowsResourceClientPath = "SqlToolsResourceProviderService.exe";
-export const unixResourceClientPath = "SqlToolsResourceProviderService";
 export const microsoftPrivacyStatementUrl = "https://go.microsoft.com/fwlink/?LinkId=521839";
 export const sqlPlanLanguageId = "sqlplan";
 export const showPlanXmlColumnName = "Microsoft SQL Server 2005 XML Showplan";

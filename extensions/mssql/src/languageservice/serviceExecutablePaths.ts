@@ -11,7 +11,6 @@ import { Runtime } from "../models/platform";
  */
 export enum ServiceExecutable {
     MicrosoftSqlToolsServiceLayer = "MicrosoftSqlToolsServiceLayer",
-    SqlToolsResourceProviderService = "SqlToolsResourceProviderService",
 }
 
 /**

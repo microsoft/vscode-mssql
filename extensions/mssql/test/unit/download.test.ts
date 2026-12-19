@@ -43,10 +43,6 @@ async function writeRequiredServiceFiles(
         path.join(installDirectory, `MicrosoftSqlToolsServiceLayer${fileExtension}`),
         "",
     );
-    await fs.writeFile(
-        path.join(installDirectory, `SqlToolsResourceProviderService${fileExtension}`),
-        "",
-    );
 }
 
 async function pathExists(filePath: string): Promise<boolean> {
@@ -385,7 +381,6 @@ suite("ServiceDownloadProvider Tests", () => {
 
             expect(await fs.readdir(installDirectory)).to.have.members([
                 "MicrosoftSqlToolsServiceLayer.exe",
-                "SqlToolsResourceProviderService.exe",
             ]);
             expect(await listStagingDirectories(installDirectory)).to.be.empty;
         } finally {
