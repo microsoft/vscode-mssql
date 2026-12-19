@@ -11,8 +11,30 @@ const logger = require("./terminal-logger");
 const extensionRequire = createRequire(path.join(process.cwd(), "package.json"));
 const esbuild = extensionRequire("esbuild");
 
+/**
+ * Makes every module in the bundle share one `require("vscode")`. Otherwise esbuild emits one call
+ * per importing file, and VS Code resolves the extension's real path on disk for each of them.
+ */
+function shareVscodeApiPlugin() {
+    const namespace = "shared-vscode-api";
+    return {
+        name: namespace,
+        setup(build) {
+            build.onResolve({ filter: /^vscode$/ }, (args) =>
+                args.namespace === namespace
+                    ? { path: "vscode", external: true }
+                    : { path: "vscode", namespace },
+            );
+            build.onLoad({ filter: /.*/, namespace }, () => ({
+                contents: 'module.exports = require("vscode");',
+                loader: "js",
+            }));
+        },
+    };
+}
+
 function createNodeExtensionConfig(config) {
-    const { external = [], ...options } = config;
+    const { external = [], plugins = [], ...options } = config;
 
     return {
         bundle: true,
@@ -23,6 +45,7 @@ function createNodeExtensionConfig(config) {
         },
         mainFields: ["module", "main"],
         platform: "node",
+        plugins: [shareVscodeApiPlugin(), ...plugins],
         target: ["es2024"],
         treeShaking: true,
         ...options,

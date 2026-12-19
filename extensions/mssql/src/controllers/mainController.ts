@@ -1050,8 +1050,12 @@ export default class MainController implements vscode.Disposable {
      * Initializes the extension
      */
     public async initialize(): Promise<boolean> {
-        // initialize language service client
-        await SqlToolsServerClient.instance.initialize(this._context);
+        // Start the SQL Tools Service without waiting for it. The client holds messages until the
+        // service is up, and tells the user if it cannot start.
+        SqlToolsServerClient.instance.initialize(this._context).catch((error) => {
+            this._logger.error(`SQL Tools Service did not start: ${getErrorMessage(error)}`);
+        });
+
         // Init status bar
         this._statusview = new StatusView();
         this._sqlCmdLanguageFlavorTracker = new SqlCmdLanguageFlavorTracker();

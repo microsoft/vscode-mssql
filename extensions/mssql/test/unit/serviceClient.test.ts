@@ -8,6 +8,8 @@ import sinonChai from "sinon-chai";
 import * as chai from "chai";
 import { expect } from "chai";
 import * as vscode from "vscode";
+import { LanguageClient } from "vscode-languageclient/node";
+import { NotificationType, RequestType } from "vscode-languageclient";
 import * as Constants from "../../src/constants/constants";
 import * as providerSettings from "../../src/azure/providerSettings";
 import * as utils from "../../src/models/utils";
@@ -286,6 +288,172 @@ suite("Service Client tests", () => {
                 },
             );
     }
+
+    suite("while the service starts", () => {
+        const request = new RequestType<string, string, void>("test/request");
+        const notification = new NotificationType<string>("test/notification");
+        let serviceClient: SqlToolsServiceClient;
+        let languageClient: sinon.SinonStubbedInstance<LanguageClient>;
+        let finishLaunch: (error?: Error) => void;
+
+        setup(() => {
+            serviceClient = createServiceClient();
+            languageClient = sandbox.createStubInstance(LanguageClient);
+            sandbox
+                .stub(PlatformInformation, "getCurrent")
+                .resolves(new PlatformInformation("win32", "x86_64", undefined));
+            testServiceProvider.tryGetExecutablePathInFolder.resolves("service.dll");
+            sandbox
+                .stub(serviceClient as never, "createLanguageClient" as never)
+                .resolves(languageClient as never);
+            sandbox.stub(serviceClient, "initializeForPlatform").callsFake(async () => {
+                await serviceClient["initializeLanguageClient"](
+                    "folder",
+                    Runtime.Portable,
+                    undefined as unknown as vscode.ExtensionContext,
+                );
+                await new Promise<void>((resolve, reject) => {
+                    finishLaunch = (error) => (error ? reject(error) : resolve());
+                });
+            });
+        });
+
+        function initialize(): Promise<void> {
+            return serviceClient.initialize({
+                logUri: vscode.Uri.file("/logs"),
+            } as vscode.ExtensionContext);
+        }
+
+        const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+        test("holds messages until the service is up, then sends them in order", async () => {
+            languageClient.sendRequest.resolves("response");
+            const initialized = initialize();
+            const response = serviceClient.sendRequest(request, "first");
+            const notified = serviceClient.sendNotification(notification, "second");
+            await settle();
+
+            expect(languageClient.sendRequest).not.to.have.been.called;
+            expect(languageClient.sendNotification).not.to.have.been.called;
+
+            finishLaunch();
+            await Promise.all([initialized, notified]);
+
+            expect(await response).to.equal("response");
+            expect(languageClient.sendRequest).to.have.been.calledOnceWith(request, "first");
+            expect(languageClient.sendNotification).to.have.been.calledAfter(
+                languageClient.sendRequest,
+            );
+        });
+
+        test("rejects held and later requests with the launch error", async () => {
+            const initialized = initialize().catch((error) => error);
+            const held = Promise.resolve(serviceClient.sendRequest(request, "held")).catch(
+                (error) => error,
+            );
+            await settle();
+            const error = new Error("cannot start");
+            finishLaunch(error);
+
+            expect(await initialized).to.equal(error);
+            expect(await held).to.equal(error);
+            const later = Promise.resolve(serviceClient.sendRequest(request, "later")).catch(
+                (error) => error,
+            );
+            expect(await later).to.equal(error);
+            expect(languageClient.sendRequest).not.to.have.been.called;
+        });
+
+        test("adds handlers that were registered before the client existed", async () => {
+            const dispose = sandbox.stub();
+            languageClient.onNotification.returns({ dispose });
+            languageClient.onRequest.returns({ dispose: sandbox.stub() });
+            const onNotification = sandbox.stub();
+            const onRequest = sandbox.stub();
+
+            const registration = serviceClient.onNotification(notification, onNotification);
+            serviceClient.onRequest(request, onRequest);
+            const removed = serviceClient.onNotification(notification, sandbox.stub());
+            removed.dispose();
+            expect(languageClient.onNotification).not.to.have.been.called;
+
+            const initialized = initialize();
+            await settle();
+            finishLaunch();
+            await initialized;
+
+            expect(languageClient.onNotification).to.have.been.calledOnceWith(
+                notification,
+                onNotification,
+            );
+            expect(languageClient.onRequest).to.have.been.calledOnceWith(request, onRequest);
+            registration.dispose();
+            expect(dispose).to.have.been.calledOnce;
+        });
+
+        suite("when the extension is deactivated", () => {
+            let subscriptions: vscode.Disposable[];
+            let finishStart: (error?: Error) => void;
+            let kill: sinon.SinonStub;
+
+            setup(() => {
+                subscriptions = [];
+                kill = sandbox.stub();
+                sandbox.stub(languageClient, "serverProcess").get(() => ({ kill }));
+                languageClient.start.returns(
+                    new Promise<void>((resolve, reject) => {
+                        finishStart = (error) => (error ? reject(error) : resolve());
+                    }),
+                );
+                (serviceClient.initializeForPlatform as sinon.SinonStub).restore();
+                testServiceProvider.tryGetServerInstallFolder.resolves("folder");
+            });
+
+            function launch(): Promise<void | Error> {
+                return serviceClient
+                    .initialize({
+                        logUri: vscode.Uri.file("/logs"),
+                        subscriptions,
+                    } as unknown as vscode.ExtensionContext)
+                    .catch((error) => error);
+            }
+
+            const deactivate = () =>
+                subscriptions.forEach((subscription) => subscription.dispose());
+
+            test("ends a service that is still starting and tries no other launch", async () => {
+                const showErrorMessageStub = sandbox.stub(vscode.window, "showErrorMessage");
+                const launched = launch();
+                await settle();
+                await settle();
+                expect(languageClient.start).to.have.been.calledOnce;
+
+                deactivate();
+                expect(kill).to.have.been.calledOnce;
+                expect(languageClient.stop).not.to.have.been.called;
+
+                finishStart(new Error("connection closed"));
+                expect(await launched).to.be.instanceOf(Error);
+                expect(languageClient.start).to.have.been.calledOnce;
+                expect(testServiceProvider.downloadAndGetServerInstallFolder).not.to.have.been
+                    .called;
+                expect(showErrorMessageStub).not.to.have.been.called;
+            });
+
+            test("stops a service that has started", async () => {
+                languageClient.stop.resolves();
+                const launched = launch();
+                await settle();
+                await settle();
+                finishStart();
+                expect(await launched).to.equal(undefined);
+
+                deactivate();
+                expect(languageClient.stop).to.have.been.calledOnce;
+                expect(kill).not.to.have.been.called;
+            });
+        });
+    });
 
     suite("initializeForPlatform", () => {
         test("throws for unsupported platforms before trying to launch", async () => {

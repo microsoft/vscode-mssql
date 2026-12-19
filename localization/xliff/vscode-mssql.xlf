@@ -14115,6 +14115,11 @@
       <source xml:lang="en">Unsupported platform for Docker: {0}</source>
       <note>{0} is the platform name of the machine</note>
     </trans-unit>
+    <trans-unit id="++CODE++8116ea4e781a0c5c3baeed7dd696c9209ea00cd9a50baeb88bee4d9a69b4b679">
+      <source xml:lang="en">Unsupported platform: {0} and architecture: {1}</source>
+      <note>{0} is the operating system platform
+{1} is the processor architecture</note>
+    </trans-unit>
     <trans-unit id="++CODE++a333d75f08b64a2839fa428bad0b0d7fbfabc72dbef0da72557863249684c850">
       <source xml:lang="en">Untitled query ({0})</source>
     </trans-unit>
