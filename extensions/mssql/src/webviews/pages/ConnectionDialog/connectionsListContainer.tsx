@@ -7,21 +7,24 @@ import {
     ArrowClockwise16Regular,
     ChevronLeft16Regular,
     ChevronRight16Regular,
+    Cloud16Regular,
     Copy16Regular,
+    Database16Regular,
     Delete16Regular,
+    Desktop16Regular,
     Dismiss16Regular,
     Server16Regular,
 } from "@fluentui/react-icons";
 import {
     Button,
-    Image,
     makeStyles,
+    mergeClasses,
     SearchBox,
+    shorthands,
     Skeleton,
     SkeletonItem,
     Text,
     tokens,
-    Tooltip,
 } from "@fluentui/react-components";
 import { ReactElement, useCallback, useContext, useEffect, useId, useState } from "react";
 
@@ -42,117 +45,162 @@ import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
 import { HighlightedText, matchesQuery } from "./components/highlightedText.component";
+import { useCompactControlStyles } from "./compactControls.styles";
 
 const actionsClassName = "connectionRowActions";
+const azureDataStudioIcon = require("../../media/azureDataStudio.svg");
 
 const useStyles = makeStyles({
     container: {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        gap: "8px",
         minHeight: 0,
     },
-    topRow: {
+    header: {
         display: "flex",
         alignItems: "center",
-        gap: "8px",
-        marginTop: "4px",
-    },
-    sidebarToggle: {
-        minWidth: "24px",
+        gap: "4px",
+        height: "32px",
         flexShrink: 0,
     },
-    adsMigrationButton: {
+    headerTitle: {
         flex: 1,
         minWidth: 0,
-        justifyContent: "flex-start",
+        fontWeight: 600,
     },
-    adsMigrationIcon: {
-        width: "16px",
-        height: "16px",
+    iconButton: {
+        minWidth: "24px",
+        width: "24px",
+        flexShrink: 0,
     },
     search: {
         width: "100%",
         maxWidth: "100%",
+        flexShrink: 0,
+        margin: "4px 0 8px",
     },
     listScrollArea: {
         flex: "1 1 auto",
         overflowY: "auto",
         minHeight: 0,
+        margin: "0 -4px",
+        padding: "0 4px",
     },
     sectionHeader: {
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        height: "24px",
-        marginTop: "8px",
-        paddingLeft: "6px",
-    },
-    sectionTitle: {
-        fontSize: tokens.fontSizeBase200,
-        textTransform: "uppercase",
+        alignItems: "baseline",
+        gap: "6px",
+        padding: "10px 8px 4px",
+        fontSize: tokens.fontSizeBase100,
+        fontWeight: 600,
         letterSpacing: "0.04em",
+        textTransform: "uppercase",
         color: "var(--vscode-descriptionForeground)",
+    },
+    sectionCount: {
+        fontWeight: 400,
+        opacity: 0.8,
     },
     row: {
         display: "flex",
         alignItems: "center",
-        gap: "6px",
-        height: "26px",
-        padding: "0 4px 0 6px",
+        gap: "10px",
+        minHeight: "40px",
+        padding: "4px 6px 4px 8px",
+        boxSizing: "border-box",
         borderRadius: "4px",
+        border: "1px solid transparent",
         cursor: "pointer",
         outline: "none",
         [`& .${actionsClassName}`]: {
-            visibility: "hidden",
+            display: "none",
         },
         ":hover": {
             backgroundColor: "var(--vscode-list-hoverBackground)",
             [`& .${actionsClassName}`]: {
-                visibility: "visible",
+                display: "flex",
             },
         },
         ":focus-visible": {
-            outline: "1px solid var(--vscode-focusBorder)",
-            outlineOffset: "-1px",
+            ...shorthands.borderColor("var(--vscode-focusBorder)"),
         },
         ":focus-within": {
             [`& .${actionsClassName}`]: {
-                visibility: "visible",
+                display: "flex",
             },
         },
     },
     rowIcon: {
         flexShrink: 0,
+        width: "16px",
+        height: "16px",
         color: "var(--vscode-icon-foreground)",
     },
     rowText: {
+        display: "flex",
+        flexDirection: "column",
         flex: 1,
         minWidth: 0,
+        lineHeight: "16px",
+    },
+    rowName: {
         overflow: "hidden",
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
-        fontSize: tokens.fontSizeBase300,
+    },
+    rowDetail: {
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        fontSize: tokens.fontSizeBase200,
+        color: "var(--vscode-descriptionForeground)",
     },
     rowActions: {
-        display: "flex",
+        gap: "2px",
         flexShrink: 0,
     },
     emptyMessage: {
-        padding: "8px 6px",
+        padding: "8px",
         color: "var(--vscode-descriptionForeground)",
     },
     skeletonRow: {
         display: "flex",
         alignItems: "center",
+        gap: "10px",
+        height: "40px",
+        padding: "0 8px",
+    },
+    skeletonText: {
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
         gap: "6px",
-        height: "26px",
-        padding: "0 6px",
+    },
+    // One band with the dialog's own footer: the same height, border, and background as
+    // DialogPageShell (12px padding around 32px buttons, 1px border). The negative margins run
+    // it to the pane's edges, past the sidebar padding set in connectionPage.tsx.
+    footer: {
+        flexShrink: 0,
+        display: "flex",
+        alignItems: "center",
+        boxSizing: "border-box",
+        height: "57px",
+        margin: "8px -12px -16px",
+        padding: "0 12px",
+        borderTop: "1px solid var(--vscode-editorGroup-border)",
+        backgroundColor: "var(--vscode-editorWidget-background, var(--vscode-editor-background))",
+    },
+    footerIcon: {
+        width: "16px",
+        height: "16px",
+    },
+    footerButton: {
+        width: "100%",
+        justifyContent: "flex-start",
+        fontWeight: 400,
     },
 });
-
-const azureDataStudioIcon = require("../../media/azureDataStudio.svg");
 
 interface RowAction {
     icon: ReactElement;
@@ -160,12 +208,69 @@ interface RowAction {
     onClick: () => void;
 }
 
-function connectionMatches(item: ConnectionListItem, query: string): boolean {
-    return (
-        matchesQuery(item.displayName, query) ||
-        matchesQuery(item.connection.server, query) ||
-        matchesQuery(item.connection.database, query)
-    );
+type ConnectionKind = "local" | "azure" | "fabric" | "other";
+
+interface DescribedConnection {
+    item: ConnectionListItem;
+    kind: ConnectionKind;
+    detail: string;
+}
+
+function getServerWithPort(connection: IConnectionDialogProfile): string {
+    return connection.port ? `${connection.server},${connection.port}` : (connection.server ?? "");
+}
+
+function getConnectionKind(connection: IConnectionDialogProfile): ConnectionKind {
+    const server = (connection.server ?? "").toLowerCase();
+    if (/\.(fabric\.microsoft\.com|pbidedicated\.windows\.net)\b/.test(server)) {
+        return "fabric";
+    }
+    if (/\.(database\.windows\.net|database\.azure\.com|sql\.azuresynapse\.net)\b/.test(server)) {
+        return "azure";
+    }
+    if (
+        /^(localhost|127\.0\.0\.1|\.|\(local\)|\(localdb\)|host\.docker\.internal)\b/.test(server)
+    ) {
+        return "local";
+    }
+    return "other";
+}
+
+const kindIcons: Record<ConnectionKind, typeof Server16Regular> = {
+    local: Desktop16Regular,
+    azure: Cloud16Regular,
+    fabric: Database16Regular,
+    other: Server16Regular,
+};
+
+/** The second line of a row: where the connection goes. */
+function getConnectionDetail(item: ConnectionListItem, kind: ConnectionKind): string {
+    const { connection } = item;
+    const server = getServerWithPort(connection);
+
+    if (kind === "fabric") {
+        return ["Fabric", connection.database].filter(Boolean).join(" · ");
+    }
+    // The name already is the server, so show what else identifies the connection.
+    if (item.displayName === server || item.displayName === connection.server) {
+        return [connection.database || "master", connection.user].filter(Boolean).join(" · ");
+    }
+    return [server, connection.database].filter(Boolean).join(" · ");
+}
+
+function describeConnections(
+    items: ConnectionListItem[] | undefined,
+    query: string,
+): DescribedConnection[] {
+    return (items ?? [])
+        .map((item) => {
+            const kind = getConnectionKind(item.connection);
+            return { item, kind, detail: getConnectionDetail(item, kind) };
+        })
+        .filter(
+            ({ item, detail }) =>
+                matchesQuery(item.displayName, query) || matchesQuery(detail, query),
+        );
 }
 
 export const ConnectionsListContainer = ({
@@ -176,6 +281,7 @@ export const ConnectionsListContainer = ({
     onToggleCollapsed: () => void;
 }) => {
     const styles = useStyles();
+    const compactStyles = useCompactControlStyles();
     const connectionsListId = useId();
     const context = useContext(ConnectionDialogContext);
     const { extensionRpc } = useVscodeWebview<
@@ -212,42 +318,38 @@ export const ConnectionsListContainer = ({
         setLists(await extensionRpc.sendRequest(RemoveRecentConnectionRequest.type, connection));
     };
 
-    const recent = (lists?.recentConnections ?? []).filter((c) => connectionMatches(c, query));
-    const saved = (lists?.savedConnections ?? []).filter((c) => connectionMatches(c, query));
-    const hasRecent = (lists?.recentConnections.length ?? 0) > 0;
+    const recent = describeConnections(lists?.recentConnections, query);
+    const saved = describeConnections(lists?.savedConnections, query);
     const noMatches = !!query.trim() && lists && recent.length === 0 && saved.length === 0;
 
-    const renderSectionHeader = (title: string) => (
+    const copyAction = (item: ConnectionListItem): RowAction => ({
+        icon: <Copy16Regular />,
+        label: locConstants.connectionDialog.createCopiedConnection(item.displayName),
+        onClick: () => context.loadConnectionAsNewDraft(item.connection),
+    });
+
+    const renderSectionHeader = (title: string, count: number) => (
         <div className={styles.sectionHeader}>
-            <Text weight="semibold" className={styles.sectionTitle}>
-                {title}
-            </Text>
-            <Tooltip content={locConstants.common.refresh} relationship="label">
-                <Button
-                    icon={<ArrowClockwise16Regular />}
-                    appearance="subtle"
-                    size="small"
-                    onClick={() => void refresh()}
-                />
-            </Tooltip>
+            <span>{title}</span>
+            <span className={styles.sectionCount}>{count}</span>
         </div>
     );
 
+    // Native title tooltips: Fluent tooltips pop over neighboring rows as the pointer moves.
     const renderRow = (
-        item: ConnectionListItem,
+        { item, kind, detail }: DescribedConnection,
         onSelect: () => void,
         primaryTooltip: string,
         actions: RowAction[],
-    ) => (
-        <Tooltip
-            key={getConnectionCardKey(item.connection)}
-            content={primaryTooltip}
-            relationship="description"
-            positioning="before">
+    ) => {
+        const Icon = kindIcons[kind];
+        return (
             <div
+                key={getConnectionCardKey(item.connection)}
                 className={styles.row}
                 role="button"
                 tabIndex={0}
+                title={primaryTooltip}
                 aria-label={primaryTooltip}
                 onClick={onSelect}
                 onKeyDown={(e) => {
@@ -259,73 +361,82 @@ export const ConnectionsListContainer = ({
                         onSelect();
                     }
                 }}>
-                <Server16Regular className={styles.rowIcon} />
+                <Icon className={styles.rowIcon} />
                 <span className={styles.rowText}>
-                    <HighlightedText text={item.displayName} query={query} />
+                    <span className={styles.rowName}>
+                        <HighlightedText text={item.displayName} query={query} />
+                    </span>
+                    {detail && (
+                        <span className={styles.rowDetail}>
+                            <HighlightedText text={detail} query={query} />
+                        </span>
+                    )}
                 </span>
-                <div className={`${styles.rowActions} ${actionsClassName}`}>
+                <div className={mergeClasses(styles.rowActions, actionsClassName)}>
                     {actions.map((action) => (
-                        <Tooltip key={action.label} content={action.label} relationship="label">
-                            <Button
-                                icon={action.icon}
-                                appearance="subtle"
-                                size="small"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    action.onClick();
-                                }}
-                                onKeyDown={(e) => e.stopPropagation()}
-                            />
-                        </Tooltip>
+                        <Button
+                            key={action.label}
+                            icon={action.icon}
+                            appearance="subtle"
+                            size="small"
+                            className={styles.iconButton}
+                            title={action.label}
+                            aria-label={action.label}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                action.onClick();
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                        />
                     ))}
                 </div>
             </div>
-        </Tooltip>
-    );
+        );
+    };
 
     const renderSkeleton = () => (
-        <Skeleton aria-label={locConstants.connectionDialog.savedConnections}>
-            {Array.from({ length: 5 }, (_, i) => (
+        <Skeleton aria-label={locConstants.connectionDialog.savedConnections} aria-busy="true">
+            {Array.from({ length: 6 }, (_, i) => (
                 <div key={i} className={styles.skeletonRow}>
                     <SkeletonItem shape="square" size={16} />
-                    <SkeletonItem size={12} style={{ width: `${60 + ((i * 17) % 30)}%` }} />
+                    <div className={styles.skeletonText}>
+                        <SkeletonItem size={12} style={{ width: "55%" }} />
+                        <SkeletonItem size={8} style={{ width: "80%" }} />
+                    </div>
                 </div>
             ))}
         </Skeleton>
     );
 
     return (
-        <div className={styles.container}>
-            <div className={styles.topRow}>
-                <Tooltip content={toggleLabel} relationship="label">
-                    <Button
-                        className={styles.sidebarToggle}
-                        appearance="subtle"
-                        icon={isCollapsed ? <ChevronLeft16Regular /> : <ChevronRight16Regular />}
-                        aria-label={toggleLabel}
-                        aria-expanded={!isCollapsed}
-                        aria-controls={connectionsListId}
-                        onClick={onToggleCollapsed}
-                    />
-                </Tooltip>
+        <div className={mergeClasses(styles.container, compactStyles.root)}>
+            <div className={styles.header}>
+                <Button
+                    className={styles.iconButton}
+                    appearance="subtle"
+                    size="small"
+                    icon={isCollapsed ? <ChevronLeft16Regular /> : <ChevronRight16Regular />}
+                    title={toggleLabel}
+                    aria-label={toggleLabel}
+                    aria-expanded={!isCollapsed}
+                    aria-controls={connectionsListId}
+                    onClick={onToggleCollapsed}
+                />
                 {!isCollapsed && (
-                    <Button
-                        className={styles.adsMigrationButton}
-                        appearance="secondary"
-                        icon={
-                            <Image
-                                className={styles.adsMigrationIcon}
-                                src={azureDataStudioIcon}
-                                alt=""
-                            />
-                        }
-                        onClick={async () => {
-                            await extensionRpc.sendRequest(
-                                OpenAzureDataStudioMigrationRequest.type,
-                            );
-                        }}>
-                        {locConstants.connectionDialog.importFromAzureDataStudio}
-                    </Button>
+                    <>
+                        <Text className={styles.headerTitle}>
+                            {locConstants.connectionDialog.connections}
+                        </Text>
+                        <Button
+                            className={styles.iconButton}
+                            icon={<ArrowClockwise16Regular />}
+                            appearance="subtle"
+                            size="small"
+                            title={locConstants.common.refresh}
+                            aria-label={locConstants.common.refresh}
+                            onClick={() => void refresh()}
+                        />
+                    </>
                 )}
             </div>
             {!isCollapsed && (
@@ -345,56 +456,44 @@ export const ConnectionsListContainer = ({
                         {locConstants.connectionDialog.noMatchingConnections}
                     </div>
                 )}
-                {hasRecent && recent.length > 0 && (
+                {recent.length > 0 && (
                     <>
-                        {renderSectionHeader(locConstants.connectionDialog.recentConnections)}
-                        {recent.map((item) =>
+                        {renderSectionHeader(locConstants.connectionDialog.recent, recent.length)}
+                        {recent.map((described) =>
                             renderRow(
-                                item,
-                                () => context.loadConnectionAsNewDraft(item.connection),
+                                described,
+                                () => context.loadConnectionAsNewDraft(described.item.connection),
                                 locConstants.connectionDialog.createCopiedConnection(
-                                    item.displayName,
+                                    described.item.displayName,
                                 ),
                                 [
-                                    {
-                                        icon: <Copy16Regular />,
-                                        label: locConstants.connectionDialog.createCopiedConnection(
-                                            item.displayName,
-                                        ),
-                                        onClick: () =>
-                                            context.loadConnectionAsNewDraft(item.connection),
-                                    },
+                                    copyAction(described.item),
                                     {
                                         icon: <Dismiss16Regular />,
                                         label: locConstants.connectionDialog.removeRecentConnection,
-                                        onClick: () => void removeRecent(item.connection),
+                                        onClick: () => void removeRecent(described.item.connection),
                                     },
                                 ],
                             ),
                         )}
                     </>
                 )}
-                {lists && (saved.length > 0 || !query.trim()) && (
+                {saved.length > 0 && (
                     <>
-                        {renderSectionHeader(locConstants.connectionDialog.savedConnections)}
-                        {saved.map((item) =>
+                        {renderSectionHeader(locConstants.connectionDialog.saved, saved.length)}
+                        {saved.map((described) =>
                             renderRow(
-                                item,
-                                () => context.loadConnectionForEdit(item.connection),
-                                locConstants.connectionDialog.editConnection(item.displayName),
+                                described,
+                                () => context.loadConnectionForEdit(described.item.connection),
+                                locConstants.connectionDialog.editConnection(
+                                    described.item.displayName,
+                                ),
                                 [
-                                    {
-                                        icon: <Copy16Regular />,
-                                        label: locConstants.connectionDialog.createCopiedConnection(
-                                            item.displayName,
-                                        ),
-                                        onClick: () =>
-                                            context.loadConnectionAsNewDraft(item.connection),
-                                    },
+                                    copyAction(described.item),
                                     {
                                         icon: <Delete16Regular />,
                                         label: locConstants.connectionDialog.deleteSavedConnection,
-                                        onClick: () => void deleteSaved(item.connection),
+                                        onClick: () => void deleteSaved(described.item.connection),
                                     },
                                 ],
                             ),
@@ -402,6 +501,24 @@ export const ConnectionsListContainer = ({
                     </>
                 )}
             </div>
+            {!isCollapsed && (
+                <div className={styles.footer}>
+                    <Button
+                        className={styles.footerButton}
+                        appearance="subtle"
+                        size="small"
+                        icon={
+                            <img src={azureDataStudioIcon} alt="" className={styles.footerIcon} />
+                        }
+                        onClick={async () => {
+                            await extensionRpc.sendRequest(
+                                OpenAzureDataStudioMigrationRequest.type,
+                            );
+                        }}>
+                        {locConstants.connectionDialog.importFromAzureDataStudio}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 };

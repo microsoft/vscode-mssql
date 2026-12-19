@@ -33,6 +33,8 @@ import {
     GetBrowseCollectionContentsRequest,
     GetBrowseCollectionsRequest,
     GetBrowseTenantsRequest,
+    GetBrowseTenantSignInStatusRequest,
+    BrowseTenantSignInResult,
     GetConnectionDialogInitialDataRequest,
     GetConnectionListsRequest,
     GetConnectionStringRequest,
@@ -116,6 +118,25 @@ import { AzureBrowseProvider, BrowseProvider, FabricBrowseProvider } from "./bro
 import { buildDatabaseOptions } from "../utils/databaseUtils";
 
 const CONNECTION_DIALOG_VIEW_ID = "connectionDialog";
+/** How long one Azure or Fabric browse request may take before it fails. */
+const BROWSE_REQUEST_TIMEOUT_MS = 60_000;
+/** How many tenant sign-in checks run at once. Each one is a silent token request. */
+const TENANT_SIGN_IN_CHECK_CONCURRENCY = 4;
+/** How long one tenant sign-in check may take before the dialog treats it as unknown. */
+const TENANT_SIGN_IN_CHECK_TIMEOUT_MS = 5000;
+
+/** Resolves with the promise's value, or undefined if it takes longer than `ms`. */
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), ms);
+    });
+    try {
+        return await Promise.race([promise, timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 /** How a connection is loaded into the dialog. */
 type LoadMode =
@@ -281,7 +302,12 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
             loaded.connection.groupId ??= ConnectionConfig.ROOT_GROUP_ID;
         }
 
-        return { formComponents, connectionComponents, ...loaded };
+        return {
+            formComponents,
+            connectionComponents,
+            defaultConnection: getDefaultConnection() as IConnectionDialogProfile,
+            ...loaded,
+        };
     }
 
     private registerRpcHandlers() {
@@ -473,7 +499,7 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
         //#region Azure and Fabric browse
 
         this.onRequest(GetBrowseAccountsRequest.type, async () => {
-            return await this.getBrowseAccounts();
+            return await this.timed("getBrowseAccounts", () => this.getBrowseAccounts());
         });
 
         this.onRequest(SignIntoBrowseAccountRequest.type, async () => {
@@ -481,19 +507,32 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
         });
 
         this.onRequest(GetBrowseTenantsRequest.type, async ({ accountId }) => {
-            return await this.getBrowseTenants(accountId);
+            return await this.timed("getBrowseTenants", () => this.getBrowseTenants(accountId));
         });
+
+        this.onRequest(
+            GetBrowseTenantSignInStatusRequest.type,
+            async ({ accountId, tenantIds }) => {
+                return await this.timed(`getBrowseTenantSignInStatus (${tenantIds.length})`, () =>
+                    this.getBrowseTenantSignInStatus(accountId, tenantIds),
+                );
+            },
+        );
 
         this.onRequest(SignIntoBrowseTenantRequest.type, async ({ accountId, tenantId }) => {
             return await this.signIntoBrowseTenant(accountId, tenantId);
         });
 
         this.onRequest(GetBrowseCollectionsRequest.type, async ({ mode, accountId, tenantId }) => {
-            return await this.getProvider(mode).loadCollections(accountId, tenantId);
+            return await this.timed(`getBrowseCollections (${mode})`, () =>
+                this.getProvider(mode).loadCollections(accountId, tenantId),
+            );
         });
 
         this.onRequest(GetBrowseCollectionContentsRequest.type, async ({ mode, collection }) => {
-            return await this.getProvider(mode).loadCollectionContents(collection);
+            return await this.timed(`getBrowseCollectionContents (${mode})`, () =>
+                this.getProvider(mode).loadCollectionContents(collection),
+            );
         });
 
         this.onRequest(ToggleBrowseFavoriteRequest.type, async ({ mode, collectionId }) => {
@@ -1504,38 +1543,34 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
         };
     }
 
+    /** Lists the account's tenants. Does not check sign-in: that is one token request per tenant. */
     private async loadBrowseTenants(accountId: string): Promise<IAzureTenant[]> {
-        const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
-        const tenants = await VsCodeAzureHelper.getTenantsForAccount(azureAccount);
-
-        // Check sign-in status for each tenant concurrently
-        const auth = VsCodeAzureHelper.getProvider();
-        const signedInStatuses = await Promise.all(
-            tenants.map((t) => auth.isSignedIn(t.tenantId, azureAccount)),
+        const azureAccount = await this.timed("getAccountById", () =>
+            VsCodeAzureHelper.getAccountById(accountId),
         );
-
-        return tenants.map((t, i) => ({
-            id: t.tenantId!,
-            name: t.displayName!,
-            isSignedIn: signedInStatuses[i],
-        }));
+        const tenants = await this.timed("getTenantsForAccount", () =>
+            VsCodeAzureHelper.getTenantsForAccount(azureAccount),
+        );
+        return tenants.map((t) => ({ id: t.tenantId!, name: t.displayName! }));
     }
 
     private async getBrowseTenants(accountId: string): Promise<BrowseTenantsResult> {
         try {
             const tenants = await this.loadBrowseTenants(accountId);
-            const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
 
             // Response from VS Code account system shows all tenants as "Home", so we need to extract the home tenant ID manually
-            const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(azureAccount);
-
-            // Select the home tenant if signed in; otherwise the first signed-in tenant, then the first overall.
-            const homeTenant = tenants.find((t) => t.id === homeTenantId);
-            const firstSignedIn = tenants.find((t) => t.isSignedIn);
+            const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(accountId);
             const defaultTenantId =
-                (homeTenant?.isSignedIn ? homeTenantId : undefined) ??
-                firstSignedIn?.id ??
-                tenants[0]?.id;
+                tenants.find((t) => t.id === homeTenantId)?.id ?? tenants[0]?.id;
+
+            // Check only the tenant the dialog opens with; the webview checks the rest later.
+            if (defaultTenantId) {
+                const statuses = await this.getBrowseTenantSignInStatus(accountId, [
+                    defaultTenantId,
+                ]);
+                const defaultTenant = tenants.find((t) => t.id === defaultTenantId)!;
+                defaultTenant.isSignedIn = statuses[defaultTenantId];
+            }
 
             return { tenants, defaultTenantId };
         } catch (error) {
@@ -1544,11 +1579,44 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
         }
     }
 
-    /** Signs in to one tenant of the account, then reloads all of the account's tenants. */
+    /** Checks the account's session for each tenant, a few at a time. */
+    private async getBrowseTenantSignInStatus(
+        accountId: string,
+        tenantIds: string[],
+    ): Promise<Record<string, boolean>> {
+        const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
+        const auth = VsCodeAzureHelper.getProvider();
+        const result: Record<string, boolean> = {};
+        const queue = [...tenantIds];
+
+        const worker = async () => {
+            for (let tenantId = queue.shift(); tenantId; tenantId = queue.shift()) {
+                // A silent token request can hang on the network; treat a slow check as
+                // unknown rather than holding up the dialog. Loading the tenant reports the
+                // real failure if there is one.
+                const signedIn = await withTimeout(
+                    auth.isSignedIn(tenantId, azureAccount).catch(() => false),
+                    TENANT_SIGN_IN_CHECK_TIMEOUT_MS,
+                );
+                if (signedIn === undefined) {
+                    this.logger.warn(
+                        `Connection dialog: sign-in check for tenant ${tenantId} timed out`,
+                    );
+                } else {
+                    result[tenantId] = signedIn;
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: TENANT_SIGN_IN_CHECK_CONCURRENCY }, worker));
+
+        return result;
+    }
+
+    /** Signs in to one tenant of the account, then reloads the account's tenants. */
     private async signIntoBrowseTenant(
         accountId: string,
         tenantId: string,
-    ): Promise<{ signedIn: boolean; tenants: IAzureTenant[] }> {
+    ): Promise<BrowseTenantSignInResult> {
         const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
         const auth = VsCodeAzureHelper.getProvider();
         const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(azureAccount);
@@ -1564,7 +1632,44 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
 
         // Reload tenant metadata after sign-in so a home-tenant fallback is replaced by the full list.
         this._azureBrowseProvider.invalidateCache();
-        return { signedIn, tenants: await this.loadBrowseTenants(accountId) };
+        const tenants = await this.loadBrowseTenants(accountId);
+        const signedInTenant = tenants.find((t) => t.id === tenantId);
+        if (signedInTenant) {
+            signedInTenant.isSignedIn = true;
+        }
+        return { signedIn, tenants };
+    }
+
+    /** Runs a browse step and logs how long it took, to find slow Azure and Fabric calls. */
+    /**
+     * Runs a browse step, logs how long it took, and gives up after a time limit. A hung network
+     * call (for example HTTPS in a debugged extension host) then ends in an error the user can
+     * retry, not an endless loading state.
+     */
+    private async timed<T>(
+        name: string,
+        run: () => Promise<T>,
+        timeoutMs: number = BROWSE_REQUEST_TIMEOUT_MS,
+    ): Promise<T> {
+        const start = Date.now();
+        this.logger.info(`Connection dialog: ${name} started`);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                this.logger.error(`Connection dialog: ${name} timed out after ${timeoutMs}ms`);
+                reject(
+                    new Error(
+                        LocalizedConstants.ConnectionDialog.browseRequestTimedOut(timeoutMs / 1000),
+                    ),
+                );
+            }, timeoutMs);
+        });
+        try {
+            return await Promise.race([run(), deadline]);
+        } finally {
+            clearTimeout(timer);
+            this.logger.info(`Connection dialog: ${name} took ${Date.now() - start}ms`);
+        }
     }
 
     //#endregion

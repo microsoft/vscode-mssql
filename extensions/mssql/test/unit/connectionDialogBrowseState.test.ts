@@ -22,6 +22,7 @@ import {
     GetBrowseCollectionContentsRequest,
     GetBrowseCollectionsRequest,
     GetBrowseTenantsRequest,
+    GetBrowseTenantSignInStatusRequest,
     SignIntoBrowseAccountRequest,
     SignIntoBrowseTenantRequest,
 } from "../../src/sharedInterfaces/connectionDialog";
@@ -87,6 +88,7 @@ suite("Connection dialog browse state", () => {
             defaultTenantId: "tenant-1",
         });
         handle(GetBrowseCollectionContentsRequest.type.method).returns({ databases: [] });
+        handle(GetBrowseTenantSignInStatusRequest.type.method).returns({});
     });
 
     teardown(() => {
@@ -171,6 +173,71 @@ suite("Connection dialog browse state", () => {
         expect(state.modes[azure].collections).to.be.empty;
     });
 
+    test("checks the other tenants in the background once collections load", async () => {
+        handle(GetBrowseTenantsRequest.type.method).returns({
+            tenants: [
+                { id: "tenant-1", name: "Tenant 1", isSignedIn: true },
+                { id: "tenant-2", name: "Tenant 2" },
+            ],
+            defaultTenantId: "tenant-1",
+        });
+        handle(GetBrowseCollectionsRequest.type.method).returns(collections(1));
+        const check = handle(GetBrowseTenantSignInStatusRequest.type.method).returns({
+            "tenant-2": false,
+        });
+
+        await actions.ensureLoaded(azure);
+        await new Promise((r) => setImmediate(r));
+
+        expect(check).to.have.been.calledOnceWith({
+            accountId: "account-1",
+            tenantIds: ["tenant-2"],
+        });
+        expect(store.getState().tenants[1].isSignedIn).to.be.false;
+    });
+
+    test("shows the sign-in state when the default tenant is signed out", async () => {
+        handle(GetBrowseTenantsRequest.type.method).returns({
+            tenants: [{ id: "tenant-1", name: "Tenant 1", isSignedIn: false }],
+            defaultTenantId: "tenant-1",
+        });
+        const getCollections = handle(GetBrowseCollectionsRequest.type.method).returns(
+            collections(1),
+        );
+
+        await actions.ensureLoaded(azure);
+
+        expect(store.getState().notSignedInTenant).to.deep.equal({
+            id: "tenant-1",
+            name: "Tenant 1",
+        });
+        expect(getCollections).to.not.have.been.called;
+    });
+
+    test("checks a tenant of unknown state before loading it", async () => {
+        handle(GetBrowseTenantsRequest.type.method).returns({
+            tenants: [
+                { id: "tenant-1", name: "Tenant 1", isSignedIn: true },
+                { id: "tenant-2", name: "Tenant 2" },
+            ],
+            defaultTenantId: "tenant-1",
+        });
+        handle(GetBrowseCollectionsRequest.type.method).returns(collections(1));
+        // The background check comes back empty, so tenant-2 is still unknown when selected.
+        let checks = 0;
+        const check = handle(GetBrowseTenantSignInStatusRequest.type.method).callsFake(() =>
+            checks++ === 0 ? {} : { "tenant-2": true },
+        );
+        await actions.ensureLoaded(azure);
+        await new Promise((r) => setImmediate(r));
+        check.resetHistory();
+
+        await actions.selectTenant(azure, "tenant-2");
+
+        expect(check).to.have.been.calledWith({ accountId: "account-1", tenantIds: ["tenant-2"] });
+        expect(store.getState().modes[azure].loadedForKey).to.equal("account-1|tenant-2");
+    });
+
     test("selecting a signed-out tenant signs in to it, then loads its collections", async () => {
         handle(GetBrowseCollectionsRequest.type.method).returns(collections(1));
         const signIn = handle(SignIntoBrowseTenantRequest.type.method).returns({
@@ -201,6 +268,27 @@ suite("Connection dialog browse state", () => {
             id: "tenant-2",
             name: "Tenant 2",
         });
+    });
+
+    test("keeps a tenant load failure in the explorer, and retry loads again", async () => {
+        const getTenants = handlers.get(GetBrowseTenantsRequest.type.method)!;
+        getTenants
+            .onFirstCall()
+            .throws(
+                new Error("Request connectionDialog/getBrowseTenants failed with message: slow"),
+            );
+        handle(GetBrowseCollectionsRequest.type.method).returns(collections(1));
+
+        await actions.ensureLoaded(azure);
+
+        expect(store.getState().tenantsStatus).to.equal(ApiStatus.Error);
+        expect(store.getState().tenantsError).to.equal("slow");
+        expect(showMessage).to.not.have.been.called;
+
+        await actions.retry(azure);
+
+        expect(store.getState().tenantsStatus).to.equal(ApiStatus.Loaded);
+        expect(store.getState().modes[azure].collections).to.have.lengthOf(1);
     });
 
     test("sign-in shows the error and settles on no accounts on failure", async () => {

@@ -4,7 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useContext, useMemo, useRef, useState } from "react";
-import { Label } from "@fluentui/react-components";
+import { Label, mergeClasses } from "@fluentui/react-components";
+import { useCompactControlStyles } from "../../compactControls.styles";
 import { useBrowseSelector } from "../../connectionDialogSelector";
 import { ConnectionDialogContext } from "../../connectionDialogStateProvider";
 import SqlExplorerHeader from "./sqlExplorerHeader.component";
@@ -32,18 +33,22 @@ export const SqlExplorer = ({
     const favoritedIds = useBrowseSelector((s) => s.modes[mode].favoriteIds);
     const tenantsStatus = useBrowseSelector((s) => s.tenantsStatus);
     const notSignedInTenant = useBrowseSelector((s) => s.notSignedInTenant);
+    const tenantsError = useBrowseSelector((s) => s.tenantsError);
 
     // When tenants are still loading, show a loading state in both panels
     // so the user doesn't see stale data from the previous account selection.
     const tenantsLoading = tenantsStatus === ApiStatus.Loading;
 
+    const tenantsFailed = tenantsStatus === ApiStatus.Error;
     const notSignedInErrorMessage = notSignedInTenant
         ? Loc.connectionDialog.notSignedIntoTenant(notSignedInTenant.name)
-        : undefined;
+        : tenantsFailed
+          ? tenantsError
+          : undefined;
 
     const effectiveCollectionsLoadStatus: Status = tenantsLoading
         ? { status: ApiStatus.Loading }
-        : notSignedInTenant
+        : notSignedInTenant || tenantsFailed
           ? { status: ApiStatus.Error }
           : collectionsLoadStatus;
     const effectiveLoadingMessage = tenantsLoading
@@ -51,6 +56,7 @@ export const SqlExplorer = ({
         : strings?.loadingCollectionsMessage;
 
     const sqlStyles = useSqlExplorerStyles();
+    const compactStyles = useCompactControlStyles();
 
     const [selectedCollectionId, setSelectedCollectionId] = useState<string | undefined>(undefined);
     const [sidebarWidth, setSidebarWidth] = useState(250);
@@ -107,61 +113,66 @@ export const SqlExplorer = ({
         );
 
     return (
-        <div className={sqlStyles.sqlExplorerWrapper}>
+        <div className={mergeClasses(sqlStyles.sqlExplorerWrapper, compactStyles.root)}>
             {strings?.title && (
                 <Label className={sqlStyles.sqlExplorerTitle}>{strings.title}</Label>
             )}
-            <SqlExplorerHeader
-                onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
-                onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
-                onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
-            />
-            <div className={sqlStyles.workspaceExplorer}>
-                <SqlCollectionList
-                    workspaces={tenantsLoading || notSignedInTenant ? [] : collections}
-                    selectedWorkspace={
-                        tenantsLoading || notSignedInTenant ? undefined : selectedCollection
-                    }
-                    onSelectWorkspace={handleCollectionSelected}
-                    loadStatus={effectiveCollectionsLoadStatus}
-                    collectionIcon={collectionIcon}
-                    listLabel={strings?.collectionListLabel}
-                    searchPlaceholder={strings?.collectionSearchPlaceholder}
-                    noItemsFoundMessage={strings?.noCollectionsFoundMessage}
-                    loadingMessage={effectiveLoadingMessage}
-                    errorMessage={
-                        notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
-                    }
-                    favoritedIds={favoritedIds}
-                    onToggleFavorite={(id) => void browseActions.toggleFavorite(mode, id)}
-                    width={sidebarWidth}
-                    collapseLabel={strings?.collapseCollectionListLabel}
-                    expandLabel={strings?.expandCollectionListLabel}
+            <div className={sqlStyles.frame}>
+                <SqlExplorerHeader
+                    onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
+                    onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
+                    onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
                 />
-                <div className={sqlStyles.dragHandle} onMouseDown={handleDragStart} />
-                <SqlCollectionContentsList
-                    selectedWorkspace={
-                        tenantsLoading || notSignedInTenant ? undefined : selectedCollection
-                    }
-                    onSelectDatabase={handleDatabaseSelected}
-                    loadStatus={effectiveCollectionsLoadStatus}
-                    selectCollectionMessage={strings?.selectCollectionMessage}
-                    loadingCollectionsMessage={effectiveLoadingMessage}
-                    errorLoadingCollectionsMessage={
-                        notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
-                    }
-                    loadingDatabasesMessage={strings?.loadingDatabasesMessage}
-                    errorLoadingDatabasesMessage={strings?.errorLoadingDatabasesMessage}
-                    noDatabasesInCollectionMessage={strings?.noDatabasesInCollectionMessage}
-                    showTypeFilter={showTypeFilter}
-                    showResourceGroupColumn={showResourceGroupColumn}
-                    expandableServers={expandableServers}
-                    onSignIntoTenant={
-                        notSignedInTenant
-                            ? () => void browseActions.signIntoSelectedTenant(mode)
-                            : undefined
-                    }
-                />
+                <div className={sqlStyles.workspaceExplorer}>
+                    <SqlCollectionList
+                        workspaces={tenantsLoading || notSignedInTenant ? [] : collections}
+                        selectedWorkspace={
+                            tenantsLoading || notSignedInTenant ? undefined : selectedCollection
+                        }
+                        onSelectWorkspace={handleCollectionSelected}
+                        loadStatus={effectiveCollectionsLoadStatus}
+                        collectionIcon={collectionIcon}
+                        listLabel={strings?.collectionListLabel}
+                        searchPlaceholder={strings?.collectionSearchPlaceholder}
+                        noItemsFoundMessage={strings?.noCollectionsFoundMessage}
+                        loadingMessage={effectiveLoadingMessage}
+                        errorMessage={
+                            notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
+                        }
+                        favoritedIds={favoritedIds}
+                        onToggleFavorite={(id) => void browseActions.toggleFavorite(mode, id)}
+                        width={sidebarWidth}
+                        collapseLabel={strings?.collapseCollectionListLabel}
+                        expandLabel={strings?.expandCollectionListLabel}
+                    />
+                    <div className={sqlStyles.dragHandle} onMouseDown={handleDragStart} />
+                    <SqlCollectionContentsList
+                        selectedWorkspace={
+                            tenantsLoading || notSignedInTenant ? undefined : selectedCollection
+                        }
+                        onSelectDatabase={handleDatabaseSelected}
+                        loadStatus={effectiveCollectionsLoadStatus}
+                        selectCollectionMessage={strings?.selectCollectionMessage}
+                        loadingCollectionsMessage={effectiveLoadingMessage}
+                        errorLoadingCollectionsMessage={
+                            notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
+                        }
+                        loadingDatabasesMessage={strings?.loadingDatabasesMessage}
+                        errorLoadingDatabasesMessage={strings?.errorLoadingDatabasesMessage}
+                        noDatabasesInCollectionMessage={strings?.noDatabasesInCollectionMessage}
+                        showTypeFilter={showTypeFilter}
+                        showResourceGroupColumn={showResourceGroupColumn}
+                        expandableServers={expandableServers}
+                        onRetry={
+                            notSignedInTenant ? undefined : () => void browseActions.retry(mode)
+                        }
+                        onSignIntoTenant={
+                            notSignedInTenant
+                                ? () => void browseActions.signIntoSelectedTenant(mode)
+                                : undefined
+                        }
+                    />
+                </div>
             </div>
         </div>
     );

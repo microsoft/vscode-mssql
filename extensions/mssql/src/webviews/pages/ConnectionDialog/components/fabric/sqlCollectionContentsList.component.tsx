@@ -96,6 +96,7 @@ export const SqlCollectionContentsList = ({
     errorLoadingDatabasesMessage,
     noDatabasesInCollectionMessage,
     onSignIntoTenant,
+    onRetry,
 }: SqlCollectionContentsListProps) => {
     const styles = useSqlExplorerStyles();
     const { themeKind: theme } = useVscodeWebview();
@@ -403,6 +404,9 @@ export const SqlCollectionContentsList = ({
                 {withSignIn && onSignIntoTenant && (
                     <Link onClick={onSignIntoTenant}>{Loc.common.signIn}</Link>
                 )}
+                {withSignIn && !onSignIntoTenant && onRetry && (
+                    <Link onClick={onRetry}>{Loc.common.retry}</Link>
+                )}
             </>,
         );
 
@@ -578,6 +582,8 @@ export interface SqlCollectionContentsListProps {
     noDatabasesInCollectionMessage?: (collectionName?: string) => string;
     /** Callback to sign into the tenant when not signed in */
     onSignIntoTenant?: () => void;
+    /** Loads again after a failure */
+    onRetry?: () => void;
 }
 
 interface SqlDbGridItem extends SqlDbInfo {

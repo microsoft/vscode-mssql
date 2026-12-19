@@ -10,12 +10,15 @@ import {
     AccordionPanel,
     Button,
     DrawerBody,
+    DrawerFooter,
     DrawerHeader,
     DrawerHeaderTitle,
     OverlayDrawer,
     SearchBox,
+    makeStyles,
+    mergeClasses,
 } from "@fluentui/react-components";
-import { Dismiss24Regular } from "@fluentui/react-icons";
+import { Dismiss20Regular } from "@fluentui/react-icons";
 
 import { locConstants } from "../../../common/locConstants";
 import { useContext, useState } from "react";
@@ -29,7 +32,69 @@ import {
     ConnectionDialogFormState,
     IConnectionDialogProfile,
 } from "../../../../sharedInterfaces/connectionDialog";
-import { useAccordionStyles } from "../../../common/styles";
+import { useCompactControlStyles } from "../compactControls.styles";
+
+const useStyles = makeStyles({
+    header: {
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        paddingBottom: "12px",
+        borderBottom: "1px solid var(--vscode-panel-border)",
+    },
+    title: {
+        fontSize: "14px",
+        fontWeight: 600,
+    },
+    search: {
+        width: "100%",
+        maxWidth: "100%",
+    },
+    body: {
+        paddingTop: "4px",
+    },
+    section: {
+        borderBottom: "1px solid var(--vscode-panel-border)",
+        ":last-child": {
+            borderBottom: "none",
+        },
+    },
+    sectionHeader: {
+        "& .fui-AccordionHeader__button": {
+            minHeight: "40px",
+            paddingLeft: 0,
+            paddingRight: 0,
+            fontWeight: 600,
+        },
+    },
+    sectionTitle: {
+        flex: 1,
+        minWidth: 0,
+    },
+    sectionCount: {
+        fontWeight: 400,
+        color: "var(--vscode-descriptionForeground)",
+    },
+    footer: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        borderTop: "1px solid var(--vscode-panel-border)",
+    },
+    footerSubtleButton: {
+        fontWeight: 400,
+    },
+    sectionPanel: {
+        margin: "0 0 12px 0",
+        display: "flex",
+        flexDirection: "column",
+        gap: "4px",
+    },
+    emptyMessage: {
+        padding: "16px 0",
+        color: "var(--vscode-descriptionForeground)",
+    },
+});
 
 export const AdvancedOptionsDrawer = ({
     isAdvancedDrawerOpen,
@@ -46,28 +111,29 @@ export const AdvancedOptionsDrawer = ({
     const formState = useConnectionDialogSelector((s) => s.formState);
     const [searchSettingsText, setSearchSettingText] = useState<string>("");
     const [userOpenedSections, setUserOpenedSections] = useState<string[]>(["General"]);
-    const accordionStyles = useAccordionStyles();
+    const styles = useStyles();
+    const compactStyles = useCompactControlStyles();
 
     if (context === undefined) {
         return undefined;
     }
 
-    function doesGroupHaveVisibleOptions(group: ConnectionComponentGroup) {
-        return group.options.some((optionName) =>
-            isOptionVisible(formComponents[optionName] as ConnectionDialogFormItemSpec),
+    const query = searchSettingsText.trim().toLowerCase();
+
+    function isOptionVisible(option: ConnectionDialogFormItemSpec | undefined) {
+        if (!option) {
+            return false;
+        }
+        return (
+            !query ||
+            option.label.toLowerCase().includes(query) ||
+            option.propertyName.toLowerCase().includes(query)
         );
     }
 
-    function isOptionVisible(option: ConnectionDialogFormItemSpec) {
-        if (searchSettingsText) {
-            return (
-                option.label.toLowerCase().includes(searchSettingsText.toLowerCase()) ||
-                option.propertyName.toLowerCase().includes(searchSettingsText.toLowerCase())
-            );
-        } else {
-            return true;
-        }
-    }
+    const visibleGroups = groupedAdvancedOptions.filter((group: ConnectionComponentGroup) =>
+        group.options.some((optionName) => isOptionVisible(formComponents[optionName])),
+    );
 
     return (
         <OverlayDrawer
@@ -75,86 +141,103 @@ export const AdvancedOptionsDrawer = ({
             size="medium"
             open={isAdvancedDrawerOpen}
             onOpenChange={(_, { open }) => setIsAdvancedDrawerOpen(open)}>
-            <DrawerHeader>
+            <DrawerHeader className={mergeClasses(styles.header, compactStyles.root)}>
                 <DrawerHeaderTitle
+                    className={styles.title}
                     action={
                         <Button
                             appearance="subtle"
-                            aria-label="Close"
-                            icon={<Dismiss24Regular />}
+                            size="small"
+                            aria-label={locConstants.common.close}
+                            title={locConstants.common.close}
+                            icon={<Dismiss20Regular />}
                             onClick={() => setIsAdvancedDrawerOpen(false)}
                         />
                     }>
                     {locConstants.connectionDialog.advancedConnectionSettings}
                 </DrawerHeaderTitle>
-            </DrawerHeader>
-
-            <DrawerBody>
                 <SearchBox
-                    size="medium"
-                    style={{ width: "100%", maxWidth: "100%" }}
+                    className={styles.search}
+                    size="small"
                     placeholder={locConstants.connectionDialog.searchSettings}
-                    onChange={(_e, data) => {
-                        setSearchSettingText(data.value ?? "");
-                    }}
+                    aria-label={locConstants.connectionDialog.searchSettings}
+                    onChange={(_e, data) => setSearchSettingText(data.value ?? "")}
                     value={searchSettingsText}
                 />
+            </DrawerHeader>
+
+            <DrawerBody className={mergeClasses(styles.body, compactStyles.root)}>
+                {visibleGroups.length === 0 && (
+                    <div className={styles.emptyMessage}>
+                        {locConstants.connectionDialog.noMatchingSettings}
+                    </div>
+                )}
                 <Accordion
                     multiple
                     collapsible
                     onToggle={(_e, data) => {
-                        if (searchSettingsText) {
-                            // We don't support expanding/collapsing sections when searching
-                            return;
-                        } else {
+                        // Sections stay open while searching.
+                        if (!query) {
                             setUserOpenedSections(data.openItems as string[]);
                         }
                     }}
                     openItems={
-                        /**
-                         * If the user is searching, we keep all sections open
-                         * If the user is not searching, we only open the sections that the user has opened
-                         */
-                        searchSettingsText
-                            ? groupedAdvancedOptions.map((group) => group.groupName)
-                            : userOpenedSections
+                        query ? visibleGroups.map((group) => group.groupName) : userOpenedSections
                     }>
-                    {groupedAdvancedOptions
-                        .filter((group) => doesGroupHaveVisibleOptions(group))
-                        .map((group, groupIndex) => {
-                            return (
-                                <AccordionItem
-                                    value={group.groupName}
-                                    key={groupIndex}
-                                    className={accordionStyles.accordionItem}>
-                                    <AccordionHeader>{group.groupName}</AccordionHeader>
-                                    <AccordionPanel>
-                                        {group.options
-                                            .filter((optionName) =>
-                                                isOptionVisible(formComponents[optionName]!),
-                                            )
-                                            .map((optionName, idx) => {
-                                                return (
-                                                    <FormField<
-                                                        IConnectionDialogProfile,
-                                                        ConnectionDialogFormState,
-                                                        ConnectionDialogFormItemSpec,
-                                                        ConnectionDialogContextProps
-                                                    >
-                                                        key={idx}
-                                                        context={context}
-                                                        formState={formState}
-                                                        component={formComponents[optionName]!}
-                                                        idx={idx}
-                                                    />
-                                                );
-                                            })}
-                                    </AccordionPanel>
-                                </AccordionItem>
-                            );
-                        })}
+                    {visibleGroups.map((group) => (
+                        <AccordionItem
+                            value={group.groupName}
+                            key={group.groupName}
+                            className={styles.section}>
+                            <AccordionHeader
+                                size="small"
+                                expandIconPosition="start"
+                                className={styles.sectionHeader}>
+                                <span className={styles.sectionTitle}>{group.groupName}</span>
+                                <span className={styles.sectionCount}>
+                                    {
+                                        group.options.filter((optionName) =>
+                                            isOptionVisible(formComponents[optionName]),
+                                        ).length
+                                    }
+                                </span>
+                            </AccordionHeader>
+                            <AccordionPanel className={styles.sectionPanel}>
+                                {group.options
+                                    .filter((optionName) =>
+                                        isOptionVisible(formComponents[optionName]),
+                                    )
+                                    .map((optionName) => (
+                                        <FormField<
+                                            IConnectionDialogProfile,
+                                            ConnectionDialogFormState,
+                                            ConnectionDialogFormItemSpec,
+                                            ConnectionDialogContextProps
+                                        >
+                                            key={optionName}
+                                            context={context}
+                                            formState={formState}
+                                            component={formComponents[optionName]!}
+                                            idx={0}
+                                        />
+                                    ))}
+                            </AccordionPanel>
+                        </AccordionItem>
+                    ))}
                 </Accordion>
             </DrawerBody>
+
+            <DrawerFooter className={styles.footer}>
+                <Button
+                    appearance="subtle"
+                    className={styles.footerSubtleButton}
+                    onClick={() => context.resetAdvancedOptions()}>
+                    {locConstants.connectionDialog.resetToDefaults}
+                </Button>
+                <Button appearance="primary" onClick={() => setIsAdvancedDrawerOpen(false)}>
+                    {locConstants.connectionDialog.done}
+                </Button>
+            </DrawerFooter>
         </OverlayDrawer>
     );
 };

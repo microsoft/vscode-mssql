@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { Button, Divider, makeStyles, mergeClasses, shorthands } from "@fluentui/react-components";
-import { Database32Regular } from "@fluentui/react-icons";
+import { Database32Regular, Options16Regular } from "@fluentui/react-icons";
 import { useState } from "react";
 import { ResizableBox } from "react-resizable";
 import { ConnectionsListContainer } from "./connectionsListContainer";
@@ -14,6 +14,9 @@ import { ConnectButton } from "./components/connectButton.component";
 import { locConstants } from "../../common/locConstants";
 import { AdvancedOptionsDrawer } from "./components/advancedOptionsDrawer.component";
 import { useConnectionDialogSelector } from "./connectionDialogSelector";
+
+/** Wide enough for the Azure and Fabric browse explorer to sit in the form column. */
+const CONNECTION_FORM_WIDTH = 900;
 
 export const useStyles = makeStyles({
     root: {
@@ -32,12 +35,17 @@ export const useStyles = makeStyles({
         position: "relative",
         height: "100%",
         width: "325px",
-        padding: "20px",
+        // Border-box, so the padding does not push the footer below the bottom edge.
+        boxSizing: "border-box",
+        padding: "16px 12px",
         flexShrink: 0,
     },
     collapsedMruContainer: {
         paddingLeft: "4px",
         paddingRight: "4px",
+    },
+    footerSubtleButton: {
+        fontWeight: 400,
     },
     mruPaneHandle: {
         position: "absolute",
@@ -74,13 +82,17 @@ export const ConnectionPage = () => {
                     title={title}
                     footerStart={
                         <Button
+                            appearance="subtle"
+                            icon={<Options16Regular />}
+                            className={classes.footerSubtleButton}
                             onClick={() => {
                                 setIsAdvancedDrawerOpen((prev) => !prev);
                             }}>
                             {locConstants.connectionDialog.advancedSettings}
                         </Button>
                     }
-                    maxContentWidth={"medium"}
+                    maxContentWidth={CONNECTION_FORM_WIDTH}
+                    contentAlign="start"
                     footerEnd={<ConnectButton form="connectionForm" />}>
                     <ConnectionInfoFormContainer />
                     <AdvancedOptionsDrawer

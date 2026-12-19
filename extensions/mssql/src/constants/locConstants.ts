@@ -1596,6 +1596,14 @@ export class ConnectionDialog {
     public static selectDatabase = l10n.t("Select a database");
     public static userDatabasesGroup = l10n.t("User databases");
     public static systemDatabasesGroup = l10n.t("System databases");
+    public static browseRequestTimedOut(seconds: number) {
+        return l10n.t({
+            message:
+                "The request did not finish in {0} seconds. Check your network connection and try again.",
+            args: [seconds],
+            comment: ["{0} is a number of seconds"],
+        });
+    }
     public static unableToLoadDatabaseList(errorMessage: string) {
         return l10n.t({
             message:

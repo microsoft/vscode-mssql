@@ -31,7 +31,6 @@ import {
     mockSubscriptions,
     mockTenants,
     stubFetchServersFromAzure,
-    stubVscodeAzureSignIn,
 } from "./azureHelperStubs";
 
 chai.use(sinonChai);
@@ -76,8 +75,17 @@ suite("BrowseProvider", () => {
         });
 
         suite("loadCollections", () => {
-            test("returns the subscriptions of the requested tenant", async () => {
-                stubVscodeAzureSignIn(sandbox);
+            function stubSubscriptions(account = mockAccounts.signedInAccount) {
+                sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getAccountById").resolves(account);
+                const getSubscriptions = sandbox.stub().resolves(mockSubscriptions);
+                sandbox
+                    .stub(AzureHelpers.VsCodeAzureHelper, "getProvider")
+                    .returns({ getSubscriptions } as never);
+                return getSubscriptions;
+            }
+
+            test("asks for the subscriptions of the requested tenant only", async () => {
+                const getSubscriptions = stubSubscriptions();
                 const provider = new AzureBrowseProvider(createStubLogger());
 
                 const result = await provider.loadCollections(
@@ -85,53 +93,36 @@ suite("BrowseProvider", () => {
                     mockTenants[0].tenantId,
                 );
 
+                expect(getSubscriptions).to.have.been.calledOnceWith({
+                    account: mockAccounts.signedInAccount,
+                    tenantId: mockTenants[0].tenantId,
+                });
                 expect(result.errorMessage).to.be.undefined;
                 expect(result.collections).to.have.lengthOf(1);
                 expect(result.collections[0].tenantId).to.equal(mockTenants[0].tenantId);
             });
 
-            test("reuses the cached subscription list for the same account", async () => {
-                const getSubscriptions = sandbox.stub().resolves(mockSubscriptions);
-                sandbox.stub(AzureHelpers.VsCodeAzureHelper, "signIn").resolves({
-                    auth: { getSubscriptions } as never,
-                    newAccountId: undefined,
-                } as never);
-                const provider = new AzureBrowseProvider(createStubLogger());
-
-                await provider.loadCollections(
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
-                const second = await provider.loadCollections(
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
-
-                expect(getSubscriptions).to.have.been.calledOnce;
-                expect(second.collections).to.have.lengthOf(1);
-            });
-
-            test("clears the cache when the account changes", async () => {
-                stubVscodeAzureSignIn(sandbox);
+            test("reuses the cached subscriptions for the same account and tenant", async () => {
+                const getSubscriptions = stubSubscriptions();
                 const provider = new AzureBrowseProvider(createStubLogger());
 
                 await provider.loadCollections("account-1", mockTenants[0].tenantId);
-                const invalidate = sandbox.spy(provider, "invalidateCache");
+                const second = await provider.loadCollections("account-1", mockTenants[0].tenantId);
                 await provider.loadCollections("account-2", mockTenants[0].tenantId);
 
-                expect(invalidate).to.have.been.calledOnce;
+                expect(second.collections).to.have.lengthOf(1);
+                expect(getSubscriptions).to.have.been.calledTwice;
             });
 
-            test("returns an error when sign-in fails", async () => {
-                sandbox
-                    .stub(AzureHelpers.VsCodeAzureHelper, "signIn")
-                    .rejects(new Error("no session"));
+            test("returns an error when the account is not found", async () => {
+                // eslint-disable-next-line no-restricted-syntax -- getAccountById reports a missing account as null
+                stubSubscriptions(null as never);
                 const provider = new AzureBrowseProvider(createStubLogger());
 
-                const result = await provider.loadCollections("account", "tenant");
+                const result = await provider.loadCollections("missing", "tenant");
 
                 expect(result.collections).to.be.empty;
-                expect(result.errorMessage).to.contain("no session");
+                expect(result.errorMessage).to.not.be.undefined;
             });
         });
 
@@ -164,7 +155,6 @@ suite("BrowseProvider", () => {
             });
 
             test("returns an error when the subscription is not found", async () => {
-                stubVscodeAzureSignIn(sandbox);
                 const provider = new AzureBrowseProvider(createStubLogger());
 
                 const result = await provider.loadCollectionContents({

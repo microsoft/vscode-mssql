@@ -88,13 +88,16 @@ export class AzureBrowseProvider extends BrowseProvider {
     public readonly inputMode = ConnectionInputMode.AzureBrowse as const;
     public readonly favoritesConfigKey = configSelectedAzureSubscriptions;
 
-    /** Cached `AzureSubscription` instances, keyed by subscription ID, across all tenants. */
+    /** Cached `AzureSubscription` instances, keyed by subscription ID. */
     private _subscriptionCache: Map<string, AzureSubscription> = new Map();
-    /** The account the subscription cache was filled for. */
-    private _cacheAccountId: string | undefined;
+    /** Subscription IDs per `accountId|tenantId` that has been loaded. */
+    private _loadedTenants: Map<string, string[]> = new Map();
+    /** The account the latest subscriptions were loaded for; used to reload a missing one. */
+    private _lastAccountId: string | undefined;
 
     public invalidateCache(): void {
         this._subscriptionCache.clear();
+        this._loadedTenants.clear();
     }
 
     /**
@@ -116,18 +119,8 @@ export class AzureBrowseProvider extends BrowseProvider {
             TelemetryActions.LoadAzureSubscriptions,
         );
 
-        // Another account can see other subscriptions in the same tenant.
-        if (accountId !== this._cacheAccountId) {
-            this.invalidateCache();
-            this._cacheAccountId = accountId;
-        }
-
         try {
-            await this.ensureSubscriptionCache();
-
-            const subsForTenant = Array.from(this._subscriptionCache.values()).filter(
-                (s) => s.tenantId === tenantId,
-            );
+            const subsForTenant = await this.getTenantSubscriptions(accountId, tenantId);
 
             this.logger.trace(
                 `Loaded ${subsForTenant.length} Azure subscriptions for tenant ${tenantId}`,
@@ -175,9 +168,9 @@ export class AzureBrowseProvider extends BrowseProvider {
         );
 
         // The cache can be cleared by a sign-in while the webview still shows its subscriptions.
-        if (!this._subscriptionCache.has(subscription.id)) {
+        if (!this._subscriptionCache.has(subscription.id) && this._lastAccountId) {
             try {
-                await this.ensureSubscriptionCache();
+                await this.getTenantSubscriptions(this._lastAccountId, subscription.tenantId);
             } catch (error) {
                 this.logger.error(`Error loading Azure subscriptions: ${getErrorMessage(error)}`);
             }
@@ -233,20 +226,38 @@ export class AzureBrowseProvider extends BrowseProvider {
         }
     }
 
-    /** Signs in if needed and fills the subscription cache. Throws if sign-in fails. */
-    private async ensureSubscriptionCache(): Promise<void> {
-        let auth;
-        try {
-            auth = (await VsCodeAzureHelper.signIn()).auth;
-        } catch (error) {
-            throw new Error(LocalizedConstants.Azure.errorSigningIntoAzure(getErrorMessage(error)));
+    /**
+     * Gets the subscriptions of one tenant. Asking for one tenant matters: listing all
+     * subscriptions walks every tenant of every account one after another.
+     */
+    private async getTenantSubscriptions(
+        accountId: string,
+        tenantId: string,
+    ): Promise<AzureSubscription[]> {
+        this._lastAccountId = accountId;
+        const key = `${accountId}|${tenantId}`;
+        const cachedIds = this._loadedTenants.get(key);
+        if (cachedIds) {
+            return cachedIds.map((id) => this._subscriptionCache.get(id)!).filter(Boolean);
         }
 
-        if (this._subscriptionCache.size === 0) {
-            this._subscriptionCache = new Map(
-                (await auth.getSubscriptions(false)).map((s) => [s.subscriptionId, s]),
-            );
+        const account = await VsCodeAzureHelper.getAccountById(accountId);
+        if (!account) {
+            throw new Error(LocalizedConstants.Azure.accountNotFound(accountId));
         }
+
+        const subscriptions = (
+            await VsCodeAzureHelper.getProvider().getSubscriptions({ account, tenantId })
+        ).filter((s) => s.tenantId === tenantId);
+
+        for (const subscription of subscriptions) {
+            this._subscriptionCache.set(subscription.subscriptionId, subscription);
+        }
+        this._loadedTenants.set(
+            key,
+            subscriptions.map((s) => s.subscriptionId),
+        );
+        return subscriptions;
     }
 }
 

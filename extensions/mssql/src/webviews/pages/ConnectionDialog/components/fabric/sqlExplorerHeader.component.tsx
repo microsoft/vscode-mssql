@@ -10,8 +10,6 @@ import {
     Option,
     OptionOnSelectData,
     SelectionEvents,
-    Skeleton,
-    SkeletonItem,
     Tooltip,
     makeStyles,
 } from "@fluentui/react-components";
@@ -20,6 +18,8 @@ import { ApiStatus } from "../../../../../sharedInterfaces/webview";
 import { locConstants as Loc } from "../../../../common/locConstants";
 import { addNewMicrosoftAccount } from "../../../../common/constants";
 import { useBrowseSelector } from "../../connectionDialogSelector";
+import { useSqlExplorerStyles } from "./sqlExplorer.styles";
+import { ControlSkeleton } from "./explorerSkeleton.component";
 
 /** The Account and Tenant pickers above the explorer. */
 const SqlExplorerHeader = ({
@@ -28,6 +28,7 @@ const SqlExplorerHeader = ({
     onSelectTenantId,
 }: SqlExplorerHeaderProps) => {
     const styles = useStyles();
+    const explorerStyles = useSqlExplorerStyles();
     const accountLabelId = useId();
     const tenantLabelId = useId();
 
@@ -57,14 +58,14 @@ const SqlExplorerHeader = ({
     }
 
     return (
-        <div className={styles.headerContainer}>
-            <div className={styles.field}>
-                <Label id={accountLabelId} size="small" className={styles.label}>
+        <div className={explorerStyles.toolbar}>
+            <div className={explorerStyles.toolbarField}>
+                <Label id={accountLabelId} className={explorerStyles.toolbarLabel}>
                     {Loc.connectionDialog.account}
                 </Label>
                 <Dropdown
                     aria-labelledby={accountLabelId}
-                    className={styles.dropdown}
+                    className={explorerStyles.toolbarControl}
                     value={selectedAccountName}
                     selectedOptions={selectedAccountId ? [selectedAccountId] : []}
                     onOptionSelect={handleAccountChange}
@@ -83,18 +84,16 @@ const SqlExplorerHeader = ({
                     </Option>
                 </Dropdown>
             </div>
-            <div className={styles.field}>
-                <Label id={tenantLabelId} size="small" className={styles.label}>
+            <div className={explorerStyles.toolbarField}>
+                <Label id={tenantLabelId} className={explorerStyles.toolbarLabel}>
                     {Loc.azure.tenant}
                 </Label>
                 {tenantsStatus === ApiStatus.Loading ? (
-                    <Skeleton aria-label={Loc.azure.loadingTenants} aria-busy="true">
-                        <SkeletonItem size={24} />
-                    </Skeleton>
+                    <ControlSkeleton label={Loc.azure.loadingTenants} />
                 ) : (
                     <Dropdown
                         aria-labelledby={tenantLabelId}
-                        className={styles.dropdown}
+                        className={explorerStyles.toolbarControl}
                         value={selectedTenantName}
                         selectedOptions={selectedTenantId ? [selectedTenantId] : []}
                         onOptionSelect={handleTenantChange}
@@ -106,7 +105,7 @@ const SqlExplorerHeader = ({
                                     content={
                                         <span>
                                             {tenant.name} ({tenant.id})
-                                            {!tenant.isSignedIn && (
+                                            {tenant.isSignedIn === false && (
                                                 <>
                                                     <br />
                                                     {Loc.azure.tenantNotSignedIn}
@@ -120,7 +119,7 @@ const SqlExplorerHeader = ({
                                         <span className={styles.tenantOptionLabel}>
                                             {tenant.name}
                                         </span>
-                                        {!tenant.isSignedIn && (
+                                        {tenant.isSignedIn === false && (
                                             <WarningRegular
                                                 className={styles.tenantWarningIcon}
                                                 aria-label={Loc.azure.tenantNotSignedIn}
@@ -146,33 +145,6 @@ interface SqlExplorerHeaderProps {
 }
 
 const useStyles = makeStyles({
-    headerContainer: {
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "8px 12px",
-        marginBottom: "8px",
-        minWidth: 0,
-    },
-    field: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "4px",
-        flex: "1 1 180px",
-        minWidth: 0,
-        maxWidth: "320px",
-    },
-    label: {
-        fontSize: "12px",
-    },
-    dropdown: {
-        width: "100%",
-        minWidth: 0,
-        "& .fui-Dropdown__button": {
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-        },
-    },
     tenantOptionContent: {
         display: "flex",
         alignItems: "center",

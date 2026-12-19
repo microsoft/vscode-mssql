@@ -12,6 +12,7 @@ import {
     GetBrowseCollectionContentsRequest,
     GetBrowseCollectionsRequest,
     GetBrowseTenantsRequest,
+    GetBrowseTenantSignInStatusRequest,
     IAzureAccount,
     IAzureTenant,
     SignIntoBrowseAccountRequest,
@@ -21,6 +22,7 @@ import {
 import { SqlCollectionInfo } from "../../../sharedInterfaces/fabric";
 import { ApiStatus, Status } from "../../../sharedInterfaces/webview";
 import type { WebviewRpc } from "../../common/rpc";
+import type { RequestType } from "vscode-jsonrpc";
 import { createStore, Store } from "./store";
 
 /** The subscriptions or workspaces of one browse mode. */
@@ -38,6 +40,8 @@ export interface BrowseViewState {
     accounts: IAzureAccount[];
     selectedAccountId: string | undefined;
     tenantsStatus: ApiStatus;
+    /** Why the tenants did not load, when tenantsStatus is Error. */
+    tenantsError?: string;
     tenants: IAzureTenant[];
     selectedTenantId: string | undefined;
     /** The selected tenant when it needs a sign-in before it can be browsed. */
@@ -46,6 +50,9 @@ export interface BrowseViewState {
 }
 
 export type BrowseStore = Store<BrowseViewState>;
+
+/** How many collections load their contents at once when the list opens. */
+const CONTENTS_AUTOLOAD_CONCURRENCY = 3;
 
 const emptyModeState = (): BrowseModeState => ({
     collectionsStatus: { status: ApiStatus.NotStarted },
@@ -70,6 +77,12 @@ export function createBrowseStore(): BrowseStore {
     });
 }
 
+/** The error's own message, without the RPC layer's "Request X failed with message:" prefix. */
+export function getRequestErrorMessage(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.replace(/^Request \S+ failed with message: /, "");
+}
+
 /** What the browse actions need from the rest of the dialog. */
 export interface BrowseDialogHooks {
     showMessage: (message: string) => void;
@@ -87,6 +100,8 @@ export interface BrowseActions {
     /** Loads the contents of a collection if they are not loaded or failed. */
     selectCollection: (mode: BrowseMode, collectionId: string) => void;
     toggleFavorite: (mode: BrowseMode, collectionId: string) => Promise<void>;
+    /** Loads again whatever failed: the tenants, or the collections. */
+    retry: (mode: BrowseMode) => Promise<void>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -97,6 +112,22 @@ export function createBrowseActions(
     rpc: AnyWebviewRpc,
     hooks: BrowseDialogHooks,
 ): BrowseActions {
+    /**
+     * Sends a request and turns a failure into a result, so a failed load ends its loading
+     * state instead of leaving a skeleton up forever.
+     */
+    async function request<P, R>(
+        type: RequestType<P, R, void>,
+        params: P,
+        onError: (message: string) => R,
+    ): Promise<R> {
+        try {
+            return await rpc.sendRequest(type, params);
+        } catch (error) {
+            return onError(getRequestErrorMessage(error));
+        }
+    }
+
     const selectionKey = (state: BrowseViewState) =>
         `${state.selectedAccountId ?? ""}|${state.selectedTenantId ?? ""}`;
 
@@ -135,7 +166,10 @@ export function createBrowseActions(
 
     async function loadAccounts() {
         store.setState({ accountsStatus: ApiStatus.Loading });
-        const accounts = await rpc.sendRequest(GetBrowseAccountsRequest.type);
+        const accounts = await request(GetBrowseAccountsRequest.type, undefined, (message) => {
+            hooks.showMessage(message);
+            return [];
+        });
         const selected = store.getState().selectedAccountId;
         store.setState({
             accounts,
@@ -152,38 +186,86 @@ export function createBrowseActions(
 
         store.setState({
             tenantsStatus: ApiStatus.Loading,
+            tenantsError: undefined,
             tenants: [],
             selectedTenantId: undefined,
             notSignedInTenant: undefined,
         });
 
-        const result = await rpc.sendRequest(GetBrowseTenantsRequest.type, { accountId });
+        const result = await request(GetBrowseTenantsRequest.type, { accountId }, (message) => ({
+            tenants: [],
+            errorMessage: message,
+        }));
         if (store.getState().selectedAccountId !== accountId) {
             return;
         }
 
         if (result.errorMessage) {
-            hooks.showMessage(result.errorMessage);
+            // Shown in the explorer with a way to try again.
+            store.setState({ tenantsStatus: ApiStatus.Error, tenantsError: result.errorMessage });
+            return;
         }
 
+        const defaultTenant = result.tenants.find((t) => t.id === result.defaultTenantId);
         store.setState({
             tenants: result.tenants,
             selectedTenantId: result.defaultTenantId,
             tenantsStatus: ApiStatus.Loaded,
+            tenantsError: undefined,
+            notSignedInTenant:
+                defaultTenant?.isSignedIn === false
+                    ? { id: defaultTenant.id, name: defaultTenant.name }
+                    : undefined,
         });
+    }
+
+    /** Checks the sign-in state of the given tenants and stores it. */
+    async function checkTenantSignIn(tenantIds: string[]) {
+        const accountId = store.getState().selectedAccountId;
+        if (!accountId || tenantIds.length === 0) {
+            return;
+        }
+
+        const statuses = await request(
+            GetBrowseTenantSignInStatusRequest.type,
+            { accountId, tenantIds },
+            () => ({}) as Record<string, boolean>,
+        );
+        if (store.getState().selectedAccountId !== accountId) {
+            return;
+        }
+
+        store.setState((state) => ({
+            tenants: state.tenants.map((t) =>
+                t.id in statuses ? { ...t, isSignedIn: statuses[t.id] } : t,
+            ),
+        }));
+    }
+
+    /** Fills in the sign-in state of the other tenants, after the selected one has loaded. */
+    function checkRemainingTenantsInBackground() {
+        const unknown = store
+            .getState()
+            .tenants.filter((t) => t.isSignedIn === undefined)
+            .map((t) => t.id);
+        void checkTenantSignIn(unknown).catch(() => undefined);
     }
 
     async function loadContents(mode: BrowseMode, collection: SqlCollectionInfo) {
         setCollection(mode, collection.id, { loadStatus: { status: ApiStatus.Loading } });
 
-        const result = await rpc.sendRequest(GetBrowseCollectionContentsRequest.type, {
-            mode,
-            collection: {
-                id: collection.id,
-                displayName: collection.displayName,
-                tenantId: collection.tenantId,
+        const result = await request(
+            GetBrowseCollectionContentsRequest.type,
+            {
+                mode,
+                collection: {
+                    id: collection.id,
+                    displayName: collection.displayName,
+                    tenantId: collection.tenantId,
+                },
             },
-        });
+            (message) => ({ databases: [], errorMessage: message }),
+        );
 
         setCollection(mode, collection.id, {
             databases: result.databases,
@@ -216,11 +298,11 @@ export function createBrowseActions(
             loadedForKey: key,
         }));
 
-        const result = await rpc.sendRequest(GetBrowseCollectionsRequest.type, {
-            mode,
-            accountId,
-            tenantId,
-        });
+        const result = await request(
+            GetBrowseCollectionsRequest.type,
+            { mode, accountId, tenantId },
+            (message) => ({ collections: [], favoriteIds: [], errorMessage: message }),
+        );
 
         // The user picked another account or tenant while this was loading.
         if (selectionKey(store.getState()) !== key) {
@@ -253,10 +335,25 @@ export function createBrowseActions(
         const favorites = collections.filter((c) => result.favoriteIds.includes(c.id));
         const rest = collections.filter((c) => !result.favoriteIds.includes(c.id));
 
-        await Promise.all(favorites.map((c) => loadContents(mode, c)));
-        if (collections.length <= limit) {
-            await Promise.all(rest.map((c) => loadContents(mode, c)));
-        }
+        const queue = [...favorites, ...(collections.length <= limit ? rest : [])];
+
+        // A few at a time, so the collection the user is looking at is not starved.
+        const worker = async () => {
+            for (let next = queue.shift(); next; next = queue.shift()) {
+                const current = store
+                    .getState()
+                    .modes[mode].collections.find((c) => c.id === next!.id);
+                // Skip what the user already opened, or what a newer load replaced.
+                if (
+                    selectionKey(store.getState()) !== key ||
+                    current?.loadStatus.status !== ApiStatus.NotStarted
+                ) {
+                    continue;
+                }
+                await loadContents(mode, current);
+            }
+        };
+        await Promise.all(Array.from({ length: CONTENTS_AUTOLOAD_CONCURRENCY }, worker));
     }
 
     async function ensureLoaded(mode: BrowseMode) {
@@ -271,6 +368,7 @@ export function createBrowseActions(
             await loadTenants();
         }
         await loadCollections(mode);
+        checkRemainingTenantsInBackground();
     }
 
     return {
@@ -281,7 +379,14 @@ export function createBrowseActions(
                 store.setState({ accountsStatus: ApiStatus.Loading });
             }
 
-            const result = await rpc.sendRequest(SignIntoBrowseAccountRequest.type);
+            const result = await request(
+                SignIntoBrowseAccountRequest.type,
+                undefined,
+                (message) => ({
+                    accounts: [],
+                    errorMessage: message,
+                }),
+            );
             if (result.errorMessage) {
                 // Settle on Loaded so the page shows its accounts, or the sign-in prompt.
                 store.setState({ accountsStatus: ApiStatus.Loaded });
@@ -316,6 +421,7 @@ export function createBrowseActions(
             clearCollections();
             await loadTenants();
             await loadCollections(mode);
+            checkRemainingTenantsInBackground();
         },
         selectTenant: async (mode, tenantId) => {
             const state = store.getState();
@@ -323,10 +429,18 @@ export function createBrowseActions(
                 return;
             }
 
-            const tenant = state.tenants.find((t) => t.id === tenantId);
             clearCollections();
+            store.setState({ selectedTenantId: tenantId, notSignedInTenant: undefined });
 
-            if (tenant && !tenant.isSignedIn) {
+            if (state.tenants.find((t) => t.id === tenantId)?.isSignedIn === undefined) {
+                await checkTenantSignIn([tenantId]);
+                if (store.getState().selectedTenantId !== tenantId) {
+                    return;
+                }
+            }
+
+            const tenant = store.getState().tenants.find((t) => t.id === tenantId);
+            if (tenant && tenant.isSignedIn === false) {
                 store.setState({
                     selectedTenantId: tenantId,
                     notSignedInTenant: { id: tenant.id, name: tenant.name },
@@ -356,6 +470,12 @@ export function createBrowseActions(
                 void loadContents(mode, collection);
             }
         },
+        retry: async (mode) => {
+            if (store.getState().tenantsStatus === ApiStatus.Error) {
+                await loadTenants();
+            }
+            await loadCollections(mode, true);
+        },
         toggleFavorite: async (mode, collectionId) => {
             const favoriteIds = await rpc.sendRequest(ToggleBrowseFavoriteRequest.type, {
                 mode,
@@ -371,10 +491,14 @@ export function createBrowseActions(
             return;
         }
 
-        const result = await rpc.sendRequest(SignIntoBrowseTenantRequest.type, {
-            accountId,
-            tenantId,
-        });
+        const result = await request(
+            SignIntoBrowseTenantRequest.type,
+            { accountId, tenantId },
+            (message) => {
+                hooks.showMessage(message);
+                return { signedIn: false, tenants: [] };
+            },
+        );
         if (!result.signedIn) {
             return;
         }

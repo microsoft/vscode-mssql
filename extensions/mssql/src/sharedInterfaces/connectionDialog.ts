@@ -45,7 +45,11 @@ export interface IAzureAccount {
 export interface IAzureTenant {
     id: string;
     name: string;
-    isSignedIn: boolean;
+    /**
+     * Whether the account has a session for this tenant. Undefined until checked: each check is
+     * a token request, so the dialog checks the selected tenant first and the rest later.
+     */
+    isSignedIn?: boolean;
 }
 
 export interface IDialogProps {
@@ -210,6 +214,8 @@ export interface ConnectionDialogContextProps extends FormContextProps<IConnecti
     messageButtonClicked: (buttonId: string) => void;
     /** Sets several profile fields at once, for example after a pick in Azure or Fabric browse. */
     setConnectionProperties: (values: Partial<IConnectionDialogProfile>) => void;
+    /** Sets every advanced option back to its value for a new connection. */
+    resetAdvancedOptions: () => void;
     /** Reloads the Microsoft account list of the form, for example after a browse sign-in. */
     refreshEntraAccounts: (selectAccountId?: string) => Promise<void>;
 
@@ -229,6 +235,8 @@ export interface ConnectionDialogInitialData {
     editingConnectionDisplayName?: string;
     /** A message to show when the dialog opens, for example an Entra account that was not found. */
     formMessage?: DialogMessageSpec;
+    /** The values of a new connection; "Reset to defaults" restores advanced options to these. */
+    defaultConnection: IConnectionDialogProfile;
 }
 
 export namespace GetConnectionDialogInitialDataRequest {
@@ -469,8 +477,9 @@ export namespace SignIntoBrowseAccountRequest {
 }
 
 export interface BrowseTenantsResult {
+    /** The account's tenants. Only the default tenant's sign-in state is known. */
     tenants: IAzureTenant[];
-    /** The home tenant if signed in, else the first signed-in tenant, else the first tenant. */
+    /** The home tenant, else the first tenant. */
     defaultTenantId?: string;
     errorMessage?: string;
 }
@@ -479,6 +488,15 @@ export namespace GetBrowseTenantsRequest {
     export const type = new RequestType<{ accountId: string }, BrowseTenantsResult, void>(
         "connectionDialog/getBrowseTenants",
     );
+}
+
+/** Checks whether the account has a session for each tenant. Returns tenant ID to signed in. */
+export namespace GetBrowseTenantSignInStatusRequest {
+    export const type = new RequestType<
+        { accountId: string; tenantIds: string[] },
+        Record<string, boolean>,
+        void
+    >("connectionDialog/getBrowseTenantSignInStatus");
 }
 
 export interface BrowseTenantSignInResult {

@@ -4,36 +4,35 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { makeStyles, Skeleton, SkeletonItem } from "@fluentui/react-components";
+import { CONTROL_HEIGHT } from "../../compactControls.styles";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 
 const useStyles = makeStyles({
-    headerRow: {
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "12px",
-        marginBottom: "8px",
-    },
-    headerField: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "6px",
-        flex: "1 1 180px",
-        maxWidth: "280px",
-    },
     leftPane: {
         width: "250px",
         flexShrink: 0,
         borderRight: "1px solid var(--vscode-panel-border)",
+        backgroundColor: "var(--vscode-sideBar-background)",
     },
-    cell: {
-        flex: 1,
+    /** Same box as a small input, so the placeholder does not jump when the control appears. */
+    control: {
+        width: "100%",
+        height: `${CONTROL_HEIGHT}px`,
+        borderRadius: "2px",
     },
 });
 
-/** Varies the bar widths so the placeholder looks like text, not a grid. */
-const widthFor = (index: number) => `${55 + ((index * 23) % 40)}%`;
+/** A placeholder with the size of a small input or dropdown. */
+export const ControlSkeleton = ({ label }: { label: string }) => {
+    const styles = useStyles();
+    return (
+        <Skeleton aria-label={label} aria-busy="true" style={{ flex: 1, minWidth: 0 }}>
+            <SkeletonItem className={styles.control} />
+        </Skeleton>
+    );
+};
 
-/** Placeholder rows for a list or grid while it loads. */
+/** Placeholder rows for a list or grid while it loads. Each cell fills its column. */
 export const SkeletonRows = ({
     count,
     columns = 1,
@@ -45,7 +44,6 @@ export const SkeletonRows = ({
     label: string;
 }) => {
     const explorerStyles = useSqlExplorerStyles();
-    const styles = useStyles();
 
     return (
         <Skeleton aria-label={label} aria-busy="true">
@@ -53,8 +51,8 @@ export const SkeletonRows = ({
                 <div key={row} className={explorerStyles.skeletonRow}>
                     <SkeletonItem shape="square" size={16} />
                     {Array.from({ length: columns }, (_, column) => (
-                        <div key={column} className={styles.cell}>
-                            <SkeletonItem size={12} style={{ width: widthFor(row + column) }} />
+                        <div key={column} className={explorerStyles.skeletonCell}>
+                            <SkeletonItem size={12} />
                         </div>
                     ))}
                 </div>
@@ -70,32 +68,27 @@ export const SqlExplorerSkeleton = ({ label }: { label: string }) => {
 
     return (
         <div className={explorerStyles.sqlExplorerWrapper}>
-            <Skeleton aria-label={label} aria-busy="true">
-                <div className={styles.headerRow}>
+            <div className={explorerStyles.frame}>
+                <div className={explorerStyles.toolbar}>
                     {[0, 1].map((i) => (
-                        <div key={i} className={styles.headerField}>
-                            <SkeletonItem size={12} style={{ width: "40%" }} />
-                            <SkeletonItem size={24} />
+                        <div key={i} className={explorerStyles.toolbarField}>
+                            <ControlSkeleton label={label} />
                         </div>
                     ))}
                 </div>
-            </Skeleton>
-            <div className={explorerStyles.workspaceExplorer}>
-                <div className={styles.leftPane}>
-                    <div className={explorerStyles.paneHeader}>
-                        <Skeleton className={styles.cell}>
-                            <SkeletonItem size={24} />
-                        </Skeleton>
+                <div className={explorerStyles.workspaceExplorer}>
+                    <div className={styles.leftPane}>
+                        <div className={explorerStyles.paneHeader}>
+                            <ControlSkeleton label={label} />
+                        </div>
+                        <SkeletonRows count={8} label={label} />
                     </div>
-                    <SkeletonRows count={8} label={label} />
-                </div>
-                <div className={explorerStyles.workspaceContentList}>
-                    <div className={explorerStyles.paneHeader}>
-                        <Skeleton className={styles.cell}>
-                            <SkeletonItem size={24} />
-                        </Skeleton>
+                    <div className={explorerStyles.workspaceContentList}>
+                        <div className={explorerStyles.paneHeader}>
+                            <ControlSkeleton label={label} />
+                        </div>
+                        <SkeletonRows count={8} columns={2} label={label} />
                     </div>
-                    <SkeletonRows count={8} columns={2} label={label} />
                 </div>
             </div>
         </div>

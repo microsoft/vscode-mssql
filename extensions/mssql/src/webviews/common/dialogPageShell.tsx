@@ -172,6 +172,8 @@ export interface DialogPageShellProps {
     compactHeader?: boolean;
     footerStart?: ReactNode;
     footerEnd?: ReactNode;
+    /** Where the header, content, and footer sit when narrower than the page. Default: center. */
+    contentAlign?: "center" | "start";
     children?: ReactNode;
 }
 
@@ -189,6 +191,7 @@ export const DialogPageShell = ({
     compactHeader = false,
     footerStart,
     footerEnd,
+    contentAlign = "center",
     children,
 }: DialogPageShellProps) => {
     const styles = useStyles();
@@ -197,14 +200,14 @@ export const DialogPageShell = ({
         ? {
               width: "100%",
               maxWidth: resolvedMaxContentWidth,
-              margin: "0 auto",
+              margin: contentAlign === "start" ? 0 : "0 auto",
           }
         : { width: "100%" };
     const footerWidthStyle = resolvedMaxContentWidth
         ? {
               width: "100%",
               maxWidth: `calc(${resolvedMaxContentWidth} + 48px)`,
-              margin: "0 auto",
+              margin: contentAlign === "start" ? 0 : "0 auto",
           }
         : { width: "100%" };
 

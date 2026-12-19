@@ -933,6 +933,10 @@
     "Select a database": "Select a database",
     "User databases": "User databases",
     "System databases": "System databases",
+    "The request did not finish in {0} seconds. Check your network connection and try again./{0} is a number of seconds": {
+        "message": "The request did not finish in {0} seconds. Check your network connection and try again.",
+        "comment": ["{0} is a number of seconds"]
+    },
     "Unable to load database list from server: {0} You may enter the database name directly./{0} is the connection error message": {
         "message": "Unable to load database list from server: {0} You may enter the database name directly.",
         "comment": ["{0} is the connection error message"]
@@ -4200,6 +4204,16 @@
     "Client secret is required.": "Client secret is required.",
     "Save Secret": "Save Secret",
     "Loading the connection form": "Loading the connection form",
+    "Input type": "Input type",
+    "Reset to defaults": "Reset to defaults",
+    "Recent/Heading of the recent connections list": {
+        "message": "Recent",
+        "comment": ["Heading of the recent connections list"]
+    },
+    "Saved/Heading of the saved connections list": {
+        "message": "Saved",
+        "comment": ["Heading of the saved connections list"]
+    },
     "Search connections": "Search connections",
     "No connections match your search.": "No connections match your search.",
     "Search workspaces...": "Search workspaces...",
@@ -4231,7 +4245,7 @@
     "Connect with the current settings and save the connection profile": "Connect with the current settings and save the connection profile",
     "Connection actions": "Connection actions",
     "Advanced Connection Settings": "Advanced Connection Settings",
-    "Advanced": "Advanced",
+    "Advanced settings": "Advanced settings",
     "Test connection": "Test connection",
     "Test connecting with the current settings": "Test connecting with the current settings",
     "Connection test succeeded": "Connection test succeeded",
@@ -4284,6 +4298,7 @@
     "Paste connection string from clipboard": "Paste connection string from clipboard",
     "Paste": "Paste",
     "Search settings...": "Search settings...",
+    "No settings match your search.": "No settings match your search.",
     "You must be signed into Azure in order to browse SQL databases.": "You must be signed into Azure in order to browse SQL databases.",
     "You must be signed into Fabric in order to browse SQL databases.": "You must be signed into Fabric in order to browse SQL databases.",
     "{0} of {1} tenants/{0} is the number of tenants with active sessions{1} is the total number of tenants": {
@@ -5677,6 +5692,7 @@
         "message": "Publish Project - {0}",
         "comment": ["{0} is the name of the project being published"]
     },
+    "Advanced": "Advanced",
     "Ignore Options": "Ignore Options",
     "SqlPackage Command": "SqlPackage Command",
     "Generate sqlpackage command": "Generate sqlpackage command",

@@ -130,9 +130,12 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         const browseStore = createBrowseStore();
 
         let originalLabels: OriginalLabels = {};
+        let defaultConnection = {} as IConnectionDialogProfile;
         let lastSubmitAction = ConnectionSubmitAction.Connect;
         /** Incremented by each Entra load, to drop results that a newer load replaced. */
         let entraLoadCounter = 0;
+        /** Fields the user has changed since the connection was loaded. */
+        const editedFields = new Set<keyof IConnectionDialogProfile>();
         let databaseFetchCounter = 0;
         /** The database list key currently shown in the form. */
         let activeDatabaseFetchKey = "";
@@ -351,6 +354,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         //#region Loading connections
 
         function applyLoadedConnection(loaded: LoadedConnection) {
+            editedFields.clear();
             update((state) => ({
                 formState: loaded.connection,
                 isEditingConnection: loaded.isEditingConnection,
@@ -378,6 +382,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             const data = await extensionRpc.sendRequest(GetConnectionDialogInitialDataRequest.type);
 
             originalLabels = captureOriginalLabels(data.formComponents);
+            defaultConnection = data.defaultConnection;
             const formComponents = { ...data.formComponents };
             if (formComponents.accountId) {
                 formComponents.accountId = {
@@ -464,8 +469,20 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             update((state) => {
                 const formState = { ...state.formState, [propertyName]: value };
                 const component = state.formComponents[propertyName];
+                if (!updateValidation && state.formState[propertyName] !== value) {
+                    editedFields.add(propertyName);
+                }
+
+                // Show an error on blur only once the user has changed the field or it has a
+                // value; tabbing through an empty required field is not a mistake yet. While an
+                // error shows, check again on every change so it clears as soon as it is fixed.
+                const showsError = component?.validation?.isValid === false;
+                const hasValue = value !== undefined && value !== "";
+                const shouldValidate =
+                    showsError ||
+                    (updateValidation && (editedFields.has(propertyName) || hasValue));
                 const formComponents =
-                    updateValidation && component
+                    shouldValidate && component
                         ? {
                               ...state.formComponents,
                               [propertyName]: {
@@ -657,6 +674,23 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 }
             },
             refreshEntraAccounts,
+            resetAdvancedOptions: () => {
+                update((state) => {
+                    const formState = { ...state.formState };
+                    const formComponents = { ...state.formComponents };
+                    for (const group of state.connectionComponents.groupedAdvancedOptions) {
+                        for (const option of group.options) {
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            (formState as any)[option] = defaultConnection[option];
+                            const component = formComponents[option];
+                            if (component?.validation) {
+                                formComponents[option] = { ...component, validation: undefined };
+                            }
+                        }
+                    }
+                    return { formState, formComponents, testConnectionSucceeded: false };
+                });
+            },
             openInfoLink: (option: FormItemOptions) => {
                 void extensionRpc.sendNotification(OpenOptionInfoLinkNotification.type, {
                     option,

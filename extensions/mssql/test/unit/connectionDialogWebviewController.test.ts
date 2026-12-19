@@ -31,6 +31,7 @@ import {
     DeleteSavedConnectionRequest,
     GetBrowseCollectionsRequest,
     GetBrowseTenantsRequest,
+    GetBrowseTenantSignInStatusRequest,
     GetConnectionDialogInitialDataRequest,
     GetConnectionListsRequest,
     GetDatabaseListRequest,
@@ -255,6 +256,10 @@ suite("ConnectionDialogWebviewController Tests", () => {
                 password: "",
                 user: "",
                 groupId: ConnectionConfig.ROOT_GROUP_ID,
+            });
+            expect(data.defaultConnection).to.deep.include({
+                connectTimeout: 30,
+                applicationName: "vscode-mssql",
             });
             expect(data.formMessage).to.be.undefined;
             expect(data.isEditingConnection).to.be.false;
@@ -1048,27 +1053,34 @@ suite("ConnectionDialogWebviewController Tests", () => {
             return provider;
         }
 
-        test("defaults to the home tenant when it is signed in", async () => {
-            stubTenants([true, true]);
+        test("lists tenants and checks sign-in only for the home tenant", async () => {
+            const provider = stubTenants([true, false]);
 
             const result = await request<unknown, BrowseTenantsResult>(
                 GetBrowseTenantsRequest.type,
                 { accountId: mockAccounts.signedInAccount.id },
             );
 
-            expect(result.tenants).to.have.lengthOf(2);
             expect(result.defaultTenantId).to.equal(mockTenants[1].tenantId);
+            expect(result.tenants.map((t) => t.isSignedIn)).to.deep.equal([undefined, false]);
+            expect(provider.isSignedIn).to.have.been.calledOnceWith(
+                mockTenants[1].tenantId,
+                mockAccounts.signedInAccount,
+            );
         });
 
-        test("falls back to the first signed-in tenant", async () => {
+        test("checks the sign-in state of the requested tenants", async () => {
             stubTenants([true, false]);
 
-            const result = await request<unknown, BrowseTenantsResult>(
-                GetBrowseTenantsRequest.type,
-                { accountId: mockAccounts.signedInAccount.id },
-            );
+            const statuses = await request(GetBrowseTenantSignInStatusRequest.type, {
+                accountId: mockAccounts.signedInAccount.id,
+                tenantIds: [mockTenants[0].tenantId, mockTenants[1].tenantId],
+            });
 
-            expect(result.defaultTenantId).to.equal(mockTenants[0].tenantId);
+            expect(statuses).to.deep.equal({
+                [mockTenants[0].tenantId]: true,
+                [mockTenants[1].tenantId]: false,
+            });
         });
 
         test("signs in to the home tenant without a tenant ID and reloads all tenants", async () => {
@@ -1090,6 +1102,19 @@ suite("ConnectionDialogWebviewController Tests", () => {
             expect(result.tenants.map((t) => t.id)).to.deep.equal(
                 mockTenants.slice(0, 2).map((t) => t.tenantId),
             );
+        });
+
+        test("fails a browse step that does not finish in time", async () => {
+            const never = new Promise<never>(() => undefined);
+
+            let message: string | undefined;
+            try {
+                await controller["timed"]("hung step", () => never, 10);
+            } catch (error) {
+                message = (error as Error).message;
+            }
+
+            expect(message).to.equal(Loc.browseRequestTimedOut(0.01));
         });
 
         test("loads collections from the provider for the mode", async () => {

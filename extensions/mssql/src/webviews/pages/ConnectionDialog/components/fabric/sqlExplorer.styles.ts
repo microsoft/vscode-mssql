@@ -14,23 +14,53 @@ export const EXPLORER_HEIGHT = 400;
 
 export const useSqlExplorerStyles = makeStyles({
     sqlExplorerWrapper: {
-        // Wider than the form column so the grid has room, unless the dialog is narrow.
-        width: "125%",
-        marginLeft: "-12.5%",
-        border: "1px solid var(--vscode-editorWidget-border)",
-        borderRadius: "4px",
-        padding: "8px",
+        width: "100%",
         boxSizing: "border-box",
-        "@media (max-width: 900px)": {
-            width: "100%",
-            marginLeft: 0,
-        },
+    },
+    /** The one bordered panel: the account toolbar on top, the two panes below. */
+    frame: {
+        display: "flex",
+        flexDirection: "column",
+        border: "1px solid var(--vscode-panel-border)",
+        borderRadius: "4px",
+        overflow: "hidden",
+        minWidth: 0,
     },
     sqlExplorerTitle: {
         display: "block",
-        marginBottom: "8px",
-        fontSize: "13px",
+        marginBottom: "6px",
         fontWeight: "600",
+    },
+    /** Account and Tenant, above the two panes. */
+    toolbar: {
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: "6px 16px",
+        minHeight: `${PANE_HEADER_HEIGHT}px`,
+        boxSizing: "border-box",
+        padding: "6px",
+        borderBottom: "1px solid var(--vscode-panel-border)",
+    },
+    toolbarField: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        flex: "1 1 220px",
+        minWidth: 0,
+    },
+    toolbarLabel: {
+        flexShrink: 0,
+        whiteSpace: "nowrap",
+    },
+    toolbarControl: {
+        flex: 1,
+        minWidth: 0,
+        "& .fui-Dropdown__button": {
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+        },
     },
     workspaceExplorer: {
         display: "flex",
@@ -38,8 +68,6 @@ export const useSqlExplorerStyles = makeStyles({
         width: "100%",
         minWidth: 0,
         overflow: "hidden",
-        border: "1px solid var(--vscode-panel-border)",
-        borderRadius: "4px",
     },
     paneHeader: {
         display: "flex",
@@ -242,6 +270,12 @@ export const useSqlExplorerStyles = makeStyles({
         alignItems: "center",
         gap: "8px",
         height: `${EXPLORER_ROW_HEIGHT}px`,
+        // Same side padding as the pane header, so the bars line up with the search box.
         padding: "0 6px",
+        boxSizing: "border-box",
+    },
+    skeletonCell: {
+        flex: 1,
+        minWidth: 0,
     },
 });

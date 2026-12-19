@@ -24,11 +24,12 @@ import {
     Field,
     Link,
     makeStyles,
-    Radio,
-    RadioGroup,
     Skeleton,
     SkeletonItem,
+    mergeClasses,
 } from "@fluentui/react-components";
+import { useCompactControlStyles } from "./compactControls.styles";
+import { SegmentedControl } from "../../common/segmentedControl";
 import { Form20Regular } from "@fluentui/react-icons";
 import { FormField, useFormStyles } from "../../common/forms/form.component";
 import { ReactNode, useContext } from "react";
@@ -63,9 +64,22 @@ function renderContent(selectedInputMode: ConnectionInputMode): ReactNode {
 }
 
 const useStyles = makeStyles({
-    inputLink: {
+    inputTypeRow: {
         display: "flex",
+        flexWrap: "wrap",
         alignItems: "center",
+        gap: "8px 16px",
+        minHeight: "24px",
+    },
+    inputTypeButton: {
+        gap: "6px",
+        fontWeight: "normal",
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+    },
+    inputTypeIcon: {
+        width: "16px",
+        height: "16px",
     },
     formContent: {
         width: "100%",
@@ -105,10 +119,11 @@ export const ConnectionInfoFormContainer = () => {
     const isInitialized = useConnectionDialogSelector((s) => s.isInitialized);
     const formStyles = useFormStyles();
     const styles = useStyles();
+    const compactStyles = useCompactControlStyles();
 
     if (!isInitialized) {
         return (
-            <div className={styles.formContent}>
+            <div className={mergeClasses(styles.formContent, compactStyles.root)}>
                 <FormSkeleton rowClassName={styles.skeletonRow} />
             </div>
         );
@@ -125,7 +140,7 @@ export const ConnectionInfoFormContainer = () => {
     return (
         <form id="connectionForm" onSubmit={handleConnect}>
             <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
-            <div className={styles.formContent}>
+            <div className={mergeClasses(styles.formContent, compactStyles.root)}>
                 {formMessage && (
                     <DialogMessage
                         message={formMessage}
@@ -212,48 +227,37 @@ export const ConnectionInfoFormContainer = () => {
                 />
 
                 <div className={formStyles.formComponentDiv}>
-                    <Field label="Input type" orientation="horizontal">
-                        <RadioGroup
-                            onChange={(_, data) => {
-                                context.setConnectionInputType(data.value as ConnectionInputMode);
-                            }}
-                            value={selectedInputMode}>
-                            <Radio
-                                value={ConnectionInputMode.Parameters}
-                                label={
-                                    <div className={styles.inputLink}>
-                                        <Form20Regular style={{ marginRight: "8px" }} />
-                                        {locConstants.connectionDialog.parameters}
-                                        <span style={{ margin: "0 8px" }} />
-                                        <Link
-                                            onClick={() => {
-                                                context.openConnectionStringDialog();
-                                            }}
-                                            inline>
-                                            {locConstants.connectionDialog.loadFromConnectionString}
-                                        </Link>
-                                    </div>
-                                }
+                    <Field label={locConstants.connectionDialog.inputType} orientation="horizontal">
+                        <div className={styles.inputTypeRow}>
+                            <SegmentedControl<ConnectionInputMode>
+                                ariaLabel={locConstants.connectionDialog.inputType}
+                                value={selectedInputMode}
+                                onValueChange={(mode) => context.setConnectionInputType(mode)}
+                                buttonClassName={styles.inputTypeButton}
+                                options={[
+                                    {
+                                        value: ConnectionInputMode.Parameters,
+                                        label: locConstants.connectionDialog.parameters,
+                                        icon: <Form20Regular className={styles.inputTypeIcon} />,
+                                    },
+                                    {
+                                        value: ConnectionInputMode.AzureBrowse,
+                                        label: locConstants.connectionDialog.browseAzure,
+                                        icon: <AzureIcon20 className={styles.inputTypeIcon} />,
+                                    },
+                                    {
+                                        value: ConnectionInputMode.FabricBrowse,
+                                        label: locConstants.connectionDialog.browseFabric,
+                                        icon: <FabricIcon20 className={styles.inputTypeIcon} />,
+                                    },
+                                ]}
                             />
-                            <Radio
-                                value={ConnectionInputMode.AzureBrowse}
-                                label={
-                                    <div className={styles.inputLink}>
-                                        <AzureIcon20 style={{ marginRight: "8px" }} />
-                                        {locConstants.connectionDialog.browseAzure}
-                                    </div>
-                                }
-                            />
-                            <Radio
-                                value={ConnectionInputMode.FabricBrowse}
-                                label={
-                                    <div className={styles.inputLink}>
-                                        <FabricIcon20 style={{ marginRight: "8px" }} />
-                                        {locConstants.connectionDialog.browseFabric}
-                                    </div>
-                                }
-                            />
-                        </RadioGroup>
+                            {selectedInputMode === ConnectionInputMode.Parameters && (
+                                <Link onClick={() => context.openConnectionStringDialog()}>
+                                    {locConstants.connectionDialog.loadFromConnectionString}
+                                </Link>
+                            )}
+                        </div>
                     </Field>
                 </div>
                 {renderContent(selectedInputMode)}
