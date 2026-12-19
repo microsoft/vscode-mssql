@@ -18,6 +18,8 @@ import ConnectionManager from "../../src/controllers/connectionManager";
 import { stubExtensionContext, stubUserSurvey, stubTelemetry } from "./utils";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
 import { IServerInfo } from "vscode-mssql";
+import * as locConstants from "../../src/constants/locConstants";
+import { ObjectExplorerProvider } from "../../src/objectExplorer/objectExplorerProvider";
 
 chai.use(sinonChai);
 
@@ -182,6 +184,144 @@ suite("TableDesignerWebviewController tests", () => {
                 }),
             }),
         );
+    });
+
+    suite("restore prompt on close", () => {
+        let restorePromptStub: sinon.SinonStub;
+
+        setup(() => {
+            restorePromptStub = sandbox.stub(vscode.window, "showInformationMessage").resolves();
+            sandbox.stub(vscode.window, "showErrorMessage");
+            mockTableDesignerService.publishChanges.resolves({
+                issues: [],
+                view: { useAdvancedSaveMode: false },
+                viewModel: {},
+                newTableInfo: { ...mockResult.tableInfo, title: "NewTable" },
+            } as td.PublishChangesResult);
+        });
+
+        async function openNewTableDesigner(
+            initFails = false,
+        ): Promise<TableDesignerWebviewController> {
+            const tablesFolderNode = sandbox.createStubInstance(TreeNodeInfo);
+            sandbox.stub(tablesFolderNode, "nodeType").get(() => "Folder");
+            sandbox.stub(tablesFolderNode, "nodePath").get(() => "localhost,1433/Databases/Tables");
+            sandbox.stub(tablesFolderNode, "context").get(() => ({ subType: "Tables" }) as any);
+            sandbox
+                .stub(tablesFolderNode, "connectionProfile")
+                .get(() => treeNode.connectionProfile);
+
+            const newTableController = new TableDesignerWebviewController(
+                mockContext,
+                mockTableDesignerService,
+                mockConnectionManager,
+                mockSqlDocumentService,
+                tablesFolderNode,
+                sandbox.createStubInstance(ObjectExplorerProvider),
+                { reveal: sandbox.stub().resolves() } as unknown as vscode.TreeView<TreeNodeInfo>,
+            );
+            if (initFails) {
+                mockTableDesignerService.initializeTableDesigner.rejects(
+                    new Error("initialization failed"),
+                );
+            }
+            await newTableController["initialize"]();
+            expect(
+                mockTableDesignerService.initializeTableDesigner,
+                "Designer should be initialized for a new table",
+            ).to.have.been.calledWith(
+                sinon.match({ tableInfo: sinon.match({ isNewTable: true }) }),
+            );
+            expect(
+                newTableController.state.apiState.initializeState,
+                "Initialization state should match whether it was set to fail",
+            ).to.equal(initFails ? td.LoadState.Error : td.LoadState.Loaded);
+            return newTableController;
+        }
+
+        const steps = {
+            edit: async (designer: TableDesignerWebviewController) => {
+                mockTableDesignerService.processTableEdit.resolves({
+                    ...mockResult,
+                    isValid: true,
+                });
+                designer.state = await designer["_reducerHandlers"].get("processTableEdit")(
+                    designer.state,
+                    mockPayload,
+                );
+            },
+            failedEdit: async (designer: TableDesignerWebviewController) => {
+                mockTableDesignerService.processTableEdit.rejects(new Error("edit failed"));
+                designer.state = await designer["_reducerHandlers"].get("processTableEdit")(
+                    designer.state,
+                    mockPayload,
+                );
+            },
+            publish: async (designer: TableDesignerWebviewController) => {
+                designer.state = await designer["_reducerHandlers"].get("publishChanges")(
+                    designer.state,
+                    { table: designer.state.tableInfo },
+                );
+            },
+        };
+
+        /** Closes the designer's panel and waits for the controller to finish handling it. */
+        async function closeDesigner(designer: TableDesignerWebviewController): Promise<void> {
+            const closed = new Promise<void>((resolve) => {
+                mockTableDesignerService.disposeTableDesigner.callsFake(async () => resolve());
+            });
+            designer.panel.dispose();
+            await closed;
+        }
+
+        const cases: {
+            table: "new" | "existing";
+            initFails?: boolean;
+            actions: (keyof typeof steps)[];
+            expectPrompt: boolean;
+        }[] = [
+            { table: "new", actions: [], expectPrompt: false },
+            { table: "new", initFails: true, actions: [], expectPrompt: false },
+            { table: "new", actions: ["failedEdit"], expectPrompt: false },
+            { table: "new", actions: ["edit"], expectPrompt: true },
+            { table: "new", actions: ["edit", "failedEdit"], expectPrompt: true },
+            { table: "new", actions: ["edit", "publish"], expectPrompt: false },
+            { table: "new", actions: ["edit", "publish", "edit"], expectPrompt: true },
+            { table: "existing", actions: [], expectPrompt: false },
+            { table: "existing", actions: ["edit"], expectPrompt: true },
+        ];
+
+        for (const { table, initFails, actions, expectPrompt } of cases) {
+            const after = initFails
+                ? "after initialization fails"
+                : actions.length
+                  ? `after ${actions.join(", ")}`
+                  : "without changes";
+            test(`${expectPrompt ? "shows" : "does not show"} the prompt when ${
+                table === "new" ? "a new" : "an existing"
+            } table is closed ${after}`, async () => {
+                const designer =
+                    table === "new" ? await openNewTableDesigner(initFails) : controller;
+                for (const action of actions) {
+                    await steps[action](designer);
+                }
+                expect(
+                    designer.state.hasUnpublishedChanges,
+                    "Unpublished changes should match whether the prompt is expected",
+                ).to.equal(expectPrompt);
+
+                await closeDesigner(designer);
+
+                if (expectPrompt) {
+                    expect(restorePromptStub).to.have.been.calledWith(
+                        locConstants.Webview.webviewRestorePrompt("Table Designer"),
+                        { modal: true },
+                    );
+                } else {
+                    expect(restorePromptStub).to.not.have.been.called;
+                }
+            });
+        }
     });
 
     test("should call processTableEdit in processTableEdit reducer", async () => {
