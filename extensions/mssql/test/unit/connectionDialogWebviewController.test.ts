@@ -453,9 +453,10 @@ suite("ConnectionDialogWebviewController Tests", () => {
 
             expect(connectionStore.readAllConnections).to.have.been.calledWith(true, 5);
             expect(lists.savedConnections).to.have.lengthOf(1);
-            expect(lists.savedConnections[0]).to.deep.include(testSavedConnection);
+            expect(lists.savedConnections[0].connection).to.deep.include(testSavedConnection);
+            expect(lists.savedConnections[0].displayName).to.contain("SavedServer");
             expect(lists.recentConnections).to.have.lengthOf(1);
-            expect(lists.recentConnections[0]).to.deep.include(testMruConnection);
+            expect(lists.recentConnections[0].connection).to.deep.include(testMruConnection);
         });
 
         test("hides the recent profile name when the saved profile database differs", async () => {
@@ -478,8 +479,8 @@ suite("ConnectionDialogWebviewController Tests", () => {
 
             const lists = await request<void, ConnectionLists>(GetConnectionListsRequest.type);
 
-            expect(lists.recentConnections[0].profileName).to.be.undefined;
-            expect(lists.savedConnections[0].profileName).to.equal("Shared Profile");
+            expect(lists.recentConnections[0].connection.profileName).to.be.undefined;
+            expect(lists.savedConnections[0].connection.profileName).to.equal("Shared Profile");
         });
 
         test("keeps the recent profile name when one database is empty and the other is master", async () => {
@@ -502,7 +503,7 @@ suite("ConnectionDialogWebviewController Tests", () => {
 
             const lists = await request<void, ConnectionLists>(GetConnectionListsRequest.type);
 
-            expect(lists.recentConnections[0].profileName).to.equal("Shared Profile");
+            expect(lists.recentConnections[0].connection.profileName).to.equal("Shared Profile");
         });
 
         test("removing a recent connection clears only the MRU entry", async () => {

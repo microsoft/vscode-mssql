@@ -13,7 +13,8 @@ import { SqlCollectionList } from "./sqlCollectionList.component";
 import { SqlDbInfo, SqlCollectionInfo } from "../../../../../sharedInterfaces/fabric";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
-import { BrowseMode } from "../../../../../sharedInterfaces/connectionDialog";
+import { BrowseMode, ConnectionInputMode } from "../../../../../sharedInterfaces/connectionDialog";
+import { getWorkspaceIconUrl, SubscriptionIcon } from "../browseIcons";
 import { locConstants as Loc } from "../../../../common/locConstants";
 
 export const SqlExplorer = ({
@@ -51,7 +52,6 @@ export const SqlExplorer = ({
 
     const sqlStyles = useSqlExplorerStyles();
 
-    const [searchFilter, setSearchFilter] = useState<string>("");
     const [selectedCollectionId, setSelectedCollectionId] = useState<string | undefined>(undefined);
     const [sidebarWidth, setSidebarWidth] = useState(250);
 
@@ -98,9 +98,13 @@ export const SqlExplorer = ({
     function handleDatabaseSelected(database: SqlDbInfo) {
         onSelectDatabase(database);
     }
-    function handleSearchValueChanged(searchValue: string) {
-        setSearchFilter(searchValue);
-    }
+
+    const collectionIcon =
+        mode === ConnectionInputMode.AzureBrowse ? (
+            <SubscriptionIcon />
+        ) : (
+            <img src={getWorkspaceIconUrl()} alt="" className={sqlStyles.itemIcon} />
+        );
 
     return (
         <div className={sqlStyles.sqlExplorerWrapper}>
@@ -108,11 +112,9 @@ export const SqlExplorer = ({
                 <Label className={sqlStyles.sqlExplorerTitle}>{strings.title}</Label>
             )}
             <SqlExplorerHeader
-                searchValue={searchFilter}
                 onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
                 onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
                 onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
-                onSearchValueChanged={handleSearchValueChanged}
             />
             <div className={sqlStyles.workspaceExplorer}>
                 <SqlCollectionList
@@ -122,6 +124,7 @@ export const SqlExplorer = ({
                     }
                     onSelectWorkspace={handleCollectionSelected}
                     loadStatus={effectiveCollectionsLoadStatus}
+                    collectionIcon={collectionIcon}
                     listLabel={strings?.collectionListLabel}
                     searchPlaceholder={strings?.collectionSearchPlaceholder}
                     noItemsFoundMessage={strings?.noCollectionsFoundMessage}
@@ -140,7 +143,6 @@ export const SqlExplorer = ({
                     selectedWorkspace={
                         tenantsLoading || notSignedInTenant ? undefined : selectedCollection
                     }
-                    searchFilter={searchFilter}
                     onSelectDatabase={handleDatabaseSelected}
                     loadStatus={effectiveCollectionsLoadStatus}
                     selectCollectionMessage={strings?.selectCollectionMessage}

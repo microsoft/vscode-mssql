@@ -4,33 +4,33 @@
  *--------------------------------------------------------------------------------------------*/
 
 import {
-    ArrowClockwise16Filled,
+    ArrowClockwise16Regular,
     ChevronLeft16Regular,
     ChevronRight16Regular,
     Copy16Regular,
     Delete16Regular,
     Dismiss16Regular,
-    ServerRegular,
+    Server16Regular,
 } from "@fluentui/react-icons";
 import {
     Button,
-    Card,
-    CardHeader,
-    Slot,
-    Text,
-    Tooltip,
-    Tree,
-    makeStyles,
-    tokens,
     Image,
+    makeStyles,
+    SearchBox,
+    Skeleton,
+    SkeletonItem,
+    Text,
+    tokens,
+    Tooltip,
 } from "@fluentui/react-components";
-import { MouseEventHandler, useCallback, useContext, useEffect, useId, useState } from "react";
+import { ReactElement, useCallback, useContext, useEffect, useId, useState } from "react";
 
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
 import { getConnectionCardKey } from "./connectionCardUtils";
 import {
     ConnectionDialogReducers,
     ConnectionDialogWebviewState,
+    ConnectionListItem,
     ConnectionLists,
     DeleteSavedConnectionRequest,
     GetConnectionListsRequest,
@@ -41,90 +41,132 @@ import {
 import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
+import { HighlightedText, matchesQuery } from "./components/highlightedText.component";
 
-const buttonContainer = "buttonContainer";
+const actionsClassName = "connectionRowActions";
 
 const useStyles = makeStyles({
     container: {
         height: "100%",
         display: "flex",
         flexDirection: "column",
+        gap: "8px",
+        minHeight: 0,
     },
-    listScrollArea: {
-        flex: "1 1 auto",
-        overflowY: "auto",
-        paddingRight: "4px",
-    },
-    paneTitle: {
-        marginTop: "8px",
-        marginBottom: "4px",
-        marginRight: "12px",
-    },
-    main: {
-        gap: "2px",
-        display: "flex",
-        flexDirection: "column",
-        flexWrap: "wrap",
-    },
-
-    connectionContainer: {
-        width: "100%",
-        maxWidth: "100%",
-        height: "fit-content",
-        padding: "2px 5px",
-        margin: "0px",
-        [`& .${buttonContainer}`]: {
-            visibility: "hidden",
-        },
-        ":hover": {
-            [`& .${buttonContainer}`]: {
-                visibility: "visible",
-            },
-        },
-        ":focus-within": {
-            [`& .${buttonContainer}`]: {
-                visibility: "visible",
-            },
-        },
-        ":focus": {
-            [`& .${buttonContainer}`]: {
-                visibility: "visible",
-            },
-        },
-    },
-    horizontalCardImage: {
-        width: "50px",
-        height: "30px",
-        paddingRight: "0px",
-    },
-    caption: {
-        color: tokens.colorNeutralForeground3,
-    },
-    text: { margin: "0" },
-    adsMigrationContainer: {
+    topRow: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
         marginTop: "4px",
-        marginBottom: "8px",
     },
     sidebarToggle: {
-        minWidth: "32px",
+        minWidth: "24px",
         flexShrink: 0,
     },
     adsMigrationButton: {
-        width: "100%",
+        flex: 1,
+        minWidth: 0,
         justifyContent: "flex-start",
-        paddingTop: "8px",
-        paddingBottom: "8px",
     },
     adsMigrationIcon: {
-        width: "32px",
-        height: "32px",
+        width: "16px",
+        height: "16px",
+    },
+    search: {
+        width: "100%",
+        maxWidth: "100%",
+    },
+    listScrollArea: {
+        flex: "1 1 auto",
+        overflowY: "auto",
+        minHeight: 0,
+    },
+    sectionHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        height: "24px",
+        marginTop: "8px",
+        paddingLeft: "6px",
+    },
+    sectionTitle: {
+        fontSize: tokens.fontSizeBase200,
+        textTransform: "uppercase",
+        letterSpacing: "0.04em",
+        color: "var(--vscode-descriptionForeground)",
+    },
+    row: {
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        height: "26px",
+        padding: "0 4px 0 6px",
+        borderRadius: "4px",
+        cursor: "pointer",
+        outline: "none",
+        [`& .${actionsClassName}`]: {
+            visibility: "hidden",
+        },
+        ":hover": {
+            backgroundColor: "var(--vscode-list-hoverBackground)",
+            [`& .${actionsClassName}`]: {
+                visibility: "visible",
+            },
+        },
+        ":focus-visible": {
+            outline: "1px solid var(--vscode-focusBorder)",
+            outlineOffset: "-1px",
+        },
+        ":focus-within": {
+            [`& .${actionsClassName}`]: {
+                visibility: "visible",
+            },
+        },
+    },
+    rowIcon: {
+        flexShrink: 0,
+        color: "var(--vscode-icon-foreground)",
+    },
+    rowText: {
+        flex: 1,
+        minWidth: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        fontSize: tokens.fontSizeBase300,
+    },
+    rowActions: {
+        display: "flex",
+        flexShrink: 0,
+    },
+    emptyMessage: {
+        padding: "8px 6px",
+        color: "var(--vscode-descriptionForeground)",
+    },
+    skeletonRow: {
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        height: "26px",
+        padding: "0 6px",
     },
 });
 
 const azureDataStudioIcon = require("../../media/azureDataStudio.svg");
+
+interface RowAction {
+    icon: ReactElement;
+    label: string;
+    onClick: () => void;
+}
+
+function connectionMatches(item: ConnectionListItem, query: string): boolean {
+    return (
+        matchesQuery(item.displayName, query) ||
+        matchesQuery(item.connection.server, query) ||
+        matchesQuery(item.connection.database, query)
+    );
+}
 
 export const ConnectionsListContainer = ({
     isCollapsed,
@@ -140,42 +182,121 @@ export const ConnectionsListContainer = ({
         ConnectionDialogWebviewState,
         ConnectionDialogReducers
     >();
-    const [{ savedConnections, recentConnections }, setConnectionLists] = useState<ConnectionLists>(
-        { savedConnections: [], recentConnections: [] },
-    );
+    const [lists, setLists] = useState<ConnectionLists | undefined>(undefined);
+    const [query, setQuery] = useState("");
 
-    const refreshConnectionsList = useCallback(async () => {
-        setConnectionLists(await extensionRpc.sendRequest(GetConnectionListsRequest.type));
+    const refresh = useCallback(async () => {
+        setLists(await extensionRpc.sendRequest(GetConnectionListsRequest.type));
     }, [extensionRpc]);
 
-    const deleteSavedConnection = async (connection: IConnectionDialogProfile) => {
-        const lists = await extensionRpc.sendRequest(DeleteSavedConnectionRequest.type, connection);
-        if (lists) {
-            setConnectionLists(lists);
-        }
-    };
-
-    const removeRecentConnection = async (connection: IConnectionDialogProfile) => {
-        setConnectionLists(
-            await extensionRpc.sendRequest(RemoveRecentConnectionRequest.type, connection),
-        );
-    };
-
     useEffect(() => {
-        void refreshConnectionsList();
-    }, [refreshConnectionsList]);
-    const hasRecentConnections = recentConnections.length > 0;
-    const toggleLabel = isCollapsed
-        ? locConstants.connectionDialog.expandConnectionsSidebar
-        : locConstants.connectionDialog.collapseConnectionsSidebar;
+        void refresh();
+    }, [refresh]);
 
     if (context === undefined) {
         return undefined;
     }
 
+    const toggleLabel = isCollapsed
+        ? locConstants.connectionDialog.expandConnectionsSidebar
+        : locConstants.connectionDialog.collapseConnectionsSidebar;
+
+    const deleteSaved = async (connection: IConnectionDialogProfile) => {
+        const next = await extensionRpc.sendRequest(DeleteSavedConnectionRequest.type, connection);
+        if (next) {
+            setLists(next);
+        }
+    };
+
+    const removeRecent = async (connection: IConnectionDialogProfile) => {
+        setLists(await extensionRpc.sendRequest(RemoveRecentConnectionRequest.type, connection));
+    };
+
+    const recent = (lists?.recentConnections ?? []).filter((c) => connectionMatches(c, query));
+    const saved = (lists?.savedConnections ?? []).filter((c) => connectionMatches(c, query));
+    const hasRecent = (lists?.recentConnections.length ?? 0) > 0;
+    const noMatches = !!query.trim() && lists && recent.length === 0 && saved.length === 0;
+
+    const renderSectionHeader = (title: string) => (
+        <div className={styles.sectionHeader}>
+            <Text weight="semibold" className={styles.sectionTitle}>
+                {title}
+            </Text>
+            <Tooltip content={locConstants.common.refresh} relationship="label">
+                <Button
+                    icon={<ArrowClockwise16Regular />}
+                    appearance="subtle"
+                    size="small"
+                    onClick={() => void refresh()}
+                />
+            </Tooltip>
+        </div>
+    );
+
+    const renderRow = (
+        item: ConnectionListItem,
+        onSelect: () => void,
+        primaryTooltip: string,
+        actions: RowAction[],
+    ) => (
+        <Tooltip
+            key={getConnectionCardKey(item.connection)}
+            content={primaryTooltip}
+            relationship="description"
+            positioning="before">
+            <div
+                className={styles.row}
+                role="button"
+                tabIndex={0}
+                aria-label={primaryTooltip}
+                onClick={onSelect}
+                onKeyDown={(e) => {
+                    if (
+                        e.target === e.currentTarget &&
+                        (e.code === KeyCode.Enter || e.code === KeyCode.Space)
+                    ) {
+                        e.preventDefault();
+                        onSelect();
+                    }
+                }}>
+                <Server16Regular className={styles.rowIcon} />
+                <span className={styles.rowText}>
+                    <HighlightedText text={item.displayName} query={query} />
+                </span>
+                <div className={`${styles.rowActions} ${actionsClassName}`}>
+                    {actions.map((action) => (
+                        <Tooltip key={action.label} content={action.label} relationship="label">
+                            <Button
+                                icon={action.icon}
+                                appearance="subtle"
+                                size="small"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    action.onClick();
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                            />
+                        </Tooltip>
+                    ))}
+                </div>
+            </div>
+        </Tooltip>
+    );
+
+    const renderSkeleton = () => (
+        <Skeleton aria-label={locConstants.connectionDialog.savedConnections}>
+            {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className={styles.skeletonRow}>
+                    <SkeletonItem shape="square" size={16} />
+                    <SkeletonItem size={12} style={{ width: `${60 + ((i * 17) % 30)}%` }} />
+                </div>
+            ))}
+        </Skeleton>
+    );
+
     return (
         <div className={styles.container}>
-            <div className={styles.adsMigrationContainer}>
+            <div className={styles.topRow}>
                 <Tooltip content={toggleLabel} relationship="label">
                     <Button
                         className={styles.sidebarToggle}
@@ -195,7 +316,7 @@ export const ConnectionsListContainer = ({
                             <Image
                                 className={styles.adsMigrationIcon}
                                 src={azureDataStudioIcon}
-                                alt={locConstants.connectionDialog.importFromAzureDataStudio}
+                                alt=""
                             />
                         }
                         onClick={async () => {
@@ -207,233 +328,80 @@ export const ConnectionsListContainer = ({
                     </Button>
                 )}
             </div>
+            {!isCollapsed && (
+                <SearchBox
+                    className={styles.search}
+                    size="small"
+                    placeholder={locConstants.connectionDialog.searchConnections}
+                    aria-label={locConstants.connectionDialog.searchConnections}
+                    value={query}
+                    onChange={(_e, data) => setQuery(data.value ?? "")}
+                />
+            )}
             <div id={connectionsListId} className={styles.listScrollArea} hidden={isCollapsed}>
-                {hasRecentConnections && (
-                    <>
-                        <div className={styles.paneTitle}>
-                            <Text weight="semibold" className={styles.paneTitle}>
-                                {locConstants.connectionDialog.recentConnections}
-                            </Text>
-                            <Button
-                                icon={<ArrowClockwise16Filled />}
-                                appearance="subtle"
-                                onClick={() => void refreshConnectionsList()}
-                                title={locConstants.common.refresh}
-                            />
-                        </div>
-                        <Tree>
-                            {recentConnections.map((connection, _index) => {
-                                return (
-                                    <ConnectionCard
-                                        connection={connection}
-                                        key={getConnectionCardKey(connection)}
-                                        onSelect={() =>
-                                            context.loadConnectionAsNewDraft(connection)
-                                        }
-                                        actionButtons={[
-                                            {
-                                                icon: <Copy16Regular />,
-                                                onClick: (e) => {
-                                                    context.loadConnectionAsNewDraft(connection);
-                                                    e.stopPropagation();
-                                                },
-                                                tooltip: (displayName) =>
-                                                    locConstants.connectionDialog.createCopiedConnection(
-                                                        displayName,
-                                                    ),
-                                            },
-                                            {
-                                                icon: <Dismiss16Regular />,
-                                                onClick: (e) => {
-                                                    void removeRecentConnection(connection);
-                                                    e.stopPropagation();
-                                                },
-                                                tooltip: () =>
-                                                    locConstants.connectionDialog
-                                                        .removeRecentConnection,
-                                            },
-                                        ]}
-                                        primaryActionTooltip={(displayName) =>
-                                            locConstants.connectionDialog.createCopiedConnection(
-                                                displayName,
-                                            )
-                                        }
-                                    />
-                                );
-                            })}
-                        </Tree>
-                    </>
+                {!lists && renderSkeleton()}
+                {noMatches && (
+                    <div className={styles.emptyMessage}>
+                        {locConstants.connectionDialog.noMatchingConnections}
+                    </div>
                 )}
-                <div className={styles.paneTitle}>
-                    <Text weight="semibold" className={styles.paneTitle}>
-                        {locConstants.connectionDialog.savedConnections}
-                    </Text>
-                    <Button
-                        icon={<ArrowClockwise16Filled />}
-                        appearance="subtle"
-                        onClick={() => void refreshConnectionsList()}
-                        title={locConstants.common.refresh}
-                    />
-                </div>
-                <div className={styles.main}>
-                    {savedConnections.map((connection, _index) => {
-                        return (
-                            <ConnectionCard
-                                connection={connection}
-                                key={getConnectionCardKey(connection)}
-                                onSelect={() => context.loadConnectionForEdit(connection)}
-                                actionButtons={[
+                {hasRecent && recent.length > 0 && (
+                    <>
+                        {renderSectionHeader(locConstants.connectionDialog.recentConnections)}
+                        {recent.map((item) =>
+                            renderRow(
+                                item,
+                                () => context.loadConnectionAsNewDraft(item.connection),
+                                locConstants.connectionDialog.createCopiedConnection(
+                                    item.displayName,
+                                ),
+                                [
                                     {
                                         icon: <Copy16Regular />,
-                                        onClick: (e) => {
-                                            context.loadConnectionAsNewDraft(connection);
-                                            e.stopPropagation();
-                                        },
-                                        tooltip: (displayName) =>
-                                            locConstants.connectionDialog.createCopiedConnection(
-                                                displayName,
-                                            ),
+                                        label: locConstants.connectionDialog.createCopiedConnection(
+                                            item.displayName,
+                                        ),
+                                        onClick: () =>
+                                            context.loadConnectionAsNewDraft(item.connection),
+                                    },
+                                    {
+                                        icon: <Dismiss16Regular />,
+                                        label: locConstants.connectionDialog.removeRecentConnection,
+                                        onClick: () => void removeRecent(item.connection),
+                                    },
+                                ],
+                            ),
+                        )}
+                    </>
+                )}
+                {lists && (saved.length > 0 || !query.trim()) && (
+                    <>
+                        {renderSectionHeader(locConstants.connectionDialog.savedConnections)}
+                        {saved.map((item) =>
+                            renderRow(
+                                item,
+                                () => context.loadConnectionForEdit(item.connection),
+                                locConstants.connectionDialog.editConnection(item.displayName),
+                                [
+                                    {
+                                        icon: <Copy16Regular />,
+                                        label: locConstants.connectionDialog.createCopiedConnection(
+                                            item.displayName,
+                                        ),
+                                        onClick: () =>
+                                            context.loadConnectionAsNewDraft(item.connection),
                                     },
                                     {
                                         icon: <Delete16Regular />,
-                                        onClick: (e) => {
-                                            void deleteSavedConnection(connection);
-                                            e.stopPropagation();
-                                        },
-                                        tooltip: () =>
-                                            locConstants.connectionDialog.deleteSavedConnection,
+                                        label: locConstants.connectionDialog.deleteSavedConnection,
+                                        onClick: () => void deleteSaved(item.connection),
                                     },
-                                ]}
-                                primaryActionTooltip={(displayName) =>
-                                    locConstants.connectionDialog.editConnection(displayName)
-                                }
-                            />
-                        );
-                    })}
-                </div>
+                                ],
+                            ),
+                        )}
+                    </>
+                )}
             </div>
         </div>
-    );
-};
-
-export const ConnectionCard = ({
-    connection,
-    onSelect,
-    actionButtons,
-    primaryActionTooltip,
-}: {
-    connection: IConnectionDialogProfile;
-    onSelect: () => void;
-    actionButtons?: {
-        icon: Slot<"span">;
-        onClick: MouseEventHandler;
-        tooltip: (displayName: string) => string;
-    }[];
-    primaryActionTooltip: (displayName: string) => string;
-}) => {
-    const styles = useStyles();
-    const context = useContext(ConnectionDialogContext);
-    const [displayName, setDisplayName] = useState<string>(
-        connection.profileName || connection.server,
-    );
-
-    // Refresh the display name whenever the rendered connection identity changes.
-    useEffect(() => {
-        let isMounted = true;
-        setDisplayName(connection.profileName || connection.server);
-
-        const loadDisplayName = async () => {
-            if (context) {
-                const name = await context.getConnectionDisplayName(connection);
-                if (isMounted) {
-                    setDisplayName(name);
-                }
-            }
-        };
-
-        void loadDisplayName();
-
-        return () => {
-            isMounted = false;
-        };
-    }, [
-        context,
-        connection.id,
-        connection.server,
-        connection.database,
-        connection.authenticationType,
-        connection.profileName,
-        connection.user,
-    ]);
-
-    if (context === undefined) {
-        return undefined;
-    }
-
-    const cardTooltip = primaryActionTooltip(displayName);
-
-    return (
-        <Tooltip content={cardTooltip} relationship="label">
-            <Card
-                className={styles.connectionContainer}
-                appearance="subtle"
-                size="small"
-                tabIndex={0}
-                onClick={() => {
-                    onSelect();
-                }}
-                onKeyDown={(e) => {
-                    if (e.code === KeyCode.Enter || e.code === KeyCode.Space) {
-                        e.preventDefault();
-                        onSelect();
-                    }
-                }}
-                title={cardTooltip}
-                role="button"
-                style={{ cursor: "pointer" }}>
-                <CardHeader
-                    image={<ServerRegular fontSize={20} />}
-                    header={displayName}
-                    action={
-                        actionButtons && actionButtons.length > 0 ? (
-                            <div className={buttonContainer}>
-                                {actionButtons.map((actionButton, index) => {
-                                    const tooltipText = actionButton.tooltip(displayName);
-
-                                    return (
-                                        <Tooltip
-                                            key={index}
-                                            content={tooltipText}
-                                            relationship="label">
-                                            <Button
-                                                icon={actionButton.icon}
-                                                appearance="subtle"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    actionButton.onClick(e);
-                                                }}
-                                                onKeyDown={(e) => {
-                                                    if (
-                                                        e.code === KeyCode.Enter ||
-                                                        e.code === KeyCode.Space
-                                                    ) {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                                        actionButton.onClick(e as any);
-                                                    }
-                                                }}
-                                                aria-label={tooltipText}
-                                                tabIndex={0}
-                                            />
-                                        </Tooltip>
-                                    );
-                                })}
-                            </div>
-                        ) : undefined
-                    }
-                />
-            </Card>
-        </Tooltip>
     );
 };

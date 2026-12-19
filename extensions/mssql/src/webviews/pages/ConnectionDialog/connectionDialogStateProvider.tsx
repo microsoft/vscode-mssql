@@ -20,7 +20,6 @@ import {
     ConnectionSubmitAction,
     CreateConnectionGroupRequest,
     GetConnectionDialogInitialDataRequest,
-    GetConnectionDisplayNameRequest,
     GetConnectionStringRequest,
     GetCreateConnectionGroupDialogRequest,
     GetDatabaseListRequest,
@@ -662,12 +661,6 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 void extensionRpc.sendNotification(OpenOptionInfoLinkNotification.type, {
                     option,
                 });
-            },
-            getConnectionDisplayName: async (connection: IConnectionDialogProfile) => {
-                return await extensionRpc.sendRequest(
-                    GetConnectionDisplayNameRequest.type,
-                    connection,
-                );
             },
             getSqlAnalyticsEndpointUriFromFabric: async (sqlDb: SqlDbInfo) => {
                 return await extensionRpc.sendRequest(

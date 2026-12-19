@@ -283,12 +283,8 @@ export function createBrowseActions(
 
             const result = await rpc.sendRequest(SignIntoBrowseAccountRequest.type);
             if (result.errorMessage) {
-                store.setState((s) => ({
-                    accountsStatus:
-                        s.accountsStatus === ApiStatus.Loading
-                            ? ApiStatus.NotStarted
-                            : s.accountsStatus,
-                }));
+                // Settle on Loaded so the page shows its accounts, or the sign-in prompt.
+                store.setState({ accountsStatus: ApiStatus.Loaded });
                 hooks.showMessage(result.errorMessage);
                 return;
             }

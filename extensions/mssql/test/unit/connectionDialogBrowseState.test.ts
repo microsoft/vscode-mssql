@@ -203,7 +203,7 @@ suite("Connection dialog browse state", () => {
         });
     });
 
-    test("sign-in shows the error and leaves the accounts unchanged on failure", async () => {
+    test("sign-in shows the error and settles on no accounts on failure", async () => {
         handle(SignIntoBrowseAccountRequest.type.method).returns({
             accounts: [],
             errorMessage: "sign-in failed",
@@ -212,7 +212,8 @@ suite("Connection dialog browse state", () => {
         await actions.signIn(azure);
 
         expect(showMessage).to.have.been.calledWith("sign-in failed");
-        expect(store.getState().accountsStatus).to.equal(ApiStatus.NotStarted);
+        expect(store.getState().accountsStatus).to.equal(ApiStatus.Loaded);
+        expect(store.getState().accounts).to.be.empty;
     });
 
     test("sign-in with a new account reloads tenants and refreshes the form's accounts", async () => {

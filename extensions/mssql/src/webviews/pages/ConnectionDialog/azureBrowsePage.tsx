@@ -19,6 +19,7 @@ import {
 import { locConstants as Loc } from "../../common/locConstants";
 import { ApiStatus } from "../../../sharedInterfaces/webview";
 import EntraSignInEmpty from "./components/entraSignInEmpty.component";
+import { SqlExplorerSkeleton } from "./components/fabric/explorerSkeleton.component";
 import { SqlExplorer } from "./components/fabric/sqlExplorer.component";
 
 export const azureLogoColor = () => {
@@ -43,21 +44,28 @@ export const AzureBrowsePage = () => {
     }
 
     const hasAccounts = (azureAccounts?.length ?? 0) > 0;
+    // NotStarted means the page just opened and is about to load accounts.
+    const accountsLoading =
+        loadingAzureAccountsStatus === ApiStatus.NotStarted ||
+        loadingAzureAccountsStatus === ApiStatus.Loading;
 
     return (
         <div>
-            <EntraSignInEmpty
-                loadAccountStatus={loadingAzureAccountsStatus}
-                hasAccounts={hasAccounts}
-                brandImageSource={azureLogoColor()}
-                signInText={Loc.connectionDialog.signIntoAzureToBrowse}
-                linkText={Loc.azure.signIntoAzure}
-                loadingText={Loc.azure.loadingAzureAccounts}
-                onSignInClick={() =>
-                    void context.browseActions.signIn(ConnectionInputMode.AzureBrowse)
-                }
-            />
-            {loadingAzureAccountsStatus === ApiStatus.Loaded && hasAccounts && (
+            {accountsLoading && <SqlExplorerSkeleton label={Loc.azure.loadingAzureAccounts} />}
+            {!accountsLoading && (
+                <EntraSignInEmpty
+                    loadAccountStatus={ApiStatus.Loaded}
+                    hasAccounts={hasAccounts}
+                    brandImageSource={azureLogoColor()}
+                    signInText={Loc.connectionDialog.signIntoAzureToBrowse}
+                    linkText={Loc.azure.signIntoAzure}
+                    loadingText={Loc.azure.loadingAzureAccounts}
+                    onSignInClick={() =>
+                        void context.browseActions.signIn(ConnectionInputMode.AzureBrowse)
+                    }
+                />
+            )}
+            {!accountsLoading && hasAccounts && (
                 <>
                     <SqlExplorer
                         mode={ConnectionInputMode.AzureBrowse}

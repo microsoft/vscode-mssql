@@ -213,7 +213,6 @@ export interface ConnectionDialogContextProps extends FormContextProps<IConnecti
     /** Reloads the Microsoft account list of the form, for example after a browse sign-in. */
     refreshEntraAccounts: (selectAccountId?: string) => Promise<void>;
 
-    getConnectionDisplayName: (connection: IConnectionDialogProfile) => Promise<string>;
     getSqlAnalyticsEndpointUriFromFabric: (sqlEndpoint: SqlDbInfo) => Promise<string>;
     changePassword: (newPassword: string) => Promise<ChangePasswordResult | undefined>;
 }
@@ -407,9 +406,15 @@ export namespace MessageButtonClickedNotification {
 
 //#region Requests: saved and recent connections
 
+/** A saved or recent connection, with the name the sidebar shows for it. */
+export interface ConnectionListItem {
+    connection: IConnectionDialogProfile;
+    displayName: string;
+}
+
 export interface ConnectionLists {
-    savedConnections: IConnectionDialogProfile[];
-    recentConnections: IConnectionDialogProfile[];
+    savedConnections: ConnectionListItem[];
+    recentConnections: ConnectionListItem[];
 }
 
 export namespace GetConnectionListsRequest {
@@ -554,12 +559,6 @@ export namespace OpenOptionInfoLinkNotification {
 export namespace OpenAzureDataStudioMigrationRequest {
     export const type = new RequestType<void, void, void>(
         "connectionDialog/openAzureDataStudioMigration",
-    );
-}
-
-export namespace GetConnectionDisplayNameRequest {
-    export const type = new RequestType<IConnectionDialogProfile, string, void>(
-        "getConnectionDisplayName",
     );
 }
 

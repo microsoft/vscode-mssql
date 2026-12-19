@@ -3,193 +3,135 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { BaseSyntheticEvent, useEffect, useState } from "react";
+import { useId } from "react";
 import {
     Dropdown,
-    Input,
     Label,
     Option,
     OptionOnSelectData,
     SelectionEvents,
+    Skeleton,
+    SkeletonItem,
     Tooltip,
     makeStyles,
 } from "@fluentui/react-components";
-import { DismissRegular, SearchRegular, WarningRegular } from "@fluentui/react-icons";
+import { WarningRegular } from "@fluentui/react-icons";
 import { ApiStatus } from "../../../../../sharedInterfaces/webview";
 import { locConstants as Loc } from "../../../../common/locConstants";
 import { addNewMicrosoftAccount } from "../../../../common/constants";
-import { KeyCode } from "../../../../common/keys";
 import { useBrowseSelector } from "../../connectionDialogSelector";
 
+/** The Account and Tenant pickers above the explorer. */
 const SqlExplorerHeader = ({
     onSignIntoMicrosoftAccount,
     onSelectAccountId,
     onSelectTenantId,
-    onSearchValueChanged,
-    searchValue = "",
-    selectedTypeFilters: _selectedTypeFilters = [],
 }: SqlExplorerHeaderProps) => {
     const styles = useStyles();
+    const accountLabelId = useId();
+    const tenantLabelId = useId();
 
-    const azureAccounts = useBrowseSelector((s) => s.accounts);
-    const azureTenants = useBrowseSelector((s) => s.tenants);
+    const accounts = useBrowseSelector((s) => s.accounts);
+    const tenants = useBrowseSelector((s) => s.tenants);
     const selectedAccountId = useBrowseSelector((s) => s.selectedAccountId);
     const selectedTenantId = useBrowseSelector((s) => s.selectedTenantId);
-    const azureTenantsLoadStatus = useBrowseSelector((s) => s.tenantsStatus);
+    const tenantsStatus = useBrowseSelector((s) => s.tenantsStatus);
 
-    const [selectedAccountName, setSelectedAccountName] = useState<string>("");
-    const [selectedTenantName, setSelectedTenantName] = useState<string>("");
-
-    // Sync local display names when the selected account/tenant changes in state
-    useEffect(() => {
-        if (selectedAccountId) {
-            const account = azureAccounts.find((a) => a.id === selectedAccountId);
-            if (account) {
-                setSelectedAccountName(account.name);
-            }
-        }
-    }, [selectedAccountId, azureAccounts]);
-
-    // Sync local display names when the selected tenant changes in state
-    useEffect(() => {
-        if (selectedTenantId) {
-            const tenant = azureTenants.find((t) => t.id === selectedTenantId);
-            if (tenant) {
-                setSelectedTenantName(tenant.name);
-            }
-        }
-    }, [selectedTenantId, azureTenants]);
+    const selectedAccountName = accounts.find((a) => a.id === selectedAccountId)?.name ?? "";
+    const selectedTenantName = tenants.find((t) => t.id === selectedTenantId)?.name ?? "";
 
     function handleAccountChange(_event: SelectionEvents, data: OptionOnSelectData) {
         if (data.optionValue === addNewMicrosoftAccount) {
             onSignIntoMicrosoftAccount();
             return;
         }
-
-        const accountName = data.optionText || "";
-        const accountId = data.optionValue || "";
-        setSelectedAccountName(accountName);
-        onSelectAccountId(accountId);
+        if (data.optionValue) {
+            onSelectAccountId(data.optionValue);
+        }
     }
 
     function handleTenantChange(_event: SelectionEvents, data: OptionOnSelectData) {
-        const tenantId = data.optionValue || "";
-        onSelectTenantId(tenantId);
-    }
-
-    function handleSearchValueChanged(value: string, e: BaseSyntheticEvent) {
-        onSearchValueChanged(value);
-        e?.stopPropagation();
+        if (data.optionValue) {
+            onSelectTenantId(data.optionValue);
+        }
     }
 
     return (
         <div className={styles.headerContainer}>
-            <div className={styles.dropdownContainer}>
-                <div className={styles.dropdownGroup}>
-                    <Label className={styles.dropdownLabel}>{Loc.connectionDialog.account}</Label>
-                    <Dropdown
-                        className={styles.compactDropdown}
-                        value={selectedAccountName}
-                        selectedOptions={selectedAccountId ? [selectedAccountId] : []}
-                        onOptionSelect={handleAccountChange}
-                        placeholder={Loc.connectionDialog.selectAnAccount}
-                        size="small">
-                        <Option
-                            text={Loc.fabric.addFabricAccount}
-                            key={addNewMicrosoftAccount}
-                            value={addNewMicrosoftAccount}>
-                            {Loc.azure.addAzureAccount}
+            <div className={styles.field}>
+                <Label id={accountLabelId} size="small" className={styles.label}>
+                    {Loc.connectionDialog.account}
+                </Label>
+                <Dropdown
+                    aria-labelledby={accountLabelId}
+                    className={styles.dropdown}
+                    value={selectedAccountName}
+                    selectedOptions={selectedAccountId ? [selectedAccountId] : []}
+                    onOptionSelect={handleAccountChange}
+                    placeholder={Loc.connectionDialog.selectAnAccount}
+                    size="small">
+                    {accounts.map((account) => (
+                        <Option key={account.id} value={account.id} text={account.name}>
+                            {account.name}
                         </Option>
-                        {azureAccounts.map((account) => (
-                            <Option key={account.id} value={account.id} text={account.name}>
-                                {account.name}
+                    ))}
+                    <Option
+                        text={Loc.azure.addAzureAccount}
+                        key={addNewMicrosoftAccount}
+                        value={addNewMicrosoftAccount}>
+                        {Loc.azure.addAzureAccount}
+                    </Option>
+                </Dropdown>
+            </div>
+            <div className={styles.field}>
+                <Label id={tenantLabelId} size="small" className={styles.label}>
+                    {Loc.azure.tenant}
+                </Label>
+                {tenantsStatus === ApiStatus.Loading ? (
+                    <Skeleton aria-label={Loc.azure.loadingTenants} aria-busy="true">
+                        <SkeletonItem size={24} />
+                    </Skeleton>
+                ) : (
+                    <Dropdown
+                        aria-labelledby={tenantLabelId}
+                        className={styles.dropdown}
+                        value={selectedTenantName}
+                        selectedOptions={selectedTenantId ? [selectedTenantId] : []}
+                        onOptionSelect={handleTenantChange}
+                        placeholder={Loc.azure.selectATenant}
+                        size="small">
+                        {tenants.map((tenant) => (
+                            <Option key={tenant.id} value={tenant.id} text={tenant.name}>
+                                <Tooltip
+                                    content={
+                                        <span>
+                                            {tenant.name} ({tenant.id})
+                                            {!tenant.isSignedIn && (
+                                                <>
+                                                    <br />
+                                                    {Loc.azure.tenantNotSignedIn}
+                                                </>
+                                            )}
+                                        </span>
+                                    }
+                                    relationship="description"
+                                    positioning="after">
+                                    <div className={styles.tenantOptionContent}>
+                                        <span className={styles.tenantOptionLabel}>
+                                            {tenant.name}
+                                        </span>
+                                        {!tenant.isSignedIn && (
+                                            <WarningRegular
+                                                className={styles.tenantWarningIcon}
+                                                aria-label={Loc.azure.tenantNotSignedIn}
+                                            />
+                                        )}
+                                    </div>
+                                </Tooltip>
                             </Option>
                         ))}
                     </Dropdown>
-                </div>
-                <div className={styles.dropdownGroup}>
-                    <Label className={styles.dropdownLabel}>{Loc.azure.tenant}</Label>
-                    <Dropdown
-                        className={styles.compactDropdown}
-                        value={
-                            azureTenantsLoadStatus === ApiStatus.Loading
-                                ? undefined
-                                : selectedTenantName
-                        }
-                        selectedOptions={selectedTenantId ? [selectedTenantId] : []}
-                        onOptionSelect={handleTenantChange}
-                        placeholder={
-                            azureTenantsLoadStatus === ApiStatus.Loading
-                                ? Loc.azure.loadingTenants
-                                : Loc.azure.selectATenant
-                        }
-                        disabled={azureTenantsLoadStatus === ApiStatus.Loading}
-                        size="small">
-                        {azureTenants.map((tenant) => {
-                            const tooltipContent = tenant.isSignedIn ? (
-                                <span>
-                                    {tenant.name} ({tenant.id})
-                                </span>
-                            ) : (
-                                <span>
-                                    {tenant.name} ({tenant.id})
-                                    <br />
-                                    {Loc.azure.tenantNotSignedIn}
-                                </span>
-                            );
-                            return (
-                                <Option key={tenant.id} value={tenant.id} text={tenant.name}>
-                                    <Tooltip
-                                        content={tooltipContent}
-                                        relationship="description"
-                                        positioning="after">
-                                        <div className={styles.tenantOptionContent}>
-                                            <span className={styles.tenantOptionLabel}>
-                                                {tenant.name}
-                                            </span>
-                                            {!tenant.isSignedIn && (
-                                                <WarningRegular
-                                                    className={styles.tenantWarningIcon}
-                                                    aria-label={Loc.azure.tenantNotSignedIn}
-                                                />
-                                            )}
-                                        </div>
-                                    </Tooltip>
-                                </Option>
-                            );
-                        })}
-                    </Dropdown>
-                </div>
-            </div>
-            <div className={styles.searchAndFilterSection}>
-                <Input
-                    className={styles.inputSection}
-                    placeholder={Loc.connectionDialog.filterByKeyword}
-                    contentBefore={
-                        <SearchRegular aria-label={Loc.connectionDialog.filterByKeyword} />
-                    }
-                    contentAfter={
-                        searchValue ? (
-                            <DismissRegular
-                                style={{
-                                    cursor: "pointer",
-                                }}
-                                onClick={(e) => handleSearchValueChanged("", e)}
-                                onKeyDown={(e) => {
-                                    if (e.code === KeyCode.Enter) {
-                                        handleSearchValueChanged("", e);
-                                    }
-                                }}
-                                aria-label={Loc.common.clear}
-                                title={Loc.common.clear}
-                                role="button"
-                                tabIndex={searchValue ? 0 : -1}
-                            />
-                        ) : undefined
-                    }
-                    onChange={(e, data) => handleSearchValueChanged(data.value, e)}
-                    value={searchValue}
-                />
+                )}
             </div>
         </div>
     );
@@ -201,66 +143,35 @@ interface SqlExplorerHeaderProps {
     onSignIntoMicrosoftAccount: () => void;
     onSelectAccountId: (accountId: string) => void;
     onSelectTenantId: (tenantId: string) => void;
-    onSearchValueChanged: (searchValue: string) => void;
-    searchValue?: string;
-    selectedTypeFilters?: string[];
 }
 
 const useStyles = makeStyles({
     headerContainer: {
         display: "flex",
-        flexDirection: "row",
-        alignItems: "flex-end",
-        padding: "8px",
+        flexWrap: "wrap",
+        gap: "8px 12px",
+        marginBottom: "8px",
         minWidth: 0,
     },
-    dropdownContainer: {
-        display: "flex",
-        flexDirection: "row",
-        gap: "12px",
-        alignItems: "flex-start",
-        flexShrink: 0,
-    },
-    dropdownGroup: {
+    field: {
         display: "flex",
         flexDirection: "column",
-        width: "200px",
-        flexShrink: 0,
-    },
-    dropdownLabel: {
-        fontSize: "12px",
-        marginBottom: "4px",
-        display: "block",
-    },
-    compactDropdown: {
-        width: "200px",
-        minWidth: "200px",
-        maxWidth: "200px",
-        fontSize: "12px",
-        "& .fui-Dropdown__button": {
-            fontSize: "12px",
-            minHeight: "24px",
-            padding: "4px 8px",
-            overflow: "hidden",
-        },
-        "& .fui-Option": {
-            fontSize: "12px",
-            minHeight: "24px",
-        },
-    },
-    inputSection: {
-        flex: 1,
+        gap: "4px",
+        flex: "1 1 180px",
         minWidth: 0,
+        maxWidth: "320px",
+    },
+    label: {
+        fontSize: "12px",
+    },
+    dropdown: {
         width: "100%",
-        fontSize: "12px",
-    },
-    searchAndFilterSection: {
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        flex: 1,
         minWidth: 0,
-        marginLeft: "8px",
+        "& .fui-Dropdown__button": {
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+        },
     },
     tenantOptionContent: {
         display: "flex",

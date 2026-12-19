@@ -34,7 +34,6 @@ import {
     GetBrowseCollectionsRequest,
     GetBrowseTenantsRequest,
     GetConnectionDialogInitialDataRequest,
-    GetConnectionDisplayNameRequest,
     GetConnectionListsRequest,
     GetConnectionStringRequest,
     GetCreateConnectionGroupDialogRequest,
@@ -314,10 +313,6 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
 
         this.onRequest(GetDatabaseListRequest.type, async (profile) => {
             return await this.getDatabaseList(profile);
-        });
-
-        this.onRequest(GetConnectionDisplayNameRequest.type, async (payload) => {
-            return getConnectionDisplayName(payload);
         });
 
         this.onNotification(OpenOptionInfoLinkNotification.type, async (payload) => {
@@ -706,9 +701,15 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
             return results.filter((c) => c !== undefined);
         };
 
+        const toListItems = (connections: IConnectionDialogProfile[]) =>
+            connections.map((connection) => ({
+                connection,
+                displayName: getConnectionDisplayName(connection),
+            }));
+
         return {
-            recentConnections: await processConnections(recentConnections, "recent"),
-            savedConnections: await processConnections(savedConnections, "saved"),
+            recentConnections: toListItems(await processConnections(recentConnections, "recent")),
+            savedConnections: toListItems(await processConnections(savedConnections, "saved")),
         };
     }
 
