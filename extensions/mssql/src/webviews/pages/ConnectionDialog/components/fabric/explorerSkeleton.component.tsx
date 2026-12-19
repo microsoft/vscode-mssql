@@ -3,7 +3,14 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { makeStyles, mergeClasses, Skeleton, SkeletonItem } from "@fluentui/react-components";
+import {
+    Field,
+    makeStyles,
+    mergeClasses,
+    Skeleton,
+    SkeletonItem,
+} from "@fluentui/react-components";
+import { useFormStyles } from "../../../../common/forms/form.component";
 import { CONTROL_HEIGHT } from "../../compactControls.styles";
 import { DEFAULT_LIST_WIDTH, useSqlExplorerStyles } from "./sqlExplorer.styles";
 
@@ -62,21 +69,27 @@ export const SkeletonRows = ({
 export const SqlExplorerSkeleton = ({ label }: { label: string }) => {
     const explorerStyles = useSqlExplorerStyles();
     const styles = useStyles();
+    const formStyles = useFormStyles();
 
     return (
         <div className={explorerStyles.sqlExplorerWrapper}>
-            <div className={explorerStyles.headerRow}>
-                <Skeleton aria-label={label} className={styles.label}>
-                    <SkeletonItem size={12} />
-                </Skeleton>
-                <div className={explorerStyles.pickers}>
-                    <div className={explorerStyles.accountPicker}>
-                        <ControlSkeleton label={label} />
+            <div className={formStyles.formComponentDiv}>
+                <Field
+                    orientation="horizontal"
+                    label={
+                        <Skeleton aria-label={label} className={styles.label}>
+                            <SkeletonItem size={12} />
+                        </Skeleton>
+                    }>
+                    <div className={explorerStyles.pickers}>
+                        <div className={explorerStyles.accountPicker}>
+                            <ControlSkeleton label={label} />
+                        </div>
+                        <div className={explorerStyles.tenantPicker}>
+                            <ControlSkeleton label={label} />
+                        </div>
                     </div>
-                    <div className={explorerStyles.tenantPicker}>
-                        <ControlSkeleton label={label} />
-                    </div>
-                </div>
+                </Field>
             </div>
             <div className={explorerStyles.frame}>
                 <div className={explorerStyles.listPane} style={{ width: DEFAULT_LIST_WIDTH }}>

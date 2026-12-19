@@ -4,7 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useContext, useRef, useState } from "react";
-import { mergeClasses } from "@fluentui/react-components";
+import { Field, mergeClasses } from "@fluentui/react-components";
+import { useFormStyles } from "../../../../common/forms/form.component";
 import { useBrowseSelector } from "../../connectionDialogSelector";
 import { ConnectionDialogContext } from "../../connectionDialogStateProvider";
 import { useCompactControlStyles } from "../../compactControls.styles";
@@ -36,6 +37,7 @@ export const SqlExplorer = ({
 
     const styles = useSqlExplorerStyles();
     const compactStyles = useCompactControlStyles();
+    const formStyles = useFormStyles();
     const isAzure = mode === ConnectionInputMode.AzureBrowse;
 
     const [listWidth, setListWidth] = useState(DEFAULT_LIST_WIDTH);
@@ -91,13 +93,15 @@ export const SqlExplorer = ({
 
     return (
         <div className={mergeClasses(styles.sqlExplorerWrapper, compactStyles.root)}>
-            <div className={styles.headerRow}>
-                <span className={styles.sectionLabel}>{strings.title}</span>
-                <SqlExplorerHeader
-                    onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
-                    onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
-                    onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
-                />
+            {/* A form field like the others: the label and the pickers line up with the form. */}
+            <div className={formStyles.formComponentDiv}>
+                <Field label={strings.title} orientation="horizontal">
+                    <SqlExplorerHeader
+                        onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
+                        onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
+                        onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
+                    />
+                </Field>
             </div>
             <div className={styles.frame}>
                 <SqlCollectionList

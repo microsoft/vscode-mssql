@@ -31,33 +31,19 @@ export const useSqlExplorerStyles = makeStyles({
 
     //#region Header: section label, account and tenant
 
-    headerRow: {
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "8px 12px",
-        marginBottom: "10px",
-    },
-    sectionLabel: {
-        ...smallCaps,
-        fontSize: "12px",
-    },
     pickers: {
         display: "flex",
-        flexWrap: "wrap",
         gap: "8px",
-        flex: "0 1 auto",
+        width: "100%",
         minWidth: 0,
-        justifyContent: "flex-end",
     },
     accountPicker: {
-        width: "290px",
-        maxWidth: "100%",
+        flex: "3 1 0",
+        minWidth: 0,
     },
     tenantPicker: {
-        width: "220px",
-        maxWidth: "100%",
+        flex: "2 1 0",
+        minWidth: 0,
     },
     pickerValue: {
         display: "flex",
@@ -75,6 +61,8 @@ export const useSqlExplorerStyles = makeStyles({
     //#endregion
 
     frame: {
+        // Fields sit inside a 5px margin (formComponentDiv); match their edges.
+        margin: "0 5px",
         display: "flex",
         height: `${EXPLORER_HEIGHT}px`,
         width: "100%",
