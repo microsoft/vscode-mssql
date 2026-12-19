@@ -36,6 +36,8 @@ import {
     BackgroundTaskState,
     BackgroundTasksService,
 } from "../../src/backgroundTasks/backgroundTasksService";
+import { ContainerEngine } from "../../src/sharedInterfaces/azureSqlDatabase";
+import { DeploymentWebviewState } from "../../src/sharedInterfaces/deployment";
 
 chai.use(sinonChai);
 
@@ -93,6 +95,142 @@ suite("localContainers logic", () => {
 
     teardown(() => {
         sandbox.restore();
+    });
+
+    for (const engine of Object.values(ContainerEngine)) {
+        test(`selecting ${engine} resets provisioning and persists the engine in saved connections`, async () => {
+            const controller = sandbox.createStubInstance(DeploymentWebviewController);
+            localContainersHelpers.registerLocalContainersReducers(controller);
+            const selectEngine =
+                controller.registerReducer.withArgs("selectContainerEngine").firstCall.args[1];
+            const localState = new lc.LocalContainersState({
+                formState: {
+                    containerName: "sql-test",
+                    port: 1433,
+                    password: "TestOnly!123",
+                } as lc.DockerConnectionProfile,
+                currentDockerStep: lc.DockerStepOrder.connectToContainer,
+                isDockerProfileValid: true,
+            });
+            const state = new DeploymentWebviewState();
+            state.deploymentTypeState = localState;
+
+            await selectEngine(state, { engine });
+
+            expect(localState.formState.containerEngine).to.equal(engine);
+            expect(localState.currentDockerStep).to.equal(lc.DockerStepOrder.pullImage);
+            expect(localState.isDockerProfileValid).to.be.false;
+            expect(localState.dockerSteps[lc.DockerStepOrder.pullImage].loadState).to.equal(
+                ApiStatus.NotStarted,
+            );
+            const saveAndConnect = sandbox.stub().resolves("Server=127.0.0.1,1433");
+            expect(
+                (
+                    await localContainersHelpers.addContainerConnection(localState.formState, {
+                        saveAndConnect,
+                    })
+                ).success,
+            ).to.be.true;
+            expect(saveAndConnect).to.have.been.calledWithMatch({
+                containerName: "sql-test",
+                containerEngine: engine,
+                server: "127.0.0.1,1433",
+            });
+        });
+    }
+
+    for (const engine of [
+        ContainerEngine.Podman,
+        ContainerEngine.Containerd,
+        ContainerEngine.AppleContainer,
+        ContainerEngine.WslContainer,
+    ]) {
+        test(`validates ${engine} names and ports without requiring Docker`, async () => {
+            const dockerName = sandbox.stub(dockerUtils, "validateContainerName").throws();
+            const dockerPort = sandbox.stub(dockerUtils, "findAvailablePort").throws();
+            const hostPort = sandbox
+                .stub(dockerUtils, "findAvailablePortWithoutDocker")
+                .resolves(1450);
+            const state = new lc.LocalContainersState({
+                formState: {
+                    containerEngine: engine,
+                    containerName: "sql-test",
+                    port: 1450,
+                    password: "TestOnly!123",
+                    acceptEula: true,
+                } as lc.DockerConnectionProfile,
+                formComponents: localContainersHelpers.setLocalContainersFormComponents([], []),
+            });
+
+            await localContainersHelpers.validateDockerConnectionProfile(state);
+            expect(state.formErrors).to.deep.equal([]);
+            expect(hostPort).to.have.been.calledWith(1450);
+
+            state.formState.containerName = "invalid name";
+            hostPort.resolves(1451);
+            await localContainersHelpers.validateDockerConnectionProfile(state);
+            expect(state.formErrors).to.have.members(["containerName", "port"]);
+            expect(dockerName).not.to.have.been.called;
+            expect(dockerPort).not.to.have.been.called;
+        });
+
+        test(`generates defaults for ${engine} without requiring Docker`, async () => {
+            const controller = sandbox.createStubInstance(DeploymentWebviewController);
+            sandbox.stub(controller, "workflowCorrelationId").get(() => "container-workflow");
+            const dockerName = sandbox.stub(dockerUtils, "validateContainerName").throws();
+            const dockerPort = sandbox.stub(dockerUtils, "findAvailablePort").throws();
+            sandbox.stub(dockerUtils, "findAvailablePortWithoutDocker").resolves(1450);
+            localContainersHelpers.registerLocalContainersReducers(controller);
+            const checkProfile =
+                controller.registerReducer.withArgs("checkDockerProfile").firstCall.args[1];
+            const localState = new lc.LocalContainersState({
+                formState: {
+                    containerEngine: engine,
+                    containerName: "",
+                    password: "TestOnly!123",
+                    acceptEula: true,
+                } as lc.DockerConnectionProfile,
+                formComponents: localContainersHelpers.setLocalContainersFormComponents([], []),
+            });
+            const state = new DeploymentWebviewState();
+            state.deploymentTypeState = localState;
+            controller.state = state;
+
+            await checkProfile(state, {});
+
+            expect(localState.isDockerProfileValid).to.be.true;
+            expect(localState.formState.containerName).to.match(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
+            expect(localState.formState.port).to.equal(1450);
+            expect(dockerName).not.to.have.been.called;
+            expect(dockerPort).not.to.have.been.called;
+        });
+    }
+
+    test("does not submit a profile when port generation fails", async () => {
+        const controller = sandbox.createStubInstance(DeploymentWebviewController);
+        sandbox.stub(dockerUtils, "findAvailablePortWithoutDocker").resolves(-1);
+        localContainersHelpers.registerLocalContainersReducers(controller);
+        const checkProfile =
+            controller.registerReducer.withArgs("checkDockerProfile").firstCall.args[1];
+        const localState = new lc.LocalContainersState({
+            formState: {
+                containerEngine: ContainerEngine.Podman,
+                containerName: "sql-test",
+                password: "TestOnly!123",
+                acceptEula: true,
+            } as lc.DockerConnectionProfile,
+            formComponents: localContainersHelpers.setLocalContainersFormComponents([], []),
+        });
+        const state = new DeploymentWebviewState();
+        state.deploymentTypeState = localState;
+        controller.state = state;
+
+        await checkProfile(state, {});
+
+        expect(localState.isDockerProfileValid).to.be.false;
+        expect(localState.formErrors).to.include("port");
+        expect(localState.formComponents.port.validation.isValid).to.be.false;
+        expect(localState.formState.port).not.to.equal(-1);
     });
 
     test("initializeLocalContainersState sets defaults", async () => {

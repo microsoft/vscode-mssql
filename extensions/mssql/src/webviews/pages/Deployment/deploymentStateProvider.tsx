@@ -82,6 +82,9 @@ const DeploymentStateProvider: React.FC<DeploymentProviderProps> = ({ children }
             },
             //#endregion
             //#region Local Containers Reducers
+            selectContainerEngine: function (engine): void {
+                extensionRpc.action("selectContainerEngine", { engine });
+            },
             completeDockerStep: function (dockerStep: number): void {
                 extensionRpc.action("completeDockerStep", {
                     dockerStep: dockerStep,

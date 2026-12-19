@@ -80,6 +80,8 @@ suite("Container engine lifecycle", () => {
                             args[0] === "exec" &&
                             args[1] === name &&
                             args.at(-1)?.includes('SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"') &&
+                            args.at(-1)?.includes("${SQLCMDPASSWORD:-$SA_PASSWORD}") &&
+                            args.at(-1)?.includes("/opt/mssql-tools/bin/sqlcmd") &&
                             args.at(-1)?.includes("SELECT 1"),
                     ),
                 }),

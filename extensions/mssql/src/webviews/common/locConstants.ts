@@ -3848,7 +3848,7 @@ export class LocConstants {
             dockerSqlServerHeader: l10n.t("Create a Local Docker SQL Server"),
             dockerSqlServerCardHeader: l10n.t("SQL Server container"),
             dockerSqlServerDescription: l10n.t(
-                "Runs SQL Server in Docker, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.",
+                "Runs SQL Server in a local container, set up in a few clicks. Best for apps on SQL Server or Azure SQL Managed Instance.",
             ),
             fabricProvisioningHeader: l10n.t("Create a SQL database in Fabric"),
             fabricProvisioningCardHeader: l10n.t("SQL database in Fabric"),

@@ -19,6 +19,53 @@ export interface ContainerEngineCommand {
     env?: NodeJS.ProcessEnv;
 }
 
+export function getContainerImagePullCommand(
+    engine: Engine,
+    image: string,
+    platform?: string,
+): ContainerEngineCommand {
+    return {
+        executable: getContainerEngineExecutable(engine),
+        args: [
+            ...(engine === ContainerEngine.AppleContainer ? ["image", "pull"] : ["pull"]),
+            ...(platform && engine !== ContainerEngine.WslContainer
+                ? ["--platform", platform]
+                : []),
+            image,
+        ],
+    };
+}
+
+export function getSqlContainerRunCommand(
+    engine: Engine,
+    image: string,
+    form: { containerName: string; port: string | number; hostname: string; password: string },
+    options: { platform?: string; memory?: string } = {},
+): ContainerEngineCommand {
+    return {
+        executable: getContainerEngineExecutable(engine),
+        args: [
+            "run",
+            engine === ContainerEngine.AppleContainer ? "--detach" : "-d",
+            "--name",
+            form.containerName,
+            "-e",
+            "ACCEPT_EULA=Y",
+            "-e",
+            "MSSQL_SA_PASSWORD",
+            "-p",
+            `${form.port}:1433`,
+            ...(form.hostname ? ["--hostname", form.hostname] : []),
+            ...(options.platform && engine !== ContainerEngine.WslContainer
+                ? ["--platform", options.platform]
+                : []),
+            ...(options.memory ? ["--memory", options.memory] : []),
+            image,
+        ],
+        env: { MSSQL_SA_PASSWORD: form.password },
+    };
+}
+
 export function getContainerEngineExecutable(engine: Engine): string {
     switch (engine) {
         case ContainerEngine.Docker:
@@ -122,7 +169,7 @@ export async function startContainer(
     while (Date.now() < deadline) {
         signal?.throwIfAborted();
         try {
-            // Provisioned Azure SQL containers keep the SA password in their environment.
+            // Older SQL Server images use a different sqlcmd path and password variable.
             await executeCommand(
                 {
                     executable: getContainerEngineExecutable(engine),
@@ -131,7 +178,7 @@ export async function startContainer(
                         containerName,
                         "/bin/sh",
                         "-c",
-                        'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 5 -t 5 -Q "SELECT 1"',
+                        'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"; export SQLCMDPASSWORD="${SQLCMDPASSWORD:-$SA_PASSWORD}"; sqlcmd=/opt/mssql-tools18/bin/sqlcmd; if [ ! -x "$sqlcmd" ]; then sqlcmd=/opt/mssql-tools/bin/sqlcmd; fi; "$sqlcmd" -S localhost -U sa -C -b -l 5 -t 5 -Q "SELECT 1"',
                     ],
                 },
                 Math.max(1, Math.min(15_000, deadline - Date.now())),
