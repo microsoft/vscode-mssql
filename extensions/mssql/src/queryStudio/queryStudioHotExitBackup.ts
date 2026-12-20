@@ -13,7 +13,7 @@
  */
 
 import * as vscode from "vscode";
-import { textHash } from "./textSync";
+import { textHash } from "../sharedInterfaces/queryStudioTextSync";
 
 export const QUERY_STUDIO_HOT_EXIT_BACKUP_FOLDER = "query-studio-hot-exit";
 

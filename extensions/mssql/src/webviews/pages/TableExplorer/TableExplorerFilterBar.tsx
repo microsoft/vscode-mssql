@@ -20,7 +20,7 @@ import {
     FilterConjunction,
     FilterOperator,
     operatorTakesValue,
-} from "../../../tableExplorer/tableQueryComposer";
+} from "../../../sharedInterfaces/tableQueryComposer";
 import { clearTableExplorerFilters } from "./tableDataGridUtils";
 
 export type { AppliedFilter, FilterConjunction, FilterOperator };

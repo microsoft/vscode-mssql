@@ -16,7 +16,7 @@ import {
     rebaseRemoteEdits,
     TextSyncEngine,
     textHash,
-} from "../../src/queryStudio/textSync";
+} from "../../src/sharedInterfaces/queryStudioTextSync";
 import { QueryStudioDocumentRegistry } from "../../src/queryStudio/queryStudioDocumentRegistry";
 import { QsTextEdit } from "../../src/sharedInterfaces/queryStudio";
 

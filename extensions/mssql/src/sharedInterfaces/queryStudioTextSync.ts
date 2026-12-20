@@ -16,7 +16,7 @@
  * adapts VS Code TextDocument events into these calls.
  */
 
-import { QsSyncEdits, QsSyncRemote, QsTextEdit } from "../sharedInterfaces/queryStudio";
+import { QsSyncEdits, QsSyncRemote, QsTextEdit } from "./queryStudio";
 
 /**
  * Stable text hash shared by host and webview (FNV-1a 32-bit over UTF-16

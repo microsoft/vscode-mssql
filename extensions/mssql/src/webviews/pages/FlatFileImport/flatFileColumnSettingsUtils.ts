@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ChangeColumnSettingsParams, ColumnInfo } from "../../../models/contracts/flatFile";
+import { ChangeColumnSettingsParams, ColumnInfo } from "../../../sharedInterfaces/flatFileImport";
 
 /** Applies the user's saved edits to the column metadata inferred from the imported file. */
 export function applyColumnChanges(

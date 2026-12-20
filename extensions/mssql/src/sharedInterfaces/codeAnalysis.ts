@@ -4,9 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { DialogMessageSpec } from "./dialogMessage";
-import { CodeAnalysisRuleSeverity } from "../enums";
+import { CodeAnalysisCategoryOrder, CodeAnalysisRuleSeverity } from "../enums";
 
-export { CodeAnalysisRuleSeverity };
+export { CodeAnalysisCategoryOrder, CodeAnalysisRuleSeverity };
 
 /** Category shown for custom rules that don't specify one. */
 export const customRulesCategory = "Custom Rules";

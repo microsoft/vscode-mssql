@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ColumnInfo } from "../../../models/contracts/flatFile";
+import { ColumnInfo } from "../../../sharedInterfaces/flatFileImport";
 
 export interface DataTypeOption {
     name: string;

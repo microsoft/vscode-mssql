@@ -3,8 +3,11 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { customRulesCategory, SqlCodeAnalysisRule } from "../../../sharedInterfaces/codeAnalysis";
-import { CodeAnalysisCategoryOrder } from "../../../enums";
+import {
+    CodeAnalysisCategoryOrder,
+    customRulesCategory,
+    SqlCodeAnalysisRule,
+} from "../../../sharedInterfaces/codeAnalysis";
 import { allSeverities } from "../../common/constants";
 
 /**

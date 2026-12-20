@@ -29,7 +29,7 @@ import {
     QsSyncResync,
     QsTextEdit,
 } from "../sharedInterfaces/queryStudio";
-import { TextSyncEngine } from "./textSync";
+import { TextSyncEngine } from "../sharedInterfaces/queryStudioTextSync";
 import { DocumentSessionBinding } from "./documentSessionBinding";
 import { isModifyingSql } from "../sql/sqlSafetyClassifier";
 import { ExecutionHost } from "./executionHost";

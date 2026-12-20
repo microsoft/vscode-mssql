@@ -14,7 +14,7 @@ import {
     restoreQueryStudioHotExitBackup,
     registerQueryStudioHotExitCleanup,
 } from "../../src/queryStudio/queryStudioHotExitBackup";
-import { textHash } from "../../src/queryStudio/textSync";
+import { textHash } from "../../src/sharedInterfaces/queryStudioTextSync";
 
 suite("Query Studio hot-exit backup", () => {
     test("closing an untitled document removes its backup after pending writes", async () => {

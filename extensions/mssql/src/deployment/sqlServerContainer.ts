@@ -23,7 +23,10 @@ import { ContainerHostAdapter } from "../docker/containerHostAdapter";
 import type Dockerode from "dockerode";
 import { getDockerodeClient } from "../docker/dockerodeClient";
 import { startContainer } from "../docker/containerEngine";
-import { getSqlPasswordValidationError, SqlPasswordValidationError } from "../utils/sqlStringUtils";
+import {
+    getSqlPasswordValidationError,
+    SqlPasswordValidationError,
+} from "../sharedInterfaces/sqlStringUtils";
 import {
     DockerCommand,
     checkDockerInstallation,
