@@ -14,7 +14,7 @@ import {
     composeFilteredQuery,
     composeSortedQuery,
     stripTrailingOrderByAndSemicolon,
-} from "../../../tableExplorer/tableQueryComposer";
+} from "../../../sharedInterfaces/tableQueryComposer";
 import {
     DefinitionPanel,
     DefinitionPanelCustomTab,

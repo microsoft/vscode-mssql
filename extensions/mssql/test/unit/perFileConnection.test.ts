@@ -560,7 +560,7 @@ suite("Per File Connection Tests", () => {
             serviceClient.sendRequest.callsFake(
                 (_type: unknown, params: ConnectionContracts.ConnectParams) => {
                     if (_type === ConnectionContracts.ConnectionRequest.type) {
-                        manager.handleConnectionCompleteNotification()(
+                        void manager.handleConnectionCompleteNotification()(
                             createTestConnectionResult(params.ownerUri),
                         );
                     }
@@ -579,16 +579,18 @@ suite("Per File Connection Tests", () => {
                 return result;
             });
 
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: "file:///other.sql" });
+            void manager.handleLanguageServiceUpdateNotification()({
+                ownerUri: "file:///other.sql",
+            });
             await clock.tickAsync(1);
             expect(settled).to.equal(false);
 
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
+            void manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
             expect(await ready).to.equal(true);
         });
 
         test("does not miss readiness delivered before the wait starts", async () => {
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
+            void manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
             expect(await manager.waitForIntelliSenseReady(fileUri, 1_000)).to.equal(true);
         });
 
@@ -596,7 +598,7 @@ suite("Per File Connection Tests", () => {
             const ready = manager.waitForIntelliSenseReady(fileUri, 1_000);
             await clock.tickAsync(1_000);
             expect(await ready).to.equal(false);
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
+            void manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
             expect(await manager.waitForIntelliSenseReady(fileUri, 1_000)).to.equal(true);
         });
 
@@ -608,7 +610,7 @@ suite("Per File Connection Tests", () => {
         });
 
         test("a reconnect must load its own metadata", async () => {
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
+            void manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
             expect(await manager.waitForIntelliSenseReady(fileUri, 1_000)).to.equal(true);
             await manager.connect(fileUri, createTestCredentials());
             let settled = false;
@@ -618,7 +620,7 @@ suite("Per File Connection Tests", () => {
             });
             await clock.tickAsync(1);
             expect(settled).to.equal(false);
-            manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
+            void manager.handleLanguageServiceUpdateNotification()({ ownerUri: fileUri });
             expect(await ready).to.equal(true);
         });
     });

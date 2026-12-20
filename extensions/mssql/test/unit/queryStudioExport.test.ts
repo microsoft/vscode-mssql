@@ -6,7 +6,7 @@
 import { expect } from "chai";
 import * as sinon from "sinon";
 import * as vscode from "vscode";
-import * as fs from "fs";
+import fs = require("fs");
 import * as os from "os";
 import * as path from "path";
 import { saveQueryStudioResult } from "../../src/queryStudio/resultExport";

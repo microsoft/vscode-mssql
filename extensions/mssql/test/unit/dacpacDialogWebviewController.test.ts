@@ -59,7 +59,7 @@ import { DacFxResult } from "vscode-mssql";
 import { ListDatabasesRequest } from "../../src/models/contracts/connection";
 import SqlToolsServiceClient from "../../src/languageservice/serviceclient";
 import { ConnectionStore } from "../../src/models/connectionStore";
-import * as fs from "fs";
+import fs = require("fs");
 import * as path from "path";
 chai.use(sinonChai);
 suite("DacpacDialogWebviewController", () => {

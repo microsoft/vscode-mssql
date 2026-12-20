@@ -138,7 +138,7 @@ interface ViewSettingsDialogComponentProps {
 }
 
 const formatValue = (value: unknown): string => {
-    // eslint-disable-next-line no-restricted-syntax
+    // eslint-disable-next-line unicorn/no-null
     if (value === null || value === undefined) {
         return "";
     }

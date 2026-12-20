@@ -5,7 +5,7 @@
 
 import * as chai from "chai";
 import { expect } from "chai";
-import * as React from "react";
+import React = require("react");
 import * as sinon from "sinon";
 import sinonChai from "sinon-chai";
 

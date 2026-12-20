@@ -39,12 +39,12 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "watch": "tsc -watch -p tsconfig.json --preserveWatchOutput",
-        "lint": "eslint --quiet --cache ./src ./test",
+        "lint": "oxlint -c ../../.oxlintrc.json --quiet ./src ./test && oxfmt --check ./src ./test",
         "pretest": "npm run build",
         "test": "node --test"
     },
     "devDependencies": {
         "@types/node": "^22.13.14",
-        "typescript": "^5.8.3"
+        "typescript": "^7.1.2"
     }
 }

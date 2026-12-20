@@ -69,7 +69,8 @@ export interface FluentResultGridCallbackProps {
 }
 
 export interface FluentResultGridProps
-    extends FluentResultGridAppearanceProps,
+    extends
+        FluentResultGridAppearanceProps,
         FluentResultGridBehaviorProps,
         FluentResultGridCallbackProps {
     gridId: FluentResultGridId;

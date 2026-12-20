@@ -100,7 +100,7 @@ export const ProfilerActiveFiltersBar: React.FC<ActiveFiltersBarProps> = ({
     }, [clauses, columns, loc]);
 
     if (clauses.length === 0) {
-        // eslint-disable-next-line no-restricted-syntax -- React components return null to render nothing
+        // eslint-disable-next-line unicorn/no-null -- React components return null to render nothing
         return null;
     }
 

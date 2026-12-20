@@ -27,7 +27,7 @@ import { FluentCompoundFilter } from "./fluentCompoundFilter";
 import {
     AppliedSortColumn,
     stripTrailingOrderByAndSemicolon,
-} from "../../../tableExplorer/tableQueryComposer";
+} from "../../../sharedInterfaces/tableQueryComposer";
 import {
     CellUpdateAcknowledgement,
     EditSubsetResult,

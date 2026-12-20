@@ -333,7 +333,7 @@ suite("ConnectionManager Tests", () => {
                     oldServerInfo,
                 );
                 const onConnectionChanged = connectionManager.handleConnectionChangedNotification();
-                onConnectionChanged({
+                void onConnectionChanged({
                     ownerUri: uri,
                     connection: {
                         serverName: "localhost",
@@ -346,7 +346,7 @@ suite("ConnectionManager Tests", () => {
                         databaseServiceObjective: "BC_Gen5_4",
                     },
                 });
-                onConnectionChanged({
+                void onConnectionChanged({
                     ownerUri: uri,
                     connection: {
                         serverName: "localhost",
@@ -394,7 +394,7 @@ suite("ConnectionManager Tests", () => {
             } as IServerInfo;
             connectionManager["_connections"][uri] = connection;
 
-            connectionManager.handleConnectionChangedNotification()({
+            void connectionManager.handleConnectionChangedNotification()({
                 ownerUri: uri,
                 connection: { serverName: "localhost", databaseName: "new", userName: "user" },
                 serverInfo: {
@@ -424,7 +424,7 @@ suite("ConnectionManager Tests", () => {
             } as IServerInfo;
             connectionManager["_connections"][uri] = connection;
 
-            connectionManager.handleConnectionChangedNotification()({
+            void connectionManager.handleConnectionChangedNotification()({
                 ownerUri: uri,
                 connection: { serverName: "localhost", databaseName: "new", userName: "user" },
             });
@@ -775,7 +775,7 @@ suite("ConnectionManager Tests", () => {
 
         function invokeHandler(params: ConnectionContracts.RefreshTokenParams): Promise<void> {
             const handler = connectionManager.handleRefreshTokenNotification();
-            handler(params);
+            void handler(params);
             return new Promise((resolve) => setTimeout(resolve, 0));
         }
 
@@ -971,7 +971,7 @@ suite("ConnectionManager Tests", () => {
 
         function invokeHandler(params: ConnectionContracts.RefreshTokenParams): Promise<void> {
             const handler = connectionManager.handleRefreshTokenNotification();
-            handler(params);
+            void handler(params);
             return new Promise((resolve) => setTimeout(resolve, 0));
         }
 

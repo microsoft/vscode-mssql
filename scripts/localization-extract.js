@@ -3,7 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-const vscodel10n = require("@vscode/l10n-dev");
+// Loaded on first use: the pre-commit hook often exits before it needs this module.
+const vscodel10n = () => require("@vscode/l10n-dev");
 const fs = require("fs").promises;
 const path = require("path");
 const { execFile } = require("child_process");
@@ -45,7 +46,7 @@ const PROJECT_CONFIG = {
 async function getL10nJsonFromFileContents(fileContents) {
     logger.step("Extracting localization strings from source code...");
 
-    const result = await vscodel10n.getL10nJson(
+    const result = await vscodel10n().getL10nJson(
         fileContents.map((f) => ({
             contents: f.contents,
             extension: f.extension,
@@ -136,12 +137,12 @@ async function writeLocalizationOutputs(projectName, xliffName, packageJSON, bun
     }
 
     logger.step("Generating XLIFF file for translation...");
-    const stringXLIFF = vscodel10n.getL10nXlf(map);
+    const stringXLIFF = vscodel10n().getL10nXlf(map);
     const xliffPath = path.join(xliffDir, `${xliffName}.xlf`);
     const formatted2 = await writeAndFormat(
         xliffPath,
         stringXLIFF,
-        false, // We don't want to run prettier on XLIFF files
+        false, // XLIFF files are not formatted
         true, // OneLoc XLIFF files are stored with literal CRLF line endings
     );
     if (formatted2) {
@@ -222,13 +223,50 @@ module.exports = {
     extractLocalizationStrings,
     extractLocalizationForExtension,
     getL10nJson,
+    isLocalizationPath,
 };
+
+/**
+ * Whether a repository-relative path is a localization input or output: a configured source
+ * file, a package.nls.json, a bundle.l10n.json, or an XLIFF file.
+ * @param {string} filePath - Path relative to the repository root, with forward slashes
+ * @returns {boolean}
+ */
+function isLocalizationPath(filePath) {
+    return Object.entries(PROJECT_CONFIG).some(([, config]) => {
+        const inputs = [...config.sourceFiles, "package.nls.json", "l10n/bundle.l10n.json"].map(
+            (file) => `${config.projectPath}/${file}`,
+        );
+        return (
+            inputs.includes(filePath) || filePath === `localization/xliff/${config.xliffName}.xlf`
+        );
+    });
+}
+
+/**
+ * The generated files depend only on the localization inputs. When no input or output is
+ * staged, extraction cannot change anything, so the pre-commit hook can skip it.
+ * @returns {boolean}
+ */
+function stagedFilesAffectLocalization() {
+    const { execFileSync } = require("child_process");
+    const staged = execFileSync("git", ["diff", "--cached", "--name-only"], {
+        cwd: rootPath,
+        encoding: "utf8",
+    });
+    return staged.split(/\r?\n/).some((file) => isLocalizationPath(file.trim()));
+}
 
 if (require.main === module) {
     // Check if a specific project is requested via command line args
     const args = process.argv.slice(2);
     const staged = args.includes("--staged");
     const specificProject = args.find((arg) => !arg.startsWith("--"));
+
+    if (staged && !specificProject && !stagedFilesAffectLocalization()) {
+        logger.success("No localization source files are staged; skipping extraction.");
+        process.exit(0);
+    }
 
     if (specificProject) {
         // Extract for a specific project

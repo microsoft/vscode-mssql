@@ -10,7 +10,7 @@ import {
     composeSortedQuery,
     operatorTakesValue,
     stripTrailingOrderByAndSemicolon,
-} from "../../src/tableExplorer/tableQueryComposer";
+} from "../../src/sharedInterfaces/tableQueryComposer";
 
 suite("tableQueryComposer", () => {
     suite("operatorTakesValue", () => {

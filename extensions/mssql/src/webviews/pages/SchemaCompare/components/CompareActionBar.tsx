@@ -154,12 +154,10 @@ const CompareActionBar = (props: Props) => {
     };
 
     const disableGenerateScriptButton = (): boolean => {
-        if (
-            !(
-                targetEndpointInfo &&
-                Number(targetEndpointInfo.endpointType) === SchemaCompareEndpointType.Database
-            )
-        ) {
+        if (!(
+            targetEndpointInfo &&
+            Number(targetEndpointInfo.endpointType) === SchemaCompareEndpointType.Database
+        )) {
             return true;
         } else if (isComparisonInProgress) {
             return true;

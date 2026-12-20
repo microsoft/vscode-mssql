@@ -417,7 +417,7 @@ export const ChangelogPage = () => {
         const regex = /\{code-snippet-(\d+)\}/g;
         let match;
 
-        // eslint-disable-next-line no-restricted-syntax
+        // eslint-disable-next-line unicorn/no-null
         while ((match = regex.exec(description)) !== null) {
             if (match.index > lastIndex) {
                 parts.push(description.slice(lastIndex, match.index));

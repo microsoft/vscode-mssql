@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as chai from "chai";
-import * as fs from "fs/promises";
+import fs = require("fs/promises");
 import * as os from "os";
 import * as path from "path";
 import * as sinon from "sinon";

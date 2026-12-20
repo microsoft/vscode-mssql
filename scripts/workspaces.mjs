@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { supportedActions, workspaceTargets } from "./workspace-targets.mjs";
 
 const npmCommand = "npm";
@@ -215,11 +216,20 @@ function pruneRedundantWatchTargets(targets) {
     );
 }
 
+// On Windows, npm runs through cmd.exe, which joins arguments with spaces. Quote each argument
+// so that values such as `--grep "connection dialog"` reach the target script intact.
+export function quoteForShell(arg, platform = process.platform) {
+    if (platform !== "win32" || !/[\s"&|<>^()%!]/.test(arg)) {
+        return arg;
+    }
+    return `"${arg.replace(/"/g, '""')}"`;
+}
+
 function runWorkspaceScript(target, action, forwardedArgs = []) {
     const npmArgs = ["run", action, "--if-present"];
 
     if (forwardedArgs.length > 0) {
-        npmArgs.push("--", ...forwardedArgs);
+        npmArgs.push("--", ...forwardedArgs.map((arg) => quoteForShell(arg)));
     }
 
     console.log(`\n> ${target.target} (${target.packageName}) :: ${action}`);
@@ -366,9 +376,11 @@ function main() {
     }
 }
 
-try {
-    main();
-} catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    try {
+        main();
+    } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exit(1);
+    }
 }

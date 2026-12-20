@@ -7,7 +7,7 @@ import SqlToolsServiceClient from "../languageservice/serviceclient";
 import { getLogger } from "../models/logger";
 import { bracketEscapeSqlIdentifier } from "../models/utils";
 import { Dab } from "../sharedInterfaces/dab";
-import { escapeStringLiteral } from "../utils/sqlStringUtils";
+import { escapeStringLiteral } from "../sharedInterfaces/sqlStringUtils";
 import { getErrorMessage } from "../utils/utils";
 import { RequestType } from "vscode-languageclient";
 import type { SimpleExecuteResult } from "vscode-mssql";

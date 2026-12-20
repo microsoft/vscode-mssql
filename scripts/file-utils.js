@@ -3,57 +3,65 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+const fsSync = require("fs");
 const fs = require("fs").promises;
+const path = require("path");
 
 // Generated XLF files can opt into CRLF at the OneLoc boundary.
 const CRLF = "\r\n";
 
+const oxfmtConfigPath = path.join(__dirname, "..", ".oxfmtrc.json");
+// Keys of .oxfmtrc.json that select files rather than set format options.
+const fileSelectionKeys = new Set(["$schema", "ignorePatterns", "overrides", "associations"]);
+
 /**
- * Formats content using Prettier
- * @param {string} filePath - Path used to resolve Prettier config and infer parser
+ * Returns the format options from .oxfmtrc.json that apply to a file. The oxfmt API does not
+ * read config files, so the base options and matching overrides are applied here.
+ * @param {string} filePath - File the options are for
+ * @returns {object} oxfmt format options
+ */
+function formatOptionsFor(filePath) {
+    const config = JSON.parse(fsSync.readFileSync(oxfmtConfigPath, "utf8"));
+    const options = Object.fromEntries(
+        Object.entries(config).filter(([key]) => !fileSelectionKeys.has(key)),
+    );
+    const fileName = path.basename(filePath);
+    for (const override of config.overrides ?? []) {
+        if (override.files.some((pattern) => path.matchesGlob(fileName, pattern))) {
+            Object.assign(options, override.options);
+        }
+    }
+    return options;
+}
+
+/**
+ * Formats content with oxfmt, using the repository's .oxfmtrc.json
+ * @param {string} filePath - Path used to select options and infer the language
  * @param {string} content - File content to format
  * @returns {Promise<string>} Formatted content
  */
-async function formatContentWithPrettier(filePath, content) {
-    const prettier = await import("prettier");
-    const options = (await prettier.resolveConfig(filePath)) ?? {};
-    return await prettier.format(content, {
-        ...options,
-        filepath: filePath,
-    });
-}
-
-/**
- * Formats files using Prettier
- * @param {string|string[]} filePaths - Single file path or array of file paths to format
- * @returns {Promise<boolean>} True if formatting succeeded, false otherwise
- */
-async function formatWithPrettier(filePaths) {
-    try {
-        const paths = Array.isArray(filePaths) ? filePaths : [filePaths];
-        for (const filePath of paths) {
-            const content = await fs.readFile(filePath, "utf8");
-            await fs.writeFile(filePath, await formatContentWithPrettier(filePath, content));
-        }
-        return true;
-    } catch (error) {
-        return false;
+async function formatContent(filePath, content) {
+    const { format } = await import("oxfmt");
+    const result = await format(filePath, content, formatOptionsFor(filePath));
+    if (result.errors.length > 0) {
+        throw new Error(result.errors.map((error) => error.message).join("\n"));
     }
+    return result.code;
 }
 
 /**
- * Writes a file and formats it with Prettier
+ * Writes a file and formats it with oxfmt
  * @param {string} filePath - Path to the file to write
  * @param {string} content - Content to write
- * @param {boolean} [prettier=true] - Whether to format the file with Prettier
+ * @param {boolean} [format=true] - Whether to format the file
  * @param {boolean} [crlf=false] - Whether to use CRLF line endings
  * @returns {Promise<boolean>} True if formatting succeeded, false otherwise
  */
-async function writeAndFormat(filePath, content, prettier = true, crlf = false) {
+async function writeAndFormat(filePath, content, format = true, crlf = false) {
     let finalContent = content;
-    if (prettier) {
+    if (format) {
         try {
-            finalContent = await formatContentWithPrettier(filePath, finalContent);
+            finalContent = await formatContent(filePath, finalContent);
         } catch (error) {
             await fs.writeFile(
                 filePath,
@@ -72,7 +80,7 @@ async function writeAndFormat(filePath, content, prettier = true, crlf = false) 
 }
 
 /**
- * Writes a JSON file and formats it with Prettier
+ * Writes a JSON file and formats it with oxfmt
  * @param {string} filePath - Path to the file to write
  * @param {Object} data - JSON data to write
  * @param {number} indent - Number of spaces for indentation (default: 2)
@@ -84,8 +92,7 @@ async function writeJsonAndFormat(filePath, data, indent = 2) {
 }
 
 module.exports = {
-    formatContentWithPrettier,
-    formatWithPrettier,
+    formatContent,
     writeAndFormat,
     writeJsonAndFormat,
 };

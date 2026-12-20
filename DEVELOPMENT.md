@@ -42,10 +42,13 @@ npm run package -- --target mssql
 
 Omit `--target` only when you intend to run an action for every target that supports it.
 
-MSSQL lint runs extension code, webviews, and tests in sequential processes to stay within the
-hosted CI Node heap limit. Each pass has its own cache under `extensions/mssql/out/.eslintcache`.
-ESLint options are forwarded to every pass; for example,
-`npm run lint -- --target mssql --no-cache` checks all files without using the caches.
+Lint also checks formatting. It prints errors only; install the recommended VS Code extensions to
+see warnings in the editor. Repository-specific lint rules are in `lint-rules/`.
+
+`npm run format` formats the repository, and `npm run format:check` checks it.
+
+The pre-commit hook lints and formats the staged files, and checks that localization files are up
+to date.
 
 ## Tests
 
@@ -62,10 +65,16 @@ Extension-toolkit uses the
 [Node.js test runner](https://nodejs.org/api/test.html). Refer to its documentation for current
 file-selection and command-line options.
 
-MSSQL uses
-[`@vscode/test-cli`](https://github.com/microsoft/vscode-test-cli). Refer to its documentation for
-current filtering and command-line options. MSSQL test commands compile the tests and collect
-coverage.
+For MSSQL, run only the tests you need:
+
+```bash
+# One or more test files, or a folder
+npm test -- --target mssql extensions/mssql/test/unit/connectionStore.test.ts
+# Tests whose suite or test title contains the text
+npm test -- --target mssql --grep "Connection dialog"
+```
+
+The other options are described at the top of `extensions/mssql/scripts/test.mjs`.
 
 For root-level automation scripts, run `npm run lint:repo` and `npm run test:repo`.
 

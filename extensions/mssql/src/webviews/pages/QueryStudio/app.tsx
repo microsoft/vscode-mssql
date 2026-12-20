@@ -109,7 +109,7 @@ import {
     rebaseRemoteEdits,
     textHash,
     SYNC_COALESCE_MS,
-} from "../../../queryStudio/textSync";
+} from "../../../sharedInterfaces/queryStudioTextSync";
 // BOOT-2 staged loading: the grid stack (slickgrid) and the plan surface
 // (azdataGraph) are DYNAMIC chunks — the entry carries Monaco + shell only.
 // Their CSS is hoisted here statically so lazy chunks never strand styles.

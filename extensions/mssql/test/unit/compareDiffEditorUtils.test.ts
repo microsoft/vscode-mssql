@@ -254,7 +254,7 @@ suite("CompareDiffEditor utils — constraint filtering and script aggregation",
         test("returns the empty string when diff is null or undefined", () => {
             // The diff editor passes whatever the selector hands it; defend against both
             // null and undefined so the aggregated panel never throws on transitional states.
-            // eslint-disable-next-line no-restricted-syntax
+            // eslint-disable-next-line unicorn/no-null
             expect(getAggregatedScript(null, true)).to.equal("");
             expect(getAggregatedScript(undefined, true)).to.equal("");
         });

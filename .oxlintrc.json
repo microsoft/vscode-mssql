@@ -1,0 +1,149 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn"],
+    "jsPlugins": [
+        "eslint-plugin-notice",
+        {
+            "name": "custom-rules",
+            "specifier": "./lint-rules/index.js"
+        }
+    ],
+    "categories": {
+        "correctness": "off",
+        "suspicious": "off",
+        "pedantic": "off",
+        "perf": "off",
+        "style": "off",
+        "restriction": "off",
+        "nursery": "off"
+    },
+    "options": {
+        "typeAware": true,
+        "reportUnusedDisableDirectives": "warn"
+    },
+    "env": {
+        "builtin": true
+    },
+    "ignorePatterns": [
+        "**/out/**",
+        "**/dist/**",
+        "**/node_modules/**",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/sqltoolsservice/**",
+        "**/*.js",
+        "**/*.cjs",
+        "**/*.mjs",
+        "extensions/mssql/src/prompts/**"
+    ],
+    "overrides": [
+        {
+            "files": [
+                "packages/extension-toolkit/src/**/*.ts",
+                "packages/sql-core/src/**/*.ts",
+                "extensions/mssql/src/**/*.ts",
+                "extensions/mssql/src/**/*.tsx",
+                "extensions/mssql/test/**/*.ts",
+                "extensions/data-workspace/src/**/*.ts",
+                "extensions/data-workspace/test/**/*.ts",
+                "extensions/sql-database-projects/src/**/*.ts",
+                "extensions/sql-database-projects/test/**/*.ts"
+            ],
+            "rules": {
+                "notice/notice": [
+                    "error",
+                    {
+                        "template": "/*---------------------------------------------------------------------------------------------\n *  Copyright (c) Microsoft Corporation. All rights reserved.\n *  Licensed under the MIT License. See License.txt in the project root for license information.\n *--------------------------------------------------------------------------------------------*/\n\n"
+                    }
+                ],
+                "constructor-super": "warn",
+                "eqeqeq": "warn",
+                "no-caller": "warn",
+                "no-debugger": "warn",
+                "no-duplicate-case": "warn",
+                "no-duplicate-imports": "error",
+                "no-eval": "warn",
+                "no-new-wrappers": "warn",
+                "no-sparse-arrays": "warn",
+                "no-unsafe-finally": "warn",
+                "no-unused-labels": "warn",
+                "no-restricted-globals": [
+                    "warn",
+                    "name",
+                    "length",
+                    "event",
+                    "closed",
+                    "external",
+                    "status",
+                    "origin",
+                    "orientation",
+                    "context"
+                ],
+                "unicorn/no-null": [
+                    "warn",
+                    {
+                        "checkStrictEquality": true
+                    }
+                ],
+                "typescript/no-explicit-any": "warn",
+                "typescript/no-deprecated": "warn",
+                "typescript/no-inferrable-types": [
+                    "warn",
+                    {
+                        "ignoreParameters": true,
+                        "ignoreProperties": true
+                    }
+                ],
+                "no-unused-vars": [
+                    "error",
+                    {
+                        "argsIgnorePattern": "^_"
+                    }
+                ],
+                "typescript/no-floating-promises": [
+                    "error",
+                    {
+                        "ignoreVoid": true
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["packages/extension-toolkit/src/**/*.ts"],
+            "rules": {
+                "custom-rules/extension-toolkit-layering": "error"
+            }
+        },
+        {
+            "files": ["packages/sql-core/src/**/*.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "vscode",
+                                "message": "sql-core must not depend on VS Code."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "extensions/mssql/src/**/*.ts",
+                "extensions/mssql/src/**/*.tsx",
+                "extensions/mssql/test/**/*.ts",
+                "extensions/data-workspace/src/**/*.ts",
+                "extensions/data-workspace/test/**/*.ts",
+                "extensions/sql-database-projects/src/**/*.ts",
+                "extensions/sql-database-projects/test/**/*.ts"
+            ],
+            "rules": {
+                "custom-rules/banned-imports": "error",
+                "custom-rules/no-direct-l10n": "error"
+            }
+        }
+    ]
+}

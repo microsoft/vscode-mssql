@@ -31,7 +31,7 @@ import { SearchableDropdown } from "../../../common/searchableDropdown.component
 import {
     getSqlPasswordValidationError,
     SqlPasswordValidationError,
-} from "../../../../utils/sqlStringUtils";
+} from "../../../../sharedInterfaces/sqlStringUtils";
 import { AzureSqlContainerEntraForm } from "./azureSqlContainerEntraForm";
 import {
     CREATE_NEW_GROUP_ID,

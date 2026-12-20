@@ -14,7 +14,8 @@
 import { expect } from "chai";
 import * as fs from "fs";
 import * as path from "path";
-import * as ts from "typescript";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 import {
     OBS_CONTRACT,
     deriveEligibility,
@@ -49,7 +50,7 @@ function propertyNameText(name: ts.PropertyName | undefined): string | undefined
     if (name === undefined) {
         return undefined;
     }
-    if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) {
+    if (ts.isIdentifier(name) || ts.isStringLiteralLikeNode(name) || ts.isNumericLiteral(name)) {
         return name.text;
     }
     return undefined;
@@ -80,102 +81,108 @@ function emittedMarkers(): ReadonlyMap<string, EmittedMarker> {
     }
 
     const emitted = new Map<string, EmittedMarker>();
-    for (const file of walk(SRC_ROOT)) {
-        const source = fs.readFileSync(file, "utf8");
+    // TypeScript 7 parses in a native compiler process. One process serves every file, and
+    // closing it releases every parsed file.
+    const api = new API();
+    try {
+        for (const file of walk(SRC_ROOT)) {
+            const source = fs.readFileSync(file, "utf8");
 
-        // Skip files that do not contain any of the tracked identifiers
-        if (!EMITTER_IDENTIFIERS.some((identifier) => source.includes(identifier))) {
-            continue;
-        }
-
-        const sourceFile = ts.createSourceFile(
-            file,
-            source,
-            ts.ScriptTarget.Latest,
-            false, // setParentNodes
-            file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-        );
-        const record = (
-            name: string,
-            attrsExpression?: ts.Expression,
-            runtimeClassified = false,
-        ): void => {
-            const marker = emitted.get(name) ?? {
-                attrs: new Set<string>(),
-                perfAttrs: new Set<string>(),
-                files: new Set<string>(),
-            };
-            marker.files.add(path.relative(SRC_ROOT, file));
-            collectObjectKeys(attrsExpression, marker.attrs);
-            if (runtimeClassified) {
-                collectObjectKeys(attrsExpression, marker.perfAttrs);
+            // Skip files that do not contain any of the tracked identifiers
+            if (!EMITTER_IDENTIFIERS.some((identifier) => source.includes(identifier))) {
+                continue;
             }
-            emitted.set(name, marker);
-        };
-        const visit = (node: ts.Node): void => {
-            if (ts.isCallExpression(node)) {
-                if (
-                    ts.isPropertyAccessExpression(node.expression) &&
-                    ts.isIdentifier(node.expression.expression) &&
-                    node.expression.expression.text === "Perf" &&
-                    node.expression.name.text === "marker"
-                ) {
-                    const name = node.arguments[0];
-                    if (name !== undefined && ts.isStringLiteralLike(name)) {
-                        record(name.text, node.arguments[2], true);
-                    }
-                } else if (
-                    ts.isIdentifier(node.expression) &&
-                    (node.expression.text === "perfMark" ||
-                        node.expression.text === "perfMarkAfterNextPaint")
-                ) {
-                    const name = node.arguments[0];
-                    if (name !== undefined && ts.isStringLiteralLike(name)) {
-                        record(name.text, node.arguments[1], true);
-                    }
-                } else if (
-                    ts.isPropertyAccessExpression(node.expression) &&
-                    ts.isIdentifier(node.expression.expression) &&
-                    node.expression.expression.text === "diag" &&
-                    (node.expression.name.text === "emit" ||
-                        node.expression.name.text === "startSpan")
-                ) {
-                    const input = node.arguments[0];
-                    if (input !== undefined && ts.isObjectLiteralExpression(input)) {
-                        const typeProperty = input.properties.find(
-                            (property): property is ts.PropertyAssignment =>
-                                ts.isPropertyAssignment(property) &&
-                                propertyNameText(property.name) === "type" &&
-                                ts.isStringLiteralLike(property.initializer),
-                        );
-                        const fieldsProperty = input.properties.find(
-                            (property): property is ts.PropertyAssignment =>
-                                ts.isPropertyAssignment(property) &&
-                                propertyNameText(property.name) === "fields",
-                        );
-                        if (
-                            typeProperty !== undefined &&
-                            ts.isStringLiteralLike(typeProperty.initializer)
-                        ) {
-                            if (node.expression.name.text === "startSpan") {
-                                record(
-                                    `${typeProperty.initializer.text}.begin`,
-                                    fieldsProperty?.initializer,
-                                );
-                                record(
-                                    `${typeProperty.initializer.text}.end`,
-                                    fieldsProperty?.initializer,
-                                );
-                            } else {
-                                record(typeProperty.initializer.text, fieldsProperty?.initializer);
+
+            const sourceFile = api.createSourceFile(file, source, {
+                scriptKind: file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+            }).sourceFile;
+            const record = (
+                name: string,
+                attrsExpression?: ts.Expression,
+                runtimeClassified = false,
+            ): void => {
+                const marker = emitted.get(name) ?? {
+                    attrs: new Set<string>(),
+                    perfAttrs: new Set<string>(),
+                    files: new Set<string>(),
+                };
+                marker.files.add(path.relative(SRC_ROOT, file));
+                collectObjectKeys(attrsExpression, marker.attrs);
+                if (runtimeClassified) {
+                    collectObjectKeys(attrsExpression, marker.perfAttrs);
+                }
+                emitted.set(name, marker);
+            };
+            const visit = (node: ts.Node): void => {
+                if (ts.isCallExpression(node)) {
+                    if (
+                        ts.isPropertyAccessExpression(node.expression) &&
+                        ts.isIdentifier(node.expression.expression) &&
+                        node.expression.expression.text === "Perf" &&
+                        node.expression.name.text === "marker"
+                    ) {
+                        const name = node.arguments[0];
+                        if (name !== undefined && ts.isStringLiteralLikeNode(name)) {
+                            record(name.text, node.arguments[2], true);
+                        }
+                    } else if (
+                        ts.isIdentifier(node.expression) &&
+                        (node.expression.text === "perfMark" ||
+                            node.expression.text === "perfMarkAfterNextPaint")
+                    ) {
+                        const name = node.arguments[0];
+                        if (name !== undefined && ts.isStringLiteralLikeNode(name)) {
+                            record(name.text, node.arguments[1], true);
+                        }
+                    } else if (
+                        ts.isPropertyAccessExpression(node.expression) &&
+                        ts.isIdentifier(node.expression.expression) &&
+                        node.expression.expression.text === "diag" &&
+                        (node.expression.name.text === "emit" ||
+                            node.expression.name.text === "startSpan")
+                    ) {
+                        const input = node.arguments[0];
+                        if (input !== undefined && ts.isObjectLiteralExpression(input)) {
+                            const typeProperty = input.properties.find(
+                                (property): property is ts.PropertyAssignment =>
+                                    ts.isPropertyAssignment(property) &&
+                                    propertyNameText(property.name) === "type" &&
+                                    ts.isStringLiteralLikeNode(property.initializer),
+                            );
+                            const fieldsProperty = input.properties.find(
+                                (property): property is ts.PropertyAssignment =>
+                                    ts.isPropertyAssignment(property) &&
+                                    propertyNameText(property.name) === "fields",
+                            );
+                            if (
+                                typeProperty !== undefined &&
+                                ts.isStringLiteralLikeNode(typeProperty.initializer)
+                            ) {
+                                if (node.expression.name.text === "startSpan") {
+                                    record(
+                                        `${typeProperty.initializer.text}.begin`,
+                                        fieldsProperty?.initializer,
+                                    );
+                                    record(
+                                        `${typeProperty.initializer.text}.end`,
+                                        fieldsProperty?.initializer,
+                                    );
+                                } else {
+                                    record(
+                                        typeProperty.initializer.text,
+                                        fieldsProperty?.initializer,
+                                    );
+                                }
                             }
                         }
                     }
                 }
-            }
-            ts.forEachChild(node, visit);
-        };
-        visit(sourceFile);
+                node.forEachChild(visit);
+            };
+            sourceFile.forEachChild(visit);
+        }
+    } finally {
+        api.close();
     }
     emittedMarkersCache = emitted;
     return emittedMarkersCache;

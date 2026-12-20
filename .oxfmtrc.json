@@ -1,0 +1,32 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "tabWidth": 4,
+    "printWidth": 100,
+    "bracketSameLine": true,
+    "endOfLine": "lf",
+    "sortPackageJson": false,
+    "overrides": [
+        {
+            "files": ["*.yml", "*.yaml"],
+            "options": {
+                "tabWidth": 2
+            }
+        }
+    ],
+    "associations": [
+        {
+            "files": ["*.svg"],
+            "language": "html"
+        }
+    ],
+    "ignorePatterns": [
+        "*.xlf",
+        "node_modules/",
+        "out/",
+        "dist/",
+        "coverage/",
+        "sqltoolsservice/",
+        "*.d.ts",
+        "package-lock.json"
+    ]
+}

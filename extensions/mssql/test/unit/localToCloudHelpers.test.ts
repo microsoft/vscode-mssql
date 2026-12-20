@@ -10,7 +10,7 @@ import * as vscode from "vscode";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
-import * as childProcess from "node:child_process";
+import childProcess = require("node:child_process");
 import { PassThrough } from "node:stream";
 import type { DacFxResult, IServerInfo, SimpleExecuteResult } from "vscode-mssql";
 import { KnownFreeLimitExhaustionBehavior } from "@azure/arm-sql";

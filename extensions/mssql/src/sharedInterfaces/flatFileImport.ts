@@ -5,11 +5,12 @@
 
 import { ApiStatus } from "./webview";
 import { FormContextProps, FormItemSpec, FormReducers, FormState } from "./form";
-import { ChangeColumnSettingsParams, ProseDiscoveryResponse } from "../models/contracts/flatFile";
 
-export class FlatFileImportState
-    implements FormState<FlatFileImportFormState, FlatFileImportState, FlatFileImportFormItemSpec>
-{
+export class FlatFileImportState implements FormState<
+    FlatFileImportFormState,
+    FlatFileImportState,
+    FlatFileImportFormItemSpec
+> {
     loadState: ApiStatus = ApiStatus.Loading;
     errorMessage: string = "";
     fullErrorMessage: string = "";
@@ -37,8 +38,11 @@ export interface FlatFileImportFormState {
     tableSchema: string;
 }
 
-export interface FlatFileImportFormItemSpec
-    extends FormItemSpec<FlatFileImportFormState, FlatFileImportState, FlatFileImportFormItemSpec> {
+export interface FlatFileImportFormItemSpec extends FormItemSpec<
+    FlatFileImportFormState,
+    FlatFileImportState,
+    FlatFileImportFormItemSpec
+> {
     componentWidth: string;
 }
 
@@ -83,4 +87,32 @@ export enum FlatFileStepType {
     ColumnChanges = "columnChanges",
     TablePreview = "tablePreview",
     Form = "form",
+}
+
+export interface ColumnInfo {
+    name: string;
+    sqlType: string;
+    isNullable: boolean;
+    isInPrimaryKey?: boolean;
+}
+
+/**
+ * ProseDiscoveryRequest
+ * Gets column information and data preview for a given file
+ */
+export interface ProseDiscoveryResponse {
+    dataPreview: string[][];
+    columnInfo: ColumnInfo[];
+}
+
+/**
+ * ChangeColumnSettingsRequest
+ */
+export interface ChangeColumnSettingsParams {
+    operationId?: string;
+    index: number;
+    newName?: string;
+    newDataType?: string;
+    newNullable?: boolean;
+    newInPrimaryKey?: boolean;
 }

@@ -6,7 +6,7 @@
 import * as sinon from "sinon";
 import * as telemetry from "extension-toolkit/vscode/telemetry";
 import * as vscode from "vscode";
-import * as path from "path";
+import path = require("path");
 import SqlToolsServerClient from "../../src/languageservice/serviceclient";
 import * as jsonRpc from "vscode-jsonrpc/node";
 import { ProfilerService } from "../../src/services/profilerService";

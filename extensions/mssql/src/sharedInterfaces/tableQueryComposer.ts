@@ -12,7 +12,7 @@
  * composing queries for the edit session.
  */
 
-import { escapeStringLiteral } from "../utils/sqlStringUtils";
+import { escapeStringLiteral } from "./sqlStringUtils";
 
 export type FilterOperator =
     | "equals"

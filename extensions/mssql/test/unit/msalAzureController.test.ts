@@ -27,7 +27,7 @@ import {
     MsalAzureController,
 } from "../../src/azure/msal/msalAzureController";
 import * as providerSettings from "../../src/azure/providerSettings";
-import * as msalNode from "@azure/msal-node";
+import msalNode = require("@azure/msal-node");
 import * as azureUtils from "../../src/azure/utils";
 import { CredentialStore } from "../../src/credentialstore/credentialstore";
 import CodeAdapter from "../../src/prompts/adapter";

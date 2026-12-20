@@ -27,9 +27,11 @@ import {
     LocalDatabaseSource,
 } from "./azureSqlDatabase";
 
-export class DeploymentWebviewState
-    implements FormState<DeploymentFormState, DeploymentWebviewState, DeploymentFormItemSpec>
-{
+export class DeploymentWebviewState implements FormState<
+    DeploymentFormState,
+    DeploymentWebviewState,
+    DeploymentFormItemSpec
+> {
     loadState: ApiStatus = ApiStatus.Loading;
     errorMessage?: string;
     deploymentType: DeploymentType = DeploymentType.LocalContainers;
@@ -160,8 +162,11 @@ export function isDeploymentType(value: unknown): value is DeploymentType {
     return typeof value === "number" && DeploymentType[value] !== undefined;
 }
 
-export interface DeploymentFormItemSpec
-    extends FormItemSpec<DeploymentFormState, DeploymentWebviewState, DeploymentFormItemSpec> {
+export interface DeploymentFormItemSpec extends FormItemSpec<
+    DeploymentFormState,
+    DeploymentWebviewState,
+    DeploymentFormItemSpec
+> {
     componentWidth: string;
 }
 

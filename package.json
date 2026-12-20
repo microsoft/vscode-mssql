@@ -12,8 +12,8 @@
         "test:repo": "node --test scripts/*.test.mjs",
         "smoketest": "node scripts/workspaces.mjs smoketest",
         "lint": "node scripts/workspaces.mjs lint",
-        "lint:repo": "eslint ./scripts",
-        "lint:fix": "eslint ./extensions ./scripts --fix",
+        "lint:repo": "oxfmt --check scripts",
+        "lint:fix": "oxlint --fix && oxfmt",
         "package": "node scripts/workspaces.mjs package",
         "perftest": "npm --prefix tools/perftest run perftest --",
         "perftest:install": "npm --prefix tools/perftest install",
@@ -21,36 +21,21 @@
         "perftest:test": "npm --prefix tools/perftest run test",
         "perftest:typecheck": "npm --prefix tools/perftest run typecheck",
         "list:targets": "node scripts/workspaces.mjs list",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
         "install:targets": "node scripts/bootstrap-install.mjs",
         "localization": "node scripts/localization-extract.js",
         "postinstall": "node scripts/bootstrap-install.mjs",
         "prepare": "husky",
-        "precommit": "lint-staged --quiet"
-    },
-    "lint-staged": {
-        "*.{ts,tsx}": [
-            "eslint --quiet --cache --fix",
-            "prettier --write"
-        ],
-        "*.{js,mjs,json,yml,yaml,md,html,svg,css}": "prettier --write"
+        "precommit": "node scripts/precommit.mjs"
     },
     "devDependencies": {
-        "@eslint/compat": "^1.1.0",
-        "@stylistic/eslint-plugin": "^2.8.0",
         "@vscode/l10n-dev": "^0.0.35",
-        "eslint": "^9.32.0",
-        "eslint-config-prettier": "^9.1.0",
-        "@microsoft/vscode-mssql-eslint-plugin-custom-rules": "file:eslint/custom-rules",
-        "eslint-plugin-jsdoc": "^50.2.2",
         "eslint-plugin-notice": "^1.0.0",
-        "eslint-plugin-prettier": "^5.2.1",
-        "eslint-plugin-react": "^7.35.2",
         "husky": "^9.0.11",
-        "lint-staged": "^15.2.10",
-        "prettier": "^3.3.3",
-        "typescript": "^5.8.3",
-        "typescript-eslint": "^8.34.0"
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.97.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "typescript": "^7.1.2"
     }
 }

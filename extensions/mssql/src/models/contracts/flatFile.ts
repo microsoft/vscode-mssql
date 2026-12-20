@@ -4,6 +4,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { RequestType } from "vscode-languageclient";
+import {
+    ChangeColumnSettingsParams,
+    ColumnInfo,
+    ProseDiscoveryResponse,
+} from "../../sharedInterfaces/flatFileImport";
+
+// Shared with webview code, which cannot import these contracts.
+export type { ChangeColumnSettingsParams, ColumnInfo, ProseDiscoveryResponse };
 
 /**
  * General Flat File interfaces
@@ -11,13 +19,6 @@ import { RequestType } from "vscode-languageclient";
 export interface Result {
     success: boolean;
     errorMessage: string;
-}
-
-export interface ColumnInfo {
-    name: string;
-    sqlType: string;
-    isNullable: boolean;
-    isInPrimaryKey?: boolean;
 }
 
 /**
@@ -31,31 +32,10 @@ export interface ProseDiscoveryParams {
     fileType?: string;
 }
 
-/**
- * ProseDiscoveryRequest
- * Gets column information and data preview for a given file
- */
-export interface ProseDiscoveryResponse {
-    dataPreview: string[][];
-    columnInfo: ColumnInfo[];
-}
-
 export namespace ProseDiscoveryRequest {
     export const type = new RequestType<ProseDiscoveryParams, ProseDiscoveryResponse, void>(
         "flatfile/proseDiscovery",
     );
-}
-
-/**
- * ChangeColumnSettingsRequest
- */
-export interface ChangeColumnSettingsParams {
-    operationId?: string;
-    index: number;
-    newName?: string;
-    newDataType?: string;
-    newNullable?: boolean;
-    newInPrimaryKey?: boolean;
 }
 
 export interface ChangeColumnSettingsResponse {

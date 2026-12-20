@@ -3,10 +3,10 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import * as childProcess from "child_process";
+import childProcess = require("child_process");
 import { Stats } from "fs";
-import * as fsPromises from "fs/promises";
-import * as os from "os";
+import fsPromises = require("fs/promises");
+import os = require("os");
 import * as path from "path";
 import * as chai from "chai";
 import * as sinon from "sinon";

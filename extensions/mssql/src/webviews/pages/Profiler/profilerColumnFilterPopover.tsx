@@ -151,7 +151,6 @@ export const ProfilerColumnFilterPopover: React.FC<ColumnFilterPopoverProps> = (
     onClear,
 }) => {
     const classes = useStyles();
-    // eslint-disable-next-line no-restricted-syntax -- DOM refs require null initialization in React
     const popoverRef = useRef<HTMLDivElement>(null);
     const filterType = getFilterType(column);
 
@@ -420,7 +419,7 @@ export const ProfilerColumnFilterPopover: React.FC<ColumnFilterPopoverProps> = (
     // Render nothing if closed
 
     if (!isOpen) {
-        // eslint-disable-next-line no-restricted-syntax -- React components return null to render nothing
+        // eslint-disable-next-line unicorn/no-null -- React components return null to render nothing
         return null;
     }
 

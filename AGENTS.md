@@ -7,6 +7,8 @@
 - Treat package scripts, workspace configuration, and test configuration as the source of truth
   when documentation disagrees.
 - Before finishing a change, lint and test the target you changed. DEVELOPMENT.md has the commands.
+- While iterating on MSSQL, run only the affected tests: pass test file paths or `--grep "<title>"`
+  to `npm test -- --target mssql`. Run the full suite once before finishing.
 
 ## Extension Toolkit
 
@@ -40,6 +42,9 @@
   `extensions/mssql/test/unit/utils.ts`.
 - Use a Sinon sandbox and `createStubInstance` for concrete classes. Minimal plain-object casts are
   acceptable for interface-only APIs.
+- To stub a Node.js built-in or other CommonJS module with Sinon, import it with
+  `import os = require("os")`. `import * as os from "os"` compiles to a frozen copy that Sinon
+  cannot stub.
 - Extension-toolkit tests use the Node.js test runner. Match the existing tests under packages/extension-toolkit.
 - Assert telemetry and logging payloads rather than incidental call order, indexes, or exact call
   counts. Await asynchronous UI rendering before asserting.

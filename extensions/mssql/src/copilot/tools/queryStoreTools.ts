@@ -270,8 +270,7 @@ export class QueryStoreStatusTool extends QueryStoreReadTool<QueryStoreStatusToo
 }
 
 export interface TopQueriesToolParams
-    extends QueryStoreToolTargetParams,
-        QueryStoreToolWindowParams {
+    extends QueryStoreToolTargetParams, QueryStoreToolWindowParams {
     rankBy: QueryStoreRanking;
     statistic?: QueryStoreStatistic;
     top?: number;
@@ -357,8 +356,7 @@ export class QueryHistoryTool extends QueryStoreReadTool<QueryToolParams> {
 }
 
 export interface WaitStatsToolParams
-    extends QueryStoreToolTargetParams,
-        QueryStoreToolWindowParams {
+    extends QueryStoreToolTargetParams, QueryStoreToolWindowParams {
     queryId?: string;
     planId?: string;
 }

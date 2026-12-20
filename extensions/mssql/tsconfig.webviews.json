@@ -11,6 +11,8 @@
         "resolveJsonModule": true,
         "isolatedModules": true,
         "noEmit": true,
+        "incremental": true,
+        "tsBuildInfoFile": "./out/tsconfig.webviews.tsbuildinfo",
         "jsx": "react-jsx",
         /* Linting */
         "strict": true,

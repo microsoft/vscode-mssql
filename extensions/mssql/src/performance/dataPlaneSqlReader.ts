@@ -171,7 +171,7 @@ export class DataPlaneSqlReader implements SqlReader {
 export function toSqlValue(cell: CellValue): SqlValue {
     switch (cell.kind) {
         case "null":
-            // eslint-disable-next-line no-restricted-syntax -- sql-core represents NULL as null
+            // eslint-disable-next-line unicorn/no-null -- sql-core represents NULL as null
             return null;
         case "string":
         case "xml":

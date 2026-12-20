@@ -135,7 +135,7 @@ suite("Service Client tests", () => {
             },
         };
 
-        serviceClient.handleSqlToolsServiceTelemetryNotification()(event);
+        void serviceClient.handleSqlToolsServiceTelemetryNotification()(event);
 
         expect(sendActionEvent).to.have.been.calledWithExactly(
             TelemetryViews.QueryEditor,
@@ -150,7 +150,7 @@ suite("Service Client tests", () => {
     test("forwards SQL Tools Service telemetry without optional data", () => {
         const serviceClient = createServiceClient();
 
-        serviceClient.handleSqlToolsServiceTelemetryNotification()({
+        void serviceClient.handleSqlToolsServiceTelemetryNotification()({
             params: { eventName: TelemetryActions.PeekDefinitionRequested },
         });
 
@@ -224,7 +224,7 @@ suite("Service Client tests", () => {
         const error = new Error("notification failed");
         sandbox.stub(serviceClient, "showFormattingFailedNotification").rejects(error);
 
-        serviceClient.handleFormattingFailedNotification()(formattingFailedEvent());
+        void serviceClient.handleFormattingFailedNotification()(formattingFailedEvent());
         await new Promise((resolve) => setImmediate(resolve));
 
         expect(loggerErrorStub).to.have.been.calledWith(
@@ -626,7 +626,7 @@ suite("Service Client tests", () => {
         statusChangeParams.ownerUri = testFile;
         statusChangeParams.status = status;
 
-        serviceClient.handleLanguageServiceStatusNotification()(statusChangeParams);
+        void serviceClient.handleLanguageServiceStatusNotification()(statusChangeParams);
 
         expect(testStatusView.languageServiceStatusChanged).to.have.been.calledWithExactly(
             testFile,

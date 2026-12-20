@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { fileURLToPath } from "url";
 import { defineConfig } from "@vscode/test-cli";
 import { createMochaConfig, defaultCoverageConfig } from "../../scripts/vscode-test-config.mjs";
 
@@ -10,15 +11,55 @@ import { createMochaConfig, defaultCoverageConfig } from "../../scripts/vscode-t
 // Tracked in: https://github.com/microsoft/vscode/issues/319752
 // Use a short temp user-data-dir to avoid macOS's 103-char Unix socket path limit.
 const tmpBaseDir = process.platform === "darwin" ? "/tmp" : os.tmpdir();
+
+// No unit test uses AI features or these built-in extensions. Without them the test window
+// starts faster and does less background work.
+const settings = {
+    "chat.disableAIFeatures": true,
+    "workbench.startupEditor": "none",
+    "workbench.enableExperiments": false,
+    "extensions.autoCheckUpdates": false,
+    "extensions.autoUpdate": false,
+    "update.mode": "none",
+    "telemetry.telemetryLevel": "off",
+    "git.enabled": false,
+};
+const unusedBuiltInExtensions = [
+    "GitHub.copilot-chat",
+    "TypeScriptTeam.jsts-chat-features",
+    "vscode.git",
+    "vscode.git-base",
+    "vscode.github",
+    "vscode.merge-conflict",
+    "vscode.debug-auto-launch",
+];
+
 const userDataDirs = [
     fs.mkdtempSync(path.join(tmpBaseDir, "vsc-mssql-")),
     fs.mkdtempSync(path.join(tmpBaseDir, "vsc-sqlproj-")),
 ];
+for (const userDataDir of userDataDirs) {
+    fs.mkdirSync(path.join(userDataDir, "User"));
+    fs.writeFileSync(path.join(userDataDir, "User", "settings.json"), JSON.stringify(settings));
+}
 process.on("exit", () => {
     for (const userDataDir of userDataDirs) {
         fs.rmSync(userDataDir, { recursive: true, force: true });
     }
 });
+
+const launchArgs = (userDataDir) => [
+    "--user-data-dir",
+    userDataDir,
+    ...unusedBuiltInExtensions.flatMap((id) => ["--disable-extension", id]),
+];
+
+// scripts/test.mjs can run several windows in parallel. Each writes its own JUnit file and, for
+// sharded runs, records per-file times so that the next run balances the shards.
+const shard = process.env.MSSQL_TEST_SHARD ? `-shard${process.env.MSSQL_TEST_SHARD}` : "";
+const timingHook = process.env.MSSQL_TEST_TIMES
+    ? { require: [fileURLToPath(new URL("./scripts/test-timing.cjs", import.meta.url))] }
+    : {};
 
 export default defineConfig({
     tests: [
@@ -26,14 +67,18 @@ export default defineConfig({
             label: "Unit Tests",
             files: ["out/test/unit/*.test.js", "out/test/unit/!(databaseProjects)/**/*.test.js"],
             version: "insiders",
-            launchArgs: ["--user-data-dir", userDataDirs[0]],
+            launchArgs: launchArgs(userDataDirs[0]),
             env: {
                 VSCODE_LOG_LEVEL: "error",
             },
-            mocha: createMochaConfig({
-                ui: "tdd",
-                timeout: 30_000,
-            }),
+            mocha: createMochaConfig(
+                {
+                    ui: "tdd",
+                    timeout: 30_000,
+                    ...timingHook,
+                },
+                { junitFile: `test-reports/test-results-ext${shard}.xml` },
+            ),
         },
         {
             label: "SQL Database Projects Unit Tests",
@@ -41,7 +86,7 @@ export default defineConfig({
             // unit tests that stub process-global VS Code APIs.
             files: "out/test/unit/databaseProjects/**/*.test.js",
             version: "insiders",
-            launchArgs: ["--user-data-dir", userDataDirs[1]],
+            launchArgs: launchArgs(userDataDirs[1]),
             env: {
                 VSCODE_LOG_LEVEL: "error",
             },

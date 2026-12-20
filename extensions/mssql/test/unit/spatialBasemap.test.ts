@@ -17,7 +17,7 @@ import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import * as sinon from "sinon";
-import * as https from "https";
+import https = require("https");
 import { ClientRequest } from "http";
 import { EventEmitter } from "events";
 import { PassThrough } from "stream";

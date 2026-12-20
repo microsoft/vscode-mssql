@@ -17,13 +17,15 @@ npm run build -- --target mssql --prod
 npm run watch -- --target mssql
 npm run lint -- --target mssql
 npm run test -- --target mssql
-npm run test -- --target mssql [--reporter spec] # uses a failure-only reporter by default; add "--reporter spec" to show full output
+npm run test -- --target mssql test/unit/connectionStore.test.ts # one test file
+npm run test -- --target mssql --grep "Connection dialog" # tests whose title contains the text
 npm run smoketest -- --target mssql
 npm run package -- --target mssql --online
 npm run package -- --target mssql --offline
 ```
 
-See the [root README](../../README.md) for shared monorepo commands and other workspace targets.
+See the [root development guide](../../DEVELOPMENT.md) for shared monorepo commands and other
+workspace targets.
 
 ## SQL Tools Service (STS)
 
