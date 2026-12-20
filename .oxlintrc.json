@@ -34,10 +34,7 @@
         "**/*.js",
         "**/*.cjs",
         "**/*.mjs",
-        "extensions/mssql/src/prompts/**",
-        "tools/**",
-        "samples/**",
-        "extensions/mssql/playwright.config.ts"
+        "extensions/mssql/src/prompts/**"
     ],
     "overrides": [
         {
