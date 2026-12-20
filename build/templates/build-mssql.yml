@@ -17,7 +17,7 @@ steps:
     workingDirectory: "$(Build.SourcesDirectory)"
 
   - pwsh: |
-      npm run test -- --target mssql
+      npm run test -- --target mssql --coverage
     displayName: MSSQL - Run tests
     workingDirectory: "$(Build.SourcesDirectory)"
 

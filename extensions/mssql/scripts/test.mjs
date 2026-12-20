@@ -331,6 +331,17 @@ async function main() {
         jobs.push({ label: PROJECTS });
     }
 
+    // Each vscode-test process downloads VS Code when the cache has no complete copy or Insiders
+    // has a newer build. The download has no lock, so parallel windows would unpack into the same
+    // folder at the same time, and a window can hang. Download it once before they start.
+    if (jobs.length > 1) {
+        const { default: electron } = await import("@vscode/test-electron");
+        await electron.downloadAndUnzipVSCode({
+            version: "insiders",
+            cachePath: path.join(ext, ".vscode-test"),
+        });
+    }
+
     const vscodeTest = path.join(ext, "node_modules", "@vscode", "test-cli", "out", "bin.mjs");
     const results = await Promise.all(
         jobs.map((job, i) => {
