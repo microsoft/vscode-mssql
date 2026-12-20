@@ -3,10 +3,19 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { CSSProperties } from "react";
+import { CSSProperties, memo } from "react";
 import { SqlArtifactTypes } from "../../../../sharedInterfaces/fabric";
 import { ColorThemeKind } from "../../../../sharedInterfaces/webview";
 import { themeType } from "../../../common/utils";
+import {
+    AzureSqlServerIcon,
+    FabricSqlDatabaseIcon,
+    FabricWarehouseIcon,
+    ManagedInstanceIcon,
+    ManagedInstanceInverseIcon,
+    SynapseIcon,
+    SynapseInverseIcon,
+} from "./browseItemIcons";
 
 /**
  * Azure subscription icon. Drawn inline with `currentColor` so that it follows the theme.
@@ -42,39 +51,39 @@ export const WorkspaceIcon = ({ style }: { style?: CSSProperties }) => (
     </svg>
 );
 
-const azureSqlServerIcon = require("../../../media/azureSqlServer.svg");
-// Fabric item icons from @fabric-msft/svg-icons (MIT), shipped in microsoft/fabric-samples.
-const fabricSqlDatabaseIcon = require("../../../media/fabricSqlDatabase.svg");
-const fabricWarehouseIcon = require("../../../media/fabricWarehouse.svg");
-
-function managedInstanceIcon(theme: ColorThemeKind): string {
-    return themeType(theme) === "dark"
-        ? require("../../../media/managedInstance-inverse.svg")
-        : require("../../../media/managedInstance.svg");
-}
-
-function synapseIcon(theme: ColorThemeKind): string {
-    return themeType(theme) === "dark"
-        ? require("../../../media/dataWarehouse-inverse.svg")
-        : require("../../../media/dataWarehouse.svg");
-}
-
-/** Returns the icon for a server or database row in Azure or Fabric browse. */
-export function getItemIconUrl(type: string, theme: ColorThemeKind): string {
+/** The icon of a server or database row in Azure or Fabric browse. */
+export const ItemIcon = memo(function ItemIcon({
+    type,
+    theme,
+    className,
+}: {
+    type: string;
+    theme: ColorThemeKind;
+    className?: string;
+}) {
+    const dark = themeType(theme) === "dark";
     switch (type) {
         case SqlArtifactTypes.SqlDatabase:
-            return fabricSqlDatabaseIcon;
+            return <FabricSqlDatabaseIcon className={className} />;
         case SqlArtifactTypes.SqlAnalyticsEndpoint:
         case SqlArtifactTypes.Warehouse:
             // The Fabric icon set has no SQL analytics endpoint icon; Fabric shows the
             // endpoint as part of the warehouse experience.
-            return fabricWarehouseIcon;
+            return <FabricWarehouseIcon className={className} />;
         case "AzureSqlManagedInstance":
-            return managedInstanceIcon(theme);
+            return dark ? (
+                <ManagedInstanceInverseIcon className={className} />
+            ) : (
+                <ManagedInstanceIcon className={className} />
+            );
         case "AzureSynapseAnalytics":
-            return synapseIcon(theme);
+            return dark ? (
+                <SynapseInverseIcon className={className} />
+            ) : (
+                <SynapseIcon className={className} />
+            );
         case "AzureSqlServer":
         default:
-            return azureSqlServerIcon;
+            return <AzureSqlServerIcon className={className} />;
     }
-}
+});

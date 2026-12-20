@@ -77,7 +77,7 @@ const useStyles = makeStyles({
     },
     footer: {
         display: "flex",
-        justifyContent: "space-between",
+        justifyContent: "flex-start",
         alignItems: "center",
         borderTop: "1px solid var(--vscode-panel-border)",
     },
@@ -233,9 +233,6 @@ export const AdvancedOptionsDrawer = ({
                     className={styles.footerSubtleButton}
                     onClick={() => context.resetAdvancedOptions()}>
                     {locConstants.connectionDialog.resetToDefaults}
-                </Button>
-                <Button appearance="primary" onClick={() => setIsAdvancedDrawerOpen(false)}>
-                    {locConstants.connectionDialog.done}
                 </Button>
             </DrawerFooter>
         </OverlayDrawer>

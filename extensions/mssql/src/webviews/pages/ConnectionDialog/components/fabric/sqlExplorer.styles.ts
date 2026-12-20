@@ -9,6 +9,8 @@ import { makeStyles, shorthands } from "@fluentui/react-components";
 export const LIST_ROW_HEIGHT = 30;
 /** Height of one row in the contents grid. */
 export const GRID_ROW_HEIGHT = 32;
+/** Height of the grid's column header row. */
+export const GRID_HEADER_HEIGHT = 30;
 /** Height of the area that holds both panes. */
 export const EXPLORER_HEIGHT = 380;
 /** Width of the collection list until the user drags the divider. */
@@ -65,8 +67,9 @@ export const useSqlExplorerStyles = makeStyles({
         margin: "0 5px",
         display: "flex",
         height: `${EXPLORER_HEIGHT}px`,
-        width: "100%",
+        // Auto width fills the row inside the side margins; 100% would add them on top.
         minWidth: 0,
+        boxSizing: "border-box",
         overflow: "hidden",
         border: "1px solid var(--vscode-panel-border)",
         borderRadius: "6px",
@@ -289,36 +292,43 @@ export const useSqlExplorerStyles = makeStyles({
     chipSelected: {
         ...shorthands.borderColor("var(--vscode-focusBorder)"),
     },
-    gridHeader: {
-        display: "flex",
-        alignItems: "center",
-        height: "30px",
-        padding: "0 12px 0 14px",
-        flexShrink: 0,
-        fontSize: "12px",
-        color: "var(--vscode-descriptionForeground)",
-        borderBottom: "1px solid var(--vscode-panel-border)",
-    },
-    gridScroll: {
+    // Fills the rest of the pane; its height sizes the virtualized grid body.
+    gridArea: {
         flex: "1 1 0",
         minHeight: 0,
-        overflowY: "auto",
-        overflowX: "hidden",
-        position: "relative",
+        overflow: "hidden",
     },
+    dataGrid: {
+        minWidth: 0,
+    },
+    gridHeader: {
+        height: `${GRID_HEADER_HEIGHT}px`,
+        borderBottom: "1px solid var(--vscode-panel-border)",
+        "& .fui-DataGridRow": {
+            borderBottom: "none",
+        },
+    },
+    gridHeaderCell: {
+        fontSize: "12px",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        color: "var(--vscode-descriptionForeground)",
+        "& .fui-DataGridHeaderCell__button": {
+            minHeight: `${GRID_HEADER_HEIGHT - 2}px`,
+        },
+    },
+    // Rows use VS Code's list colors instead of Fluent's, like the rest of the dialog.
     gridRow: {
-        display: "flex",
-        alignItems: "center",
-        height: `${GRID_ROW_HEIGHT}px`,
-        boxSizing: "border-box",
-        padding: "0 12px",
         cursor: "pointer",
+        borderBottom: "none",
         borderLeft: "2px solid transparent",
+        boxSizing: "border-box",
         outline: "none",
-        "&:hover": {
+        ":hover": {
             backgroundColor: "var(--vscode-list-hoverBackground)",
         },
-        "&:focus-visible": {
+        ":focus-visible": {
             outline: "1px solid var(--vscode-focusBorder)",
             outlineOffset: "-1px",
         },
@@ -326,25 +336,26 @@ export const useSqlExplorerStyles = makeStyles({
     gridRowSelected: {
         backgroundColor: "var(--vscode-list-activeSelectionBackground)",
         color: "var(--vscode-list-activeSelectionForeground)",
-        ...shorthands.borderColor("var(--vscode-focusBorder)"),
-        "&:hover": {
+        borderLeftColor: "var(--vscode-focusBorder)",
+        ":hover": {
             backgroundColor: "var(--vscode-list-activeSelectionBackground)",
         },
     },
-    nameColumn: {
-        flex: "1.4 1 0",
+    nameGridCell: {
         minWidth: 0,
+    },
+    nameCell: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
+        minWidth: 0,
+        width: "100%",
     },
-    secondColumn: {
-        flex: "1 1 0",
+    detailCell: {
         minWidth: 0,
         overflow: "hidden",
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
-        paddingLeft: "12px",
     },
     serverName: {
         fontWeight: 600,

@@ -1457,7 +1457,6 @@ export class LocConstants {
                     comment: ["Read by screen readers after a search. {0} is how many rows match"],
                 }),
             resetToDefaults: l10n.t("Reset to defaults"),
-            done: l10n.t("Done"),
             connections: l10n.t("Connections"),
             recent: l10n.t({
                 message: "Recent",

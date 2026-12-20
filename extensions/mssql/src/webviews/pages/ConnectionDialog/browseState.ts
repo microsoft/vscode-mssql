@@ -39,6 +39,9 @@ export interface BrowseModeState {
 /** "all", or a SqlArtifactTypes value. */
 export const ALL_TYPES = "all";
 
+/** The grid column the contents are sorted by: the name, or the type (Fabric) or resource group (Azure). */
+export type BrowseSortColumn = "name" | "detail";
+
 export interface BrowseModeView {
     selectedCollectionId?: string;
     /** The database or server row the user picked. */
@@ -47,6 +50,8 @@ export interface BrowseModeView {
     contentsQuery: string;
     typeFilter: string;
     expandedServerIds: string[];
+    sortColumn: BrowseSortColumn;
+    sortDescending: boolean;
 }
 
 const emptyView = (): BrowseModeView => ({
@@ -54,6 +59,8 @@ const emptyView = (): BrowseModeView => ({
     contentsQuery: "",
     typeFilter: ALL_TYPES,
     expandedServerIds: [],
+    sortColumn: "name",
+    sortDescending: false,
 });
 
 /** Browse state shared by Azure and Fabric browse. It lives only in the webview. */

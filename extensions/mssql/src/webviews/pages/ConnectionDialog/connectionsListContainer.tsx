@@ -7,12 +7,10 @@ import {
     ArrowClockwise16Regular,
     ChevronLeft16Regular,
     ChevronRight16Regular,
-    Cloud16Regular,
     MoreHorizontal16Regular,
     Copy16Regular,
     Database16Regular,
     Delete16Regular,
-    Desktop16Regular,
     Dismiss16Regular,
     Server16Regular,
 } from "@fluentui/react-icons";
@@ -191,11 +189,12 @@ const useStyles = makeStyles({
         flexDirection: "column",
         gap: "6px",
     },
+    // A subtle button under the search box, with the Azure Data Studio logo as its icon.
     adsButton: {
         flexShrink: 0,
-        marginBottom: "6px",
         width: "100%",
         justifyContent: "flex-start",
+        margin: "4px 0 2px",
         fontWeight: 400,
     },
     adsIcon: {
@@ -210,11 +209,9 @@ interface RowAction {
     onClick: () => void;
 }
 
-type ConnectionKind = "local" | "azure" | "fabric" | "other";
-
 interface DescribedConnection {
     item: ConnectionListItem;
-    kind: ConnectionKind;
+    isFabric: boolean;
     detail: string;
 }
 
@@ -222,35 +219,29 @@ function getServerWithPort(connection: IConnectionDialogProfile): string {
     return connection.port ? `${connection.server},${connection.port}` : (connection.server ?? "");
 }
 
-function getConnectionKind(connection: IConnectionDialogProfile): ConnectionKind {
-    const server = (connection.server ?? "").toLowerCase();
-    if (/\.(fabric\.microsoft\.com|pbidedicated\.windows\.net)\b/.test(server)) {
-        return "fabric";
-    }
-    if (/\.(database\.windows\.net|database\.azure\.com|sql\.azuresynapse\.net)\b/.test(server)) {
-        return "azure";
-    }
-    if (
-        /^(localhost|127\.0\.0\.1|\.|\(local\)|\(localdb\)|host\.docker\.internal)\b/.test(server)
-    ) {
-        return "local";
-    }
-    return "other";
+function isFabricConnection(connection: IConnectionDialogProfile): boolean {
+    return /.(fabric.microsoft.com|pbidedicated.windows.net)/.test(
+        (connection.server ?? "").toLowerCase(),
+    );
 }
 
-const kindIcons: Record<ConnectionKind, typeof Server16Regular> = {
-    local: Desktop16Regular,
-    azure: Cloud16Regular,
-    fabric: Database16Regular,
-    other: Server16Regular,
-};
+/**
+ * A database icon when the connection goes to a specific database (always for Fabric, where every
+ * item is a database), and a server icon when it goes to the server or its master database.
+ */
+function getConnectionIcon(connection: IConnectionDialogProfile, isFabric: boolean) {
+    const database = (connection.database ?? "").trim().toLowerCase();
+    return isFabric || (database !== "" && database !== "master")
+        ? Database16Regular
+        : Server16Regular;
+}
 
 /** The second line of a row: where the connection goes. */
-function getConnectionDetail(item: ConnectionListItem, kind: ConnectionKind): string {
+function getConnectionDetail(item: ConnectionListItem, isFabric: boolean): string {
     const { connection } = item;
     const server = getServerWithPort(connection);
 
-    if (kind === "fabric") {
+    if (isFabric) {
         return ["Fabric", connection.database].filter(Boolean).join(" · ");
     }
     // The name already is the server, so show what else identifies the connection.
@@ -266,8 +257,8 @@ function describeConnections(
 ): DescribedConnection[] {
     return (items ?? [])
         .map((item) => {
-            const kind = getConnectionKind(item.connection);
-            return { item, kind, detail: getConnectionDetail(item, kind) };
+            const isFabric = isFabricConnection(item.connection);
+            return { item, isFabric, detail: getConnectionDetail(item, isFabric) };
         })
         .filter(
             ({ item, detail }) =>
@@ -353,12 +344,12 @@ export const ConnectionsListContainer = ({
 
     // Native title tooltips: Fluent tooltips pop over neighboring rows as the pointer moves.
     const renderRow = (
-        { item, kind, detail }: DescribedConnection,
+        { item, isFabric, detail }: DescribedConnection,
         onSelect: () => void,
         primaryTooltip: string,
         actions: RowAction[],
     ) => {
-        const Icon = kindIcons[kind];
+        const Icon = getConnectionIcon(item.connection, isFabric);
         return (
             <div
                 key={getConnectionCardKey(item.connection)}
@@ -491,18 +482,6 @@ export const ConnectionsListContainer = ({
                     </>
                 )}
             </div>
-            {!isCollapsed && showAdsImport && (
-                <Button
-                    className={styles.adsButton}
-                    appearance="secondary"
-                    size="small"
-                    icon={<img src={azureDataStudioIcon} alt="" className={styles.adsIcon} />}
-                    onClick={async () => {
-                        await extensionRpc.sendRequest(OpenAzureDataStudioMigrationRequest.type);
-                    }}>
-                    {locConstants.connectionDialog.importFromAzureDataStudio}
-                </Button>
-            )}
             <Dialog
                 open={isHideAdsDialogOpen}
                 onOpenChange={(_e, data) => setIsHideAdsDialogOpen(data.open)}>
@@ -541,6 +520,18 @@ export const ConnectionsListContainer = ({
                     value={query}
                     onChange={(_e, data) => setQuery(data.value ?? "")}
                 />
+            )}
+            {!isCollapsed && showAdsImport && (
+                <Button
+                    className={styles.adsButton}
+                    appearance="subtle"
+                    size="small"
+                    icon={<img src={azureDataStudioIcon} alt="" className={styles.adsIcon} />}
+                    onClick={async () => {
+                        await extensionRpc.sendRequest(OpenAzureDataStudioMigrationRequest.type);
+                    }}>
+                    {locConstants.connectionDialog.importFromAzureDataStudio}
+                </Button>
             )}
             <div id={connectionsListId} className={styles.listScrollArea} hidden={isCollapsed}>
                 {!lists && renderSkeleton()}

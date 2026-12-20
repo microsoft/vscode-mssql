@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Field, mergeClasses } from "@fluentui/react-components";
 import { useFormStyles } from "../../../../common/forms/form.component";
 import { useBrowseSelector } from "../../connectionDialogSelector";
@@ -77,6 +77,11 @@ export const SqlExplorer = ({
             context.focusNextStep(connectionFields);
         }
     }
+
+    const sort = useMemo(
+        () => ({ column: view.sortColumn, descending: view.sortDescending }),
+        [view.sortColumn, view.sortDescending],
+    );
 
     const handleCollectionSelected = useCallback(
         (collection: SqlCollectionInfo) => {
@@ -159,6 +164,13 @@ export const SqlExplorer = ({
                     expandedServerIds={view.expandedServerIds}
                     onExpandedServerIdsChange={(expandedServerIds) =>
                         browseActions.setView(mode, { expandedServerIds })
+                    }
+                    sort={sort}
+                    onSortChange={({ column, descending }) =>
+                        browseActions.setView(mode, {
+                            sortColumn: column,
+                            sortDescending: descending,
+                        })
                     }
                     selectedItemId={view.selectedItemId}
                     onSelectItem={(selectedItemId, item, intent) => {

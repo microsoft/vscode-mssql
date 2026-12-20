@@ -5,7 +5,7 @@
 
 import { Button, Divider, makeStyles, mergeClasses, shorthands } from "@fluentui/react-components";
 import { Database32Regular, Options16Regular } from "@fluentui/react-icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ResizableBox } from "react-resizable";
 import { ConnectionsListContainer } from "./connectionsListContainer";
 import { ConnectionInfoFormContainer } from "./connectionPageContainer";
@@ -18,6 +18,15 @@ import { useConnectionDialogSelector } from "./connectionDialogSelector";
 /** Wide enough for the Azure and Fabric browse explorer to sit in the form column. */
 const CONNECTION_FORM_WIDTH = 900;
 
+/** Narrower than this, the dialog scrolls sideways instead of squeezing the form. */
+const CONNECTION_FORM_MIN_WIDTH = 600;
+
+/**
+ * Below this width the connections sidebar collapses, and above it the sidebar opens again, until
+ * the user presses its toggle. A media query fires only when the width crosses it.
+ */
+const NARROW_DIALOG_QUERY = "(max-width: 899px)";
+
 export const useStyles = makeStyles({
     root: {
         flexDirection: "row",
@@ -29,6 +38,8 @@ export const useStyles = makeStyles({
     },
     mainContainer: {
         ...shorthands.flex(1),
+        // Lets the form's scroll area shrink below its content, so it scrolls sideways.
+        minWidth: 0,
         height: "100%",
     },
     mruContainer: {
@@ -61,7 +72,21 @@ export const useStyles = makeStyles({
 export const ConnectionPage = () => {
     const classes = useStyles();
     const [isAdvancedDrawerOpen, setIsAdvancedDrawerOpen] = useState(false);
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
+        () => window.matchMedia(NARROW_DIALOG_QUERY).matches,
+    );
+    const userToggledSidebar = useRef(false);
+
+    useEffect(() => {
+        const query = window.matchMedia(NARROW_DIALOG_QUERY);
+        const onChange = (event: MediaQueryListEvent) => {
+            if (!userToggledSidebar.current) {
+                setIsSidebarCollapsed(event.matches);
+            }
+        };
+        query.addEventListener("change", onChange);
+        return () => query.removeEventListener("change", onChange);
+    }, []);
     const [sidebarWidth, setSidebarWidth] = useState(350);
 
     const isEditingConnection = useConnectionDialogSelector((s) => s.isEditingConnection);
@@ -92,6 +117,7 @@ export const ConnectionPage = () => {
                         </Button>
                     }
                     maxContentWidth={CONNECTION_FORM_WIDTH}
+                    minContentWidth={CONNECTION_FORM_MIN_WIDTH}
                     contentAlign="start"
                     footerEnd={<ConnectButton form="connectionForm" />}>
                     <ConnectionInfoFormContainer />
@@ -123,7 +149,11 @@ export const ConnectionPage = () => {
                 handle={<div className={classes.mruPaneHandle} />}>
                 <ConnectionsListContainer
                     isCollapsed={isSidebarCollapsed}
-                    onToggleCollapsed={() => setIsSidebarCollapsed((prev) => !prev)}
+                    onToggleCollapsed={() => {
+                        // From now on the sidebar stays where the user puts it.
+                        userToggledSidebar.current = true;
+                        setIsSidebarCollapsed((prev) => !prev);
+                    }}
                 />
             </ResizableBox>
         </div>
