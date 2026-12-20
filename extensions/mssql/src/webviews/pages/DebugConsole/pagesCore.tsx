@@ -415,8 +415,8 @@ export function TracePage() {
                                         <tr className="dc-gap-row" key={(row as GapRecord).gapId}>
                                             <td className="dc-proc-stripe" />
                                             <td colSpan={8}>
-                                                ⚠ {(row as GapRecord).droppedCount} events dropped
-                                                · seq {(row as GapRecord).fromSeq}–
+                                                ⚠ {(row as GapRecord).droppedCount} events dropped ·
+                                                seq {(row as GapRecord).fromSeq}–
                                                 {(row as GapRecord).throughSeq} ·{" "}
                                                 {(row as GapRecord).reason} —{" "}
                                                 <span className="dc-muted">

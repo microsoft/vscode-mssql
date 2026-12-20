@@ -8,7 +8,7 @@ import sinonChai from "sinon-chai";
 import * as chai from "chai";
 import { expect } from "chai";
 import * as vscode from "vscode";
-import * as fs from "fs/promises";
+import fs = require("fs/promises");
 import DotnetRuntimeProvider from "../../src/languageservice/dotnetRuntimeProvider";
 import * as Constants from "../../src/constants/constants";
 import { ILogger } from "../../src/sharedInterfaces/logger";

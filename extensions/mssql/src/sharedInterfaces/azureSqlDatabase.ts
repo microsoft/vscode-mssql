@@ -376,10 +376,11 @@ export namespace AzureSqlDatabaseRequests {
     );
 }
 
-export class AzureSqlDatabaseState
-    implements
-        FormState<AzureSqlDatabaseFormState, AzureSqlDatabaseState, AzureSqlDatabaseFormItemSpec>
-{
+export class AzureSqlDatabaseState implements FormState<
+    AzureSqlDatabaseFormState,
+    AzureSqlDatabaseState,
+    AzureSqlDatabaseFormItemSpec
+> {
     loadState: ApiStatus = ApiStatus.Loading;
     errorMessage?: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- formState is initialized in initializeAzureSqlDatabaseState before use
@@ -450,12 +451,11 @@ export interface AzureSqlDatabaseFormState {
     maxVcores: string;
 }
 
-export interface AzureSqlDatabaseFormItemSpec
-    extends FormItemSpec<
-        AzureSqlDatabaseFormState,
-        AzureSqlDatabaseState,
-        AzureSqlDatabaseFormItemSpec
-    > {
+export interface AzureSqlDatabaseFormItemSpec extends FormItemSpec<
+    AzureSqlDatabaseFormState,
+    AzureSqlDatabaseState,
+    AzureSqlDatabaseFormItemSpec
+> {
     componentWidth: string;
 }
 

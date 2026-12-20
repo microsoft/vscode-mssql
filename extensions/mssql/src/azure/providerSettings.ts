@@ -338,9 +338,9 @@ export function getAzureEnvironment(cloud?: CloudId | string): AzureEnvironments
         case CloudId.Custom:
             const customCloud = vscode.workspace
                 .getConfiguration(sovereignCloudSectionName)
-                .get<
-                    AzureEnvironments.EnvironmentParameters | undefined
-                >(customEnvironmentSettingName);
+                .get<AzureEnvironments.EnvironmentParameters | undefined>(
+                    customEnvironmentSettingName,
+                );
 
             if (customCloud) {
                 return {

@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as net from "net";
-import * as fs from "fs";
+import fs = require("fs");
 import * as sinon from "sinon";
 import * as chai from "chai";
 import { expect } from "chai";

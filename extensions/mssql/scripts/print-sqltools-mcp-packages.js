@@ -12,19 +12,19 @@ const sourceConfigPath = path.join(extensionRoot, "src", "configurations", "conf
 const compiledConfigPath = path.join(extensionRoot, "out", "src", "configurations", "config");
 
 function loadConfigFromSource() {
-    const ts = require("typescript");
+    const { transformSync } = require("esbuild");
     const sourceText = fs.readFileSync(sourceConfigPath, "utf8");
-    const transpiled = ts.transpileModule(sourceText, {
-        compilerOptions: {
-            module: ts.ModuleKind.CommonJS,
-            target: ts.ScriptTarget.ES2022,
-        },
+    const transpiled = transformSync(sourceText, {
+        loader: "ts",
+        format: "cjs",
+        target: "es2022",
+        sourcefile: sourceConfigPath,
     });
 
     const sourceModule = new Module(sourceConfigPath, module.parent);
     sourceModule.filename = sourceConfigPath;
     sourceModule.paths = Module._nodeModulePaths(path.dirname(sourceConfigPath));
-    sourceModule._compile(transpiled.outputText, sourceConfigPath);
+    sourceModule._compile(transpiled.code, sourceConfigPath);
 
     return sourceModule.exports.config;
 }

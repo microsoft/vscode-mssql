@@ -29,7 +29,7 @@ import ConnectionManager from "../../src/controllers/connectionManager";
 import { defaultSchema } from "../../src/constants/constants";
 import { stubExtensionContext, stubTelemetry } from "./utils";
 import { TelemetryActions, TelemetryViews } from "../../src/sharedInterfaces/telemetry";
-import * as path from "path";
+import path = require("path");
 import {
     FlatFileImportReducers,
     FlatFileStepType,

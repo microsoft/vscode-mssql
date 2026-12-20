@@ -49,10 +49,10 @@
         "l10n"
     ],
     "scripts": {
-        "build": "npm run build:runtime-localization && tsc -p tsconfig.json",
+        "build": "node ../../scripts/localization-generate.js extension-toolkit . && tsc -p tsconfig.json",
         "build:runtime-localization": "node ../../scripts/localization-generate.js extension-toolkit .",
         "watch": "npm run build:runtime-localization && tsc -watch -p tsconfig.json --preserveWatchOutput",
-        "lint": "eslint --quiet --cache ./src ./test",
+        "lint": "oxlint -c ../../.oxlintrc.json --quiet ./src ./test && oxfmt --check ./src ./test",
         "localization": "node ../../scripts/localization-extract.js extension-toolkit",
         "pretest": "npm run build",
         "test": "node --test"
@@ -67,6 +67,6 @@
         "@types/node": "^22.13.14",
         "@types/tunnel": "0.0.1",
         "@types/vscode": "1.101.0",
-        "typescript": "^5.8.3"
+        "typescript": "^7.1.2"
     }
 }

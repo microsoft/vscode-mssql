@@ -12,9 +12,7 @@ import { Project } from "../models/project";
 /**
  * Tree view for database projects
  */
-export class SqlDatabaseProjectTreeViewProvider
-    implements vscode.TreeDataProvider<BaseProjectTreeItem>
-{
+export class SqlDatabaseProjectTreeViewProvider implements vscode.TreeDataProvider<BaseProjectTreeItem> {
     private _onDidChangeTreeData: vscode.EventEmitter<BaseProjectTreeItem | undefined> =
         new vscode.EventEmitter<BaseProjectTreeItem | undefined>();
     private treeView: vscode.TreeView<BaseProjectTreeItem> | undefined;

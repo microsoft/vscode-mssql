@@ -132,11 +132,7 @@ test("rejects mismatched commits and invalid package sizes", () => {
 });
 
 test("reports growth and reduction using the existing integer percentages", () => {
-    const report = createSizeReport(
-        { ...sizes, mssql: 1060, keymap: 6 },
-        baseline,
-        baseSha,
-    );
+    const report = createSizeReport({ ...sizes, mssql: 1060, keymap: 6 }, baseline, baseSha);
     assert.equal(report.available, true);
     assert.match(report.markdown, /Base commit: `a{40}`/);
     assert.match(report.markdown, /1000 KB \| 1060 KB \| 🔴 60 KB \( 6% \)/);

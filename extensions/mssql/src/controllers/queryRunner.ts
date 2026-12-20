@@ -1170,7 +1170,7 @@ export default class QueryRunner {
         >();
         const sortedRowIndexes = [...rowIndexes].sort((a, b) => a - b);
 
-        for (let index = 0; index < sortedRowIndexes.length; ) {
+        for (let index = 0; index < sortedRowIndexes.length;) {
             if (cancellationToken?.isCancellationRequested) {
                 break;
             }

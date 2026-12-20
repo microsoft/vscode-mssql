@@ -6,7 +6,8 @@
         "declaration": true,
         "declarationMap": true,
         "noEmit": false,
-        "types": ["node", "vscode"]
+        "types": ["node", "vscode"],
+        "incremental": true
     },
     "include": ["src/**/*.ts"],
     "exclude": ["dist", "node_modules"]

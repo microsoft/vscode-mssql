@@ -32,7 +32,7 @@
         "watch:extension": "tsc -watch -p tsconfig.json --preserveWatchOutput",
         "watch:extension-bundle": "node esbuild.mjs --watch",
         "watch": "npm run build:prepare && run-p -l watch:extension watch:extension-bundle",
-        "lint": "eslint ./src",
+        "lint": "oxlint -c ../../.oxlintrc.json ./src && oxfmt --check ./src",
         "localization:extract": "node ../../scripts/localization-extract.js data-workspace",
         "localization:generate": "node ../../scripts/localization-generate.js data-workspace .",
         "localization": "npm run localization:extract",
@@ -45,7 +45,6 @@
         }
     },
     "contributes": {},
-    "dependencies": {},
     "devDependencies": {
         "@types/node": "^22.13.14",
         "@types/vscode": "1.98.0",
@@ -54,7 +53,6 @@
         "esbuild": "^0.28.1",
         "npm-run-all": "^4.1.5",
         "should": "^13.2.3",
-        "ts-node": "^10.9.2",
-        "typescript": "^5.8.3"
+        "typescript": "^7.1.2"
     }
 }

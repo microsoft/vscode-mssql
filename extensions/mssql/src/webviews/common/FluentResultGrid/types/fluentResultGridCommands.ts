@@ -37,7 +37,8 @@ export type FluentResultGridCommandMenuPlacement = Extract<
 >;
 
 export interface FluentResultGridCommandContext
-    extends FluentResultGridResultIdentity,
+    extends
+        FluentResultGridResultIdentity,
         FluentResultGridSelectionContext,
         FluentResultGridColumnContext {
     cell?: FluentResultGridCellContext;
@@ -67,8 +68,7 @@ export interface FluentResultGridCommandContribution {
     isChecked?: (context: FluentResultGridCommandContext) => boolean;
 }
 
-export interface FluentResultGridBuiltInCommandContribution
-    extends FluentResultGridCommandContribution {
+export interface FluentResultGridBuiltInCommandContribution extends FluentResultGridCommandContribution {
     id: FluentResultGridBuiltInCommandId;
 }
 

@@ -21,8 +21,7 @@ import { WebviewRpc } from "../../common/rpc";
 import { ExecutionPlanRevealRequest } from "../ExecutionPlan/executionPlanPage";
 
 export interface QueryResultReactProvider
-    extends Omit<ExecutionPlanProvider, "getExecutionPlan">,
-        CoreRPCs {
+    extends Omit<ExecutionPlanProvider, "getExecutionPlan">, CoreRPCs {
     extensionRpc: WebviewRpc<QueryResultReducers>;
     setResultTab: (tabId: QueryResultPaneTabs) => void;
     setResultViewMode: (viewMode: QueryResultViewMode) => void;

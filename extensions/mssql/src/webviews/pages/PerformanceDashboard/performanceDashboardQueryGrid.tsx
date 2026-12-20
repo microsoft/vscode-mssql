@@ -303,8 +303,9 @@ function shortQueryText(queryText: string): string {
     return line.length > maxQueryTextLength ? `${line.slice(0, maxQueryTextLength)}…` : line;
 }
 
-export interface PerformanceDashboardQueryListProps<TRow extends QueryListRow = QueryListRow>
-    extends PerformanceDashboardQueryGridProps<TRow> {
+export interface PerformanceDashboardQueryListProps<
+    TRow extends QueryListRow = QueryListRow,
+> extends PerformanceDashboardQueryGridProps<TRow> {
     /** The read of the rows. Its message, a skeleton, or the empty text replaces the grid. */
     readonly read: ExtensionRequestState<PerformanceRead<unknown>>;
     readonly emptyText?: string;

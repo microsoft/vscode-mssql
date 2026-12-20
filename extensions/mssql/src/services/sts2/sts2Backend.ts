@@ -705,7 +705,7 @@ function mapOpenError(error: unknown): SqlDataPlaneError {
     }
     return new SqlDataPlaneError(
         code === STS2_ERROR_CODES.connectionFailedNetwork &&
-        isTransientSqlStartupError(error instanceof Error ? error.message : undefined)
+            isTransientSqlStartupError(error instanceof Error ? error.message : undefined)
             ? DataPlaneErrorCodes.transportClosed
             : DataPlaneErrorCodes.unavailable,
         "SQL Tools Service v2 is unavailable.",

@@ -250,7 +250,7 @@ export class MssqlProtocolHandler {
             const propName = property.name as string;
             const propValue: string | undefined = args.get(propName);
 
-            // eslint-disable-next-line no-restricted-syntax
+            // eslint-disable-next-line unicorn/no-null
             if (propValue === undefined || propValue === null) {
                 if (propName === "savePassword") {
                     connectionInfo[propName] = true; // default to saving password if not specified

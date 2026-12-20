@@ -3421,7 +3421,7 @@ function createMockFailureResponse(
     return {
         success: false,
         sessionId: "",
-        rootNode: null, // eslint-disable-line no-restricted-syntax
+        rootNode: null, // eslint-disable-line unicorn/no-null
         errorNumber: options.errorNumber,
         errorMessage: options.errorMessage || "",
     } as SessionCreatedParameters;
@@ -3463,7 +3463,7 @@ function createMockSuccessResponse(success: boolean = true): SessionCreatedParam
             isLeaf: false,
             nodeStatus: "Connected",
             errorMessage: "",
-            metadata: null, // eslint-disable-line no-restricted-syntax
+            metadata: null, // eslint-disable-line unicorn/no-null
         },
         errorNumber: undefined,
         errorMessage: "",

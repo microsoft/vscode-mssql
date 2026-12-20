@@ -173,7 +173,7 @@ export class ConnectionCredentials implements IConnectionInfo {
         for (const key of Object.keys(output)) {
             if (
                 output[key] === undefined ||
-                // eslint-disable-next-line no-restricted-syntax
+                // eslint-disable-next-line unicorn/no-null
                 output[key] === null
             ) {
                 delete output[key];

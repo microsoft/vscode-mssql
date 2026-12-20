@@ -417,9 +417,7 @@ function prepareChange(
 ): PreparedQueryStoreSettingsChange {
     const settings = current.settings;
     const isOff = settings.actualState === "off";
-    const differs = <K extends keyof QueryStoreSettingsChange & keyof QueryStoreSettings>(
-        key: K,
-    ) =>
+    const differs = <K extends keyof QueryStoreSettingsChange & keyof QueryStoreSettings>(key: K) =>
         requested[key] !== undefined && requested[key] !== settings[key]
             ? requested[key]
             : undefined;

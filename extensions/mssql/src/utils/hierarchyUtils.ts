@@ -26,7 +26,7 @@ export function orderItemsParentFirst<T>(
     while (unresolvedItems.length > 0 && orderedItemInPass) {
         orderedItemInPass = false;
 
-        for (let index = 0; index < unresolvedItems.length; ) {
+        for (let index = 0; index < unresolvedItems.length;) {
             const item = unresolvedItems[index];
             const parentId = getParentId(item);
             if (parentId !== undefined && !availableItemIds.has(parentId)) {

@@ -55,19 +55,19 @@ suite("QueryNotificationHandler tests", () => {
         notificationHandler.registerRunner(runner, eventData.ownerUri);
         expect(notificationHandler._queryRunners.size).to.equal(1);
 
-        batchStartHandler(eventData);
+        void batchStartHandler(eventData);
         expect(runnerMock.handleBatchStart).to.have.been.calledOnceWithExactly(eventData);
 
-        messageHandler(eventData);
+        void messageHandler(eventData);
         expect(runnerMock.handleMessage).to.have.been.calledOnceWithExactly(eventData);
 
-        resultSetCompleteHandler(eventData);
+        void resultSetCompleteHandler(eventData);
         expect(runnerMock.handleResultSetComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        batchCompleteHandler(eventData);
+        void batchCompleteHandler(eventData);
         expect(runnerMock.handleBatchComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        queryCompleteHandler(eventData);
+        void queryCompleteHandler(eventData);
         expect(runnerMock.handleQueryComplete).to.have.been.calledOnceWithExactly(eventData);
         expect(runnerMock.setHasCompleted).to.have.been.calledOnce;
 
@@ -76,8 +76,8 @@ suite("QueryNotificationHandler tests", () => {
 
     test("QueryNotificationHandler ignores notifications when no runner is registered", () => {
         // If notifications are fired before registerRunner, they should be ignored (not queued)
-        batchStartHandler(eventData);
-        messageHandler(eventData);
+        void batchStartHandler(eventData);
+        void messageHandler(eventData);
 
         expect(runnerMock.handleBatchStart).to.not.have.been.called;
         expect(runnerMock.handleMessage).to.not.have.been.called;
@@ -90,13 +90,13 @@ suite("QueryNotificationHandler tests", () => {
         expect(runnerMock.handleMessage).to.not.have.been.called;
 
         // If new notifications are fired, the callbacks should be immediately fired
-        resultSetCompleteHandler(eventData);
+        void resultSetCompleteHandler(eventData);
         expect(runnerMock.handleResultSetComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        batchCompleteHandler(eventData);
+        void batchCompleteHandler(eventData);
         expect(runnerMock.handleBatchComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        queryCompleteHandler(eventData);
+        void queryCompleteHandler(eventData);
         expect(runnerMock.handleQueryComplete).to.have.been.calledOnceWithExactly(eventData);
         expect(runnerMock.setHasCompleted).to.have.been.calledOnce;
 
@@ -107,19 +107,19 @@ suite("QueryNotificationHandler tests", () => {
         notificationHandler.registerRunner(runner, eventData.ownerUri);
         expect(notificationHandler._queryRunners.size).to.equal(1);
 
-        batchStartHandler(eventData);
+        void batchStartHandler(eventData);
         expect(runnerMock.handleBatchStart).to.have.been.calledOnceWithExactly(eventData);
 
-        messageHandler(eventData);
+        void messageHandler(eventData);
         expect(runnerMock.handleMessage).to.have.been.calledOnceWithExactly(eventData);
 
-        resultSetCompleteHandler(eventData);
+        void resultSetCompleteHandler(eventData);
         expect(runnerMock.handleResultSetComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        batchCompleteHandler(eventData);
+        void batchCompleteHandler(eventData);
         expect(runnerMock.handleBatchComplete).to.have.been.calledOnceWithExactly(eventData);
 
-        queryCompleteHandler(eventData);
+        void queryCompleteHandler(eventData);
         expect(runnerMock.handleQueryComplete).to.have.been.calledOnceWithExactly(eventData);
         expect(runnerMock.setHasCompleted).to.have.been.calledOnce;
 
@@ -133,10 +133,10 @@ suite("QueryNotificationHandler tests", () => {
         notificationHandler.unregisterRunner(eventData.ownerUri);
         expect(notificationHandler._queryRunners.size).to.equal(0);
 
-        batchStartHandler(eventData);
+        void batchStartHandler(eventData);
         expect(runnerMock.handleBatchStart).to.not.have.been.called;
 
-        messageHandler(eventData);
+        void messageHandler(eventData);
         expect(runnerMock.handleMessage).to.not.have.been.called;
     });
 });

@@ -6,7 +6,8 @@
 import { expect } from "chai";
 import * as fs from "fs";
 import * as path from "path";
-import * as ts from "typescript";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 
 suite("Spatial packaged resources", () => {
     const root = path.join(__dirname, "..", "..", "..");
@@ -17,18 +18,27 @@ suite("Spatial packaged resources", () => {
             "utf8",
         );
         const imports: string[] = [];
-        const tree = ts.createSourceFile("worker.js", worker, ts.ScriptTarget.Latest, true);
-        const visit = (node: ts.Node) => {
-            if (
-                ts.isImportDeclaration(node) ||
-                (ts.isExportDeclaration(node) && node.moduleSpecifier) ||
-                (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
-            ) {
-                imports.push(node.getText(tree));
-            }
-            ts.forEachChild(node, visit);
-        };
-        visit(tree);
+        // TypeScript 7 parses in a native compiler process.
+        const api = new API();
+        try {
+            const tree = api.createSourceFile("worker.js", worker, {
+                scriptKind: ts.ScriptKind.JS,
+            }).sourceFile;
+            const visit = (node: ts.Node) => {
+                if (
+                    ts.isImportDeclaration(node) ||
+                    (ts.isExportDeclaration(node) && node.moduleSpecifier) ||
+                    (ts.isCallExpression(node) &&
+                        node.expression.kind === ts.SyntaxKind.ImportKeyword)
+                ) {
+                    imports.push(worker.slice(ts.skipTrivia(worker, node.pos), node.end));
+                }
+                node.forEachChild(visit);
+            };
+            tree.forEachChild(visit);
+        } finally {
+            api.close();
+        }
         expect(imports, "blob workers cannot resolve module imports").to.deep.equal([]);
         const land = JSON.parse(
             fs.readFileSync(

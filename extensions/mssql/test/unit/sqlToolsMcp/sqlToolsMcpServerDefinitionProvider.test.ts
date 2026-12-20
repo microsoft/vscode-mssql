@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import * as fs from "fs";
+import fs = require("fs");
 import * as path from "path";
 import * as sinon from "sinon";
 import * as chai from "chai";

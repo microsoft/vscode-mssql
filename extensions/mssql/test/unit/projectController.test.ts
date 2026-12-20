@@ -9,7 +9,7 @@ import { expect } from "chai";
 import * as chai from "chai";
 import sinonChai from "sinon-chai";
 import * as sinon from "sinon";
-import * as os from "os";
+import os = require("os");
 
 import { ProjectController } from "../../src/controllers/projectController";
 import * as constants from "../../src/constants/constants";

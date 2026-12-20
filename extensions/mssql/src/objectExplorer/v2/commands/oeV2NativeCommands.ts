@@ -186,10 +186,8 @@ export function registerOeV2NativeCommands(
         vscode.commands.registerCommand("mssql.objectExplorerV2.scriptDrop", (node?: OeV2Node) =>
             isEnabled() ? scriptObjectFromContext(getController, node, "drop") : undefined,
         ),
-        vscode.commands.registerCommand(
-            "mssql.objectExplorerV2.scriptExecute",
-            (node?: OeV2Node) =>
-                isEnabled() ? scriptObjectFromContext(getController, node, "execute") : undefined,
+        vscode.commands.registerCommand("mssql.objectExplorerV2.scriptExecute", (node?: OeV2Node) =>
+            isEnabled() ? scriptObjectFromContext(getController, node, "execute") : undefined,
         ),
         vscode.commands.registerCommand(
             "mssql.objectExplorerV2.filter",

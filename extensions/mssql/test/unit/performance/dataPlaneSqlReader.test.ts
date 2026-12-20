@@ -133,9 +133,9 @@ suite("Performance DataPlaneSqlReader", () => {
                     "0xDEADBEEF",
                     "ef3aa10c-a8f4-4c43-88ea-73ea15c03245",
                     true,
-                    // eslint-disable-next-line no-restricted-syntax -- sql-core NULL
+                    // eslint-disable-next-line unicorn/no-null -- sql-core NULL
                     null,
-                    // eslint-disable-next-line no-restricted-syntax -- sql-core NULL
+                    // eslint-disable-next-line unicorn/no-null -- sql-core NULL
                     null,
                     "9999999999999999999",
                 ],

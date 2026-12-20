@@ -267,7 +267,7 @@ const SqlCollectionListItem = ({
             aria-label={workspace.displayName}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            // eslint-disable-next-line no-restricted-syntax
+            // eslint-disable-next-line unicorn/no-null
             checkmark={null}>
             <div
                 style={{

@@ -277,7 +277,7 @@ export class QueryCompletionSoundService {
                 finish(false);
             });
             audioProcess.once("close", (code, signal) => {
-                // eslint-disable-next-line no-restricted-syntax
+                // eslint-disable-next-line unicorn/no-null
                 finish(hasStarted && (code === 0 || signal !== null));
             });
         });

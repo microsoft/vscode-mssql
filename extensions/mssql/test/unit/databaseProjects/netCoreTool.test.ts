@@ -9,7 +9,7 @@ import sinonChai from "sinon-chai";
 import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
-import * as childProcess from "child_process";
+import childProcess = require("child_process");
 import * as vscode from "vscode";
 import * as sinon from "sinon";
 import {

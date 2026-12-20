@@ -26,7 +26,7 @@ if [ -n "$localization_changes" ]; then
     printf '\n%s\n' "$localization_changes"
     exit 1
 fi
-if ! output=$(npm run --silent precommit 2>&1); then
+if ! output=$(node scripts/precommit.mjs 2>&1); then
     echo "Commit blocked: checks on staged files failed."
     echo "Open Git Log or Show Command Output for details. Fix the reported errors, stage your changes, then try committing again."
     printf '\n%s\n' "$output"

@@ -99,7 +99,6 @@ export const TextViewDialog: React.FC<TextViewDialogProps> = ({
     ariaLabel,
 }) => {
     const styles = useStyles();
-    // eslint-disable-next-line no-restricted-syntax -- Ref needs to be null, not undefined
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
     // Automatically focus the textarea when the dialog opens

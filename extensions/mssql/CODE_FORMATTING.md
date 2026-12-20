@@ -9,14 +9,10 @@
 
 ### Config Locations
 
-Code formatting is done via Prettier, but that can be triggered in several different ways and each has its own config location.
+Code formatting is done with [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html), which produces Prettier-compatible output. All tools read the same config file.
 
-> 👉 Update _all_ locations when changing formatting rules.
-
-| File                    | Function                                                        | How to Use                                                                                    |
-| ----------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `prettier.config.mjs`   | used by the command-line `prettier` command for bulk formatting | `npm install -g prettier`<br /> `prettier "**/*.ts" [--write \| --check]`                     |
-| `.vscode/settings.json` | used by VS Code's Prettier extension                            | Install Prettier extension (`esbenp.prettier-vscode`), then run the "Format Document" command |
-| `eslint.config.mjs`     | used by Git's precommit ESLint checks                           | Automatically run when creating a commit                                                      |
-
-ß
+| File                    | Function                                           | How to Use                                                                           |
+| ----------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `.oxfmtrc.json`         | format options and ignored files for every tool    | `npm run format` (write) or `npm run format:check` from the repository root          |
+| `.vscode/settings.json` | selects the oxc extension as the default formatter | Install the oxc extension (`oxc.oxc-vscode`), then run the "Format Document" command |
+| `scripts/precommit.mjs` | lints and formats the staged files                 | Automatically run when creating a commit                                             |

@@ -11,7 +11,7 @@ import { ConnectionCredentials } from "../../src/models/connectionCredentials";
 import { IConnectionProfile, IConnectionProfileWithSource } from "../../src/models/interfaces";
 import * as utilUtils from "../../src/utils/utils";
 import * as vscode from "vscode";
-import * as os from "os";
+import os = require("os");
 import * as path from "path";
 
 suite("Utility Tests - Path handling", () => {
@@ -426,7 +426,7 @@ type Sample = {
 
 suite("removeUndefinedProperties", () => {
     test("removes only undefined properties", () => {
-        /* eslint-disable no-restricted-syntax */
+        /* eslint-disable unicorn/no-null */
         const input: Sample = {
             token: "abc",
             expiresOn: undefined,
@@ -442,7 +442,7 @@ suite("removeUndefinedProperties", () => {
             token: "abc",
             notes: null,
         });
-        /* eslint-enable no-restricted-syntax */
+        /* eslint-enable unicorn/no-null */
     });
 
     test("returns empty object when source is undefined", () => {

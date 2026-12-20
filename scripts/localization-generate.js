@@ -3,11 +3,49 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-const vscodel10n = require("@vscode/l10n-dev");
+const fsSync = require("fs");
 const fs = require("fs").promises;
 const path = require("path");
 const logger = require("./terminal-logger");
-const { writeJsonAndFormat } = require("./file-utils");
+
+/**
+ * Describes the inputs of a generation run: the translated XLIFF files, this script, and the
+ * formatter settings. A run whose inputs match the previous run and whose outputs still exist is
+ * skipped, because loading @vscode/l10n-dev alone takes seconds.
+ */
+function getInputSignature(xliffDir, xliffFiles, rootPath) {
+    const inputs = [
+        ...xliffFiles.map((f) => path.join(xliffDir, f)),
+        __filename,
+        path.join(__dirname, "file-utils.js"),
+        path.join(rootPath, ".oxfmtrc.json"),
+    ];
+    return inputs.map((file) => {
+        const stat = fsSync.statSync(file, { throwIfNoEntry: false });
+        return [path.relative(rootPath, file), stat?.size ?? -1, stat?.mtimeMs ?? -1];
+    });
+}
+
+function getStampPath(rootPath, xliffPrefix, extensionPath) {
+    const key = `${xliffPrefix}-${path.relative(rootPath, extensionPath)}`.replace(
+        /[^\w.-]+/g,
+        "_",
+    );
+    return path.join(rootPath, "node_modules", ".cache", "localization-generate", `${key}.json`);
+}
+
+function isUpToDate(stampPath, signature) {
+    try {
+        const stamp = JSON.parse(fsSync.readFileSync(stampPath, "utf8"));
+        return (
+            JSON.stringify(stamp.signature) === JSON.stringify(signature) &&
+            stamp.outputs.length > 0 &&
+            stamp.outputs.every((file) => fsSync.existsSync(file))
+        );
+    } catch {
+        return false;
+    }
+}
 
 /**
  * Generates runtime localization files for a single extension from root localization directory
@@ -46,10 +84,22 @@ async function generateRuntimeLocalizationForExtension(xliffPrefix, extensionPat
             return { processed: 0, generated: 0 };
         }
 
+        const translatedFiles = xliffFiles.filter((f) => f !== `${xliffPrefix}.xlf`);
+        const signature = getInputSignature(xliffDir, translatedFiles, rootPath);
+        const stampPath = getStampPath(rootPath, xliffPrefix, resolvedExtensionPath);
+        if (isUpToDate(stampPath, signature)) {
+            logger.info(`Runtime localization for ${xliffPrefix} is up to date.`);
+            return { processed: 0, generated: 0 };
+        }
+
         logger.info(`Found ${xliffFiles.length} XLIFF files to process for ${xliffPrefix}`);
 
+        const vscodel10n = require("@vscode/l10n-dev");
+        const { writeJsonAndFormat } = require("./file-utils");
         let processedLanguages = 0;
         let generatedFiles = 0;
+        let failed = false;
+        const outputs = [];
 
         // Set up output directories in extension
         const l10nDir = path.join(resolvedExtensionPath, "l10n");
@@ -93,8 +143,10 @@ async function generateRuntimeLocalizationForExtension(xliffPrefix, extensionPat
                         if (formatted) {
                             logger.success(`Created and formatted bundle file: ${fileName}`);
                         } else {
+                            failed = true;
                             logger.warning(`Created bundle file: ${fileName} (formatting failed)`);
                         }
+                        outputs.push(filePath);
                         generatedFiles++;
                     } else if (fileContent.name === "package") {
                         // Skip English package files (manually maintained)
@@ -110,16 +162,25 @@ async function generateRuntimeLocalizationForExtension(xliffPrefix, extensionPat
                         if (formatted) {
                             logger.success(`Created and formatted package file: ${fileName}`);
                         } else {
+                            failed = true;
                             logger.warning(`Created package file: ${fileName} (formatting failed)`);
                         }
+                        outputs.push(filePath);
                         generatedFiles++;
                     }
                 }
 
                 processedLanguages++;
             } catch (error) {
+                failed = true;
                 logger.error(`Failed to process ${xliffFile}: ${error.message}`);
             }
+        }
+
+        // Record the run only when every file was generated, so a failure is retried next time.
+        if (!failed) {
+            await fs.mkdir(path.dirname(stampPath), { recursive: true });
+            await fs.writeFile(stampPath, JSON.stringify({ signature, outputs }));
         }
 
         logger.success(`Runtime localization generation for ${xliffPrefix} completed!`);

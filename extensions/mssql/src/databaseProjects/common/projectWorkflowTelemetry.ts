@@ -24,8 +24,10 @@ export enum SqlProjectWorkflowEventName {
     PublishDialogClosed = "PublishDialogClosed",
 }
 
-export interface SqlProjectWorkflowEventOptions
-    extends Pick<TelemetryEventOptions, "connectionInfo" | "serverInfo"> {
+export interface SqlProjectWorkflowEventOptions extends Pick<
+    TelemetryEventOptions,
+    "connectionInfo" | "serverInfo"
+> {
     outcome?: string;
     additionalProps?: TelemetryEventProperties;
 }

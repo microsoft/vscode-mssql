@@ -921,9 +921,8 @@ async function withCentral(
     explicitTarget: string | undefined,
     action: (client: import("./central/centralClient").CentralClient) => Promise<number>,
 ): Promise<void> {
-    const { CentralClient, CentralClientError, resolveCentralTarget } = await import(
-        "./central/centralClient"
-    );
+    const { CentralClient, CentralClientError, resolveCentralTarget } =
+        await import("./central/centralClient");
     let client: import("./central/centralClient").CentralClient | undefined;
     let code: number = ExitCode.pushFailed;
     try {

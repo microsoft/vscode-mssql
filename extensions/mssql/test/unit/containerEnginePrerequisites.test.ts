@@ -6,7 +6,7 @@
 import { expect, use } from "chai";
 import * as sinon from "sinon";
 import sinonChai from "sinon-chai";
-import * as os from "os";
+import os = require("os");
 import { CancellationToken } from "vscode-jsonrpc";
 import {
     ContainerEngine,

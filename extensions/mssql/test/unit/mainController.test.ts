@@ -27,6 +27,7 @@ import {
     stubMessageBoxes,
     stubInstantiationService,
     createInMemoryMemento,
+    initializeIconUtils,
 } from "./utils";
 import * as Constants from "../../src/constants/constants";
 import * as LocalizedConstants from "../../src/constants/locConstants";
@@ -1516,6 +1517,9 @@ suite("MainController Tests", function () {
         let parentGroup: ConnectionGroupNode;
 
         setup(async () => {
+            // Connection group nodes load icons, so do not rely on another test file having
+            // initialized IconUtils first.
+            initializeIconUtils();
             controllerAccess = accessMainController(mainController);
             const connectionStore = sandbox.createStubInstance(ConnectionStore);
             connectionConfig = sandbox.createStubInstance(ConnectionConfig);
