@@ -5,6 +5,10 @@
         {
             "name": "Launch Extension",
             "type": "extensionHost",
+            // js-debug starts worker threads paused until it attaches to them. On macOS and Windows,
+            // VS Code loads system certificates in a worker, so every HTTPS request (such as the
+            // SQL Tools Service download) hangs while that worker stays paused.
+            "autoAttachChildProcesses": false,
             "request": "launch",
             "runtimeExecutable": "${execPath}",
             "args": ["--extensionDevelopmentPath=${workspaceRoot}"],
@@ -30,6 +34,10 @@
         {
             "name": "Launch Extension (With Other Extensions Disabled)",
             "type": "extensionHost",
+            // js-debug starts worker threads paused until it attaches to them. On macOS and Windows,
+            // VS Code loads system certificates in a worker, so every HTTPS request (such as the
+            // SQL Tools Service download) hangs while that worker stays paused.
+            "autoAttachChildProcesses": false,
             "request": "launch",
             "runtimeExecutable": "${execPath}",
             "args": [
