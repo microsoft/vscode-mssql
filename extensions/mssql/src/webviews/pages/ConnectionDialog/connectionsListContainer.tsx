@@ -220,8 +220,8 @@ function getServerWithPort(connection: IConnectionDialogProfile): string {
 }
 
 function isFabricConnection(connection: IConnectionDialogProfile): boolean {
-    return /.(fabric.microsoft.com|pbidedicated.windows.net)/.test(
-        (connection.server ?? "").toLowerCase(),
+    return /\.(fabric\.microsoft\.com|pbidedicated\.windows\.net)(,\d*)?$/.test(
+        (connection.server ?? "").trim().toLowerCase(),
     );
 }
 
