@@ -204,20 +204,18 @@ test.describe("MSSQL Extension - Results Grid Clipboard", testCases(5878885), ()
         // Row 4 of the fixture is NULL in both the notes and amount columns.
         const nullCell = getCell(grid, 3, 2);
         await expect(nullCell).toContainText("NULL");
-        await expect(nullCell.locator(".missing-value")).toHaveCount(1);
+        await expect(nullCell).toHaveClass(/(^|\s)cell-null(\s|$)/);
+        await expect(nullCell).toHaveCSS("font-style", "italic");
     });
 
     test("visually preserves leading and repeated spaces in cell text", async () => {
         // Row 2's name is two spaces then "Bo". HTML whitespace collapsing used to drop them.
         const cell = getCell(grid, 1, 1);
         await expect(cell).toHaveText(/^\s{2}Bo$/);
-        await expect(cell.locator(".grid-cell-value-container")).toHaveCSS("white-space", "pre");
+        await expect(cell).toHaveCSS("white-space", "pre");
         const repeatedSpaces = getCell(grid, 0, 2);
         await expect(repeatedSpaces).toHaveText(/^plain {3}text$/);
-        await expect(repeatedSpaces.locator(".grid-cell-value-container")).toHaveCSS(
-            "white-space",
-            "pre",
-        );
+        await expect(repeatedSpaces).toHaveCSS("white-space", "pre");
     });
 
     test("shows an embedded newline as a return glyph instead of wrapping", async () => {

@@ -243,7 +243,13 @@ export function useFluentResultGridSlickLifecycle({
             const gridMenuObserver = new MutationObserver(() => {
                 makeFluentResultGridMenuButtonsUntabbable(containerNode);
             });
-            gridMenuObserver.observe(containerNode, { childList: true, subtree: true });
+            // The button is always inside a header. Observing the whole grid would run this on every
+            // scroll, because scrolling adds and removes rows.
+            containerNode
+                .querySelectorAll(".slick-pane-header")
+                .forEach((header) =>
+                    gridMenuObserver.observe(header, { childList: true, subtree: true }),
+                );
             gridMenuObserverRef.current = gridMenuObserver;
 
             grid.updateRowCount();

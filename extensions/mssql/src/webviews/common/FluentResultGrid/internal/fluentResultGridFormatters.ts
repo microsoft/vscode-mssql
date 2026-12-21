@@ -9,9 +9,13 @@ import { isJson } from "../../jsonUtils";
 import { locConstants } from "../../locConstants";
 import { isXmlCell } from "../../xmlUtils";
 import type { IDbColumn } from "../../../../sharedInterfaces/queryResult";
+import {
+    FLUENT_RESULT_GRID_NULL_CELL_CSS_CLASS,
+    registerFluentResultGridCellContentResolver,
+    type FluentResultGridCellContent,
+    type FluentResultGridCellContentResolver,
+} from "./fluentResultGridCellContent";
 import type { FluentResultGridDataRow } from "./fluentResultGridDataView";
-
-export const FLUENT_RESULT_GRID_NULL_CELL_CSS_CLASS = "cell-null";
 
 function isDbCellValue(value: unknown): value is { displayValue: string; isNull: boolean } {
     return (
@@ -32,6 +36,21 @@ function getCellDisplayValue(cellValue: string): string {
     return valueToDisplay.replace(/(\r\n|\n|\r)/g, "↵");
 }
 
+function getTextCellContent(value: unknown): FluentResultGridCellContent {
+    if (isDbCellValue(value)) {
+        return {
+            text: value.isNull ? "NULL" : getCellDisplayValue(value.displayValue),
+            isNull: value.isNull,
+            needsElement: false,
+        };
+    }
+    return {
+        text: typeof value === "string" ? getCellDisplayValue(value) : "",
+        isNull: false,
+        needsElement: false,
+    };
+}
+
 function createCellValueElement({
     tagName,
     valueToDisplay,
@@ -50,32 +69,20 @@ function createCellValueElement({
     return element;
 }
 
-function getTextCellFormatterResult(value: unknown, addClasses?: string): FormatterResultWithHtml {
-    let cellClasses = "grid-cell-value-container";
-    let valueToDisplay = "";
-    let titleValue = "";
-
-    if (isDbCellValue(value)) {
-        valueToDisplay = "NULL";
-        if (!value.isNull) {
-            valueToDisplay = getCellDisplayValue(value.displayValue);
-            titleValue = valueToDisplay;
-        } else {
-            cellClasses += " missing-value";
-        }
-    } else if (typeof value === "string") {
-        valueToDisplay = getCellDisplayValue(value);
-        titleValue = valueToDisplay;
-    }
-
+function getTextCellFormatterResult({
+    text,
+    isNull,
+}: FluentResultGridCellContent): FormatterResultWithHtml {
     return {
         html: createCellValueElement({
             tagName: "span",
-            valueToDisplay,
-            titleValue,
-            cellClasses,
+            valueToDisplay: text,
+            titleValue: isNull ? "" : text,
+            cellClasses: isNull
+                ? "grid-cell-value-container missing-value"
+                : "grid-cell-value-container",
         }),
-        addClasses,
+        addClasses: isNull ? FLUENT_RESULT_GRID_NULL_CELL_CSS_CLASS : undefined,
     };
 }
 
@@ -109,54 +116,58 @@ export function getFluentResultGridColumnName(columnInfo: IDbColumn): string {
         : htmlEncode(columnInfo.columnName);
 }
 
-export function getFluentResultGridColumnFormatter(
-    columnInfo: IDbColumn,
-): Formatter<FluentResultGridDataRow> {
+/** Decides what each cell of a column shows, including whether it is an XML/JSON link. */
+function createCellContentResolver(columnInfo: IDbColumn): FluentResultGridCellContentResolver {
     let shouldRenderAsHyperlink = columnInfo.isXml || columnInfo.isJson;
 
     if (columnInfo.isVector && !shouldRenderAsHyperlink) {
-        return ((_row, _cell, value) =>
-            getTextCellFormatterResult(
-                value,
-                isDbCellValue(value) && value.isNull
-                    ? FLUENT_RESULT_GRID_NULL_CELL_CSS_CLASS
-                    : undefined,
-            )) as Formatter<FluentResultGridDataRow>;
+        return (_row, value) => getTextCellContent(value);
     }
 
     const sampledRows = new Set<number>();
     const maxDistinctRows = 20;
 
-    return ((row, _cell, value) => {
+    return (row, value) => {
+        const content = getTextCellContent(value);
         if (shouldRenderAsHyperlink || hasDocumentLanguage(value)) {
-            return getHyperlinkCellFormatterResult(value);
+            content.needsElement = true;
+            return content;
         }
 
         const displayValue = isDbCellValue(value) ? value.displayValue : undefined;
         if (
             !displayValue ||
-            (isDbCellValue(value) && value.isNull) ||
+            content.isNull ||
             row === undefined ||
             sampledRows.has(row) ||
             sampledRows.size >= maxDistinctRows
         ) {
-            return getTextCellFormatterResult(
-                value,
-                isDbCellValue(value) && value.isNull
-                    ? FLUENT_RESULT_GRID_NULL_CELL_CSS_CLASS
-                    : undefined,
-            );
+            return content;
         }
 
         sampledRows.add(row);
 
         if (isXmlCell(displayValue) || isJson(displayValue)) {
             shouldRenderAsHyperlink = true;
-            return getHyperlinkCellFormatterResult(value);
+            content.needsElement = true;
         }
 
-        return getTextCellFormatterResult(value);
+        return content;
+    };
+}
+
+export function getFluentResultGridColumnFormatter(
+    columnInfo: IDbColumn,
+): Formatter<FluentResultGridDataRow> {
+    const resolveContent = createCellContentResolver(columnInfo);
+    const formatter = ((row, _cell, value) => {
+        const content = resolveContent(row, value);
+        return content.needsElement
+            ? getHyperlinkCellFormatterResult(value)
+            : getTextCellFormatterResult(content);
     }) as Formatter<FluentResultGridDataRow>;
+    registerFluentResultGridCellContentResolver(formatter, resolveContent);
+    return formatter;
 }
 
 export function getFluentResultGridAutoSizeCellText(value: unknown): string {

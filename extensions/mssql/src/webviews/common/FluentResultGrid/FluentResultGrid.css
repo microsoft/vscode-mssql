@@ -359,6 +359,19 @@
     padding-bottom: calc(2px + var(--results-row-padding, 0px));
 }
 
+/* SlickGrid's theme sets `background: inherit` on every cell. Inheriting a property that is not
+ * normally inherited stops the browser from reusing computed styles between cells, so every new cell
+ * was styled from scratch. Only the color needs to come from the cascade. */
+.fluent-result-grid .slickgrid-container .slick-row .slick-cell {
+    background-attachment: scroll;
+    background-clip: border-box;
+    background-image: none;
+    background-origin: padding-box;
+    background-position: 0 0;
+    background-repeat: repeat;
+    background-size: auto;
+}
+
 .fluent-result-grid
     .slickgrid-container
     .slick-row.even
@@ -398,6 +411,25 @@
 .fluent-result-grid .slick-cell .grid-cell-value-container.missing-value,
 .fluent-result-grid .slick-cell.cell-null .grid-cell-value-container {
     font-style: italic;
+}
+
+/* Plain text cells hold their text directly instead of in a .grid-cell-value-container. */
+.fluent-result-grid .slick-cell.fluent-result-grid-text-cell {
+    /* A line can be taller than the padded cell. Without `unsafe` it would then sit too low. */
+    align-content: unsafe center;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+}
+
+.fluent-result-grid .slick-cell.fluent-result-grid-text-cell.cell-null {
+    font-style: italic;
+}
+
+.fluent-result-grid .slick-cell.fluent-result-grid-text-cell.fluent-result-grid-row-number {
+    font-style: italic;
+    font-weight: lighter;
 }
 
 .fluent-result-grid
@@ -451,27 +483,30 @@
     outline-offset: -1px;
 }
 
-/* A range decorator exists only while a block selection is being dragged. Suppress transient
- * row-hover styling during that gesture so the selection preview does not flicker. */
-.fluent-result-grid:has(.slick-range-decorator) .slick-row:hover {
+/* Suppress transient row-hover styling while a block selection is being dragged, so the selection
+ * preview does not flicker. */
+.fluent-result-grid .fluent-result-grid-selecting .slick-row:hover {
     outline: none;
 }
 
-.fluent-result-grid:has(.slick-range-decorator)
+.fluent-result-grid
+    .fluent-result-grid-selecting
     .slick-row.even:hover
     .slick-cell:not(.selected):not(.active) {
     background-color: var(--fluent-result-grid-row-even-background);
     color: var(--fluent-result-grid-foreground);
 }
 
-.fluent-result-grid:has(.slick-range-decorator)
+.fluent-result-grid
+    .fluent-result-grid-selecting
     .slick-row.odd:hover
     .slick-cell:not(.selected):not(.active) {
     background-color: var(--fluent-result-grid-row-odd-background);
     color: var(--fluent-result-grid-foreground);
 }
 
-.fluent-result-grid:has(.slick-range-decorator)
+.fluent-result-grid
+    .fluent-result-grid-selecting
     .slick-row:hover
     .slick-cell.cell-null:not(.selected):not(.active) {
     background-color: var(--fluent-result-grid-null-cell-background);
@@ -484,10 +519,49 @@
     pointer-events: none !important;
 }
 
-/* Cells are flex containers, so alignment is done with justify-content rather than text-align. */
+/* Text cells align with text-align. Cells with an element inside are flex containers and need
+ * justify-content. */
 .results-grid--right-align-numbers .fluent-result-grid .slick-cell.numeric-cell,
 .fluent-result-grid.results-grid--right-align-numbers .slick-cell.numeric-cell {
     justify-content: flex-end;
+    text-align: right;
+}
+
+/* A row of empty cells drawn as one element, while the scrollbar is dragged past rows not loaded yet. */
+.fluent-result-grid {
+    --fluent-result-grid-vertical-gridline-color: var(--fluent-result-grid-border-color);
+    --fluent-result-grid-horizontal-gridline-color: var(--fluent-result-grid-border-color);
+}
+
+.results-grid--gridlines-horizontal .fluent-result-grid,
+.results-grid--gridlines-none .fluent-result-grid {
+    --fluent-result-grid-vertical-gridline-color: transparent;
+}
+
+.results-grid--gridlines-vertical .fluent-result-grid,
+.results-grid--gridlines-none .fluent-result-grid {
+    --fluent-result-grid-horizontal-gridline-color: transparent;
+}
+
+.fluent-result-grid .slickgrid-container .slick-row.fluent-result-grid-outline-row {
+    background-color: var(--fluent-result-grid-row-odd-background);
+    background-image:
+        var(--fluent-result-grid-column-lines),
+        linear-gradient(
+            var(--fluent-result-grid-horizontal-gridline-color),
+            var(--fluent-result-grid-horizontal-gridline-color)
+        );
+    background-position:
+        0 0,
+        0 100%;
+    background-repeat: no-repeat;
+    background-size:
+        auto,
+        100% 1px;
+}
+
+.fluent-result-grid .slickgrid-container .slick-row.even.fluent-result-grid-outline-row {
+    background-color: var(--fluent-result-grid-row-even-background);
 }
 
 .results-grid--gridlines-horizontal .fluent-result-grid .slick-cell {
