@@ -1,0 +1,42 @@
+<!doctype html>
+<html
+    lang="en"
+    style="
+        --vscode-editor-background: #1f1f1f;
+        --vscode-foreground: #cccccc;
+        --vscode-editor-foreground: #cccccc;
+        --vscode-editorWidget-border: #313131;
+        --vscode-editorWidget-background: #202020;
+        --vscode-list-hoverBackground: #2a2d2e;
+        --vscode-list-activeSelectionBackground: #04395e;
+        --vscode-list-activeSelectionForeground: #ffffff;
+        --vscode-list-inactiveSelectionBackground: #37373d;
+        --vscode-focusBorder: #0078d4;
+        --vscode-textLink-foreground: #4daafc;
+        --vscode-scrollbarSlider-background: rgba(121, 121, 121, 0.4);
+        --vscode-font-family: &quot;Segoe WPC&quot;, &quot;Segoe UI&quot;, sans-serif;
+        --vscode-editor-font-family: Consolas, &quot;Courier New&quot;, monospace;
+    ">
+    <head>
+        <meta charset="utf-8" />
+        <title>Grid benchmark</title>
+        <link rel="stylesheet" href="page.css" />
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                overflow: hidden;
+                background: var(--vscode-editor-background);
+                font: 12px var(--vscode-editor-font-family);
+            }
+            #root {
+                height: 100%;
+            }
+        </style>
+    </head>
+    <body class="vscode-dark">
+        <div id="root"></div>
+        <script type="module" src="page.js"></script>
+    </body>
+</html>
