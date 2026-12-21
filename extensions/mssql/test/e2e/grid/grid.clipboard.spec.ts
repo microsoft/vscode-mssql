@@ -21,6 +21,7 @@ import {
     clickMenuItem,
     getCell,
     getColumnHeader,
+    getColumnHeaderLabel,
     getDisplayedRowCount,
     openCellContextMenu,
     openGridMenu,
@@ -88,6 +89,17 @@ test.describe("MSSQL Extension - Results Grid Clipboard", testCases(5878885), ()
         await page.keyboard.press(`${getModifierKey()}+C`);
 
         await expect.poll(() => readClipboard(electronApp)).toContain("Ada");
+    });
+
+    test("copies a whole column right after its header is clicked", async () => {
+        const { electronApp, page } = getContext();
+        await clearClipboard(electronApp);
+
+        await getColumnHeaderLabel(grid, "name").click();
+        await page.keyboard.press(`${getModifierKey()}+C`);
+
+        await expect.poll(() => readClipboard(electronApp)).toContain("Ada");
+        expect(await readClipboard(electronApp)).toContain("Eli");
     });
 
     test("copies a single cell with Ctrl+Insert", async () => {

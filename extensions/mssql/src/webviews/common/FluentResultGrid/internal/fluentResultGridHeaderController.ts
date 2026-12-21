@@ -24,6 +24,7 @@ import {
     FLUENT_RESULT_GRID_FIRST_DATA_CELL_INDEX,
     FLUENT_RESULT_GRID_ROW_NUMBER_COLUMN_ID,
 } from "./fluentResultGridConstants";
+import { returnFocusToFluentResultGrid } from "./fluentResultGridFocus";
 import {
     getFluentResultGridRangesAfterHeaderClick,
     getFluentResultGridRangesForVisibleColumns,
@@ -497,6 +498,7 @@ export function useFluentResultGridHeaderController({
                 }
 
                 selectRangesAndActivate(grid, ranges, firstVisibleRow, ranges[0].fromCell);
+                returnFocusToFluentResultGrid(grid);
                 return;
             }
 
@@ -520,6 +522,8 @@ export function useFluentResultGridHeaderController({
             // Anchor the next Shift+click on the column that was just clicked, the way the
             // production grid does.
             selectRangesAndActivate(grid, ranges, firstVisibleRow, columnIndex);
+            // The click left focus on the header, where shortcuts such as copy do not reach the grid.
+            returnFocusToFluentResultGrid(grid);
         },
         [closeOverlay, selectRangesAndActivate],
     );

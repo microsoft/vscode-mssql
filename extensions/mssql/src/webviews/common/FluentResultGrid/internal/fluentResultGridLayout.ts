@@ -307,8 +307,10 @@ export function useFluentResultGridLayout({
                 // Width-only autosize must not destroy/recreate every header.
                 // SlickGrid's supported reRenderColumns path updates header
                 // widths, canvas CSS, and rerenders cells only when a column
-                // explicitly declares rerenderOnResize.
+                // explicitly declares rerenderOnResize. The render adds the
+                // columns that narrower ones bring into view.
                 grid.reRenderColumns(applied.rerender);
+                grid.render();
             }
             return true;
         },
@@ -321,6 +323,27 @@ export function useFluentResultGridLayout({
             latestRowCountRef,
             reactGridRef,
         ],
+    );
+
+    /**
+     * A running query can report its result set before it has rows, so only the headers could be
+     * fitted. Fits the data too once there is some, unless a width was changed in the meantime.
+     */
+    const autoSizeWhenRowsArrive = useCallback(
+        (requestId: number) => {
+            const getWidths = () =>
+                reactGridRef.current?.slickGrid
+                    ?.getColumns()
+                    .map((column) => column.width)
+                    .join();
+            const fittedWidths = getWidths();
+            dataView.onceRowsLoaded(() => {
+                if (autoSizeRequestIdRef.current === requestId && getWidths() === fittedWidths) {
+                    void applyAutoSizeColumns(requestId, { useLoadedRowsOnly: true });
+                }
+            });
+        },
+        [applyAutoSizeColumns, dataView, reactGridRef],
     );
 
     const scheduleAutoSizeColumns = useCallback(
@@ -344,8 +367,12 @@ export function useFluentResultGridLayout({
                         const useLoadedRowsOnly =
                             dataView.hasColumnWindowing ||
                             attempt < initialAutoSizeRetryDelaysMs.length;
+                        const hasRows = latestRowCountRef.current > 0;
                         void applyAutoSizeColumns(requestId, { useLoadedRowsOnly }).then(
                             (applied) => {
+                                if (applied && !hasRows) {
+                                    autoSizeWhenRowsArrive(requestId);
+                                }
                                 if (
                                     applied ||
                                     autoSizeRequestIdRef.current !== requestId ||
@@ -365,14 +392,16 @@ export function useFluentResultGridLayout({
                 });
             });
         },
-        [applyAutoSizeColumns, dataView],
+        [applyAutoSizeColumns, autoSizeWhenRowsArrive, dataView, latestRowCountRef],
     );
 
     /** Sizes columns as soon as rows arrive, so that the grid's first draw already has them. */
     const autoSizeBeforeFirstDraw = (requestId: number) => {
         const isCurrent = () => autoSizeRequestIdRef.current === requestId;
         const tryAutoSize = async () => {
-            const applied = await applyAutoSizeColumns(requestId, { useLoadedRowsOnly: true });
+            const hasRows = latestRowCountRef.current > 0;
+            const applied =
+                (await applyAutoSizeColumns(requestId, { useLoadedRowsOnly: true })) && hasRows;
             if (applied && isCurrent()) {
                 window.clearTimeout(fallbackTimer);
                 dataView.markColumnsSized();

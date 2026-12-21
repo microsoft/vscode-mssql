@@ -122,7 +122,6 @@ interface SlickGridInternals {
     ensureCellNodesInRowsCache(row: number): void;
     getCellNode(row: number, cell: number): HTMLElement | null;
     getDataItem(row: number): unknown;
-    getDataLengthIncludingAddNew(): number;
     getOptions(): ReturnType<SlickGrid["getOptions"]>;
     getRenderedRange(viewportTop?: number, viewportLeft?: number): RenderedRange;
     getSelectedRows(): number[];
@@ -149,16 +148,20 @@ const requiredMethods = [
     "cleanUpAndRenderCells",
     "ensureCellNodesInRowsCache",
     "getCellNode",
-    "getDataLengthIncludingAddNew",
+    "getDataItem",
+    "getOptions",
     "getRenderedRange",
     "getSelectedRows",
+    "getUID",
     "getViewportInnerWidth",
     "getVisibleColumns",
     "getVisibleRange",
     "handleSelectedRangesChanged",
     "invalidateAllRows",
     "isFrozenRowIdx",
+    "removeRowFromCache",
     "render",
+    "renderRows",
     "updateColumnCaches",
 ] as const satisfies ReadonlyArray<keyof SlickGridInternals>;
 
@@ -267,6 +270,8 @@ class Renderer implements FluentResultGridRenderer {
     private sidewaysSettleTimer: ReturnType<typeof setTimeout> | undefined;
     private outlineImage = "";
     private outlineRow: HTMLElement | undefined;
+    /** The column positions that the drawn rows were last completed for. */
+    private completedColumnPositions: readonly number[] | undefined;
     /** Rows drawn without cells because the scrollbar is being dragged past them. */
     private readonly outlineRows = new WeakSet<RowCacheEntry>();
 
@@ -386,11 +391,23 @@ class Renderer implements FluentResultGridRenderer {
                 grid.render();
             }, SCROLL_SETTLE_MS);
         }
-        if (!this.isJumping || grid.scrollLeft !== grid.lastRenderedScrollLeft) {
+        // SlickGrid replaces this array whenever a width changes.
+        const haveColumnsMoved = grid.columnPosRight !== this.completedColumnPositions;
+        if (
+            !this.isJumping ||
+            haveColumnsMoved ||
+            grid.scrollLeft !== grid.lastRenderedScrollLeft
+        ) {
             this.removeOutlineRows();
         }
         this.trackSidewaysMovement();
         this.redrawChangedRows();
+        if (haveColumnsMoved) {
+            // SlickGrid adds cells to drawn rows only after a sideways scroll. Narrower columns bring
+            // others into view without one.
+            this.completedColumnPositions = grid.columnPosRight;
+            grid.cleanUpAndRenderCells(grid.getRenderedRange());
+        }
         this.renderWithSlickGrid();
         this.completeActiveRow();
     }

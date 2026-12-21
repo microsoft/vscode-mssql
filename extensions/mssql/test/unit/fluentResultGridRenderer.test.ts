@@ -9,7 +9,10 @@ import sinonChai from "sinon-chai";
 import { SlickEvent, SlickRange, type Column } from "@slickgrid-universal/common";
 import type { SlickGrid } from "slickgrid-react";
 import type { DbCellValue, IDbColumn } from "../../src/sharedInterfaces/queryResult";
-import { getFluentResultGridCellContentResolver } from "../../src/webviews/common/FluentResultGrid/internal/fluentResultGridCellContent";
+import {
+    getFluentResultGridCellContentResolver,
+    registerFluentResultGridCellContentResolver,
+} from "../../src/webviews/common/FluentResultGrid/internal/fluentResultGridCellContent";
 import {
     createFluentResultGridDataView,
     DEFERRED_SCROLL_LOAD_TIMEOUT_MS,
@@ -18,6 +21,7 @@ import {
 import {
     createFrameThrottle,
     FIRST_DRAW_TIMEOUT_MS,
+    FLUENT_RESULT_GRID_TEXT_CELL_CSS_CLASS,
     getCellsInRange,
     getRowsInRanges,
     installFluentResultGridRenderer,
@@ -36,7 +40,7 @@ function createFakeGrid({ rowsOnScreen = 20 } = {}) {
         initialized: true,
         columns: [] as Column[],
         columnPosLeft: [],
-        columnPosRight: [],
+        columnPosRight: [] as number[],
         rowsCache: {},
         cellCssClassesByCell: {},
         canvasWidth: 10_000,
@@ -68,9 +72,10 @@ function createFakeGrid({ rowsOnScreen = 20 } = {}) {
         cleanUpAndRenderCells: sinon.stub(),
         ensureCellNodesInRowsCache: sinon.stub(),
         getCellNode: sinon.stub().returns("node"),
-        getDataLengthIncludingAddNew: () => 100_000,
+        getDataItem: () => undefined,
         getOptions: () => ({ frozenColumn: 0, minRowBuffer: 3, selectedCellCssClass: "selected" }),
         getSelectedRows: sinon.stub().returns(["from SlickGrid"]),
+        getUID: () => "grid",
         getViewport: () => grid.getVisibleRange(),
         getVisibleRange: () => ({
             top: grid.topRow,
@@ -89,6 +94,8 @@ function createFakeGrid({ rowsOnScreen = 20 } = {}) {
         isFrozenRowIdx: () => false,
         invalidateAllRows: sinon.stub(),
         invalidateRows: sinon.stub(),
+        removeRowFromCache: sinon.stub(),
+        renderRows: sinon.stub(),
         updateRowCount: () => undefined,
         render: draw,
     };
@@ -103,7 +110,13 @@ suite("Fluent Result Grid renderer", () => {
     let clock: sinon.SinonFakeTimers;
 
     setup(() => {
-        clock = sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+        clock = sinon.useFakeTimers({
+            toFake: ["setTimeout", "clearTimeout", "performance"],
+            shouldClearNativeTimers: true,
+        });
+        // Until its first timer or a reset, the clock breaks if anything clears a real timer, as work
+        // left over from another test file can. Every later setTimeout would then throw.
+        clock.reset();
     });
 
     teardown(() => {
@@ -172,6 +185,91 @@ suite("Fluent Result Grid renderer", () => {
         });
     });
 
+    suite("rows already drawn", () => {
+        const originalDocument = globalThis.document;
+
+        /** The parts of an element that a plain text cell uses. */
+        function createFakeElement() {
+            const element = {
+                className: "",
+                title: "",
+                firstChild: undefined as { data: string } | undefined,
+                classList: {
+                    contains: (name: string) => element.className.split(" ").includes(name),
+                },
+                appendChild: (child: { data: string }) => (element.firstChild = child),
+                removeAttribute: () => (element.title = ""),
+                setAttribute: () => undefined,
+                cloneNode: () => {
+                    const clone = createFakeElement();
+                    clone.className = element.className;
+                    clone.firstChild = { data: element.firstChild?.data ?? "" };
+                    return clone;
+                },
+            };
+            return element;
+        }
+
+        setup(() => {
+            globalThis.document = {
+                createElement: createFakeElement,
+                createTextNode: (data: string) => ({ data }),
+            } as unknown as Document;
+        });
+
+        teardown(() => {
+            globalThis.document = originalDocument;
+        });
+
+        test("get their values in the elements they have, once the values arrive", () => {
+            const { grid, slickGrid } = createFakeGrid();
+            const formatter = () => "";
+            registerFluentResultGridCellContentResolver(formatter, (_row, value) => ({
+                text: String(value),
+                isNull: false,
+                needsElement: false,
+            }));
+            grid.columns = [{ id: "a", field: "a", formatter }];
+            const items: Record<number, Record<string, unknown>> = {};
+            const renderer = installFluentResultGridRenderer(slickGrid, (row) => items[row])!;
+            const nodes = [5, 6].map((row) => {
+                const node = createFakeElement();
+                node.className = FLUENT_RESULT_GRID_TEXT_CELL_CSS_CLASS;
+                node.firstChild = { data: "" };
+                Object.assign(grid.rowsCache, { [row]: { cellNodesByColumnIdx: { 0: node } } });
+                return node;
+            });
+            renderer.releaseFirstDraw();
+
+            items[5] = { a: "five" };
+            items[6] = { a: "six" };
+            renderer.markRowsChanged(5, 6);
+            grid.render();
+
+            expect(nodes[0].firstChild?.data).to.equal("five");
+            expect(nodes[0].title).to.equal("five");
+            expect(nodes[1].firstChild?.data).to.equal("");
+            expect(grid.rowsCache).to.have.nested.property("5.cellNodesByColumnIdx.0", nodes[0]);
+        });
+
+        test("get the columns that come into view when others become narrower", () => {
+            const { grid, slickGrid } = createFakeGrid();
+            installFluentResultGridRenderer(slickGrid, () => undefined)!.releaseFirstDraw();
+            grid.cleanUpAndRenderCells.resetHistory();
+
+            grid.render();
+            expect(grid.cleanUpAndRenderCells).to.not.have.been.called;
+
+            // SlickGrid replaces the array when a width changes.
+            grid.columnPosRight = [];
+            grid.render();
+            grid.render();
+            expect(grid.cleanUpAndRenderCells).to.have.been.calledOnceWithExactly(
+                grid.getRenderedRange(),
+            );
+        });
+    });
+
     suite("rendered range", () => {
         test("draws a third of a viewport on each side", () => {
             const { grid, slickGrid } = createFakeGrid();
@@ -229,6 +327,7 @@ suite("Fluent Result Grid renderer", () => {
         test("adds missing columns to the active row when it scrolls back into view", () => {
             const { grid, slickGrid } = createFakeGrid();
             installFluentResultGridRenderer(slickGrid, () => undefined)!.releaseFirstDraw();
+            grid.cleanUpAndRenderCells.resetHistory();
             grid.activeRow = 5;
             grid.render();
             grid.topRow = 10;
@@ -419,11 +518,46 @@ suite("Fluent Result Grid renderer", () => {
             expect(column()(0, cell('{"a":1}')).needsElement).to.equal(true);
         });
 
-        test("keeps a column as links once a value looks like a document", () => {
+        test("parses only until it finds a document, and leaves plain text alone", () => {
+            const parse = sinon.spy(JSON, "parse");
+            try {
+                const resolve = column();
+                expect(resolve(0, cell("plain")).needsElement).to.equal(false);
+                for (let row = 1; row < 50; row++) {
+                    expect(resolve(row, cell('{"a":1}')).needsElement).to.equal(true);
+                }
+                expect(resolve(50, cell("plain")).needsElement).to.equal(false);
+                expect(parse).to.have.been.calledOnce;
+            } finally {
+                parse.restore();
+            }
+        });
+
+        test("finds the first document however many plain rows come before it", () => {
             const resolve = column();
-            expect(resolve(0, cell("plain")).needsElement).to.equal(false);
-            expect(resolve(1, cell("<a/>")).needsElement).to.equal(true);
-            expect(resolve(2, cell("plain")).needsElement).to.equal(true);
+            for (let row = 0; row < 200; row++) {
+                expect(resolve(row, cell(`plain ${row}`)).needsElement).to.equal(false);
+            }
+            expect(resolve(200, cell(' {"a":1}')).needsElement).to.equal(true);
+        });
+
+        test("gives up on a column whose values only look like documents", () => {
+            const parse = sinon.spy(JSON, "parse");
+            try {
+                const resolve = column();
+                for (let row = 0; row < 200; row++) {
+                    expect(resolve(row, cell(`[name ${row}]`)).needsElement).to.equal(false);
+                }
+                expect(parse.callCount).to.be.within(1, 20);
+            } finally {
+                parse.restore();
+            }
+        });
+
+        test("shows NULL the same way in a column of links", () => {
+            expect(
+                column({ isJson: true })(0, { displayValue: "NULL", isNull: true }),
+            ).to.deep.equal({ text: "NULL", isNull: true, needsElement: false });
         });
     });
 
@@ -603,7 +737,7 @@ suite("Fluent Result Grid renderer", () => {
             dataView.dispose();
         });
 
-        test("redraws arrived rows in place", async () => {
+        test("keeps drawn rows when their values arrive", async () => {
             const { dataView, finishAll } = createView();
             const { grid, slickGrid } = createFakeGrid();
             dataView.setGrid(slickGrid);

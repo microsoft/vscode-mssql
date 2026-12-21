@@ -87,25 +87,12 @@ function getTextCellFormatterResult({
 }
 
 function getHyperlinkCellFormatterResult(value: unknown): FormatterResultWithHtml {
-    let cellClasses = "grid-cell-value-container";
-    let valueToDisplay = "";
-    let isHyperlink = false;
-
-    if (isDbCellValue(value)) {
-        valueToDisplay = "NULL";
-        if (!value.isNull) {
-            valueToDisplay = getCellDisplayValue(value.displayValue);
-            isHyperlink = true;
-        } else {
-            cellClasses += " missing-value";
-        }
-    }
-
+    const isHyperlink = isDbCellValue(value);
     return {
         html: createCellValueElement({
             tagName: isHyperlink ? "a" : "span",
-            valueToDisplay,
-            cellClasses,
+            valueToDisplay: isHyperlink ? getCellDisplayValue(value.displayValue) : "",
+            cellClasses: "grid-cell-value-container",
         }),
     };
 }
@@ -116,42 +103,51 @@ export function getFluentResultGridColumnName(columnInfo: IDbColumn): string {
         : htmlEncode(columnInfo.columnName);
 }
 
+/** A cheap test that most values fail, so that only the rest are parsed as XML or JSON. */
+function mayBeDocument(displayValue: string): boolean {
+    return /^\s*[<{[]/.test(displayValue);
+}
+
 /** Decides what each cell of a column shows, including whether it is an XML/JSON link. */
 function createCellContentResolver(columnInfo: IDbColumn): FluentResultGridCellContentResolver {
-    let shouldRenderAsHyperlink = columnInfo.isXml || columnInfo.isJson;
+    const isDocumentColumn = columnInfo.isXml || columnInfo.isJson;
 
-    if (columnInfo.isVector && !shouldRenderAsHyperlink) {
+    if (columnInfo.isVector && !isDocumentColumn) {
         return (_row, value) => getTextCellContent(value);
     }
 
-    const sampledRows = new Set<number>();
-    const maxDistinctRows = 20;
+    // Values that look like documents are parsed until one of them is. Later ones are then links
+    // without being parsed. The limit is on parsed rows, not on every row seen, so that a document
+    // is still found after many plain rows.
+    let hasDocuments = false;
+    const parsedRows = new Set<number>();
+    const maxParsedRows = 20;
 
     return (row, value) => {
         const content = getTextCellContent(value);
-        if (shouldRenderAsHyperlink || hasDocumentLanguage(value)) {
+        if (content.isNull) {
+            return content;
+        }
+        if (isDocumentColumn || hasDocumentLanguage(value)) {
             content.needsElement = true;
             return content;
         }
 
         const displayValue = isDbCellValue(value) ? value.displayValue : undefined;
-        if (
-            !displayValue ||
-            content.isNull ||
-            row === undefined ||
-            sampledRows.has(row) ||
-            sampledRows.size >= maxDistinctRows
-        ) {
+        if (!displayValue || !mayBeDocument(displayValue)) {
             return content;
         }
 
-        sampledRows.add(row);
-
-        if (isXmlCell(displayValue) || isJson(displayValue)) {
-            shouldRenderAsHyperlink = true;
-            content.needsElement = true;
+        if (
+            !hasDocuments &&
+            row !== undefined &&
+            parsedRows.size < maxParsedRows &&
+            !parsedRows.has(row)
+        ) {
+            parsedRows.add(row);
+            hasDocuments = isXmlCell(displayValue) || isJson(displayValue);
         }
-
+        content.needsElement = hasDocuments;
         return content;
     };
 }

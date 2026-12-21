@@ -31,10 +31,29 @@ FROM (VALUES
 export const MIXED_TYPES_ROW_COUNT = 5;
 export const MIXED_TYPES_COLUMNS = ["id", "name", "notes", "amount", "guid", "guid_text"];
 
-/** Columns the cell formatter turns into hyperlinks. Supported on every serviced version. */
+/**
+ * Columns the cell formatter turns into hyperlinks, with a row of NULLs below the documents.
+ * Supported on every serviced version.
+ */
 export const TYPED_COLUMNS_QUERY = `SELECT
-    CAST('<plan><node /></plan>' AS xml)       AS plan_xml,
-    N'{"k":1,"nested":{"a":[1,2]}}'            AS payload_json;`;
+    CAST(t.plan_text AS xml) AS plan_xml,
+    t.payload_json
+FROM (VALUES
+    (1, N'<plan><node /></plan>', N'{"k":1,"nested":{"a":[1,2]}}'),
+    (2, NULL,                     NULL)
+) AS t(id, plan_text, payload_json)
+ORDER BY t.id;`;
+
+export const LATE_DOCUMENT_ROW_COUNT = 1000;
+
+/** Plain text in every row but the last five, which hold JSON. */
+export const LATE_DOCUMENT_QUERY = `SELECT
+    IIF(n > ${LATE_DOCUMENT_ROW_COUNT - 5}, CONCAT(N'{"id":', n, N'}'), CONCAT(N'text ', n)) AS payload
+FROM (
+    SELECT TOP (${LATE_DOCUMENT_ROW_COUNT}) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
+    FROM sys.all_columns
+) AS t
+ORDER BY n;`;
 
 /**
  * A vector column, which must render as plain text rather than a JSON hyperlink.
@@ -77,6 +96,11 @@ export function getWideQuery(columnCount = 60): string {
     ).join(",\n    ");
     return `SELECT TOP (200)\n    ${columns}\nFROM sys.all_objects;`;
 }
+
+/** Columns wide enough that narrowing a few of them brings several others into view. */
+export const LONG_VALUES_QUERY = `SELECT TOP (50)
+    ${Array.from({ length: 30 }, (_, index) => `REPLICATE(N'x', 40) AS c${index}`).join(",\n    ")}
+FROM sys.all_objects;`;
 
 /** Large result set for virtualization and windowed paging. No tables involved. */
 export const LARGE_QUERY = `SELECT TOP (100000)
