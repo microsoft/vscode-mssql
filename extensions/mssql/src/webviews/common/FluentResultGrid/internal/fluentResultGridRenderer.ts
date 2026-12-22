@@ -688,7 +688,27 @@ class Renderer implements FluentResultGridRenderer {
             entry.cellColSpans[cell] = 1;
             node = next;
         }
+        if (row === grid.activeRow) {
+            this.appendActiveCell(entry, state, right ?? left);
+        }
         this.drawnItems.set(entry, state.item);
+    }
+
+    /**
+     * SlickGrid keeps the active cell in the page while it is scrolled out of view sideways, but only
+     * finds it again after a full redraw if its column is drawn. Without it the arrow keys do nothing
+     * until the next click.
+     */
+    private appendActiveCell(entry: RowCacheEntry, state: RowState, parent: HTMLElement): void {
+        const { activeCell, columns } = this.grid;
+        const column = columns[activeCell];
+        if (!column || column.hidden || entry.cellNodesByColumnIdx[activeCell]) {
+            return;
+        }
+        const node = this.createCell(state, activeCell);
+        parent.appendChild(node);
+        entry.cellNodesByColumnIdx[activeCell] = node;
+        entry.cellColSpans[activeCell] = 1;
     }
 
     private createCell(state: RowState, cell: number): HTMLElement {

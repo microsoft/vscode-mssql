@@ -39,7 +39,7 @@ function createFakeGrid({ rowsOnScreen = 20 } = {}) {
     const grid = {
         initialized: true,
         columns: [] as Column[],
-        columnPosLeft: [],
+        columnPosLeft: [] as number[],
         columnPosRight: [] as number[],
         rowsCache: {},
         cellCssClassesByCell: {},
@@ -267,6 +267,98 @@ suite("Fluent Result Grid renderer", () => {
             expect(grid.cleanUpAndRenderCells).to.have.been.calledOnceWithExactly(
                 grid.getRenderedRange(),
             );
+        });
+    });
+
+    suite("active cell", () => {
+        const originalDocument = globalThis.document;
+
+        /** The parts of an element that rows of plain text cells use. */
+        class FakeElement {
+            public className = "";
+            public title = "";
+            public parent: FakeElement | undefined;
+            public children: FakeElement[] = [];
+            public firstChild: { data: string } | undefined;
+            public readonly dataset = {};
+            public readonly classList = {
+                contains: (name: string) => this.className.split(" ").includes(name),
+            };
+            public get firstElementChild() {
+                return this.children[0];
+            }
+            public get nextElementSibling() {
+                const siblings = this.parent?.children ?? [];
+                return siblings[siblings.indexOf(this) + 1];
+            }
+            public setAttribute() {}
+            public removeAttribute() {}
+            public appendChild(child: FakeElement | { data: string }) {
+                if (child instanceof FakeElement) {
+                    child.parent = this;
+                    this.children.push(child);
+                } else {
+                    this.firstChild = child;
+                }
+            }
+            public cloneNode() {
+                const clone = new FakeElement();
+                clone.className = this.className;
+                clone.firstChild = this.firstChild && { ...this.firstChild };
+                this.children.forEach((child) => clone.appendChild(child.cloneNode()));
+                return clone;
+            }
+        }
+
+        setup(() => {
+            globalThis.document = {
+                createElement: () => new FakeElement(),
+                createTextNode: (data: string) => ({ data }),
+            } as unknown as Document;
+        });
+
+        teardown(() => {
+            globalThis.document = originalDocument;
+        });
+
+        test("is drawn with its row while it is scrolled out of view sideways", () => {
+            const { grid, slickGrid } = createFakeGrid();
+            const formatter = () => "";
+            registerFluentResultGridCellContentResolver(formatter, (_row, value) => ({
+                text: String(value),
+                isNull: false,
+                needsElement: false,
+            }));
+            grid.columns = ["number", "a", "b", "c", "d"].map((id) => ({
+                id,
+                field: id,
+                formatter,
+                hidden: id === "c",
+            }));
+            grid.columnPosLeft = [0, 0, 1000, 2000, 3000];
+            grid.columnPosRight = [36, 1000, 2000, 3000, 4000];
+            grid.activeRow = 5;
+
+            const drawnCells = (row: number, activeCell: number) => {
+                const entry = { cellNodesByColumnIdx: {}, cellColSpans: {}, cellRenderQueue: [] };
+                Object.assign(grid, { activeCell, rowsCache: { [row]: entry } });
+                const [left, right]: FakeElement[][] = [[], []];
+                grid.appendRowHtml(left, right, row, { leftPx: 2900, rightPx: 3900 }, 10);
+                expect(left[0].children.length + right[0].children.length).to.equal(
+                    Object.keys(entry.cellNodesByColumnIdx).length,
+                );
+                expect(Object.keys(entry.cellColSpans)).to.deep.equal(
+                    Object.keys(entry.cellNodesByColumnIdx),
+                );
+                return Object.keys(entry.cellNodesByColumnIdx).map(Number);
+            };
+            installFluentResultGridRenderer(slickGrid, () => ({ a: "a", d: "d" }));
+
+            expect(drawnCells(5, 1)).to.deep.equal([0, 1, 4]);
+            expect(drawnCells(5, 4)).to.deep.equal([0, 4]);
+            expect(drawnCells(6, 1)).to.deep.equal([0, 4]);
+            // A hidden column has nothing to show.
+            expect(drawnCells(5, 3)).to.deep.equal([0, 4]);
         });
     });
 
@@ -575,11 +667,12 @@ suite("Fluent Result Grid renderer", () => {
             globalThis.cancelAnimationFrame = originalCancel;
         });
 
-        function createView() {
+        function createView({ rowCount = 100_000 } = {}) {
             const pending: Array<{
                 offset: number;
                 count: number;
                 finish: () => void;
+                finishEmpty: () => void;
                 fail: () => void;
             }> = [];
             const dataView = createFluentResultGridDataView({
@@ -587,13 +680,14 @@ suite("Fluent Result Grid renderer", () => {
                 windowSize: 50,
                 dataSource: {
                     kind: "windowed",
-                    rowCount: 100_000,
+                    rowCount,
                     getRows: (offset, count) =>
                         new Promise<DbCellValue[][]>((resolve, reject) => {
                             pending.push({
                                 offset,
                                 count,
                                 fail: () => reject(new Error("request failed")),
+                                finishEmpty: () => resolve([]),
                                 finish: () =>
                                     resolve(
                                         Array.from({ length: count }, (_value, index) => [
@@ -612,7 +706,11 @@ suite("Fluent Result Grid renderer", () => {
                 pending.splice(0).forEach((request) => request.fail());
                 await new Promise<void>((resolve) => setImmediate(resolve));
             };
-            return { dataView, pending, finishAll, failAll };
+            const finishAllEmpty = async () => {
+                pending.splice(0).forEach((request) => request.finishEmpty());
+                await new Promise<void>((resolve) => setImmediate(resolve));
+            };
+            return { dataView, pending, finishAll, finishAllEmpty, failAll };
         }
 
         test("reading rows for drawing never loads or discards any", async () => {
@@ -644,6 +742,29 @@ suite("Fluent Result Grid renderer", () => {
                 ).to.have.length(bottom - top + 1);
             }
             dataView.dispose();
+        });
+
+        test("loads every row on screen after a result that opened short has grown", async () => {
+            const rowsOnScreen = 30;
+            for (const rowCount of [40, 75, 90, 100, 130]) {
+                const { dataView, finishAll } = createView({ rowCount });
+                const { grid, slickGrid } = createFakeGrid({ rowsOnScreen });
+                dataView.setGrid(slickGrid);
+                await finishAll();
+                dataView.setLength(5000);
+                await finishAll();
+
+                for (let topRow = 0; topRow <= 400; topRow += 3) {
+                    grid.topRow = topRow;
+                    grid.onScroll.notify({});
+                    await finishAll();
+                    expect(
+                        dataView.getLoadedRange(topRow, rowsOnScreen),
+                        `opened with ${rowCount} rows, at ${topRow}`,
+                    ).to.have.length(rowsOnScreen);
+                }
+                dataView.dispose();
+            }
         });
 
         test("a long drag loads where it ends instead of everything it passes", async () => {
@@ -690,6 +811,18 @@ suite("Fluent Result Grid renderer", () => {
 
             dataView.refresh(0);
             await failAll();
+            expect(dataView.getLoadedRange(0, 20)).to.deep.equal([]);
+
+            clock.tick(LOAD_RETRY_DELAY_MS);
+            await finishAll();
+            expect(dataView.getLoadedRange(0, 20)).to.have.length(20);
+            dataView.dispose();
+        });
+
+        test("tries again when a request is answered without its rows", async () => {
+            const { dataView, finishAll, finishAllEmpty } = createView();
+            dataView.setGrid(createFakeGrid().slickGrid);
+            await finishAllEmpty();
             expect(dataView.getLoadedRange(0, 20)).to.deep.equal([]);
 
             clock.tick(LOAD_RETRY_DELAY_MS);

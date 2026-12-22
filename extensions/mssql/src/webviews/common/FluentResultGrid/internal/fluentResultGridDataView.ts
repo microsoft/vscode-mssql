@@ -511,7 +511,8 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
                     queueMicrotask(() => this.loadSettledCallback?.(succeeded));
                 };
                 void Promise.resolve(rows).then(
-                    () => settle(true),
+                    // Sources also answer with too few rows when they cannot read them just now.
+                    (loaded) => settle(Array.isArray(loaded) && loaded.length >= count),
                     () => settle(false),
                 );
                 return rows;
@@ -652,10 +653,9 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
             this.window = this.bufferWindowAfter;
             this.bufferWindowAfter = recycledWindow;
 
-            const windowOffset = Math.min(
-                this.window.getStartIndex() + this.windowSize,
-                this.length,
-            );
+            // Not a whole window size further on: a window positioned while the result was still short
+            // ends early, and nothing would ever load the rows in between.
+            const windowOffset = Math.min(this.window.getEndIndex(), this.length);
             this.bufferWindowAfter.positionWindow(
                 windowOffset,
                 Math.min(this.length - windowOffset, this.windowSize),
