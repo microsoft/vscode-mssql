@@ -91,16 +91,16 @@ test.describe("Query Studio grid parity", () => {
     test("live and pinned grids honor numeric alignment and the default frozen column", async () => {
         for (const resultGrid of [grid, pinnedGrid]) {
             await expect(resultGrid).toHaveAttribute("data-frozen-index", "1");
-            await expect(getCell(resultGrid, 0, 0)).toHaveCSS("justify-content", "flex-end");
-            await expect(getCell(resultGrid, 0, 2)).toHaveCSS("justify-content", "flex-end");
-            await expect(getCell(resultGrid, 1, 1)).not.toHaveCSS("justify-content", "flex-end");
-            await expect(getCell(resultGrid, 0, 3)).not.toHaveCSS("justify-content", "flex-end");
+            await expect(getCell(resultGrid, 0, 0)).toHaveCSS("text-align", "right");
+            await expect(getCell(resultGrid, 0, 2)).toHaveCSS("text-align", "right");
+            await expect(getCell(resultGrid, 1, 1)).not.toHaveCSS("text-align", "right");
+            await expect(getCell(resultGrid, 0, 3)).not.toHaveCSS("text-align", "right");
         }
     });
 
     test("live and pinned cells preserve leading and repeated spaces", async () => {
         for (const resultGrid of [grid, pinnedGrid]) {
-            const cell = getCell(resultGrid, 0, 1).locator(".grid-cell-value-container");
+            const cell = getCell(resultGrid, 0, 1);
             expect(await cell.textContent()).toBe("  spaced  value");
             await expect(cell).toHaveCSS("white-space", "pre");
         }

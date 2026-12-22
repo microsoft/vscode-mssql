@@ -458,6 +458,8 @@ export function useFluentResultGridController({
                 grid.invalidate();
                 if (shouldAutoSizeColumns) {
                     layoutController.scheduleAutoSizeColumns();
+                } else {
+                    dataController.dataView.markColumnsSized();
                 }
             } finally {
                 restoredStateRef.current = true;
@@ -507,6 +509,9 @@ export function useFluentResultGridController({
             datasetIdPropertyName: "id",
             editable: false,
             enableAutoSizeColumns: false,
+            // Cells carry their own title. This plugin would clear it on hover unless the text is
+            // cut off.
+            enableAutoTooltip: false,
             enableCellNavigation: true,
             enableColumnPicker: false,
             enableColumnReorder,

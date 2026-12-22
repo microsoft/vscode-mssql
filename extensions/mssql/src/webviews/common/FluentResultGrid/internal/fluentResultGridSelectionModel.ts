@@ -7,10 +7,14 @@ import {
     SlickHybridSelectionModel,
     type HybridSelectionModelOption,
     type SlickEventData,
+    type SlickGrid,
     type SlickRange,
 } from "@slickgrid-universal/common";
 import { getFluentResultGridRowNumberClickSelection } from "./fluentResultGridSelection";
 import { FLUENT_RESULT_GRID_ROW_NUMBER_COLUMN_ID } from "./fluentResultGridConstants";
+
+/** On the SlickGrid container while a block selection is being dragged. */
+const SELECTING_CSS_CLASS = "fluent-result-grid-selecting";
 
 /**
  * Adds row-number gutter selection and focus after a completed range gesture.
@@ -22,6 +26,28 @@ import { FLUENT_RESULT_GRID_ROW_NUMBER_COLUMN_ID } from "./fluentResultGridConst
 export class FluentResultGridSelectionModel extends SlickHybridSelectionModel {
     constructor(options?: Partial<HybridSelectionModelOption>) {
         super(options);
+    }
+
+    public override init(grid: SlickGrid): void {
+        super.init(grid);
+
+        // The decorator outlines the block, so it is shown exactly while one is being dragged.
+        // CSS could look for its element with :has(), but then hovering another row restyles every
+        // cell in the grid.
+        const decorator = this._selector?.getCellDecorator();
+        if (decorator) {
+            const container = grid.getContainerNode();
+            const show = decorator.show.bind(decorator);
+            const hide = decorator.hide.bind(decorator);
+            decorator.show = (...args) => {
+                container.classList.add(SELECTING_CSS_CLASS);
+                return show(...args);
+            };
+            decorator.hide = () => {
+                container.classList.remove(SELECTING_CSS_CLASS);
+                hide();
+            };
+        }
     }
 
     protected override handleCellRangeSelected(

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Column, FormatterResultWithHtml } from "slickgrid-react";
+import { registerFluentResultGridCellContentResolver } from "./fluentResultGridCellContent";
 import {
     FLUENT_RESULT_GRID_ROW_NUMBER_COLUMN_ID,
     FLUENT_RESULT_GRID_ROW_NUMBER_COLUMN_WIDTH,
@@ -40,6 +41,12 @@ export function fluentResultGridRowNumberFormatter(
     rowNumber.title = content.title;
     return { html: rowNumber };
 }
+
+registerFluentResultGridCellContentResolver(fluentResultGridRowNumberFormatter, (_row, value) => ({
+    text: value?.toString() ?? "",
+    isNull: false,
+    needsElement: false,
+}));
 
 export function createFluentResultGridRowNumberColumn(): Column<FluentResultGridDataRow> {
     return {

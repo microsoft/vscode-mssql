@@ -10,6 +10,8 @@ import { executeQueryAndWait, setQueryText, waitForResultGrid } from "../utils/t
 import { getGridLaunchConfig } from "./gridLaunchConfig";
 import { getCell, getColumnHeader, getResultsFrame, stageQuery } from "./gridActions";
 import {
+    LATE_DOCUMENT_QUERY,
+    LATE_DOCUMENT_ROW_COUNT,
     MIN_VECTOR_MAJOR_VERSION,
     SERVER_MAJOR_VERSION_QUERY,
     TYPED_COLUMNS_QUERY,
@@ -32,6 +34,15 @@ test.describe("MSSQL Extension - Results Grid Formatting", () => {
 
     test("JSON cells expose a link to the formatted value", async () => {
         await expect(getCell(grid, 0, 1).locator("a")).toBeVisible();
+    });
+
+    test("NULL looks the same in a column of links as anywhere else", async () => {
+        for (const column of [0, 1]) {
+            const nullCell = getCell(grid, 1, column);
+            await expect(nullCell).toHaveText("NULL");
+            await expect(nullCell).toHaveClass(/(^|\s)cell-null(\s|$)/);
+            await expect(nullCell.locator("a")).toHaveCount(0);
+        }
     });
 
     test("opening a JSON cell creates a formatted query-result document", async () => {
@@ -70,6 +81,28 @@ test.describe("MSSQL Extension - Results Grid Formatting", () => {
         const vectorGrid = await waitForResultGrid(resultsFrame, "0_0", 1);
         await expect(getCell(vectorGrid, 0, 0)).toContainText("0.1");
         await expect(getCell(vectorGrid, 0, 0).locator("a")).toHaveCount(0);
+    });
+
+    test("JSON far down a column of plain text still becomes a link", async () => {
+        const { electronApp, page } = getContext();
+        await page
+            .getByRole("tab", { name: /Untitled-1/ })
+            .first()
+            .click();
+        await setQueryText(electronApp, page, LATE_DOCUMENT_QUERY);
+        await executeQueryAndWait(page);
+        const resultsFrame = await getResultsFrame(page);
+        const lateGrid = await waitForResultGrid(resultsFrame, "0_0", LATE_DOCUMENT_ROW_COUNT);
+        await expect(getCell(lateGrid, 0, 0)).toHaveText("text 1");
+        await expect(lateGrid.locator(".slick-cell a")).toHaveCount(0);
+
+        await lateGrid
+            .locator(".slick-viewport-right:visible")
+            .first()
+            .evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+
+        // The plain text rows drawn next to them stay plain text.
+        await expect(lateGrid.locator(".slick-cell a")).toHaveCount(5);
     });
 
     test("renames the legacy Showplan XML column in the grid header", async () => {

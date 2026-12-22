@@ -26,6 +26,9 @@ import { autoSizeFluentResultGridColumnByContent } from "./fluentResultGridColum
 
 const initialAutoSizeRetryDelaysMs = [50, 100, 250, 500, 1000];
 
+/** How long the first autosize waits to be told that rows arrived before it starts polling. */
+const firstAutoSizeFallbackMs = 250;
+
 export interface FluentResultGridLayoutController {
     applyFrozenColumnIndex: (grid: SlickGrid, columnIndex: number) => void;
     attachFrozenPaneWheelHandler: (grid: SlickGrid) => void;
@@ -162,11 +165,6 @@ export function useFluentResultGridLayout({
                     return;
                 }
 
-                const target = event.target as Element | null;
-                if (!target?.closest(".slick-viewport-left")) {
-                    return;
-                }
-
                 const scrollViewport = containerNode.querySelector<HTMLElement>(
                     ".slick-viewport-top.slick-viewport-right",
                 );
@@ -189,14 +187,21 @@ export function useFluentResultGridLayout({
                 event.stopPropagation();
             };
 
-            containerNode.addEventListener("wheel", handleFrozenPaneWheel, {
-                capture: true,
-                passive: false,
-            });
-            frozenPaneWheelCleanupRef.current = () => {
-                containerNode.removeEventListener("wheel", handleFrozenPaneWheel, {
+            // Only on the frozen pane. A listener that may cancel the event makes the browser wait
+            // for script before it scrolls, so one on the container would delay every scroll.
+            const frozenPanes = Array.from(
+                containerNode.querySelectorAll<HTMLElement>(".slick-viewport-left"),
+            );
+            frozenPanes.forEach((pane) =>
+                pane.addEventListener("wheel", handleFrozenPaneWheel, {
                     capture: true,
-                });
+                    passive: false,
+                }),
+            );
+            frozenPaneWheelCleanupRef.current = () => {
+                frozenPanes.forEach((pane) =>
+                    pane.removeEventListener("wheel", handleFrozenPaneWheel, { capture: true }),
+                );
             };
         },
         [dataViewRef, detachFrozenPaneWheelHandler],
@@ -302,8 +307,10 @@ export function useFluentResultGridLayout({
                 // Width-only autosize must not destroy/recreate every header.
                 // SlickGrid's supported reRenderColumns path updates header
                 // widths, canvas CSS, and rerenders cells only when a column
-                // explicitly declares rerenderOnResize.
+                // explicitly declares rerenderOnResize. The render adds the
+                // columns that narrower ones bring into view.
                 grid.reRenderColumns(applied.rerender);
+                grid.render();
             }
             return true;
         },
@@ -318,9 +325,34 @@ export function useFluentResultGridLayout({
         ],
     );
 
+    /**
+     * A running query can report its result set before it has rows, so only the headers could be
+     * fitted. Fits the data too once there is some, unless a width was changed in the meantime.
+     */
+    const autoSizeWhenRowsArrive = useCallback(
+        (requestId: number) => {
+            const getWidths = () =>
+                reactGridRef.current?.slickGrid
+                    ?.getColumns()
+                    .map((column) => column.width)
+                    .join();
+            const fittedWidths = getWidths();
+            dataView.onceRowsLoaded(() => {
+                if (autoSizeRequestIdRef.current === requestId && getWidths() === fittedWidths) {
+                    void applyAutoSizeColumns(requestId, { useLoadedRowsOnly: true });
+                }
+            });
+        },
+        [applyAutoSizeColumns, dataView, reactGridRef],
+    );
+
     const scheduleAutoSizeColumns = useCallback(
         (attempt = 0) => {
             const requestId = ++autoSizeRequestIdRef.current;
+            if (dataView.isAwaitingFirstDraw) {
+                autoSizeBeforeFirstDrawRef.current(requestId);
+                return;
+            }
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     queueMicrotask(() => {
@@ -335,8 +367,12 @@ export function useFluentResultGridLayout({
                         const useLoadedRowsOnly =
                             dataView.hasColumnWindowing ||
                             attempt < initialAutoSizeRetryDelaysMs.length;
+                        const hasRows = latestRowCountRef.current > 0;
                         void applyAutoSizeColumns(requestId, { useLoadedRowsOnly }).then(
                             (applied) => {
+                                if (applied && !hasRows) {
+                                    autoSizeWhenRowsArrive(requestId);
+                                }
                                 if (
                                     applied ||
                                     autoSizeRequestIdRef.current !== requestId ||
@@ -356,8 +392,40 @@ export function useFluentResultGridLayout({
                 });
             });
         },
-        [applyAutoSizeColumns],
+        [applyAutoSizeColumns, autoSizeWhenRowsArrive, dataView, latestRowCountRef],
     );
+
+    /** Sizes columns as soon as rows arrive, so that the grid's first draw already has them. */
+    const autoSizeBeforeFirstDraw = (requestId: number) => {
+        const isCurrent = () => autoSizeRequestIdRef.current === requestId;
+        const tryAutoSize = async () => {
+            const hasRows = latestRowCountRef.current > 0;
+            const applied =
+                (await applyAutoSizeColumns(requestId, { useLoadedRowsOnly: true })) && hasRows;
+            if (applied && isCurrent()) {
+                window.clearTimeout(fallbackTimer);
+                dataView.markColumnsSized();
+            }
+            return applied;
+        };
+        const fallbackTimer = window.setTimeout(() => {
+            if (isCurrent()) {
+                scheduleAutoSizeColumns(1);
+            }
+        }, firstAutoSizeFallbackMs);
+
+        void tryAutoSize().then((applied) => {
+            if (!applied && isCurrent()) {
+                dataView.onceRowsLoaded(() => {
+                    if (isCurrent()) {
+                        void tryAutoSize();
+                    }
+                });
+            }
+        });
+    };
+    const autoSizeBeforeFirstDrawRef = useRef(autoSizeBeforeFirstDraw);
+    autoSizeBeforeFirstDrawRef.current = autoSizeBeforeFirstDraw;
 
     const cancelAutoSizeColumns = useCallback(() => {
         autoSizeRequestIdRef.current++;

@@ -26,6 +26,7 @@ import {
     getManyResultsQuery,
     getWideQuery,
     LARGE_QUERY,
+    LONG_VALUES_QUERY,
     MULTI_RESULT_QUERY,
 } from "./gridFixtures";
 import { testCases } from "../utils/testCases";
@@ -352,6 +353,56 @@ test.describe("MSSQL Extension - Results Grid Layout", () => {
                 ),
             )
             .toBeLessThan(5);
+    });
+
+    test("narrowing columns fills the space with the columns that follow", async () => {
+        const { electronApp, page } = getContext();
+        await setQueryText(electronApp, page, LONG_VALUES_QUERY);
+        await executeQueryAndWait(page);
+        const grid = await waitForResultGrid(resultsFrame, "0_0", 50);
+        await expect(getCell(grid, 0, 0)).toHaveText("x".repeat(40));
+
+        // Scrolling away and back leaves only the cells that the grid keeps around the viewport.
+        const viewport = grid.locator(".slick-viewport-top.slick-viewport-right");
+        await viewport.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+        await expect(getCell(grid, 0, 0)).toHaveCount(0);
+        await viewport.evaluate((element) => element.scrollTo({ left: 0 }));
+        await expect(getCell(grid, 0, 0)).toHaveText("x".repeat(40));
+
+        const getHeaderWidth = async (name: string) =>
+            (await getColumnHeader(grid, name).boundingBox())!.width;
+        for (const name of ["c0", "c1", "c2", "c3", "c4", "c5", "c6"]) {
+            const originalWidth = await getHeaderWidth(name);
+            const handle = getColumnHeader(grid, name).locator(".slick-resizable-handle");
+            const box = (await handle.boundingBox())!;
+            const x = box.x + box.width / 2;
+            const y = box.y + box.height / 2;
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x - 220, y, { steps: 5 });
+            await page.mouse.up();
+            await expect.poll(() => getHeaderWidth(name)).toBeLessThan(originalWidth - 200);
+        }
+
+        // Every header on screen has a cell below it in the first row.
+        const getHeadersWithoutCell = () =>
+            grid.evaluate((element) => {
+                const viewport = element.querySelector(".slick-viewport-top.slick-viewport-right")!;
+                const { left, right } = viewport.getBoundingClientRect();
+                const cells = viewport.querySelectorAll(".slick-row:first-child .slick-cell");
+                const cellLefts = Array.from(cells, (cell) => cell.getBoundingClientRect().left);
+                return Array.from(element.querySelectorAll(".slick-header-column"))
+                    .filter((header) => {
+                        const box = header.getBoundingClientRect();
+                        return box.width > 0 && box.left >= left && box.left < right - 5;
+                    })
+                    .filter((header) => {
+                        const headerLeft = header.getBoundingClientRect().left;
+                        return !cellLefts.some((cellLeft) => Math.abs(cellLeft - headerLeft) < 5);
+                    })
+                    .map((header) => header.textContent);
+            });
+        await expect.poll(getHeadersWithoutCell).toEqual([]);
     });
 
     test("trackpad scrolling keeps native pixel distances across both axes and frozen panes", async () => {

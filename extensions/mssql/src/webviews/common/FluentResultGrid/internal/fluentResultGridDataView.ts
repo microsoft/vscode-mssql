@@ -25,6 +25,10 @@ import type {
 } from "../types/fluentResultGridDataSource";
 import type { MaybePromise } from "../types/fluentResultGridPrimitives";
 import { resolveFluentResultGridColumnWindow } from "./fluentResultGridColumnWindow";
+import {
+    installFluentResultGridRenderer,
+    type FluentResultGridRenderer,
+} from "./fluentResultGridRenderer";
 
 /** A grid row object: SlickGrid reads its cells by field name. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,6 +45,23 @@ export const FLUENT_RESULT_GRID_ROW_NUMBER_FIELD = "_fluentResultGridRowNumber";
  */
 export const SCROLL_QUIET_ROW_COUNT_DEFER_MS = 200;
 
+/**
+ * Viewport requests that may be outstanding before a scroll waits for one to finish. Each reposition
+ * issues up to three, so this allows two positions in flight. Dragging the scrollbar otherwise queues
+ * a request for every position passed over, and the rows the user stops at arrive last.
+ */
+const MAX_PENDING_SCROLL_LOADS = 6;
+
+/** Longest a scroll waits for one of them, in case a request never gets an answer. */
+export const DEFERRED_SCROLL_LOAD_TIMEOUT_MS = 500;
+
+/** Wait before a failed request is tried again. Doubles with each failure in a row. */
+export const LOAD_RETRY_DELAY_MS = 250;
+const MAX_LOAD_RETRIES = 3;
+
+/** Rows SlickGrid may draw beyond the visible ones, on top of one extra screenful. */
+const RENDERED_ROW_MARGIN = 6;
+
 export interface FluentResultGridCellValue extends DbCellValue {
     ariaLabel: string;
     invariantCultureDisplayValue: string;
@@ -56,6 +77,9 @@ export interface FluentResultGridRowStore<T extends SlickData> {
     readonly isFullyInMemory: boolean;
     getLength(): number;
     at(index: number): T;
+    /** The row if it is loaded. Never fetches and never moves the loaded windows. */
+    peek(index: number): T | undefined;
+    getPlaceholder(index: number): T;
     getRange(start: number, end: number): T[];
     getLoadedRange(start: number, end: number): T[];
     getRangeAsync(start: number, end: number): Promise<T[]>;
@@ -64,6 +88,10 @@ export interface FluentResultGridRowStore<T extends SlickData> {
     setRows?: (rows: FluentResultGridRow[], length?: number) => number;
     resetAroundIndex?: (index: number, forceReload?: boolean) => void;
     setColumnWindow?: (columnWindow: FluentResultGridColumnWindow | undefined) => boolean;
+    /** Grow the fetch window so that it always covers what the grid draws. */
+    ensureWindowSize?: (rowCount: number) => void;
+    getPendingLoadCount?: () => number;
+    setLoadSettledCallback?: (callback: (succeeded: boolean) => void) => void;
     getItems(): T[];
     dispose(): void;
 }
@@ -187,6 +215,14 @@ class FluentResultGridInMemoryRowStore<T extends SlickData> implements FluentRes
             this.rows[normalizedIndex] ??
             this.rowFactory.createPlaceholderRow(normalizedIndex, this.columnCount)
         );
+    }
+
+    public peek(index: number): T | undefined {
+        return index < this.length ? this.rows[index] : undefined;
+    }
+
+    public getPlaceholder(index: number): T {
+        return this.rowFactory.createPlaceholderRow(index, this.columnCount);
     }
 
     public getRange(start: number, end: number): T[] {
@@ -424,11 +460,14 @@ class FluentResultGridDataWindow<T extends SlickData> {
 
 class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentResultGridRowStore<T> {
     public readonly isFullyInMemory = false;
-    private readonly windowSize: number;
+    private windowSize: number;
+    private pendingLoads = 0;
+    private loadSettledCallback?: (succeeded: boolean) => void;
     private bufferWindowBefore: FluentResultGridDataWindow<T>;
     private window: FluentResultGridDataWindow<T>;
     private bufferWindowAfter: FluentResultGridDataWindow<T>;
     private lengthChanged = true;
+    private windowSizeChanged = false;
     private disposed = false;
     private collectionChangedCallback?: (startIndex: number, count: number) => void;
 
@@ -463,7 +502,21 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
         loadCompleteCallback: (start: number, end: number) => void,
     ): FluentResultGridDataWindow<T> {
         return new FluentResultGridDataWindow(
-            (offset, count) => this.loadRows(offset, count, this.columnWindow, "viewport"),
+            (offset, count) => {
+                const rows = this.loadRows(offset, count, this.columnWindow, "viewport");
+                this.pendingLoads++;
+                const settle = (succeeded: boolean) => {
+                    this.pendingLoads--;
+                    // After the window has taken its rows, whether or not the request succeeded.
+                    queueMicrotask(() => this.loadSettledCallback?.(succeeded));
+                };
+                void Promise.resolve(rows).then(
+                    // Sources also answer with too few rows when they cannot read them just now.
+                    (loaded) => settle(Array.isArray(loaded) && loaded.length >= count),
+                    () => settle(false),
+                );
+                return rows;
+            },
             this.createPlaceholderRow,
             loadCompleteCallback,
         );
@@ -494,6 +547,22 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
         this.invalidateWindows();
         this.lengthChanged = true;
         return true;
+    }
+
+    public ensureWindowSize(rowCount: number): void {
+        const required = toNonNegativeInteger(rowCount);
+        if (required > this.windowSize) {
+            this.windowSize = required;
+            this.windowSizeChanged = true;
+        }
+    }
+
+    public getPendingLoadCount(): number {
+        return this.pendingLoads;
+    }
+
+    public setLoadSettledCallback(callback: (succeeded: boolean) => void): void {
+        this.loadSettledCallback = callback;
     }
 
     public getLength(): number {
@@ -532,6 +601,14 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
         return this.getRange(normalizedIndex, normalizedIndex + 1)[0];
     }
 
+    public peek(index: number): T | undefined {
+        return this.getLoadedDataFromCurrentWindows(index);
+    }
+
+    public getPlaceholder(index: number): T {
+        return this.createPlaceholderRow(index);
+    }
+
     public getRange(start: number, end: number): T[] {
         const range = normalizeRange(start, end, this.length);
 
@@ -551,6 +628,7 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
 
         if (
             this.lengthChanged ||
+            this.windowSizeChanged ||
             range.start < this.bufferWindowBefore.getStartIndex() ||
             range.end > this.bufferWindowAfter.getEndIndex()
         ) {
@@ -575,10 +653,9 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
             this.window = this.bufferWindowAfter;
             this.bufferWindowAfter = recycledWindow;
 
-            const windowOffset = Math.min(
-                this.window.getStartIndex() + this.windowSize,
-                this.length,
-            );
+            // Not a whole window size further on: a window positioned while the result was still short
+            // ends early, and nothing would ever load the rows in between.
+            const windowOffset = Math.min(this.window.getEndIndex(), this.length);
             this.bufferWindowAfter.positionWindow(
                 windowOffset,
                 Math.min(this.length - windowOffset, this.windowSize),
@@ -626,16 +703,13 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
 
     public resetAroundIndex(index: number, forceReload = false): void {
         this.lengthChanged = false;
+        this.windowSizeChanged = false;
         const targetIndex = clamp(toNonNegativeInteger(index), 0, this.length);
-        const beforeStart = Math.max(0, targetIndex - this.windowSize * 1.5);
-        const beforeEnd = Math.max(0, targetIndex - this.windowSize / 2);
-        this.bufferWindowBefore.positionWindow(
-            beforeStart,
-            beforeEnd - beforeStart,
-            this.length,
-            forceReload,
-        );
+        const halfWindow = Math.floor(this.windowSize / 2);
+        const beforeEnd = Math.max(0, targetIndex - halfWindow);
+        const beforeStart = Math.max(0, beforeEnd - this.windowSize);
 
+        // The window holding the target row goes first: it is the one on screen.
         const windowStart = beforeEnd;
         const windowEnd = Math.min(windowStart + this.windowSize, this.length);
         this.window.positionWindow(windowStart, windowEnd - windowStart, this.length, forceReload);
@@ -648,6 +722,12 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
             this.length,
             forceReload,
         );
+        this.bufferWindowBefore.positionWindow(
+            beforeStart,
+            beforeEnd - beforeStart,
+            this.length,
+            forceReload,
+        );
     }
 
     public getItems(): T[] {
@@ -657,6 +737,7 @@ class FluentResultGridWindowedRowStore<T extends SlickData> implements FluentRes
     public dispose(): void {
         this.disposed = true;
         this.collectionChangedCallback = undefined;
+        this.loadSettledCallback = undefined;
         this.bufferWindowBefore.dispose();
         this.window.dispose();
         this.bufferWindowAfter.dispose();
@@ -734,6 +815,12 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
     );
 
     private grid: SlickGrid | undefined;
+    private renderer: FluentResultGridRenderer | undefined;
+    private rowsLoadedListeners: Array<() => void> = [];
+    private deferredLoadTimer: ReturnType<typeof setTimeout> | undefined;
+    private loadRetryTimer: ReturnType<typeof setTimeout> | undefined;
+    private loadRetries = 0;
+    private columnsSized = false;
     private gridEventHandler = new SlickEventHandler();
     private disposed = false;
     private pendingAnimationFrame: number | undefined;
@@ -759,9 +846,57 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
                 dataView: this as unknown as SlickDataView,
                 calledOnRowCountChanged: false,
             });
-            this.grid?.invalidateRows(rows);
+
+            const listeners = this.rowsLoadedListeners;
+            this.rowsLoadedListeners = [];
+            listeners.forEach((listener) => listener());
+
+            if (this.renderer) {
+                // Fill the rows in place. invalidateRows() would throw their elements away, and
+                // also forget the scroll direction that decides which rows are drawn ahead.
+                this.renderer.markRowsChanged(startIndex, startIndex + count);
+            } else {
+                this.grid?.invalidateRows(rows);
+            }
+            this.drawFirstTimeIfReady();
             this.scheduleRender();
         });
+        this.rowStore.setLoadSettledCallback?.((succeeded) => {
+            if (succeeded) {
+                this.loadRetries = 0;
+            } else {
+                this.retryLoad();
+            }
+            if (this.deferredLoadTimer !== undefined) {
+                this.loadViewportWhileScrolling();
+            }
+        });
+    }
+
+    /** Calls back once, as soon as rows arrive and before they are drawn. */
+    public onceRowsLoaded(listener: () => void): void {
+        this.rowsLoadedListeners.push(listener);
+    }
+
+    /** True while a new grid waits for rows and column widths, so that it can draw them at once. */
+    public get isAwaitingFirstDraw(): boolean {
+        return this.renderer?.isAwaitingFirstDraw ?? false;
+    }
+
+    /** Column widths are final, so the grid can draw as soon as it has rows. */
+    public markColumnsSized(): void {
+        this.columnsSized = true;
+        this.drawFirstTimeIfReady();
+    }
+
+    private drawFirstTimeIfReady(): void {
+        if (!this.renderer?.isAwaitingFirstDraw || !this.columnsSized || !this.grid) {
+            return;
+        }
+        const top = Math.max(0, this.grid.getViewport().top);
+        if (this.getLength() === 0 || this.rowStore.peek(top)) {
+            this.renderer.releaseFirstDraw();
+        }
     }
 
     public get isFullyInMemory(): boolean {
@@ -775,10 +910,13 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
     public setGrid(grid: SlickGrid): void {
         this.gridEventHandler.unsubscribeAll();
         this.grid = grid;
-        this.gridEventHandler.subscribe(grid.onViewportChanged, () => this.ensureViewportLoaded());
+        this.renderer = installFluentResultGridRenderer(grid, (index) => this.rowStore.peek(index));
+        this.gridEventHandler.subscribe(grid.onViewportChanged, () =>
+            this.loadViewportWhileScrolling(),
+        );
         this.gridEventHandler.subscribe(grid.onScroll, () => {
             this.lastScrollAt = performance.now();
-            this.ensureViewportLoaded();
+            this.loadViewportWhileScrolling();
         });
         this.gridEventHandler.subscribe(grid.onColumnsResized, () => this.ensureViewportLoaded());
         this.gridEventHandler.subscribe(grid.onColumnsReordered, () => this.ensureViewportLoaded());
@@ -787,7 +925,12 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
     }
 
     public getItem(index: number): T {
-        return this.rowStore.at(index);
+        // SlickGrid reads one row at a time over everything it draws, which is a wider range than
+        // the viewport. Only ensureViewportLoaded() may position the row windows: if these reads
+        // moved them too, the two would keep discarding and refetching each other's rows.
+        return this.renderer
+            ? (this.rowStore.peek(index) ?? this.rowStore.getPlaceholder(index))
+            : this.rowStore.at(index);
     }
 
     public getItemMetadata(_row: number): ItemMetadata | null {
@@ -837,13 +980,21 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
 
         this.rowStore.setLength(nextLength, resetData);
         if (previous !== nextLength) {
-            this.onRowCountChanged.notify({
-                previous,
-                current: nextLength,
-                itemCount: nextLength,
-                dataView: this as unknown as SlickDataView,
-                callingOnRowsChanged: false,
-            });
+            const notify = () =>
+                this.onRowCountChanged.notify({
+                    previous,
+                    current: nextLength,
+                    itemCount: nextLength,
+                    dataView: this as unknown as SlickDataView,
+                    callingOnRowsChanged: false,
+                });
+            if (this.renderer && nextLength > previous && !resetData) {
+                // SlickgridReact answers by invalidating the grid. Rows added at the end, as results
+                // stream in, change nothing that is already drawn.
+                this.renderer.keepDrawnRows(notify);
+            } else {
+                notify();
+            }
             this.scheduleRowCountUpdate();
         } else {
             this.grid?.invalidateAllRows();
@@ -904,7 +1055,43 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
         this.ensureViewportLoaded();
     }
 
+    private loadViewportWhileScrolling(): void {
+        if ((this.rowStore.getPendingLoadCount?.() ?? 0) >= MAX_PENDING_SCROLL_LOADS) {
+            // Once a request finishes, load whatever is on screen by then.
+            this.deferredLoadTimer ??= setTimeout(
+                () => this.ensureViewportLoaded(),
+                DEFERRED_SCROLL_LOAD_TIMEOUT_MS,
+            );
+            return;
+        }
+        this.ensureViewportLoaded();
+    }
+
+    /** Drawing never loads rows, so without this a failed request leaves blank rows until a scroll. */
+    private retryLoad(): void {
+        if (
+            this.disposed ||
+            this.loadRetryTimer !== undefined ||
+            this.loadRetries >= MAX_LOAD_RETRIES
+        ) {
+            return;
+        }
+        this.loadRetryTimer = setTimeout(
+            () => {
+                this.loadRetryTimer = undefined;
+                this.ensureViewportLoaded();
+            },
+            LOAD_RETRY_DELAY_MS * 2 ** this.loadRetries++,
+        );
+    }
+
+    private clearDeferredLoad(): void {
+        clearTimeout(this.deferredLoadTimer);
+        this.deferredLoadTimer = undefined;
+    }
+
     public ensureViewportLoaded(): void {
+        this.clearDeferredLoad();
         if (!this.grid || this.disposed) {
             return;
         }
@@ -933,6 +1120,7 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
                 this.scheduleRender();
             }
         }
+        this.rowStore.ensureWindowSize?.(2 * (end - start) + RENDERED_ROW_MARGIN);
         this.rowStore.getRange(start, end);
     }
 
@@ -951,7 +1139,11 @@ export class FluentResultGridDataView<T extends SlickData> implements CustomData
             this.pendingRowCountTimer = undefined;
         }
         this.gridEventHandler.unsubscribeAll();
+        this.clearDeferredLoad();
+        clearTimeout(this.loadRetryTimer);
         this.grid = undefined;
+        this.renderer = undefined;
+        this.rowsLoadedListeners = [];
         this.rowStore.dispose();
     }
 
