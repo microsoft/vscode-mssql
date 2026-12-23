@@ -50,7 +50,7 @@ import { locConstants as Loc } from "../../../../common/locConstants";
 import { KeyCode } from "../../../../common/keys";
 import { useVscodeWebview } from "../../../../common/vscodeWebviewProvider";
 import { ItemIcon } from "../browseIcons";
-import { HighlightedText, matchesQuery } from "../highlightedText.component";
+import { HighlightedText, matchesQuery } from "../../../../common/highlightedText.component";
 import { ALL_TYPES, BrowseSortColumn } from "../../browseState";
 import { GRID_HEADER_HEIGHT, GRID_ROW_HEIGHT, useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { SkeletonRows } from "./explorerSkeleton.component";

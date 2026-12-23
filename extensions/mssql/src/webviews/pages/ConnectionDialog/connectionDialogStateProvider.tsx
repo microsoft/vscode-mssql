@@ -22,6 +22,9 @@ import {
     GetConnectionDialogInitialDataRequest,
     GetConnectionStringRequest,
     GetCreateConnectionGroupDialogRequest,
+    DatabaseListError,
+    DatabaseListErrorReason,
+    DatabaseListResult,
     GetDatabaseListRequest,
     GetEntraAccountsRequest,
     GetEntraTenantsRequest,
@@ -53,11 +56,11 @@ import {
     applyFieldRules,
     captureOriginalLabels,
     cleanConnection,
-    DATABASE_FETCH_TRIGGER_PROPS,
     FormComponents,
     getDatabaseFetchKey,
     getInvalidFields,
     isReadyForDatabaseFetch,
+    shouldRefreshDatabaseList,
     OriginalLabels,
     validateField,
 } from "./connectionFormRules";
@@ -70,6 +73,21 @@ import {
     focusIdSelector,
     focusWhenReady,
 } from "./focus";
+
+/** The databases of the server in the form, for the database picker. */
+export interface DatabaseListState {
+    /** NotStarted until the form has enough to connect. */
+    status: ApiStatus;
+    databases: FormItemOptions[];
+    /** The server and SQL user of the load, which may differ from what the user types now. */
+    server?: string;
+    user?: string;
+    error?: DatabaseListError;
+    /** The selected database, when the login before could see it and this one cannot. */
+    missingDatabase?: string;
+}
+
+const emptyDatabaseList: DatabaseListState = { status: ApiStatus.NotStarted, databases: [] };
 
 /** The dialog's UI state. It lives only in the webview. */
 export interface ConnectionDialogViewState {
@@ -87,6 +105,7 @@ export interface ConnectionDialogViewState {
     readyToConnect: boolean;
     formMessage: DialogMessageSpec | undefined;
     dialog: IDialogProps | undefined;
+    databaseList: DatabaseListState;
     /** Undefined until the initial data arrives, so the button does not flash for users who hid it. */
     showAzureDataStudioImport: boolean | undefined;
 }
@@ -105,6 +124,7 @@ const initialViewState: ConnectionDialogViewState = {
     readyToConnect: false,
     formMessage: undefined,
     dialog: undefined,
+    databaseList: emptyDatabaseList,
     showAzureDataStudioImport: undefined,
 };
 
@@ -114,6 +134,11 @@ export interface ConnectionDialogContextValue extends ConnectionDialogContextPro
     browseActions: BrowseActions;
     /** Loads the initial data. The provider calls it once on mount. */
     initialize: () => Promise<void>;
+    /**
+     * Loads the databases for the database picker if the connection details changed, or always
+     * with `force`.
+     */
+    loadDatabases: (force?: boolean) => void;
     /** Reads the message to screen readers through a polite live region. */
     announce: (message: string) => void;
     /**
@@ -200,6 +225,8 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         /** The database list key currently shown in the form. */
         let activeDatabaseFetchKey = "";
         const databaseListCache = new Map<string, FormItemOptions[]>();
+        /** The last list that had the selected database, to notice when a new login loses it. */
+        let lastLoadedDatabases: FormItemOptions[] = [];
 
         //#region Focus and announcements
 
@@ -300,16 +327,21 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
 
         //#region Microsoft Entra accounts for the form
 
+        /** Whether a change to the property reloads the accounts and tenants. */
+        function needsEntraOptions(trigger: keyof IConnectionDialogProfile): boolean {
+            return (
+                store.getState().formState.authenticationType === AuthenticationType.AzureMFA &&
+                ["authenticationType", "accountId"].includes(trigger)
+            );
+        }
+
         /**
          * Loads the Microsoft account and tenant options when the form uses Entra MFA, and picks
          * a default account and tenant when none is set.
          */
         async function loadEntraOptions(trigger: keyof IConnectionDialogProfile) {
             const state = store.getState();
-            if (
-                state.formState.authenticationType !== AuthenticationType.AzureMFA ||
-                !["authenticationType", "accountId"].includes(trigger)
-            ) {
+            if (!needsEntraOptions(trigger)) {
                 return;
             }
 
@@ -358,6 +390,11 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             } catch (error) {
                 extensionRpc.log.error(`Error loading Microsoft accounts: ${String(error)}`);
                 updateComponent("accountId", { loadStatus: { status: ApiStatus.Loaded } });
+            } finally {
+                // The account and tenant are final now, so the databases can load.
+                if (loadId === entraLoadCounter) {
+                    loadDatabases();
+                }
             }
         }
 
@@ -391,43 +428,72 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
 
         //#region Database list
 
-        function triggerDatabaseFetchIfReady() {
-            const profile = store.getState().formState;
+        /** Removes the list and drops the result of a fetch that is still running. */
+        function clearDatabaseList() {
+            databaseFetchCounter++;
+            activeDatabaseFetchKey = "";
+            update({ databaseList: emptyDatabaseList });
+        }
+
+        /**
+         * Loads the databases if the connection details changed since the last load. The same
+         * details load again only with `force`: repeating a failed sign-in could lock the account.
+         */
+        function loadDatabases(force = false) {
+            const { formState: profile, selectedInputMode } = store.getState();
+
+            // The browse input types have no database field.
+            if (selectedInputMode !== ConnectionInputMode.Parameters) {
+                return;
+            }
 
             if (!isReadyForDatabaseFetch(profile)) {
-                if (activeDatabaseFetchKey !== "") {
-                    activeDatabaseFetchKey = "";
-                    updateComponent("database", { options: [], loadStatus: undefined });
-                }
+                clearDatabaseList();
                 return;
             }
 
             const fetchKey = getDatabaseFetchKey(profile);
-            if (fetchKey !== activeDatabaseFetchKey) {
-                void loadDatabaseList(profile, fetchKey);
+            if (force || fetchKey !== activeDatabaseFetchKey) {
+                void fetchDatabaseList(profile, fetchKey, force);
             }
         }
 
-        async function loadDatabaseList(profile: IConnectionDialogProfile, fetchKey: string) {
+        async function fetchDatabaseList(
+            profile: IConnectionDialogProfile,
+            fetchKey: string,
+            force: boolean,
+        ) {
             const fetchId = ++databaseFetchCounter;
             activeDatabaseFetchKey = fetchKey;
 
-            const cached = databaseListCache.get(fetchKey);
+            const list = {
+                server: profile.server,
+                user:
+                    profile.authenticationType === AuthenticationType.SqlLogin
+                        ? profile.user
+                        : undefined,
+                databases: [],
+            };
+
+            const cached = force ? undefined : databaseListCache.get(fetchKey);
             if (cached) {
-                updateComponent("database", { options: cached, loadStatus: undefined });
+                showDatabases({ ...list, databases: cached });
                 return;
             }
 
-            updateComponent("database", {
-                options: [],
-                loadStatus: { status: ApiStatus.Loading },
-            });
+            update({ databaseList: { ...list, status: ApiStatus.Loading } });
 
-            const state = store.getState();
-            const result = await extensionRpc.sendRequest(
-                GetDatabaseListRequest.type,
-                cleanConnection(profile, state.formComponents),
-            );
+            let result: DatabaseListResult;
+            try {
+                result = await extensionRpc.sendRequest(
+                    GetDatabaseListRequest.type,
+                    cleanConnection(profile, store.getState().formComponents),
+                );
+            } catch (error) {
+                result = {
+                    error: { reason: DatabaseListErrorReason.List, message: String(error) },
+                };
+            }
 
             // A newer fetch replaced this one.
             if (fetchId !== databaseFetchCounter) {
@@ -436,13 +502,33 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
 
             if (result.options) {
                 databaseListCache.set(fetchKey, result.options);
-                updateComponent("database", { options: result.options, loadStatus: undefined });
+                showDatabases({ ...list, databases: result.options });
             } else {
-                activeDatabaseFetchKey = "";
-                updateComponent("database", {
-                    loadStatus: { status: ApiStatus.Error, message: result.errorMessage },
+                databaseListCache.delete(fetchKey);
+                update({
+                    databaseList: { ...list, status: ApiStatus.Error, error: result.error },
                 });
             }
+        }
+
+        function showDatabases(list: Omit<DatabaseListState, "status">) {
+            const selected = store.getState().formState.database;
+            const isListed = (databases: FormItemOptions[]) =>
+                databases.some((d) => d.value.toLowerCase() === selected?.toLowerCase());
+            // Warn only about a database that an earlier list had. The user may have typed any
+            // other name because the login cannot list it.
+            const isMissing =
+                !!selected && isListed(lastLoadedDatabases) && !isListed(list.databases);
+            if (!isMissing) {
+                lastLoadedDatabases = list.databases;
+            }
+            update({
+                databaseList: {
+                    ...list,
+                    status: ApiStatus.Loaded,
+                    missingDatabase: isMissing ? selected : undefined,
+                },
+            });
         }
 
         //#endregion
@@ -452,6 +538,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
         function applyLoadedConnection(loaded: LoadedConnection) {
             editedFields.clear();
             modeSnapshots.clear();
+            lastLoadedDatabases = [];
             update((state) => ({
                 formState: loaded.connection,
                 isEditingConnection: loaded.isEditingConnection,
@@ -464,7 +551,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
             }));
 
             void loadEntraOptions("authenticationType");
-            triggerDatabaseFetchIfReady();
+            loadDatabases();
         }
 
         async function loadConnection(connection: IConnectionDialogProfile, asNewDraft: boolean) {
@@ -565,6 +652,10 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     result.status === ApiStatus.Loaded
                 ) {
                     announce(locConstants.connectionDialog.testConnectionSucceeded);
+                    // For example after the user added a firewall rule.
+                    if (store.getState().databaseList.status === ApiStatus.Error) {
+                        loadDatabases(true /* force */);
+                    }
                 }
                 if (result.formMessage && !result.dialog) {
                     focusWhenReady(focusIdSelector(FocusTargets.formMessage));
@@ -623,10 +714,12 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 };
             });
 
-            void loadEntraOptions(propertyName);
-
-            if (updateValidation && DATABASE_FETCH_TRIGGER_PROPS.includes(propertyName)) {
-                triggerDatabaseFetchIfReady();
+            if (needsEntraOptions(propertyName)) {
+                // Loads the databases once the account and tenant are known.
+                clearDatabaseList();
+                void loadEntraOptions(propertyName);
+            } else if (shouldRefreshDatabaseList(propertyName, updateValidation)) {
+                loadDatabases();
             }
         }
 
@@ -662,6 +755,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                 );
             },
             formAction,
+            loadDatabases,
             loadConnectionForEdit: (connection) => void loadConnection(connection, false),
             loadConnectionAsNewDraft: (connection) => void loadConnection(connection, true),
             setConnectionInputType: (inputMode) => {
@@ -689,6 +783,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     return { selectedInputMode: inputMode, formMessage: undefined, formState };
                 });
                 void loadEntraOptions("authenticationType");
+                loadDatabases();
                 if (inputMode !== ConnectionInputMode.Parameters) {
                     // The explorer search renders once the accounts and collections load.
                     focusWhenReady(focusIdSelector(FocusTargets.browseSearch), 15000);
@@ -770,6 +865,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     formComponents: clearValidation(state),
                 }));
                 void loadEntraOptions("accountId");
+                loadDatabases();
             },
             openConnectionStringDialog: async () => {
                 update({
@@ -864,6 +960,7 @@ const ConnectionDialogStateProvider: React.FC<ConnectionDialogProviderProps> = (
                     dialog: undefined,
                     formState: { ...state.formState, password: newPassword },
                 }));
+                loadDatabases();
                 await submit(lastSubmitAction);
                 return undefined;
             },

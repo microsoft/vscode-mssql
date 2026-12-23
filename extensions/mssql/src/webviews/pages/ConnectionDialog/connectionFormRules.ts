@@ -19,13 +19,34 @@ export type FormComponents = Partial<
 /** Properties that trigger a database list fetch when changed. */
 export const DATABASE_FETCH_TRIGGER_PROPS: readonly (keyof IConnectionDialogProfile)[] = [
     "server", // server, obviously
+    "port", // another port is another instance
     "authenticationType", // auth info because changing auth may change ability to connect/list databases
     "user",
     "password",
     "accountId",
     "tenantId",
+    "encrypt",
     "trustServerCertificate", // trustServerCertificate because enabling this may be required to connect/list databases
 ];
+
+/** Properties the user types, which are complete only when the field loses focus. */
+const TYPED_PROPS: readonly (keyof IConnectionDialogProfile)[] = [
+    "server",
+    "port",
+    "user",
+    "password",
+];
+
+/** Whether a change to the property may need another database list. */
+export function shouldRefreshDatabaseList(
+    propertyName: keyof IConnectionDialogProfile,
+    isBlur: boolean,
+): boolean {
+    return (
+        DATABASE_FETCH_TRIGGER_PROPS.includes(propertyName) &&
+        (isBlur || !TYPED_PROPS.includes(propertyName))
+    );
+}
 
 const VALID: FormItemValidationState = { isValid: true, validationMessage: "" };
 
@@ -234,13 +255,12 @@ export function isReadyForDatabaseFetch(profile: IConnectionDialogProfile): bool
     }
 }
 
-/** Identifies a database list. Excludes the password, so a new password reuses the list. */
+/**
+ * Identifies the connection details a database list was loaded with. Holds the password, so keep it
+ * in memory only.
+ */
 export function getDatabaseFetchKey(profile: IConnectionDialogProfile): string {
-    return [
-        profile.server ?? "",
-        profile.authenticationType ?? "",
-        profile.user ?? "",
-        profile.accountId ?? "",
-        profile.tenantId ?? "",
-    ].join("|");
+    return JSON.stringify(
+        DATABASE_FETCH_TRIGGER_PROPS.map((propertyName) => String(profile[propertyName] ?? "")),
+    );
 }

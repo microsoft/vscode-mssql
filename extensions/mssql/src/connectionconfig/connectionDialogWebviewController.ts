@@ -64,6 +64,7 @@ import {
     SubmitConnectionResult,
     ToggleBrowseFavoriteRequest,
     TrustServerCertDialogProps,
+    DatabaseListErrorReason,
     DatabaseListResult,
     EntraSignInResult,
     BrowseSignInResult,
@@ -95,6 +96,7 @@ import {
     cmdOpenAzureDataStudioMigration,
     configShowAzureDataStudioImport,
     defaultDatabase,
+    errorLoginFailed,
     Links,
 } from "../constants/constants";
 import * as AzureConstants from "../azure/constants";
@@ -1219,8 +1221,9 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
     /** Connects with the profile and lists its databases. */
     private async getDatabaseList(profile: IConnectionDialogProfile): Promise<DatabaseListResult> {
         const tempUri = uuid();
+        let isConnected = false;
         try {
-            const connected = await this._mainController.connectionManager.connect(
+            isConnected = await this._mainController.connectionManager.connect(
                 tempUri,
                 { ...this.prepareConnectionForSubmit(profile), database: "" },
                 {
@@ -1229,18 +1232,32 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
                 },
             );
 
-            if (!connected) {
+            if (!isConnected) {
                 const connInfo = this._mainController.connectionManager.getConnectionInfo(tempUri);
                 const errorType = connInfo
                     ? await getSqlConnectionErrorType(connInfo, profile)
                     : SqlConnectionErrorType.Generic;
-                const errorDetail =
-                    errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled
-                        ? LocalizedConstants.Connection.trustServerCertificateMustBeEnabledMessage
-                        : (connInfo?.errorMessage ?? "");
+                if (errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled) {
+                    return {
+                        error: {
+                            reason: DatabaseListErrorReason.Certificate,
+                            message:
+                                LocalizedConstants.Connection
+                                    .trustServerCertificateMustBeEnabledMessage,
+                        },
+                    };
+                }
+                const isSignInError =
+                    connInfo?.errorNumber === errorLoginFailed ||
+                    errorType === SqlConnectionErrorType.PasswordExpired ||
+                    errorType === SqlConnectionErrorType.EntraTokenExpired;
                 return {
-                    errorMessage:
-                        LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(errorDetail),
+                    error: {
+                        reason: isSignInError
+                            ? DatabaseListErrorReason.SignIn
+                            : DatabaseListErrorReason.Connection,
+                        message: connInfo?.errorMessage ?? "",
+                    },
                 };
             }
 
@@ -1253,9 +1270,12 @@ export class ConnectionDialogWebviewController extends WebviewPanelController<
             };
         } catch (err) {
             return {
-                errorMessage: LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(
-                    getErrorMessage(err),
-                ),
+                error: {
+                    reason: isConnected
+                        ? DatabaseListErrorReason.List
+                        : DatabaseListErrorReason.Connection,
+                    message: getErrorMessage(err),
+                },
             };
         } finally {
             try {

@@ -7,6 +7,7 @@ import { useContext } from "react";
 import { fieldClassNames, makeStyles } from "@fluentui/react-components";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
 import { useConnectionDialogSelector } from "./connectionDialogSelector";
+import { DatabasePicker } from "./components/databasePicker.component";
 import { MemoFormField } from "../../common/forms/form.component";
 import {
     ConnectionDialogContextProps,
@@ -42,6 +43,12 @@ const useStyles = makeStyles({
     serverFieldLabelAlign: {
         gridTemplateColumns: "calc(33% + 40px) 1fr",
     },
+    // Keeps the label beside the text field when a message shows below it.
+    databaseField: {
+        [`& .${fieldClassNames.label}`]: {
+            alignSelf: "start",
+        },
+    },
     portField: {
         flexShrink: 0,
     },
@@ -52,6 +59,9 @@ const useStyles = makeStyles({
         },
     },
 });
+
+/** One element for every render, so that the memoized field does not render again. */
+const databasePicker = <DatabasePicker />;
 
 export const ConnectionFormPage = () => {
     const styles = useStyles();
@@ -71,6 +81,7 @@ export const ConnectionFormPage = () => {
             fieldClassName?: string;
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             componentProps?: any;
+            control?: React.ReactNode;
         },
     ) => (
         // Memoized: a keystroke renders only the field it changes.
@@ -87,6 +98,7 @@ export const ConnectionFormPage = () => {
             idx={idx}
             props={{ orientation: "horizontal", className: opts?.fieldClassName }}
             componentProps={opts?.componentProps}
+            control={opts?.control}
         />
     );
 
@@ -124,7 +136,13 @@ export const ConnectionFormPage = () => {
                     }
                 }
 
-                return renderFormField(component, idx);
+                return renderFormField(
+                    component,
+                    idx,
+                    inputName === "database"
+                        ? { control: databasePicker, fieldClassName: styles.databaseField }
+                        : undefined,
+                );
             })}
         </div>
     );

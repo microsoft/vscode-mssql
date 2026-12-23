@@ -54,7 +54,7 @@ import {
 import { locConstants } from "../../common/locConstants";
 import { KeyCode } from "../../common/keys";
 import { useVscodeWebview } from "../../common/vscodeWebviewProvider";
-import { HighlightedText, matchesQuery } from "./components/highlightedText.component";
+import { HighlightedText, matchesQuery } from "../../common/highlightedText.component";
 import { useAnnouncement, useConnectionDialogSelector } from "./connectionDialogSelector";
 import { useCompactControlStyles } from "./compactControls.styles";
 import { takePrefetchedConnectionLists } from "./prefetch";

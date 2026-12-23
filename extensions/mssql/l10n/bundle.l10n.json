@@ -937,10 +937,6 @@
         "message": "The request did not finish in {0} seconds. Check your network connection and try again.",
         "comment": ["{0} is a number of seconds"]
     },
-    "Unable to load database list from server: {0} You may enter the database name directly./{0} is the connection error message": {
-        "message": "Unable to load database list from server: {0} You may enter the database name directly.",
-        "comment": ["{0} is the connection error message"]
-    },
     "Unsupported authentication type in connection string: {0}. Only SQL Login, Integrated, Azure MFA, and Active Directory Default authentication are supported./{0} is the authentication type": {
         "message": "Unsupported authentication type in connection string: {0}. Only SQL Login, Integrated, Azure MFA, and Active Directory Default authentication are supported.",
         "comment": ["{0} is the authentication type"]
@@ -3811,6 +3807,10 @@
     "Get Started": "Get Started",
     "Warning": "Warning",
     "Sign In": "Sign In",
+    "Use \"{0}\"/{0} is the text the user typed, which is not in the list": {
+        "message": "Use \"{0}\"",
+        "comment": ["{0} is the text the user typed, which is not in the list"]
+    },
     "Database name must be 128 characters or fewer": "Database name must be 128 characters or fewer",
     "Previous": "Previous",
     "Step {0} of {1}/{0} is the current step number{1} is the total number of steps": {
@@ -4194,6 +4194,56 @@
     "Export all results to an Excel file": "Export all results to an Excel file",
     "Export all results as INSERT statements": "Export all results as INSERT statements",
     "Server is required": "Server is required",
+    "Default database": "Default database",
+    "Enter server and sign-in details first": "Enter server and sign-in details first",
+    "Type a database name": "Type a database name",
+    "Loading databases from {0}.../{0} is the server name": {
+        "message": "Loading databases from {0}...",
+        "comment": ["{0} is the server name"]
+    },
+    "Still connecting to {0}. You can type a database name./{0} is the server name": {
+        "message": "Still connecting to {0}. You can type a database name.",
+        "comment": ["{0} is the server name"]
+    },
+    "Couldn't sign in as {0}./{0} is the user name": {
+        "message": "Couldn't sign in as {0}.",
+        "comment": ["{0} is the user name"]
+    },
+    "Couldn't sign in.": "Couldn't sign in.",
+    "Couldn't connect to {0}./{0} is the server name": {
+        "message": "Couldn't connect to {0}.",
+        "comment": ["{0} is the server name"]
+    },
+    "Couldn't verify the certificate of {0}./{0} is the server name": {
+        "message": "Couldn't verify the certificate of {0}.",
+        "comment": ["{0} is the server name"]
+    },
+    "Couldn't list the databases on {0}./{0} is the server name": {
+        "message": "Couldn't list the databases on {0}.",
+        "comment": ["{0} is the server name"]
+    },
+    "Details": "Details",
+    "Hide details": "Hide details",
+    "1 database": "1 database",
+    "{0} databases/{0} is the number of databases": {
+        "message": "{0} databases",
+        "comment": ["{0} is the number of databases"]
+    },
+    "{0} of {1} databases/{0} is the number of databases that match the search{1} is the number of all databases": {
+        "message": "{0} of {1} databases",
+        "comment": [
+            "{0} is the number of databases that match the search",
+            "{1} is the number of all databases"
+        ]
+    },
+    "{0} can't see \"{1}\" on this server. Pick another or keep it./{0} is the user name{1} is the database name": {
+        "message": "{0} can't see \"{1}\" on this server. Pick another or keep it.",
+        "comment": ["{0} is the user name", "{1} is the database name"]
+    },
+    "This login can't see \"{0}\" on this server. Pick another or keep it./{0} is the database name": {
+        "message": "This login can't see \"{0}\" on this server. Pick another or keep it.",
+        "comment": ["{0} is the database name"]
+    },
     "User name is required": "User name is required",
     "Microsoft Account is required": "Microsoft Account is required",
     "Application (Client) ID": "Application (Client) ID",
@@ -4932,7 +4982,6 @@
     "Open in Editor": "Open in Editor",
     "Changed Tables": "Changed Tables",
     "Create as Script": "Create as Script",
-    "Details": "Details",
     "New column mapping": "New column mapping",
     "Column Name": "Column Name",
     "Table '{0}' already exists/{0} is the table name": {
@@ -5501,7 +5550,6 @@
     "Open sign-in page": "Open sign-in page",
     "Copy code": "Copy code",
     "Show details": "Show details",
-    "Hide details": "Hide details",
     "Engine logs": "Engine logs",
     "Loading deployment": "Loading deployment",
     "Status unavailable": "Status unavailable",

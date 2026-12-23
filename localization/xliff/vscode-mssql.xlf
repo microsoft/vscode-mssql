@@ -211,6 +211,9 @@
     <trans-unit id="++CODE++27b0f312f4c87c2942cd98a69eca10b7537b956dd8e64af684a8cc73ec002cbe">
       <source xml:lang="en">1 change</source>
     </trans-unit>
+    <trans-unit id="++CODE++c9e62a7688289e7723c1182f8efbc4b3d19e325b5ac3d1022b755342d1d4e131">
+      <source xml:lang="en">1 database</source>
+    </trans-unit>
     <trans-unit id="++CODE++fa665d95d29e83bc8dc7afc598bc4d3329e56628d5304eb7ca7502fe4a4f03c0">
       <source xml:lang="en">1 day</source>
     </trans-unit>
@@ -3219,15 +3222,34 @@
     <trans-unit id="++CODE++71e0b348ec348e9236d9c0984d670475cb786378fa5e97176bc94bc4a42826d5">
       <source xml:lang="en">Could not write the configuration.</source>
     </trans-unit>
+    <trans-unit id="++CODE++7adf4737125d79f728d501ee266afc5c9a258c2d4bce74a30d12d42b99f01433">
+      <source xml:lang="en">Couldn&apos;t connect to {0}.</source>
+      <note>{0} is the server name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++fa074f10faeedf1d4829f9e9b62df7f740776a71d0b9286b66ebc7289a130fa0">
+      <source xml:lang="en">Couldn&apos;t list the databases on {0}.</source>
+      <note>{0} is the server name</note>
+    </trans-unit>
     <trans-unit id="++CODE++161c4ff101236d05f09023c17fc525c3a8a9d2dffead5c936a141e9dde98c53c">
       <source xml:lang="en">Couldn&apos;t load event detail — select the event again to retry.</source>
     </trans-unit>
     <trans-unit id="++CODE++abd30631b210489665a61642fcac645035e0db54efe3ed82d00856dcea5f9f18">
       <source xml:lang="en">Couldn&apos;t parse `{0}`. Try `result = &quot;success&quot;` or `latency &gt; 1000`.</source>
     </trans-unit>
+    <trans-unit id="++CODE++5068d84e3712aac2b19c5cb9212d2bc3b488398fd23d258cea12a0231f638716">
+      <source xml:lang="en">Couldn&apos;t sign in as {0}.</source>
+      <note>{0} is the user name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++1376ed40ea76a84ed12cf6312a1624b5aac4a2c24cba5d9240795282e70fddd1">
+      <source xml:lang="en">Couldn&apos;t sign in.</source>
+    </trans-unit>
     <trans-unit id="++CODE++f98ff593dab8c96691b26d57492b135374895433313d6fd18efbb2f78be3aed6">
       <source xml:lang="en">Couldn&apos;t update the &apos;github.copilot.enable&apos; setting. {0}</source>
       <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++bbb2324850442c6b8871202bd15feceee61c68b1623807f3a2f99e1a664d19da">
+      <source xml:lang="en">Couldn&apos;t verify the certificate of {0}.</source>
+      <note>{0} is the server name</note>
     </trans-unit>
     <trans-unit id="++CODE++37bac4952becf21ac5838d3c9ba82811bc421c857571e89634dcbe346681d54c">
       <source xml:lang="en">Count</source>
@@ -3822,6 +3844,9 @@
     </trans-unit>
     <trans-unit id="++CODE++647cc4253428b25fe686fa8d5d5da5841fed53ad85395cdd43920d0226900c1d">
       <source xml:lang="en">Default Value</source>
+    </trans-unit>
+    <trans-unit id="++CODE++244116f9eac6c4d25204f45b2fc65716186dccfe67b4007f1cf54ce550194599">
+      <source xml:lang="en">Default database</source>
     </trans-unit>
     <trans-unit id="++CODE++5001ddf628008f13751f582bf2069a8f3c9798549884c3ac4d5529ed1fabc7b2">
       <source xml:lang="en">Default live model</source>
@@ -4721,6 +4746,9 @@
     </trans-unit>
     <trans-unit id="++CODE++aae46441eaafc59419fdc91d2a14f13e534b533fecd19a1b47833c18862731fe">
       <source xml:lang="en">Enter resource group name</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1805f9aa0953d192fbeaa0d86abde953dba2126a730bcc5d582d40c81ce4cbf0">
+      <source xml:lang="en">Enter server and sign-in details first</source>
     </trans-unit>
     <trans-unit id="++CODE++01361e7512312c886672147a57fe766787e82c148e04d8c5e26897ff5bba3bef">
       <source xml:lang="en">Enter server name</source>
@@ -7386,6 +7414,10 @@
     </trans-unit>
     <trans-unit id="++CODE++f2b912496817d1e0b2ab2560cbc08d38b2d5080aa631caffae27c4afa2f0c291">
       <source xml:lang="en">Loading database objects</source>
+    </trans-unit>
+    <trans-unit id="++CODE++21e1ad09397a885e1e2f3ecb5548abce8a088031ef079cb52fbdaac26eb5d7ca">
+      <source xml:lang="en">Loading databases from {0}...</source>
+      <note>{0} is the server name</note>
     </trans-unit>
     <trans-unit id="++CODE++f9c9f560fd60d852df849d8b9694f6e56be6ca531ec5366d75812345a7dbf567">
       <source xml:lang="en">Loading databases in &apos;{0}&apos;...</source>
@@ -12649,6 +12681,10 @@
       <note>{0} is the current step number
 {1} is the total number of steps</note>
     </trans-unit>
+    <trans-unit id="++CODE++792dc254ef25475739e8b2c2abcb5a17aad2a8f510deaedfc4e835322540e2d8">
+      <source xml:lang="en">Still connecting to {0}. You can type a database name.</source>
+      <note>{0} is the server name</note>
+    </trans-unit>
     <trans-unit id="++CODE++cae7d57bc067a514b8e34c9589631a95c7dc051638ddd2a190773269279a99df">
       <source xml:lang="en">Stop</source>
     </trans-unit>
@@ -13661,6 +13697,10 @@
     <trans-unit id="++CODE++3929da5455186bd09164638d3a49a87201800f45060f9529df8f8c3de00bd23e">
       <source xml:lang="en">This is a variant plan of parameter sensitive plan optimization.</source>
     </trans-unit>
+    <trans-unit id="++CODE++973e51706dad56f099b22907cd3c91718c26343858f6b3621b7d3b6ef716d7f4">
+      <source xml:lang="en">This login can&apos;t see &quot;{0}&quot; on this server. Pick another or keep it.</source>
+      <note>{0} is the database name</note>
+    </trans-unit>
     <trans-unit id="++CODE++461401ab1ef5eb94c409a7d6de3ad223b3733f4a8823944fc070fcfdf5ebed6b">
       <source xml:lang="en">This operation analyzed the input file structure to generate the preview below for up to the first 50 rows.</source>
     </trans-unit>
@@ -13944,6 +13984,9 @@
     <trans-unit id="++CODE++baaddf70fb5d432b8bd948ef91d6f910124a6d138edae4d5f000c4610ddc8eae">
       <source xml:lang="en">Type</source>
     </trans-unit>
+    <trans-unit id="++CODE++5cc562b6ef5a365801ba136bd0fe6259f263cc64b1a5e3e494f3a68b38c5d0ee">
+      <source xml:lang="en">Type a database name</source>
+    </trans-unit>
     <trans-unit id="++CODE++eab9bd4ed6506f418e00977a0a7bcc445774cac844a2f6debffeff1efc0b75f2">
       <source xml:lang="en">TypeORM</source>
     </trans-unit>
@@ -14020,10 +14063,6 @@
     </trans-unit>
     <trans-unit id="++CODE++4355e7352a614a58a8051157468baaf1102b9be2bdc6334597a8298aefbfbed6">
       <source xml:lang="en">Unable to load backup configuration. Please try again.</source>
-    </trans-unit>
-    <trans-unit id="++CODE++d11ea02689601a129dda01909b71622e7f1a166ce25bef3aa0589beb6db8c1d7">
-      <source xml:lang="en">Unable to load database list from server: {0} You may enter the database name directly.</source>
-      <note>{0} is the connection error message</note>
     </trans-unit>
     <trans-unit id="++CODE++1103e2ce32a1f98af1db71cb00c288d10fd9320ad642225a2e485c9877de0448">
       <source xml:lang="en">Unable to load databases: {0}. Select Refresh to retry.</source>
@@ -14258,6 +14297,10 @@
     </trans-unit>
     <trans-unit id="++CODE++c323afda5b4057041e66e4af77ef6d0b0bca7ffa705764a600729e8767a25eb6">
       <source xml:lang="en">Use &apos;Connect&apos; on this profile to browse in Connections (Private Preview).</source>
+    </trans-unit>
+    <trans-unit id="++CODE++35679f9c3dd4e1007a953464d4e86e398322587cba11080f74d7b761541833ce">
+      <source xml:lang="en">Use &quot;{0}&quot;</source>
+      <note>{0} is the text the user typed, which is not in the list</note>
     </trans-unit>
     <trans-unit id="++CODE++655e7662b4eed2bd100c5c729d7f16166715ef315856643bbd03b9ec3b1c4249">
       <source xml:lang="en">Use 8–128 characters with characters from at least three categories: uppercase letters, lowercase letters, numbers, and symbols.</source>
@@ -15578,6 +15621,11 @@
       <source xml:lang="en">{0} add</source>
       <note>{0} is the number of objects that will be added</note>
     </trans-unit>
+    <trans-unit id="++CODE++abeac0b1b7ee88056d158ec01ae905a72578c6e16b453e6641b0bd9b7839054a">
+      <source xml:lang="en">{0} can&apos;t see &quot;{1}&quot; on this server. Pick another or keep it.</source>
+      <note>{0} is the user name
+{1} is the database name</note>
+    </trans-unit>
     <trans-unit id="++CODE++9eebfe447b7a74e2e125af9d7a8e876515fc0d48e56a086a85b8e8e4b5c4aa04">
       <source xml:lang="en">{0} change</source>
       <note>{0} is the number of objects that will be changed</note>
@@ -15627,6 +15675,10 @@
     </trans-unit>
     <trans-unit id="++CODE++b850bcc16df9842efb77a1c7ecc3bd8b4ecf299ee29505b01203484441e72679">
       <source xml:lang="en">{0} could not be rendered.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1a597e4ef3dbdedf61ad4a80935e738b3fc67271a6bca9be67d6978b012d87fa">
+      <source xml:lang="en">{0} databases</source>
+      <note>{0} is the number of databases</note>
     </trans-unit>
     <trans-unit id="++CODE++dd55b947c629ac26f99513d6b841cd021d8036028c9f1494a2232a0e46130485">
       <source xml:lang="en">{0} default</source>
@@ -15773,6 +15825,11 @@
       <source xml:lang="en">{0} of {1} connections selected</source>
       <note>{0} is the number of connections selected for import
 {1} is the total number of connections detected</note>
+    </trans-unit>
+    <trans-unit id="++CODE++54cec9bd5d76c605b555bb90398bbd87e8f195b7b884ac35f694aba6a77379ee">
+      <source xml:lang="en">{0} of {1} databases</source>
+      <note>{0} is the number of databases that match the search
+{1} is the number of all databases</note>
     </trans-unit>
     <trans-unit id="++CODE++3ef00338ebd8d4ad962c1b804e194944c187eb4890f8ee839bf9586732068bdc">
       <source xml:lang="en">{0} of {1} enabled</source>

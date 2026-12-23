@@ -43,8 +43,8 @@ import {
 import { ApiStatus } from "../../../sharedInterfaces/webview";
 import { memo, useEffect, useState } from "react";
 import { FluentOptionIcons, SearchableDropdown } from "../searchableDropdown.component";
+import { HighlightedText, matchesQuery } from "../highlightedText.component";
 import { locConstants } from "../locConstants";
-import { EventType, KeyCode } from "../keys";
 
 export const useFormStyles = makeStyles({
     formRoot: {
@@ -238,12 +238,15 @@ export const FormField = <
     idx,
     props,
     componentProps,
+    control,
 }: {
     context: TContext;
     formState: TForm;
     component: TFormItemSpec;
     idx: number;
     props?: FieldProps;
+    /** Replaces the control that the component type would render. Keeps the label and layout. */
+    control?: React.ReactNode;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     componentProps?: any; // any because we don't know what the component will be
 }) => {
@@ -254,7 +257,10 @@ export const FormField = <
 
     const formStyles = useFormStyles();
     const formControl =
-        component.type === FormItemType.Dropdown && component.favoriteOptionIds !== undefined ? (
+        control !== undefined ? (
+            control
+        ) : component.type === FormItemType.Dropdown &&
+          component.favoriteOptionIds !== undefined ? (
             <FavoriteDropdownOrder
                 favoriteOptionIds={component.favoriteOptionIds}
                 componentProps={componentProps}>
@@ -398,6 +404,7 @@ interface MemoFormFieldProps {
     idx: number;
     props?: object;
     componentProps?: object;
+    control?: React.ReactNode;
 }
 
 export const MemoFormField = memo(
@@ -406,6 +413,7 @@ export const MemoFormField = memo(
         prev.component === next.component &&
         prev.context === next.context &&
         prev.idx === next.idx &&
+        prev.control === next.control &&
         prev.formState?.[prev.component?.propertyName as PropertyKey] ===
             next.formState?.[next.component?.propertyName as PropertyKey] &&
         shallowEqualProps(prev.props, next.props) &&
@@ -428,7 +436,7 @@ export const FormCombobox = <
     component: TFormItemSpec;
     props?: any;
 }) => {
-    const isFreeform = component.freeform || (props && props.freeform);
+    const isFreeform = !!(component.freeform || props?.freeform);
 
     const optionDisplayName =
         component.options?.find((option) => option.value === formState[component.propertyName])
@@ -439,10 +447,15 @@ export const FormCombobox = <
         : optionDisplayName;
 
     const [inputValue, setInputValue] = useState(externalValue);
+    const [isOpen, setIsOpen] = useState(false);
+    /** What the user typed since the list opened. Opening the list shows every option again. */
+    const [query, setQuery] = useState("");
 
     useEffect(() => {
         setInputValue(externalValue);
     }, [externalValue]);
+
+    const { onChange, onOptionSelect, onOpenChange, ...comboboxProps } = props ?? {};
 
     return (
         <Combobox
@@ -453,12 +466,30 @@ export const FormCombobox = <
                 optionDisplayName !== "" ? [formState[component.propertyName] as string] : []
             }
             autoComplete={isFreeform ? "off" : "on"}
+            freeform={isFreeform}
+            // Freeform text is a value of its own, so no option is active until the user moves to
+            // one. Otherwise Tab would replace the text with the active option.
+            disableAutoFocus={isFreeform}
+            {...comboboxProps}
+            open={isOpen}
+            onOpenChange={(event, data) => {
+                setIsOpen(data.open);
+                setQuery("");
+                onOpenChange?.(event, data);
+            }}
+            onKeyDownCapture={(event) => {
+                // Home and End move the caret in editable text, not the active option.
+                if (isFreeform && (event.key === "Home" || event.key === "End")) {
+                    event.stopPropagation();
+                }
+            }}
             onChange={(event) => {
                 if (isFreeform) {
                     const newVal = event.target.value;
                     setInputValue(newVal);
-                    if (props?.onChange) {
-                        props.onChange(event);
+                    setQuery(newVal);
+                    if (onChange) {
+                        onChange(event);
                     } else {
                         context?.formAction({
                             propertyName: component.propertyName,
@@ -469,16 +500,13 @@ export const FormCombobox = <
                 }
             }}
             onOptionSelect={(event, data) => {
-                if (
-                    isFreeform &&
-                    !optionDisplayName &&
-                    event.type === EventType.Keydown &&
-                    (event as React.KeyboardEvent).key === KeyCode.Enter
-                ) {
+                // Combobox clears the selection when the text stops matching it. onChange has
+                // already stored the text, so clearing would erase what the user typed.
+                if (isFreeform && data.optionValue === undefined) {
                     return;
                 }
-                if (props?.onOptionSelect) {
-                    props.onOptionSelect(event, data);
+                if (onOptionSelect) {
+                    onOptionSelect(event, data);
                 } else {
                     context?.formAction({
                         propertyName: component.propertyName,
@@ -486,31 +514,56 @@ export const FormCombobox = <
                         value: data.optionValue as string,
                     });
                 }
-            }}
-            {...props}>
-            {renderComboboxOptions(component.options)}
+            }}>
+            {renderComboboxOptions(component.options, isFreeform, query)}
         </Combobox>
     );
 };
 
-function renderComboboxOptions(options: FormItemOptions[] | undefined) {
-    if (!options?.length) {
-        return undefined;
+function renderComboboxOptions(
+    options: FormItemOptions[] | undefined,
+    isFreeform: boolean,
+    query: string,
+) {
+    const visibleOptions = isFreeform
+        ? options?.filter((option) => matchesQuery(option.displayName, query))
+        : options;
+
+    if (!visibleOptions?.length) {
+        const typedValue = query.trim();
+        return isFreeform && typedValue ? (
+            <Option key="typed" value={typedValue} text="">
+                {locConstants.common.useTypedValue(typedValue)}
+            </Option>
+        ) : undefined;
     }
 
+    const renderOption = (option: FormItemOptions) => (
+        <Option
+            key={option.value}
+            value={option.value}
+            // Combobox activates the first option whose text starts with the typed text. Empty text
+            // turns that off for freeform fields, where typing must not pick an option.
+            text={isFreeform ? "" : option.displayName}>
+            {isFreeform ? (
+                <span>
+                    <HighlightedText text={option.displayName} query={query} />
+                </span>
+            ) : (
+                option.displayName
+            )}
+        </Option>
+    );
+
     // If no options have a group, render as flat list of options
-    const isGrouped = options.some((o) => o.groupName);
+    const isGrouped = visibleOptions.some((o) => o.groupName);
     if (!isGrouped) {
-        return options.map((option) => (
-            <Option key={option.value} value={option.value}>
-                {option.displayName}
-            </Option>
-        ));
+        return visibleOptions.map(renderOption);
     }
 
     // Group options by groupName and render with OptionGroup
     const groups = new Map<string, FormItemOptions[]>();
-    for (const option of options) {
+    for (const option of visibleOptions) {
         const group = option.groupName ?? "";
 
         if (!groups.has(group)) {
@@ -522,11 +575,7 @@ function renderComboboxOptions(options: FormItemOptions[] | undefined) {
 
     return Array.from(groups.entries()).map(([groupName, groupOptions]) => (
         <OptionGroup key={groupName} label={groupName}>
-            {groupOptions.map((option) => (
-                <Option key={option.value} value={option.value}>
-                    {option.displayName}
-                </Option>
-            ))}
+            {groupOptions.map(renderOption)}
         </OptionGroup>
     ));
 }
