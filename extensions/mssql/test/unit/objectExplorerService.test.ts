@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from "vscode";
+import { SqlStartupRetry } from "../../src/services/sqlStartupRetry";
 import * as sinon from "sinon";
 import { Perf } from "../../src/perf/perfTelemetry";
 import sinonChai from "sinon-chai";
@@ -2036,6 +2037,37 @@ suite("OE Service Tests", () => {
             // Verify telemetry recorded failure.
             expect(endFailedStub.called, "Telemetry should record session creation failure").to.be
                 .true;
+        });
+
+        test("createSession retries while a local SQL Server starts", async () => {
+            const service = objectExplorerService as any;
+            const profile = { ...createMockConnectionProfile(), server: "localhost" };
+            service.prepareConnectionProfile = sandbox.stub().resolves(profile);
+            service.handleSessionCreationFailure = sandbox.stub().resolves(false);
+            const wait = sandbox.stub(SqlStartupRetry.prototype, "wait").resolves();
+            mockClient.sendRequest
+                .withArgs(GetSessionIdRequest.type, sinon.match.any)
+                .resolves({ sessionId: "s" });
+            const errors = [
+                ...Array(5).fill("An error occurred during the pre-login handshake."),
+                "Login failed for user 'sa'.",
+            ];
+            mockClient.sendRequest
+                .withArgs(CreateSessionRequest.type, sinon.match.any)
+                .callsFake(async () => {
+                    service._pendingSessionCreations
+                        .get("s")
+                        .resolve({ sessionId: "s", success: false, errorMessage: errors.shift() });
+                    return { sessionId: "s" };
+                });
+
+            await objectExplorerService.createSession();
+
+            expect(wait).to.have.callCount(5);
+            expect(service.handleSessionCreationFailure).to.have.been.calledOnce;
+            expect(service.handleSessionCreationFailure.args[0][0].errorMessage).to.equal(
+                "Login failed for user 'sa'.",
+            );
         });
 
         test("createSession should handle session creation failure without retry", async () => {
