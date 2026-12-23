@@ -54,13 +54,13 @@ const useStyles = makeStyles({
             "var(--vscode-settings-dropdownBackground, var(--vscode-dropdown-background))",
         border: "1px solid var(--vscode-settings-dropdownBorder, var(--vscode-input-border, transparent))",
         borderRadius: "2px",
+        // index.css sets the border of every dropdown button with !important.
         ":focus": {
-            outline: "none",
-            border: "1px solid var(--vscode-focusBorder)",
+            border: "1px solid var(--vscode-focusBorder) !important",
         },
     },
     openTrigger: {
-        border: "1px solid var(--vscode-focusBorder)",
+        border: "1px solid var(--vscode-focusBorder) !important",
     },
     triggerText: {
         flexGrow: 1,
@@ -282,7 +282,7 @@ export const ConnectionGroupPicker = () => {
                 aria-expanded={isOpen}
                 className={mergeClasses(styles.trigger, isOpen && styles.openTrigger)}
                 onClick={() => (isOpen ? closeAndFocus() : open())}>
-                {selected && renderColorSwatch(selected.color)}
+                {selected && <GroupColor color={selected.color} />}
                 <span
                     className={mergeClasses(styles.triggerText, !selected && styles.placeholder)}
                     title={selected && `${selected.path}${selected.name}`}>
@@ -372,6 +372,16 @@ export const ConnectionGroupPicker = () => {
     );
 };
 
+/** The color of a group. The default group has none, and gets an empty square. */
+const GroupColor = ({ color }: { color: string | undefined }) => {
+    const styles = useStyles();
+    return (
+        <span aria-hidden className={mergeClasses(styles.swatch, !color && styles.noColor)}>
+            {renderColorSwatch(color)}
+        </span>
+    );
+};
+
 const GroupOptions = ({
     listId,
     rows,
@@ -440,13 +450,7 @@ const GroupOptions = ({
                                 paddingLeft: isFiltered ? undefined : 10 + row.depth * INDENT,
                             }}
                             onClick={() => onPick(item.index)}>
-                            <span
-                                className={mergeClasses(
-                                    styles.swatch,
-                                    !row.color && styles.noColor,
-                                )}>
-                                {renderColorSwatch(row.color)}
-                            </span>
+                            <GroupColor color={row.color} />
                             <span className={styles.optionText}>
                                 {isFiltered && <span className={styles.path}>{row.path}</span>}
                                 <HighlightedText
