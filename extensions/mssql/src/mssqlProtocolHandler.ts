@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from "vscode";
-import { IConnectionInfo } from "vscode-mssql";
 import * as Loc from "./constants/locConstants";
 import SqlToolsServiceClient from "./languageservice/serviceclient";
 import { CapabilitiesResult, GetCapabilitiesRequest } from "./models/contracts/connection";
@@ -43,7 +42,7 @@ export const deploymentTypesByUriType: Readonly<Record<string, DeploymentType>> 
 };
 
 interface ConnectionOptionProperty {
-    name: keyof IConnectionInfo;
+    name: keyof IConnectionProfile;
     type: "string" | "number" | "boolean" | "category" | "password";
 }
 
@@ -52,6 +51,21 @@ interface ConnectionOptionProperty {
  */
 export class MssqlProtocolHandler {
     private _logger: ILogger;
+
+    // URI input may prefill a connection, but must not override transport security
+    // or gain new privileges when SQL Tools Service advertises additional options.
+    private static readonly _uriConnectionOptions: ReadonlySet<keyof IConnectionProfile> = new Set([
+        "server",
+        "port",
+        "database",
+        "authenticationType",
+        "user",
+        "password",
+        "savePassword",
+        "accountId",
+        "tenantId",
+        "connectTimeout",
+    ]);
 
     constructor(
         private mainController: MainController,
@@ -248,6 +262,12 @@ export class MssqlProtocolHandler {
 
         for (const property of connectionOptionProperties) {
             const propName = property.name as string;
+            if (!MssqlProtocolHandler._uriConnectionOptions.has(property.name)) {
+                if (args.has(propName)) {
+                    this._logger.warn(`Ignoring URI connection option '${propName}'`);
+                }
+                continue;
+            }
             const propValue: string | undefined = args.get(propName);
 
             // eslint-disable-next-line no-restricted-syntax
