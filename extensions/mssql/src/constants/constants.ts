@@ -374,6 +374,7 @@ export const configResultsGridRightAlignNumbers = "resultsGrid.rightAlignNumbers
 export const configAutoDisableNonTSqlLanguageService = "mssql.autoDisableNonTSqlLanguageService";
 export const configSelectedAzureSubscriptions = "mssql.selectedAzureSubscriptions";
 export const configSelectedFabricWorkspaces = "mssql.selectedFabricWorkspaces";
+export const configShowAzureDataStudioImport = "mssql.connectionDialog.showAzureDataStudioImport";
 export const configShowActiveConnectionAsCodeLensSuggestion =
     "mssql.query.showActiveConnectionAsCodeLensSuggestion";
 export const configQueryCodeLensShowActiveConnection = "mssql.queryCodeLens.showActiveConnection";

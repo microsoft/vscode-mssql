@@ -7,16 +7,25 @@ import { useContext } from "react";
 import { fieldClassNames, makeStyles } from "@fluentui/react-components";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
 import { useConnectionDialogSelector } from "./connectionDialogSelector";
-import { FormField } from "../../common/forms/form.component";
+import { MemoFormField } from "../../common/forms/form.component";
 import {
     ConnectionDialogContextProps,
     ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
+    ConnectionDialogFormState,
     IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
 
 const PORT_INPUT_WIDTH = "72px"; // Width of the port input box. Narrow since it only holds a port number
 const DEFAULT_PORT_PLACEHOLDER = "1433";
+
+/** Constant, so that the memoized port field does not render again on every keystroke. */
+const portComponentProps = {
+    placeholder: DEFAULT_PORT_PLACEHOLDER,
+    style: {
+        width: PORT_INPUT_WIDTH,
+        minWidth: PORT_INPUT_WIDTH,
+    },
+};
 
 const useStyles = makeStyles({
     serverPortRow: {
@@ -64,9 +73,10 @@ export const ConnectionFormPage = () => {
             componentProps?: any;
         },
     ) => (
-        <FormField<
+        // Memoized: a keystroke renders only the field it changes.
+        <MemoFormField<
             IConnectionDialogProfile,
-            ConnectionDialogWebviewState,
+            ConnectionDialogFormState,
             ConnectionDialogFormItemSpec,
             ConnectionDialogContextProps
         >
@@ -106,13 +116,7 @@ export const ConnectionFormPage = () => {
                                 <div className={styles.portField}>
                                     {renderFormField(portComponent, mainOptions.length, {
                                         fieldClassName: styles.portFieldLayout,
-                                        componentProps: {
-                                            placeholder: DEFAULT_PORT_PLACEHOLDER,
-                                            style: {
-                                                width: PORT_INPUT_WIDTH,
-                                                minWidth: PORT_INPUT_WIDTH,
-                                            },
-                                        },
+                                        componentProps: portComponentProps,
                                     })}
                                 </div>
                             </div>

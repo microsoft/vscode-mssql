@@ -3,114 +3,92 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
-import { useConnectionDialogSelector } from "./connectionDialogSelector";
-import { Label, makeStyles } from "@fluentui/react-components";
-import { FormField } from "../../common/forms/form.component";
+import { useBrowseSelector } from "./connectionDialogSelector";
 import {
     AuthenticationType,
-    ConnectionDialogContextProps,
-    ConnectionDialogFormItemSpec,
-    ConnectionDialogWebviewState,
     ConnectionInputMode,
     IConnectionDialogProfile,
 } from "../../../sharedInterfaces/connectionDialog";
+import { BrowseConnectionFields } from "./components/browseConnectionFields.component";
 import { locConstants as Loc } from "../../common/locConstants";
 import { ApiStatus } from "../../../sharedInterfaces/webview";
 import EntraSignInEmpty from "./components/entraSignInEmpty.component";
+import { SqlExplorerSkeleton } from "./components/fabric/explorerSkeleton.component";
 import { SqlExplorer } from "./components/fabric/sqlExplorer.component";
 
 export const azureLogoColor = () => {
     return require(`../../media/azure-color.svg`);
 };
 
+/** The form fields under the explorer. The explorer fills in the rest. */
+const azureConnectionFields = (field: keyof IConnectionDialogProfile) =>
+    !["server", "port", "database"].includes(field);
+
 export const AzureBrowsePage = () => {
     const context = useContext(ConnectionDialogContext);
-    const formState = useConnectionDialogSelector((s) => s.formState);
-    const azureAccounts = useConnectionDialogSelector((s) => s.azureAccounts);
-    const loadingAzureAccountsStatus = useConnectionDialogSelector(
-        (s) => s.loadingAzureAccountsStatus,
-    );
-    const azureSubscriptions = useConnectionDialogSelector((s) => s.azureSubscriptions);
-    const azureSubscriptionsLoadStatus = useConnectionDialogSelector(
-        (s) => s.azureSubscriptionsLoadStatus,
-    );
-    const favoritedAzureSubscriptionIds = useConnectionDialogSelector(
-        (s) => s.favoritedAzureSubscriptionIds,
-    );
-    const formComponents = useConnectionDialogSelector((s) => s.formComponents);
-    const mainOptions = useConnectionDialogSelector((s) => s.connectionComponents.mainOptions);
+    const azureAccounts = useBrowseSelector((s) => s.accounts);
+    const loadingAzureAccountsStatus = useBrowseSelector((s) => s.accountsStatus);
 
-    const selectedAccountId = useConnectionDialogSelector((s) => s.selectedAccountId);
-    const selectedTenantId = useConnectionDialogSelector((s) => s.selectedTenantId);
+    useEffect(() => {
+        void context?.browseActions.ensureLoaded(ConnectionInputMode.AzureBrowse);
+    }, [context]);
 
     if (context === undefined) {
         return undefined;
     }
 
-    const styles = useStyles();
-
-    function setConnectionProperty(propertyName: keyof IConnectionDialogProfile, value: string) {
-        context!.formAction({ propertyName, value, isAction: false });
-    }
-
     const hasAccounts = (azureAccounts?.length ?? 0) > 0;
+    // NotStarted means the page just opened and is about to load accounts.
+    const accountsLoading =
+        loadingAzureAccountsStatus === ApiStatus.NotStarted ||
+        loadingAzureAccountsStatus === ApiStatus.Loading;
 
     return (
         <div>
-            <EntraSignInEmpty
-                loadAccountStatus={loadingAzureAccountsStatus}
-                hasAccounts={hasAccounts}
-                brandImageSource={azureLogoColor()}
-                signInText={Loc.connectionDialog.signIntoAzureToBrowse}
-                linkText={Loc.azure.signIntoAzure}
-                loadingText={Loc.azure.loadingAzureAccounts}
-                onSignInClick={() =>
-                    context.signIntoAzureForBrowse(ConnectionInputMode.AzureBrowse)
-                }
-            />
-            {loadingAzureAccountsStatus === ApiStatus.Loaded && hasAccounts && (
+            {accountsLoading && <SqlExplorerSkeleton label={Loc.azure.loadingAzureAccounts} />}
+            {!accountsLoading && (
+                <EntraSignInEmpty
+                    loadAccountStatus={ApiStatus.Loaded}
+                    hasAccounts={hasAccounts}
+                    brandImageSource={azureLogoColor()}
+                    signInText={Loc.connectionDialog.signIntoAzureToBrowse}
+                    linkText={Loc.azure.signIntoAzure}
+                    loadingText={Loc.azure.loadingAzureAccounts}
+                    onSignInClick={() =>
+                        void context.browseActions.signIn(ConnectionInputMode.AzureBrowse)
+                    }
+                />
+            )}
+            {!accountsLoading && hasAccounts && (
                 <>
                     <SqlExplorer
-                        collections={azureSubscriptions}
-                        collectionsLoadStatus={azureSubscriptionsLoadStatus}
-                        favoritedIds={favoritedAzureSubscriptionIds}
-                        showTypeFilter={false}
-                        showResourceGroupColumn={true}
-                        expandableServers={true}
-                        onSignIntoMicrosoftAccount={() =>
-                            context.signIntoAzureForBrowse(ConnectionInputMode.AzureBrowse)
+                        mode={ConnectionInputMode.AzureBrowse}
+                        onSelectCollection={() =>
+                            context.setConnectionProperties({ server: "", database: "" })
                         }
-                        onSelectAccountId={(id) => context.selectAzureAccount(id)}
-                        onSelectTenantId={(id) => context.setSelectedTenantId(id)}
-                        onToggleFavorite={(id) =>
-                            context.toggleFavoriteCollection(id, ConnectionInputMode.AzureBrowse)
-                        }
-                        onSignIntoTenant={() => context.signIntoTenantForBrowse()}
-                        onSelectCollection={(ws) => {
-                            context.selectSqlCollection(ws.id);
-                        }}
+                        connectionFields={azureConnectionFields}
                         onSelectDatabase={(db) => {
-                            setConnectionProperty("server", db.server);
-
-                            if (db.databases.length > 0) {
-                                setConnectionProperty("database", db.databases[0]);
-                            }
-
-                            setConnectionProperty(
-                                "authenticationType",
-                                AuthenticationType.AzureMFA,
-                            );
-                            setConnectionProperty("accountId", selectedAccountId ?? "");
-                            setConnectionProperty("tenantId", selectedTenantId ?? "");
-                            // Database Hub opens the server's databases by this ID.
-                            setConnectionProperty("resourceId", db.resourceId ?? "");
+                            const { selectedAccountId, selectedTenantId } =
+                                context.browseStore.getState();
+                            context.setConnectionProperties({
+                                server: db.server,
+                                ...(db.databases.length > 0 ? { database: db.databases[0] } : {}),
+                                authenticationType: AuthenticationType.AzureMFA,
+                                accountId: selectedAccountId ?? "",
+                                tenantId: selectedTenantId ?? "",
+                                // Database Hub opens the server's databases by this ID.
+                                resourceId: db.resourceId ?? "",
+                            });
                         }}
                         strings={{
                             title: Loc.connectionDialog.azureDatabases,
-                            collectionListLabel: Loc.connectionDialog.azureSubscriptions,
+                            collectionListTitle: Loc.connectionDialog.subscriptions,
+                            allCollectionsLabel: Loc.connectionDialog.allSubscriptions,
                             collectionSearchPlaceholder: Loc.connectionDialog.searchSubscriptions,
+                            contentsSearchPlaceholder:
+                                Loc.connectionDialog.searchServersAndDatabases,
                             noCollectionsFoundMessage: Loc.connectionDialog.noSubscriptionsFound,
                             selectCollectionMessage:
                                 Loc.connectionDialog.selectASubscriptionToViewServers,
@@ -129,60 +107,9 @@ export const AzureBrowsePage = () => {
                         }}
                     />
 
-                    {formState.server && (
-                        <>
-                            <div
-                                className={styles.componentGroupHeader}
-                                style={{ marginTop: "16px" }}>
-                                <Label>{Loc.connectionDialog.connectionAuthentication}</Label>
-                            </div>
-                            <div className={styles.componentGroupContainer}>
-                                {mainOptions
-                                    .filter(
-                                        // filter out inputs that are manually handled
-                                        (opt) => !["server", "port", "database"].includes(opt),
-                                    )
-                                    .map((inputName, idx) => {
-                                        const component =
-                                            formComponents[
-                                                inputName as keyof IConnectionDialogProfile
-                                            ];
-                                        if (component?.hidden !== false) {
-                                            return undefined;
-                                        }
-
-                                        return (
-                                            <FormField<
-                                                IConnectionDialogProfile,
-                                                ConnectionDialogWebviewState,
-                                                ConnectionDialogFormItemSpec,
-                                                ConnectionDialogContextProps
-                                            >
-                                                key={idx}
-                                                context={context}
-                                                formState={formState}
-                                                component={component}
-                                                idx={idx}
-                                                props={{ orientation: "horizontal" }}
-                                            />
-                                        );
-                                    })}
-                            </div>
-                        </>
-                    )}
+                    <BrowseConnectionFields include={azureConnectionFields} />
                 </>
             )}
         </div>
     );
 };
-
-const useStyles = makeStyles({
-    componentGroupHeader: {
-        marginBottom: "8px",
-    },
-    componentGroupContainer: {
-        padding: "8px",
-        border: "0.5px solid var(--vscode-editorWidget-border)",
-        borderRadius: "2px",
-    },
-});

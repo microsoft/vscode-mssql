@@ -7,31 +7,70 @@ import * as vscode from "vscode";
 import { getConnectionTelemetryInfo } from "../utils/telemetryUtils";
 import { shallowEqualObjects } from "shallow-equal";
 import * as LocalizedConstants from "../constants/locConstants";
-import { getAccounts, getTenants, VsCodeAzureHelper, VsCodeAzureAuth } from "./azureHelpers";
+import { getAccounts, getTenants, VsCodeAzureHelper } from "./azureHelpers";
 import { sendActionEvent, sendErrorEvent, startActivity } from "extension-toolkit/vscode";
 
 import { ActivityStatus, TelemetryActions, TelemetryViews } from "../sharedInterfaces/telemetry";
 import {
+    AddFirewallRuleDialogProps,
+    AddFirewallRuleRequest,
     AuthenticationType,
+    BrowseMode,
+    BrowseTenantsResult,
+    ChangeConnectionPasswordRequest,
+    ChangePasswordDialogProps,
+    ConnectionDialogFormItemSpec,
+    ConnectionDialogInitialData,
+    ConnectionDialogMessageButtons,
     ConnectionDialogReducers,
     ConnectionDialogWebviewState,
     ConnectionInputMode,
-    AddFirewallRuleDialogProps,
-    IConnectionDialogProfile,
-    TrustServerCertDialogProps,
-    ConnectionDialogFormItemSpec,
-    ConnectionStringDialogProps,
-    GetConnectionDisplayNameRequest,
-    OpenOptionInfoLinkNotification,
-    IAzureAccount,
-    GetSqlAnalyticsEndpointUriFromFabricRequest,
-    ChangePasswordDialogProps,
+    ConnectionLists,
     ConnectionSubmitAction,
+    CreateConnectionGroupRequest,
+    DeleteSavedConnectionRequest,
+    GetBrowseAccountsRequest,
+    GetBrowseCollectionContentsRequest,
+    GetBrowseCollectionsRequest,
+    GetBrowseTenantsRequest,
+    GetBrowseTenantSignInStatusRequest,
+    BrowseTenantSignInResult,
+    GetConnectionDialogInitialDataRequest,
+    GetConnectionListsRequest,
+    GetConnectionStringRequest,
+    GetCreateConnectionGroupDialogRequest,
+    GetDatabaseListRequest,
+    GetEntraAccountsRequest,
+    GetEntraTenantsRequest,
+    GetSqlAnalyticsEndpointUriFromFabricRequest,
+    IAzureAccount,
+    IAzureTenant,
+    IConnectionDialogProfile,
+    LoadConnectionRequest,
+    LoadedConnection,
+    MessageButtonClickedNotification,
     OpenAzureDataStudioMigrationRequest,
+    SetAzureDataStudioImportVisibleNotification,
+    OpenOptionInfoLinkNotification,
+    ParseConnectionStringRequest,
+    ParseConnectionStringResult,
+    RemoveRecentConnectionRequest,
+    SignIntoAzureForFirewallRuleRequest,
+    SignIntoBrowseAccountRequest,
+    SignIntoBrowseTenantRequest,
+    SignIntoEntraAccountRequest,
+    SubmitConnectionParams,
+    SubmitConnectionRequest,
+    SubmitConnectionResult,
+    ToggleBrowseFavoriteRequest,
+    TrustServerCertDialogProps,
+    DatabaseListResult,
+    EntraSignInResult,
+    BrowseSignInResult,
 } from "../sharedInterfaces/connectionDialog";
-import { FormItemActionButton, FormItemOptions } from "../sharedInterfaces/form";
+import { FormItemOptions } from "../sharedInterfaces/form";
 import { ApiStatus } from "../sharedInterfaces/webview";
-import { VSCodeAzureSubscriptionProvider } from "@microsoft/vscode-azext-azureauth";
+import { DialogMessageSpec } from "../sharedInterfaces/dialogMessage";
 import { ConnectionDetails, IConnectionInfo } from "vscode-mssql";
 import MainController from "../controllers/mainController";
 import { ObjectExplorerProvider } from "../objectExplorer/objectExplorerProvider";
@@ -49,10 +88,15 @@ import {
     IConnectionProfileWithSource,
 } from "../models/interfaces";
 import { generateConnectionComponents, groupAdvancedOptions } from "./formComponentHelpers";
-import { FormWebviewController } from "../forms/formWebviewController";
+import { WebviewPanelController } from "../controllers/webviewPanelController";
 import { ConnectionCredentials } from "../models/connectionCredentials";
 import { Deferred } from "../protocol";
-import { cmdOpenAzureDataStudioMigration, defaultDatabase, Links } from "../constants/constants";
+import {
+    cmdOpenAzureDataStudioMigration,
+    configShowAzureDataStudioImport,
+    defaultDatabase,
+    Links,
+} from "../constants/constants";
 import * as AzureConstants from "../azure/constants";
 import { AddFirewallRuleState } from "../sharedInterfaces/addFirewallRule";
 import {
@@ -66,10 +110,7 @@ import {
     getSqlConnectionErrorType,
     SqlConnectionErrorType,
 } from "../controllers/connectionManager";
-import {
-    ChangePasswordWebviewRequest,
-    ChangePasswordWebviewState,
-} from "../sharedInterfaces/changePassword";
+import { ChangePasswordWebviewState } from "../sharedInterfaces/changePassword";
 import { ConnectionConfig } from "./connectionconfig";
 import {
     areCompatibleEntraAccountIds,
@@ -79,23 +120,45 @@ import {
 } from "../azure/vscodeEntraMfaUtils";
 import { getUseMsalEntraMfaAuthConfig } from "../azure/utils";
 import { getCloudId } from "../azure/providerSettings";
-import {
-    AzureBrowseProvider,
-    BrowseProvider,
-    BrowseProviderHost,
-    FabricBrowseProvider,
-} from "./browseProvider";
+import { AzureBrowseProvider, BrowseProvider, FabricBrowseProvider } from "./browseProvider";
 import { buildDatabaseOptions } from "../utils/databaseUtils";
 
-export const CLEAR_TOKEN_CACHE = "clearTokenCache";
-export const SIGN_IN_TO_AZURE = "signInToAzure";
-export const OPEN_KERBEROS_HELP = "openKerberosHelp";
 const CONNECTION_DIALOG_VIEW_ID = "connectionDialog";
+/** How long one Azure or Fabric browse request may take before it fails. */
+const BROWSE_REQUEST_TIMEOUT_MS = 60_000;
+/** How many tenant sign-in checks run at once. Each one is a silent token request. */
+const TENANT_SIGN_IN_CHECK_CONCURRENCY = 4;
+/** How long one tenant sign-in check may take before the dialog treats it as unknown. */
+const TENANT_SIGN_IN_CHECK_TIMEOUT_MS = 5000;
 
-export class ConnectionDialogWebviewController extends FormWebviewController<
-    IConnectionDialogProfile,
+/** Resolves with the promise's value, or undefined if it takes longer than `ms`. */
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), ms);
+    });
+    try {
+        return await Promise.race([promise, timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/** How a connection is loaded into the dialog. */
+type LoadMode =
+    /** Edit the saved connection in place. */
+    | "edit"
+    /** Prefill the form from a connection, keeping its name, but save as a new connection. */
+    | "prefill"
+    /** Copy the connection into a new, unnamed draft. */
+    | "copy";
+
+/**
+ * Hosts the connection dialog. It holds no webview state: the webview owns the form and all UI
+ * state and calls the request handlers registered here.
+ */
+export class ConnectionDialogWebviewController extends WebviewPanelController<
     ConnectionDialogWebviewState,
-    ConnectionDialogFormItemSpec,
     ConnectionDialogReducers
 > {
     //#region Properties
@@ -116,43 +179,16 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         "encrypt",
     ];
 
-    /** Properties that trigger a database list fetch when changed */
-    private static readonly _dbFetchTriggerProps: readonly (keyof IConnectionDialogProfile)[] = [
-        "server", // server, obviously
-        "authenticationType", // auth info because changing auth may change ability to connect/list databases
-        "user",
-        "password",
-        "accountId",
-        "tenantId",
-        "trustServerCertificate", // trustServerCertificate because enabling this may be required to connect/list databases
-    ];
-
+    /** The saved connection being edited, if any. Saving updates this profile in place. */
     private _connectionBeingEdited: IConnectionDialogProfile | undefined;
     private readonly _azureBrowseProvider: AzureBrowseProvider;
     private readonly _fabricBrowseProvider: FabricBrowseProvider;
-    private _lastSubmittedAction: ConnectionSubmitAction = ConnectionSubmitAction.Connect;
+    private readonly _initialDataPromise: Promise<ConnectionDialogInitialData>;
 
-    /** Cached VS Code Entra account options, invalidated on sign-in */
+    /** Cached Entra account options for the Microsoft account field, invalidated on sign-in */
     private _cachedEntraAccounts: FormItemOptions[] | undefined;
-    /** Cached VS Code Entra tenant options per account ID, invalidated on sign-in */
+    /** Cached Entra tenant options per account ID, invalidated on sign-in */
     private _cachedEntraTenants: Map<string, FormItemOptions[]> = new Map();
-    /** Deferred that resolves when background Entra account+tenant loading completes. Check `isCompleted` for synchronous readiness. */
-    private _entraDataLoaded = new Deferred<void>();
-
-    /** Incremented on each database fetch to allow superseding in-flight requests. */
-    private _dbFetchCounter = 0;
-    /** Fetch key currently reflected in the UI (options + loadStatus), for tracking if a changed connection property should trigger an update. */
-    private _activeDbFetchKey = "";
-    /** Cache of database lists keyed by fetch key, reused within the same dialog session. */
-    private _databaseListCache: Map<string, string[]> = new Map();
-
-    // Original labels/tooltips for user/password fields from STS, cached so they
-    // can be restored when switching away from Service Principal auth.
-    private _originalUserLabel: string | undefined;
-    private _originalUserTooltip: string | undefined;
-    private _originalPasswordLabel: string | undefined;
-    private _originalPasswordTooltip: string | undefined;
-    private _originalSavePasswordLabel: string | undefined;
 
     //#endregion
 
@@ -162,13 +198,13 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         private _objectExplorerProvider: ObjectExplorerProvider,
         connectionToEdit?: IConnectionInfo,
         initialConnectionGroup?: IConnectionGroup,
-        private _openAsNewDraft?: boolean,
+        openAsNewDraft?: boolean,
     ) {
         super(
             context,
             CONNECTION_DIALOG_VIEW_ID,
             CONNECTION_DIALOG_VIEW_ID,
-            new ConnectionDialogWebviewState(),
+            {},
             {
                 title: LocalizedConstants.ConnectionDialog.connectionDialog,
                 viewColumn: vscode.ViewColumn.Active,
@@ -187,31 +223,22 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             },
         );
 
-        const self = this;
-        const host: BrowseProviderHost = {
-            get state() {
-                return self.state;
-            },
-            get logger() {
-                return self.logger;
-            },
-            updateState: (state) => self.updateState(state),
-            refreshUnauthenticatedTenants: (state, auth) =>
-                self.refreshUnauthenticatedTenants(state, auth),
-        };
-        this._azureBrowseProvider = new AzureBrowseProvider(host);
-        this._fabricBrowseProvider = new FabricBrowseProvider(host);
+        this._azureBrowseProvider = new AzureBrowseProvider(this.logger);
+        this._fabricBrowseProvider = new FabricBrowseProvider(this.logger);
 
+        this._initialDataPromise = this.loadInitialData(
+            connectionToEdit,
+            initialConnectionGroup,
+            openAsNewDraft,
+        );
         this.registerRpcHandlers();
-        void this.initializeDialog(connectionToEdit, initialConnectionGroup, this._openAsNewDraft)
-            .then(() => {
-                this.updateState();
-                this.initialized.resolve();
-            })
+
+        this._initialDataPromise
+            .then(() => this.initialized.resolve())
             .catch((err) => {
                 void vscode.window.showErrorMessage(getErrorMessage(err));
 
-                // The spots in initializeDialog() that handle potential PII have their own error catches that emit error telemetry with `includeErrorMessage` set to false.
+                // The spots in loadInitialData() that handle potential PII have their own error catches that emit error telemetry with `includeErrorMessage` set to false.
                 // Everything else during initialization shouldn't have PII, so it's okay to include the error message here.
                 sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.Initialize, {
                     error: err,
@@ -222,73 +249,45 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             });
     }
 
-    private async initializeDialog(
-        connectionToEdit: IConnectionInfo,
-        initialConnectionGroup?: IConnectionGroup,
-        openAsNewDraft?: boolean,
-    ): Promise<void> {
-        const useVscodeAccounts = !getUseMsalEntraMfaAuthConfig();
+    /** The data the webview requests for its first render. Exposed for tests. */
+    public get initialData(): Promise<ConnectionDialogInitialData> {
+        return this._initialDataPromise;
+    }
 
-        // Load connection form components
-        this.state.formComponents = await generateConnectionComponents(
+    private async loadInitialData(
+        connectionToEdit: IConnectionInfo | undefined,
+        initialConnectionGroup: IConnectionGroup | undefined,
+        openAsNewDraft: boolean | undefined,
+    ): Promise<ConnectionDialogInitialData> {
+        const formComponents = await generateConnectionComponents(
             this._mainController.connectionManager,
-            useVscodeAccounts ? Promise.resolve([]) : this.getEntraMfaAccountOptions(),
-            this.getAzureActionButtons(),
-            this.getConnectionGroups(this._mainController),
+            this._mainController.connectionManager.connectionUI.getConnectionGroupOptions(),
         );
 
-        if (useVscodeAccounts) {
-            const accountComponent = this.getFormComponent(this.state, "accountId");
-            if (accountComponent) {
-                accountComponent.loadStatus = { status: ApiStatus.Loading };
-            }
-        }
-
-        this.state.connectionComponents = {
-            mainOptions: [...ConnectionDialogWebviewController.mainOptions],
-            groupedAdvancedOptions: [], // computed below
+        const mainOptions = [...ConnectionDialogWebviewController.mainOptions];
+        const connectionComponents = {
+            mainOptions,
+            groupedAdvancedOptions: groupAdvancedOptions(
+                formComponents as Record<
+                    keyof IConnectionDialogProfile,
+                    ConnectionDialogFormItemSpec
+                >,
+                { mainOptions, groupedAdvancedOptions: [] },
+            ),
         };
 
-        this.state.connectionComponents.groupedAdvancedOptions = groupAdvancedOptions(
-            this.state.formComponents as Record<
-                keyof IConnectionDialogProfile,
-                ConnectionDialogFormItemSpec
-            >, // cast away the Partial type
-            this.state.connectionComponents,
-        );
+        let loaded: LoadedConnection = {
+            connection: getDefaultConnection() as IConnectionDialogProfile,
+            isEditingConnection: false,
+        };
 
-        // Display intitial UI since it may take a moment for the connection to load
-        // due to fetching Azure account info
-        this.loadEmptyConnection();
-        await this.updateItemVisibility();
-        this.updateState();
-
-        // Load VS Code Entra accounts in the background after the initial render
-        if (useVscodeAccounts) {
-            void this.loadVscodeEntraDataAsync();
-        } else {
-            this._entraDataLoaded.resolve();
-        }
-
-        // Load saved/recent connections
-        try {
-            await this.updateLoadedConnections(this.state);
-            this.updateState();
-        } catch (err) {
-            void vscode.window.showErrorMessage(getErrorMessage(err));
-            sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.Initialize, {
-                error: err,
-                includeErrorMessage: false,
-                errorType: "loadSavedConnections",
-            });
-        }
-
-        // Load connection (if specified); happens after form is loaded so that the form can be updated
         if (connectionToEdit) {
             try {
-                await this.loadConnectionToEdit(connectionToEdit, openAsNewDraft);
+                loaded = await this.loadConnection(
+                    connectionToEdit,
+                    openAsNewDraft ? "prefill" : "edit",
+                );
             } catch (err) {
-                this.loadEmptyConnection();
                 void vscode.window.showErrorMessage(getErrorMessage(err));
 
                 sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.Initialize, {
@@ -299,649 +298,56 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             }
         }
 
-        // Ensure connection group is set in precedence order:
+        // Set the connection group in precedence order:
         // 1. explicitly-specified initialConnectionGroup
         // 2. existing groupId on connection being edited
         // 3. default to root group
         if (initialConnectionGroup) {
-            this.state.connectionProfile.groupId = initialConnectionGroup.id;
+            loaded.connection.groupId = initialConnectionGroup.id;
         } else {
-            this.state.connectionProfile.groupId ??= ConnectionConfig.ROOT_GROUP_ID;
+            loaded.connection.groupId ??= ConnectionConfig.ROOT_GROUP_ID;
         }
 
-        await this.updateItemVisibility();
+        return {
+            formComponents,
+            connectionComponents,
+            defaultConnection: getDefaultConnection() as IConnectionDialogProfile,
+            showAzureDataStudioImport: vscode.workspace
+                .getConfiguration()
+                .get<boolean>(configShowAzureDataStudioImport, true),
+            ...loaded,
+        };
     }
 
     private registerRpcHandlers() {
-        this.onRequest(OpenAzureDataStudioMigrationRequest.type, async () => {
-            await vscode.commands.executeCommand(cmdOpenAzureDataStudioMigration);
+        //#region Form
+
+        this.onRequest(GetConnectionDialogInitialDataRequest.type, async () => {
+            return await this._initialDataPromise;
         });
 
-        this.registerReducer("setConnectionInputType", async (state, payload) => {
-            this.state.selectedInputMode = payload.inputMode;
-            await this.updateItemVisibility();
-            state.formMessage = undefined;
-
-            // Don't port connection information when switching to a browse mode
-            if (
-                state.selectedInputMode === ConnectionInputMode.FabricBrowse ||
-                state.selectedInputMode === ConnectionInputMode.AzureBrowse
-            ) {
-                state.connectionProfile.server = undefined;
-                state.connectionProfile.database = undefined;
-                state.connectionProfile.user = undefined;
-            }
-
-            this.updateState();
-
-            const provider = this.getActiveProvider(state);
-
-            if (provider) {
-                await this.ensureAzureBrowseContext(state);
-
-                if (state.selectedAccountId && state.selectedTenantId) {
-                    const status = provider.getCollectionsLoadStatus(state);
-                    const alreadyLoaded =
-                        status.status === ApiStatus.Loaded &&
-                        provider.getCollections(state).length > 0;
-                    if (!alreadyLoaded) {
-                        await provider.loadCollections(
-                            state,
-                            state.selectedAccountId,
-                            state.selectedTenantId,
-                        );
-                        await provider.autoLoadContents(state);
-                    }
-                }
-            }
-
-            return state;
-        });
-
-        this.registerReducer("loadConnectionForEdit", async (state, payload) => {
-            sendActionEvent(
-                TelemetryViews.ConnectionDialog,
-                TelemetryActions.LoadConnection,
-                getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    payload.connection,
-                ),
-            );
-            await this.setConnectionForEdit(payload.connection);
-
-            return state;
-        });
-
-        this.registerReducer("loadConnectionAsNewDraft", async (state, payload) => {
+        this.onRequest(LoadConnectionRequest.type, async ({ connection, asNewDraft }) => {
             sendActionEvent(TelemetryViews.ConnectionDialog, TelemetryActions.LoadConnection, {
-                ...getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    payload.connection,
-                ),
-                additionalProps: {
-                    mode: "newDraft",
-                },
+                ...getConnectionTelemetryInfo(this._mainController.connectionManager, connection),
+                additionalProps: asNewDraft ? { mode: "newDraft" } : undefined,
             });
-            await this.setConnectionAsNewDraft(payload.connection);
-
-            return state;
+            return await this.loadConnection(connection, asNewDraft ? "copy" : "edit");
         });
 
-        this.registerReducer("connect", async (state) => {
-            return this.submitConnectionAction(state, ConnectionSubmitAction.Connect);
+        this.onRequest(GetEntraAccountsRequest.type, async () => {
+            return await this.getEntraAccountOptions();
         });
 
-        this.registerReducer("testConnection", async (state) => {
-            return this.submitConnectionAction(state, ConnectionSubmitAction.TestConnection);
+        this.onRequest(GetEntraTenantsRequest.type, async ({ accountId }) => {
+            return await this.getEntraTenantOptions(accountId);
         });
 
-        this.registerReducer("saveWithoutConnecting", async (state) => {
-            return this.submitConnectionAction(state, ConnectionSubmitAction.SaveWithoutConnecting);
+        this.onRequest(SignIntoEntraAccountRequest.type, async () => {
+            return await this.signIntoEntraAccount();
         });
 
-        this.registerReducer("retryLastSubmitAction", async (state) => {
-            return this.submitConnectionAction(state, this._lastSubmittedAction);
-        });
-
-        this.registerReducer("addFirewallRule", async (state, payload) => {
-            (state.dialog as AddFirewallRuleDialogProps).props.addFirewallRuleStatus =
-                ApiStatus.Loading;
-            this.updateState(state);
-
-            try {
-                await this._mainController.connectionManager.firewallService.createFirewallRuleWithVscodeAccount(
-                    payload.firewallRuleSpec,
-                    this.state.connectionProfile.server,
-                );
-                state.dialog = undefined;
-            } catch (err) {
-                state.formMessage = { message: getErrorMessage(err) };
-                state.dialog = undefined;
-
-                sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.AddFirewallRule, {
-                    ...getConnectionTelemetryInfo(
-                        this._mainController.connectionManager,
-                        state.connectionProfile,
-                    ),
-                    error: err,
-                    includeErrorMessage: false,
-                    errorType: err.Name,
-                    additionalProps: {
-                        failure: err.Name,
-                        cloudType: getCloudId(),
-                    },
-                });
-
-                return state;
-            }
-
-            sendActionEvent(
-                TelemetryViews.ConnectionDialog,
-                TelemetryActions.AddFirewallRule,
-                getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    state.connectionProfile,
-                ),
-            );
-
-            state.dialog = undefined;
-            this.updateState(state);
-
-            return await this.submitConnectionAction(state, this._lastSubmittedAction);
-        });
-
-        this.registerReducer("createConnectionGroup", async (state, payload) => {
-            const createConnectionGroupResult: IConnectionGroup | string =
-                await createConnectionGroup(
-                    payload.connectionGroupSpec,
-                    this._mainController.connectionManager,
-                    TelemetryViews.ConnectionDialog,
-                );
-            if (typeof createConnectionGroupResult === "string") {
-                // If the result is a string, it means there was an error creating the group
-                state.formMessage = { message: createConnectionGroupResult };
-            } else {
-                // If the result is an IConnectionGroup, it means the group was created successfully
-                state.connectionProfile.groupId = createConnectionGroupResult.id;
-            }
-
-            state.formComponents.groupId.options =
-                await this._mainController.connectionManager.connectionUI.getConnectionGroupOptions();
-
-            state.dialog = undefined;
-
-            this.updateState(state);
-
-            return await this.submitConnectionAction(state, this._lastSubmittedAction);
-        });
-
-        this.registerReducer("openCreateConnectionGroupDialog", async (state) => {
-            state.dialog = getDefaultConnectionGroupDialogProps(
-                await this._mainController.connectionManager.connectionStore.connectionConfig.getGroups(),
-            );
-            return state;
-        });
-
-        this.registerReducer("closeDialog", async (state) => {
-            state.dialog = undefined;
-            return state;
-        });
-
-        this.registerReducer("closeMessage", async (state) => {
-            state.formMessage = undefined;
-            return state;
-        });
-
-        this.registerReducer("refreshConnectionsList", async (state) => {
-            await this.updateLoadedConnections(state);
-
-            return state;
-        });
-
-        this.registerReducer("deleteSavedConnection", async (state, payload) => {
-            const confirm = await vscode.window.showQuickPick(
-                [LocalizedConstants.Common.delete, LocalizedConstants.Common.cancel],
-                {
-                    title: LocalizedConstants.Common.areYouSureYouWantTo(
-                        LocalizedConstants.ConnectionDialog.deleteTheSavedConnection(
-                            getConnectionDisplayName(payload.connection),
-                        ),
-                    ),
-                },
-            );
-
-            if (confirm !== LocalizedConstants.Common.delete) {
-                return state;
-            }
-
-            const success =
-                await this._mainController.connectionManager.connectionStore.removeProfile(
-                    payload.connection as IConnectionProfile,
-                );
-
-            if (success) {
-                await this.updateLoadedConnections(state);
-            }
-
-            return state;
-        });
-
-        this.registerReducer("removeRecentConnection", async (state, payload) => {
-            await this._mainController.connectionManager.connectionStore.removeRecentlyUsed(
-                payload.connection as IConnectionProfile,
-            );
-
-            await this.updateLoadedConnections(state);
-
-            return state;
-        });
-
-        this.registerReducer("loadFromConnectionString", async (state, payload) => {
-            // Helper function to set error message in the appropriate place
-            function setConnectionStringError(errorMessage: string) {
-                if (state.dialog?.type === "loadFromConnectionString") {
-                    (state.dialog as ConnectionStringDialogProps).connectionStringError =
-                        errorMessage;
-                } else {
-                    state.formMessage = { message: errorMessage };
-                }
-            }
-
-            try {
-                const connDetails =
-                    await this._mainController.connectionManager.parseConnectionString(
-                        payload.connectionString,
-                    );
-
-                const supportedAuthenticationTypes = [
-                    AuthenticationType.SqlLogin,
-                    AuthenticationType.Integrated,
-                    AuthenticationType.AzureMFA,
-                    AuthenticationType.ActiveDirectoryDefault,
-                    AuthenticationType.ActiveDirectoryServicePrincipal,
-                ];
-
-                if (
-                    !supportedAuthenticationTypes.includes(connDetails.options.authenticationType)
-                ) {
-                    setConnectionStringError(
-                        LocalizedConstants.ConnectionDialog.unsupportedAuthType(
-                            connDetails.options.authenticationType,
-                        ),
-                    );
-
-                    sendActionEvent(
-                        TelemetryViews.ConnectionDialog,
-                        TelemetryActions.LoadFromConnectionString,
-                        {
-                            ...getConnectionTelemetryInfo(
-                                this._mainController.connectionManager,
-                                ConnectionCredentials.createConnectionInfo(connDetails),
-                            ),
-                            additionalProps: {
-                                result: "unsupportedAuthType",
-                                details: connDetails.options.authenticationType,
-                            },
-                        },
-                    );
-
-                    return state;
-                }
-
-                state.connectionProfile = await this.hydrateConnectionDetailsFromProfile(
-                    connDetails,
-                    state.connectionProfile,
-                );
-
-                state.dialog = undefined; // Close the dialog
-
-                if (state.connectionProfile.authenticationType === AuthenticationType.AzureMFA) {
-                    await this.handleAzureMFAEdits("accountId");
-                }
-
-                await this.updateItemVisibility();
-
-                sendActionEvent(
-                    TelemetryViews.ConnectionDialog,
-                    TelemetryActions.LoadFromConnectionString,
-                    {
-                        ...getConnectionTelemetryInfo(
-                            this._mainController.connectionManager,
-                            state.connectionProfile,
-                        ),
-                        additionalProps: {
-                            result: "success",
-                        },
-                    },
-                );
-
-                return state;
-            } catch (error) {
-                // If there's an error parsing the connection string, show an error and keep dialog open
-                this.logger.error("Error parsing connection string: " + getErrorMessage(error));
-
-                const errorMessage = LocalizedConstants.invalidConnectionString0(
-                    getErrorMessage(error),
-                );
-
-                setConnectionStringError(errorMessage);
-
-                sendErrorEvent(
-                    TelemetryViews.ConnectionDialog,
-                    TelemetryActions.LoadFromConnectionString,
-                    { error, includeErrorMessage: false },
-                );
-
-                return state;
-            }
-        });
-
-        this.registerReducer("openConnectionStringDialog", async (state) => {
-            if (state.selectedInputMode !== ConnectionInputMode.Parameters) {
-                state.selectedInputMode = ConnectionInputMode.Parameters;
-                state.formMessage = undefined;
-                this.updateState(state);
-            }
-
-            try {
-                let connectionString = "";
-
-                // if the current connection is the untouched default connection, connection string is left empty
-                if (!shallowEqualObjects(state.connectionProfile, getDefaultConnection())) {
-                    const cleanedConnection = this.cleanConnection(state.connectionProfile);
-
-                    const connectionDetails =
-                        this._mainController.connectionManager.createConnectionDetails(
-                            cleanedConnection,
-                        );
-
-                    let tempUserId = false;
-
-                    if (
-                        connectionDetails.options.authenticationType ===
-                            AuthenticationType.AzureMFA &&
-                        connectionDetails.options.user === undefined
-                    ) {
-                        // STS call for getting connection string expects a user when AzureMFA is used; if user is not set, set it to empty string
-                        connectionDetails.options.user = "";
-                        tempUserId = true;
-                    }
-
-                    connectionString =
-                        await this._mainController.connectionManager.getConnectionString(
-                            connectionDetails,
-                            true /* includePassword */,
-                        );
-
-                    if (tempUserId) {
-                        // remove temporary userId from connection string
-                        connectionString.replace("User Id=;", "");
-                    }
-                }
-
-                state.dialog = {
-                    type: "loadFromConnectionString",
-                    connectionString: connectionString,
-                } as ConnectionStringDialogProps;
-            } catch (error) {
-                this.logger.error("Error generating connection string: " + getErrorMessage(error));
-                state.dialog = {
-                    type: "loadFromConnectionString",
-                    connectionString: "",
-                } as ConnectionStringDialogProps;
-            }
-
-            return state;
-        });
-
-        this.onRequest(GetConnectionDisplayNameRequest.type, async (payload) => {
-            return getConnectionDisplayName(payload);
-        });
-
-        this.registerReducer("signIntoAzureForFirewallRule", async (state) => {
-            if (state.dialog?.type !== "addFirewallRule") {
-                return state;
-            }
-
-            await populateAzureAccountInfo(
-                (state.dialog as AddFirewallRuleDialogProps).props,
-                true /* forceSignInPrompt */,
-            );
-
-            return state;
-        });
-
-        this.registerReducer("signIntoAzureForBrowse", async (state, payload) => {
-            if (payload.browseTarget === ConnectionInputMode.AzureBrowse) {
-                if (state.selectedInputMode !== ConnectionInputMode.AzureBrowse) {
-                    state.selectedInputMode = ConnectionInputMode.AzureBrowse;
-                    state.formMessage = undefined;
-                    this.updateState(state);
-                }
-            }
-
-            if (state.loadingAzureAccountsStatus === ApiStatus.NotStarted) {
-                state.loadingAzureAccountsStatus = ApiStatus.Loading;
-                state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-                state.azureTenants = [];
-                this.updateState(state);
-            }
-
-            const existingAccountIds = state.azureAccounts.map((a) => a.id);
-            const previousAccountId = state.selectedAccountId;
-
-            try {
-                const signInResult = await VsCodeAzureHelper.signIn(true /* forceSignInPrompt */);
-
-                state.azureAccounts = (await VsCodeAzureHelper.getAccounts(false)).map(
-                    (a) =>
-                        ({
-                            id: a.id,
-                            name: a.label,
-                        }) as IAzureAccount,
-                );
-
-                state.selectedAccountId = signInResult.newAccountId ?? state.azureAccounts[0]?.id;
-            } catch (error) {
-                this.logger.error("Error signing into Azure: " + getErrorMessage(error));
-                state.formMessage = {
-                    message: LocalizedConstants.Azure.errorSigningIntoAzure(getErrorMessage(error)),
-                };
-
-                return state;
-            }
-
-            // If the selected account changed, clear tenant state so ensureAzureBrowseContext
-            // reloads tenants for the new account instead of reusing the old account's tenants.
-            if (state.selectedAccountId !== previousAccountId) {
-                state.azureTenants = [];
-                state.selectedTenantId = undefined;
-                state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-            }
-
-            state.loadingAzureAccountsStatus = ApiStatus.Loaded;
-            this.updateState(state);
-
-            // Refresh accounts after sign-in and switch selection to the newly added account
-            // so the helper loads tenants for it.
-            await this.ensureAzureBrowseContext(state, { forceRefreshAccounts: true });
-
-            const newlyAddedAccountId = state.azureAccounts.find(
-                (a) => !existingAccountIds.includes(a.id),
-            )?.id;
-
-            if (newlyAddedAccountId && newlyAddedAccountId !== state.selectedAccountId) {
-                state.selectedAccountId = newlyAddedAccountId;
-                state.azureTenants = [];
-                state.selectedTenantId = undefined;
-                state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-                await this.ensureAzureBrowseContext(state);
-            }
-
-            // New sign-in may have brought in new collections; invalidate caches for both providers.
-            this._azureBrowseProvider.invalidateCache();
-            this._fabricBrowseProvider.invalidateCache();
-
-            const provider = this.getActiveProvider(state);
-            if (provider && state.selectedAccountId && state.selectedTenantId) {
-                await provider.loadCollections(
-                    state,
-                    state.selectedAccountId,
-                    state.selectedTenantId,
-                );
-                await provider.autoLoadContents(state);
-            }
-
-            // If they signed in with a new account and they're using VS Code accounts for EntraMFA auth,
-            // then add it to the MFA auth account list and select it.
-            if (newlyAddedAccountId && !getUseMsalEntraMfaAuthConfig()) {
-                const accountComponent = this.getFormComponent(state, "accountId");
-
-                if (accountComponent) {
-                    accountComponent.loadStatus = { status: ApiStatus.Loading };
-                }
-
-                this.updateState(state);
-
-                await this.loadVscodeEntraDataAsync();
-
-                state.connectionProfile.accountId = newlyAddedAccountId;
-                this.updateState(state);
-                await this.handleAzureMFAEdits("accountId");
-            }
-
-            return state;
-        });
-
-        this.registerReducer("selectAzureAccount", async (state, payload) => {
-            if (state.selectedAccountId === payload.accountId && state.azureTenants.length > 0) {
-                // Same account already selected and tenants are loaded; nothing to do
-                return state;
-            }
-
-            // Clear all stale data immediately so the UI never shows another account's data
-            // before the new account's data is ready.
-            state.selectedAccountId = payload.accountId;
-            state.azureTenants = [];
-            state.selectedTenantId = undefined;
-            state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-            this._azureBrowseProvider.clearCollectionsState(state);
-            this._fabricBrowseProvider.clearCollectionsState(state);
-            state.notSignedInTenant = undefined;
-            this._azureBrowseProvider.invalidateCache();
-            this._fabricBrowseProvider.invalidateCache();
-            this.updateState(state);
-
-            await this.ensureAzureBrowseContext(state);
-
-            const provider = this.getActiveProvider(state);
-            if (provider && state.selectedAccountId && state.selectedTenantId) {
-                await provider.loadCollections(
-                    state,
-                    state.selectedAccountId,
-                    state.selectedTenantId,
-                );
-                await provider.autoLoadContents(state);
-            }
-
-            return state;
-        });
-
-        this.registerReducer("setSelectedTenantId", async (state, payload) => {
-            if (state.selectedTenantId === payload.tenantId) {
-                return state;
-            }
-
-            state.selectedTenantId = payload.tenantId;
-
-            // If the tenant is not signed in, show error state and immediately prompt sign-in
-            const tenant = state.azureTenants.find((t) => t.id === payload.tenantId);
-
-            if (tenant && !tenant.isSignedIn) {
-                state.notSignedInTenant = { id: tenant.id, name: tenant.name };
-                this._azureBrowseProvider.clearCollectionsState(state);
-                this._fabricBrowseProvider.clearCollectionsState(state);
-                this.updateState(state);
-
-                if (!(await this.signInToTenant(state, payload.tenantId))) {
-                    return state;
-                }
-
-                state.notSignedInTenant = undefined;
-                this.updateState(state);
-            } else {
-                state.notSignedInTenant = undefined;
-                this._azureBrowseProvider.clearCollectionsState(state);
-                this._fabricBrowseProvider.clearCollectionsState(state);
-                this.updateState(state);
-            }
-
-            const provider = this.getActiveProvider(state);
-            if (provider && state.selectedAccountId) {
-                await provider.loadCollections(state, state.selectedAccountId, payload.tenantId);
-                await provider.autoLoadContents(state);
-            }
-
-            return state;
-        });
-
-        this.registerReducer("toggleFavoriteCollection", async (state, payload) => {
-            const provider =
-                payload.inputMode === ConnectionInputMode.AzureBrowse
-                    ? this._azureBrowseProvider
-                    : payload.inputMode === ConnectionInputMode.FabricBrowse
-                      ? this._fabricBrowseProvider
-                      : undefined;
-            if (provider) {
-                await provider.toggleFavorite(state, payload.collectionId);
-            }
-            return state;
-        });
-
-        this.registerReducer("signIntoTenantForBrowse", async (state) => {
-            if (!state.notSignedInTenant || !state.selectedAccountId) {
-                return state;
-            }
-
-            const { id: tenantId } = state.notSignedInTenant;
-            const signed = await this.signInToTenant(state, tenantId);
-
-            if (!signed) {
-                return state;
-            }
-
-            state.notSignedInTenant = undefined;
-
-            const provider = this.getActiveProvider(state);
-            if (provider) {
-                await provider.loadCollections(state, state.selectedAccountId, tenantId);
-                await provider.autoLoadContents(state);
-            }
-
-            return state;
-        });
-
-        this.registerReducer("selectSqlCollection", async (state, payload) => {
-            this.state.connectionProfile.server = "";
-            this.state.connectionProfile.database = "";
-
-            const provider = this.getActiveProvider(state);
-            if (!provider) {
-                return state;
-            }
-
-            const collection = provider
-                .getCollections(state)
-                .find((c) => c.id === payload.collectionId);
-            if (
-                collection &&
-                (collection.loadStatus.status === ApiStatus.NotStarted ||
-                    collection.loadStatus.status === ApiStatus.Error)
-            ) {
-                await provider.loadCollectionContents(state, collection);
-            }
-
-            return state;
+        this.onRequest(GetDatabaseListRequest.type, async (profile) => {
+            return await this.getDatabaseList(profile);
         });
 
         this.onNotification(OpenOptionInfoLinkNotification.type, async (payload) => {
@@ -964,29 +370,195 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             }
         });
 
-        this.registerReducer("messageButtonClicked", async (state, payload) => {
-            if (payload.buttonId === CLEAR_TOKEN_CACHE) {
+        this.onNotification(MessageButtonClickedNotification.type, async ({ buttonId }) => {
+            if (buttonId === ConnectionDialogMessageButtons.clearTokenCache) {
                 this._mainController.connectionManager.azureController.clearTokenCache();
-                vscode.window.showInformationMessage(
+                void vscode.window.showInformationMessage(
                     LocalizedConstants.Accounts.clearedEntraTokenCache,
                 );
-                this.state.formMessage = undefined;
-            } else if (payload.buttonId === SIGN_IN_TO_AZURE) {
-                this.state.formMessage = undefined;
-                const signInButton = this.getFormComponent(
-                    this.state,
-                    "accountId",
-                )?.actionButtons?.find((b) => b.id === "azureSignIn");
-                if (signInButton) {
-                    await signInButton.callback();
-                }
-            } else if (payload.buttonId === OPEN_KERBEROS_HELP) {
+            } else if (buttonId === ConnectionDialogMessageButtons.openKerberosHelp) {
                 await vscode.env.openExternal(vscode.Uri.parse(Links.authKerberosHelp));
             } else {
-                this.logger.error(`Unknown message button clicked: ${payload.buttonId}`);
+                this.logger.error(`Unknown message button clicked: ${buttonId}`);
+            }
+        });
+
+        //#endregion
+
+        //#region Submit and sub-dialogs
+
+        this.onRequest(SubmitConnectionRequest.type, async (params) => {
+            return await this.submitConnection(params);
+        });
+
+        this.onRequest(AddFirewallRuleRequest.type, async ({ firewallRuleSpec, server }) => {
+            try {
+                await this._mainController.connectionManager.firewallService.createFirewallRuleWithVscodeAccount(
+                    firewallRuleSpec,
+                    server,
+                );
+            } catch (err) {
+                sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.AddFirewallRule, {
+                    error: err,
+                    includeErrorMessage: false,
+                    errorType: err.Name,
+                    additionalProps: {
+                        failure: err.Name,
+                        cloudType: getCloudId(),
+                    },
+                });
+                return { errorMessage: getErrorMessage(err) };
             }
 
-            return state;
+            sendActionEvent(TelemetryViews.ConnectionDialog, TelemetryActions.AddFirewallRule);
+            return {};
+        });
+
+        this.onRequest(SignIntoAzureForFirewallRuleRequest.type, async (firewallState) => {
+            await populateAzureAccountInfo(firewallState, true /* forceSignInPrompt */);
+            return firewallState;
+        });
+
+        this.onRequest(
+            ChangeConnectionPasswordRequest.type,
+            async ({ connection, newPassword }) => {
+                return await this._mainController.connectionManager.changePasswordService.changePassword(
+                    connection,
+                    newPassword,
+                );
+            },
+        );
+
+        this.onRequest(GetCreateConnectionGroupDialogRequest.type, async () => {
+            return getDefaultConnectionGroupDialogProps(
+                await this._mainController.connectionManager.connectionStore.connectionConfig.getGroups(),
+            );
+        });
+
+        this.onRequest(CreateConnectionGroupRequest.type, async (spec) => {
+            const result = await createConnectionGroup(
+                spec,
+                this._mainController.connectionManager,
+                TelemetryViews.ConnectionDialog,
+            );
+            const groupOptions =
+                await this._mainController.connectionManager.connectionUI.getConnectionGroupOptions();
+
+            return typeof result === "string"
+                ? { errorMessage: result, groupOptions }
+                : { groupId: result.id, groupOptions };
+        });
+
+        this.onRequest(GetConnectionStringRequest.type, async (connection) => {
+            return await this.getConnectionString(connection);
+        });
+
+        this.onRequest(ParseConnectionStringRequest.type, async (params) => {
+            return await this.parseConnectionString(
+                params.connectionString,
+                params.currentConnection,
+            );
+        });
+
+        this.onRequest(OpenAzureDataStudioMigrationRequest.type, async () => {
+            await vscode.commands.executeCommand(cmdOpenAzureDataStudioMigration);
+        });
+
+        this.onNotification(
+            SetAzureDataStudioImportVisibleNotification.type,
+            async ({ visible }) => {
+                await vscode.workspace
+                    .getConfiguration()
+                    .update(
+                        configShowAzureDataStudioImport,
+                        visible,
+                        vscode.ConfigurationTarget.Global,
+                    );
+            },
+        );
+
+        //#endregion
+
+        //#region Saved and recent connections
+
+        this.onRequest(GetConnectionListsRequest.type, async () => {
+            return await this.loadConnections();
+        });
+
+        this.onRequest(DeleteSavedConnectionRequest.type, async (connection) => {
+            const confirm = await vscode.window.showQuickPick(
+                [LocalizedConstants.Common.delete, LocalizedConstants.Common.cancel],
+                {
+                    title: LocalizedConstants.Common.areYouSureYouWantTo(
+                        LocalizedConstants.ConnectionDialog.deleteTheSavedConnection(
+                            getConnectionDisplayName(connection),
+                        ),
+                    ),
+                },
+            );
+
+            if (confirm !== LocalizedConstants.Common.delete) {
+                return undefined;
+            }
+
+            await this._mainController.connectionManager.connectionStore.removeProfile(
+                connection as IConnectionProfile,
+            );
+
+            return await this.loadConnections();
+        });
+
+        this.onRequest(RemoveRecentConnectionRequest.type, async (connection) => {
+            await this._mainController.connectionManager.connectionStore.removeRecentlyUsed(
+                connection as IConnectionProfile,
+            );
+
+            return await this.loadConnections();
+        });
+
+        //#endregion
+
+        //#region Azure and Fabric browse
+
+        this.onRequest(GetBrowseAccountsRequest.type, async () => {
+            return await this.timed("getBrowseAccounts", () => this.getBrowseAccounts());
+        });
+
+        this.onRequest(SignIntoBrowseAccountRequest.type, async () => {
+            return await this.signIntoBrowseAccount();
+        });
+
+        this.onRequest(GetBrowseTenantsRequest.type, async ({ accountId }) => {
+            return await this.timed("getBrowseTenants", () => this.getBrowseTenants(accountId));
+        });
+
+        this.onRequest(
+            GetBrowseTenantSignInStatusRequest.type,
+            async ({ accountId, tenantIds }) => {
+                return await this.timed(`getBrowseTenantSignInStatus (${tenantIds.length})`, () =>
+                    this.getBrowseTenantSignInStatus(accountId, tenantIds),
+                );
+            },
+        );
+
+        this.onRequest(SignIntoBrowseTenantRequest.type, async ({ accountId, tenantId }) => {
+            return await this.signIntoBrowseTenant(accountId, tenantId);
+        });
+
+        this.onRequest(GetBrowseCollectionsRequest.type, async ({ mode, accountId, tenantId }) => {
+            return await this.timed(`getBrowseCollections (${mode})`, () =>
+                this.getProvider(mode).loadCollections(accountId, tenantId),
+            );
+        });
+
+        this.onRequest(GetBrowseCollectionContentsRequest.type, async ({ mode, collection }) => {
+            return await this.timed(`getBrowseCollectionContents (${mode})`, () =>
+                this.getProvider(mode).loadCollectionContents(collection),
+            );
+        });
+
+        this.onRequest(ToggleBrowseFavoriteRequest.type, async ({ mode, collectionId }) => {
+            return await this.getProvider(mode).toggleFavorite(collectionId);
         });
 
         this.onRequest(GetSqlAnalyticsEndpointUriFromFabricRequest.type, async (payload) => {
@@ -1017,219 +589,122 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             }
         });
 
-        this.onRequest(ChangePasswordWebviewRequest.type, async (newPassword: string) => {
-            const passwordChangeResponse =
-                await this._mainController.connectionManager.changePasswordService.changePassword(
-                    this.state.connectionProfile,
-                    newPassword,
-                );
-            if (passwordChangeResponse.result) {
-                this.state.dialog = undefined;
-                this.state.connectionProfile.password = newPassword;
-                this.updateState();
-                const state = await this.submitConnectionAction(
-                    this.state,
-                    this._lastSubmittedAction,
-                );
-                this.updateState(state);
-            } else {
-                return passwordChangeResponse;
-            }
-        });
+        //#endregion
     }
 
-    //#region Helpers
+    //#region Loading connections
 
-    //#region Connection helpers
-
-    override async afterSetFormProperty(
-        propertyName: keyof IConnectionDialogProfile,
-        isBlur: boolean,
-    ): Promise<void> {
-        if (propertyName !== "profileName" && propertyName !== "groupId") {
-            this.state.testConnectionSucceeded = false;
-        }
-
-        await this.handleAzureMFAEdits(propertyName);
-
-        if (
-            isBlur &&
-            ConnectionDialogWebviewController._dbFetchTriggerProps.includes(propertyName)
-        ) {
-            this.triggerDatabaseFetchIfReady();
-        }
-    }
-
-    private triggerDatabaseFetchIfReady() {
-        if (this.isConnectionReadyForDatabaseFetch(this.state.connectionProfile)) {
-            const fetchKey = this.buildDatabaseFetchKey();
-
-            if (fetchKey !== this._activeDbFetchKey) {
-                void this.loadDatabaseList();
-            }
-        } else if (this._activeDbFetchKey !== "") {
-            const dbComponent = this.getFormComponent(this.state, "database");
-
-            if (dbComponent) {
-                dbComponent.options = [];
-                dbComponent.loadStatus = undefined;
-            }
-
-            this._activeDbFetchKey = "";
-            this.updateState();
-        }
-    }
-
-    private async checkReadyToConnect(): Promise<void> {
-        const fullValidation = await this.validateForm(
-            this.state.connectionProfile,
-            undefined,
-            false,
+    /**
+     * Prepares a connection for the form: loads its saved password, splits "server,port", and
+     * resolves its Entra account. Tracks it as the connection being edited when `mode` is "edit".
+     */
+    private async loadConnection(
+        connectionToLoad: IConnectionInfo,
+        mode: LoadMode,
+    ): Promise<LoadedConnection> {
+        const connection = await this.initializeConnectionForDialog(
+            structuredClone(connectionToLoad),
         );
 
-        this.state.readyToConnect = fullValidation.length === 0;
-    }
+        if (mode === "edit") {
+            this._connectionBeingEdited = structuredClone(connection);
+        } else {
+            this._connectionBeingEdited = undefined;
+            connection.id = undefined;
 
-    async updateItemVisibility() {
-        let hiddenProperties: (keyof IConnectionDialogProfile)[] = [];
-
-        if (
-            this.state.connectionProfile.authenticationType !== AuthenticationType.SqlLogin &&
-            this.state.connectionProfile.authenticationType !==
-                AuthenticationType.ActiveDirectoryDefault &&
-            this.state.connectionProfile.authenticationType !==
-                AuthenticationType.ActiveDirectoryServicePrincipal
-        ) {
-            hiddenProperties.push("user");
-        }
-        if (
-            this.state.connectionProfile.authenticationType !== AuthenticationType.SqlLogin &&
-            this.state.connectionProfile.authenticationType !==
-                AuthenticationType.ActiveDirectoryServicePrincipal
-        ) {
-            hiddenProperties.push("password", "savePassword");
-        }
-
-        const userComponent = this.state.formComponents["user"];
-        if (userComponent) {
-            // userId is required for SQL Login and Service Principal, optional for AD Default, and hidden (above) for everything else
-            userComponent.required =
-                this.state.connectionProfile.authenticationType === AuthenticationType.SqlLogin ||
-                this.state.connectionProfile.authenticationType ===
-                    AuthenticationType.ActiveDirectoryServicePrincipal;
-        }
-
-        if (this.state.connectionProfile.authenticationType !== AuthenticationType.AzureMFA) {
-            hiddenProperties.push("accountId", "tenantId");
-        }
-        if (this.state.connectionProfile.authenticationType === AuthenticationType.AzureMFA) {
-            if (!getUseMsalEntraMfaAuthConfig()) {
-                const accountId = this.state.connectionProfile.accountId;
-                const cachedTenants = accountId
-                    ? this._cachedEntraTenants.get(accountId)
-                    : undefined;
-
-                if (!cachedTenants || cachedTenants.length < 2) {
-                    hiddenProperties.push("tenantId");
-                }
+            if (mode === "prefill") {
+                connection.groupId = undefined;
             } else {
-                let tenants = [];
-                if (this.state.connectionProfile.accountId !== undefined) {
-                    tenants = await this.getEntraMfaTenantOptions(
-                        this.state.connectionProfile.accountId,
-                    );
-                }
-                if (tenants.length < 2) {
-                    hiddenProperties.push("tenantId");
-                }
+                connection.profileName = undefined;
+                delete (connection as IConnectionProfile).order;
+                // clear management properties that aren't serialized
+                delete (connection as IConnectionProfileWithSource).configSource;
+                delete (connection as IConnectionProfileWithSource).workspaceFolderUri;
             }
         }
 
-        // Relabel user/password fields for Service Principal to disambiguate from SQL Login
-        const isServicePrincipal =
-            this.state.connectionProfile.authenticationType ===
-            AuthenticationType.ActiveDirectoryServicePrincipal;
-        const userComp = this.state.formComponents["user"];
-        if (userComp) {
-            // Lazily cache the original capability-sourced label/tooltip the first time we see them
-            if (userComp.label && !this._originalUserLabel) {
-                this._originalUserLabel = userComp.label;
-            }
-            if (userComp.tooltip && !this._originalUserTooltip) {
-                this._originalUserTooltip = userComp.tooltip;
-            }
-            userComp.label = isServicePrincipal
-                ? LocalizedConstants.ConnectionDialog.applicationClientId
-                : this._originalUserLabel;
-            userComp.tooltip = isServicePrincipal
-                ? LocalizedConstants.ConnectionDialog.applicationClientIdTooltip
-                : this._originalUserTooltip;
-        }
-        const passwordComp = this.state.formComponents["password"];
-        if (passwordComp) {
-            if (passwordComp.label && !this._originalPasswordLabel) {
-                this._originalPasswordLabel = passwordComp.label;
-            }
-            if (passwordComp.tooltip && !this._originalPasswordTooltip) {
-                this._originalPasswordTooltip = passwordComp.tooltip;
-            }
-            passwordComp.label = isServicePrincipal
-                ? LocalizedConstants.ConnectionDialog.clientSecret
-                : this._originalPasswordLabel;
-            passwordComp.tooltip = isServicePrincipal
-                ? LocalizedConstants.ConnectionDialog.clientSecretTooltip
-                : this._originalPasswordTooltip;
-        }
-        const savePasswordComp = this.state.formComponents["savePassword"];
-        if (savePasswordComp) {
-            if (savePasswordComp.label && !this._originalSavePasswordLabel) {
-                this._originalSavePasswordLabel = savePasswordComp.label;
-            }
-            savePasswordComp.label = isServicePrincipal
-                ? LocalizedConstants.ConnectionDialog.saveSecret
-                : this._originalSavePasswordLabel;
-        }
+        const formMessage = await this.resolveEntraAccount(connection);
 
-        for (const component of Object.values(this.state.formComponents)) {
-            component.hidden = hiddenProperties.includes(component.propertyName);
-        }
-
-        await this.checkReadyToConnect();
+        return {
+            connection,
+            isEditingConnection: mode === "edit",
+            editingConnectionDisplayName:
+                mode === "edit" ? getConnectionDisplayName(connection) : undefined,
+            formMessage,
+        };
     }
 
-    protected getActiveFormComponents(
-        state: ConnectionDialogWebviewState,
-    ): (keyof IConnectionDialogProfile)[] {
-        return [...state.connectionComponents.mainOptions, "groupId"];
-    }
+    private async initializeConnectionForDialog(
+        connection: IConnectionInfo,
+    ): Promise<IConnectionDialogProfile> {
+        // Load the password if it's saved
+        if (!connection.password) {
+            // look up password in credential store if one isn't already set
+            const password =
+                await this._mainController.connectionManager.connectionStore.lookupPassword(
+                    connection,
+                );
+            connection.password = password;
+        }
 
-    /** Returns a copy of `connection` that's been cleaned up by clearing the properties that aren't being used
-     * (e.g. due to form selections, like authType and inputMode) */
-    private cleanConnection(connection: IConnectionDialogProfile): IConnectionDialogProfile {
-        const cleanedConnection = structuredClone(connection);
+        // The server is serialized to config in "server,port" form; split the port into its own
+        // field so it can be shown in the dedicated port input next to the server input.
+        if (connection.server?.includes(",")) {
+            const commaIndex = connection.server.indexOf(",");
+            const portString = connection.server.substring(commaIndex + 1).trim();
+            const parsedPort = Number(portString);
 
-        // Clear values for inputs that are hidden due to form selections
-        for (const option of Object.values(this.state.formComponents)) {
-            if (option.hidden) {
-                (cleanedConnection[
-                    option.propertyName as keyof IConnectionDialogProfile
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                ] as any) = undefined;
+            if (portString !== "" && !isNaN(parsedPort)) {
+                connection.server = connection.server.substring(0, commaIndex).trim();
+                connection.port = parsedPort;
             }
         }
 
-        if (cleanedConnection.secureEnclaves !== "Enabled") {
-            cleanedConnection.attestationProtocol = undefined;
-            cleanedConnection.enclaveAttestationUrl = undefined;
-        }
-
-        return cleanedConnection;
+        return connection;
     }
 
-    private async loadConnections(): Promise<{
-        savedConnections: IConnectionDialogProfile[];
-        recentConnections: IConnectionDialogProfile[];
-    }> {
+    /**
+     * Maps a Microsoft Entra MFA connection's account ID to a signed-in account. When no account
+     * matches, clears the account fields and returns a message that offers sign-in.
+     */
+    private async resolveEntraAccount(
+        connection: IConnectionDialogProfile,
+    ): Promise<DialogMessageSpec | undefined> {
+        if (
+            connection.authenticationType !== AuthenticationType.AzureMFA ||
+            !connection.accountId
+        ) {
+            return undefined;
+        }
+
+        const accounts = await this.getEntraAccountOptions();
+        const match =
+            accounts.find((a) => a.value === connection.accountId) ??
+            accounts.find((a) => areCompatibleEntraAccountIds(a.value, connection.accountId));
+
+        if (match) {
+            connection.accountId = match.value;
+            return undefined;
+        }
+
+        const accountDisplayString = connection.email ?? connection.accountId;
+        connection.accountId = undefined;
+        connection.tenantId = undefined;
+        connection.email = undefined;
+
+        return {
+            message: LocalizedConstants.Azure.accountNotFound(accountDisplayString),
+            intent: "error",
+            buttons: [
+                {
+                    id: ConnectionDialogMessageButtons.signInToAzure,
+                    label: LocalizedConstants.ConnectionDialog.signIn,
+                },
+            ],
+        };
+    }
+
+    private async loadConnections(): Promise<ConnectionLists> {
         const recentConnectionsLimit =
             this._mainController.connectionManager.connectionStore.getMaxRecentConnectionsCount();
         const unsortedConnections: IConnectionProfileWithSource[] =
@@ -1254,18 +729,16 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             },
         });
 
-        const self = this;
-
-        function processConnections(
+        const processConnections = async (
             conns: IConnectionProfileWithSource[],
             connType: "recent" | "saved",
-        ) {
-            return conns
-                .map((conn) => {
+        ): Promise<IConnectionDialogProfile[]> => {
+            const results = await Promise.all(
+                conns.map(async (conn) => {
                     try {
-                        return self.initializeConnectionForDialog(conn);
+                        return await this.initializeConnectionForDialog(conn);
                     } catch (err) {
-                        self.logger.error(
+                        this.logger.error(
                             `Error initializing ${connType} connection: ${getErrorMessage(err)}`,
                         );
 
@@ -1282,23 +755,23 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                             },
                         );
 
-                        return Promise.resolve(undefined);
+                        return undefined;
                     }
-                })
-                .filter((c) => c !== undefined);
-        }
+                }),
+            );
+            return results.filter((c) => c !== undefined);
+        };
+
+        const toListItems = (connections: IConnectionDialogProfile[]) =>
+            connections.map((connection) => ({
+                connection,
+                displayName: getConnectionDisplayName(connection),
+            }));
 
         return {
-            recentConnections: await Promise.all(processConnections(recentConnections, "recent")),
-            savedConnections: await Promise.all(processConnections(savedConnections, "saved")),
+            recentConnections: toListItems(await processConnections(recentConnections, "recent")),
+            savedConnections: toListItems(await processConnections(savedConnections, "saved")),
         };
-    }
-
-    private async updateLoadedConnections(state: ConnectionDialogWebviewState) {
-        const loadedConnections = await this.loadConnections();
-
-        state.recentConnections = loadedConnections.recentConnections;
-        state.savedConnections = loadedConnections.savedConnections;
     }
 
     private normalizeRecentConnectionsForDisplay(
@@ -1375,72 +848,49 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         return normalizedCurrentDatabase === normalizedExpectedDatabase;
     }
 
-    private async validateProfile(connectionProfile?: IConnectionDialogProfile): Promise<string[]> {
-        if (!connectionProfile) {
-            connectionProfile = this.state.connectionProfile;
-        }
+    //#endregion
 
-        // clean the connection by clearing the options that aren't being used
-        const cleanedConnection = this.cleanConnection(connectionProfile);
+    //#region Submit
 
-        return await this.validateForm(cleanedConnection);
-    }
-
-    private async submitConnectionAction(
-        state: ConnectionDialogWebviewState,
-        action: ConnectionSubmitAction,
-    ): Promise<ConnectionDialogWebviewState> {
-        this._lastSubmittedAction = action;
-        this.state.connectionAction = action;
-
-        const cleanedConnection = await this.prepareConnectionForSubmit(state);
-        if (!cleanedConnection) {
-            return state;
-        }
+    /**
+     * Runs a connect, test, or save. The webview has already validated the profile and cleared
+     * the fields hidden by its selections.
+     */
+    private async submitConnection(
+        params: SubmitConnectionParams,
+    ): Promise<SubmitConnectionResult> {
+        const { action, inputMode } = params;
+        const connection = this.prepareConnectionForSubmit(params.connection);
         const wasEditingConnection = this._connectionBeingEdited !== undefined;
 
         try {
             if (action === ConnectionSubmitAction.TestConnection) {
-                const testSucceeded = await this.testConnectionStep(cleanedConnection, state);
-                if (!testSucceeded) {
-                    return state;
-                }
-
-                this.state.connectionStatus = ApiStatus.Loaded;
-                this.state.testConnectionSucceeded = true;
-                this.updateState();
-                return state;
+                return (
+                    (await this.testConnectionStep(connection, action, inputMode)) ?? {
+                        status: ApiStatus.Loaded,
+                    }
+                );
             }
 
             if (action === ConnectionSubmitAction.SaveWithoutConnecting) {
-                const preparedConnection = await this.prepareConnectionForSave(cleanedConnection);
-                if (!(await this.saveProfileStep(preparedConnection, state))) {
-                    this.state.connectionStatus = ApiStatus.NotStarted;
-                    this.updateState();
-                    return state;
+                const preparedConnection = this.prepareConnectionForSave(connection);
+                if (!(await this.saveProfileStep(preparedConnection))) {
+                    return { status: ApiStatus.NotStarted };
                 }
-                this.state.connectionStatus = ApiStatus.Loaded;
-                this.updateState();
-                await this.panel.dispose();
-                this.dispose();
-                return state;
+                this.closeDialog();
+                return { status: ApiStatus.Loaded };
             }
 
-            const testSucceeded = await this.testConnectionStep(cleanedConnection, state);
-            if (!testSucceeded) {
-                return state;
+            const testFailure = await this.testConnectionStep(connection, action, inputMode);
+            if (testFailure) {
+                return testFailure;
             }
 
-            const preparedConnection = await this.prepareConnectionForSave(cleanedConnection);
-            if (!(await this.saveProfileStep(preparedConnection, state))) {
-                this.state.connectionStatus = ApiStatus.NotStarted;
-                this.updateState();
-                return state;
+            const preparedConnection = this.prepareConnectionForSave(connection);
+            if (!(await this.saveProfileStep(preparedConnection))) {
+                return { status: ApiStatus.NotStarted };
             }
-            await this.connectAndRevealStep(preparedConnection, state);
-
-            this.state.connectionStatus = ApiStatus.Loaded;
-            this.updateState();
+            await this.connectAndRevealStep(preparedConnection);
 
             sendActionEvent(TelemetryViews.ConnectionDialog, TelemetryActions.CreateConnection, {
                 ...getConnectionTelemetryInfo(
@@ -1451,59 +901,49 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                     result: "success",
                     submitAction: action,
                     newOrEditedConnection: wasEditingConnection ? "edited" : "new",
-                    connectionInputType: this.state.selectedInputMode,
-                    authMode: this.state.connectionProfile.authenticationType,
-                    serverTypes: getServerTypes(this.state.connectionProfile).join(","),
+                    connectionInputType: inputMode,
+                    authMode: connection.authenticationType,
+                    serverTypes: getServerTypes(connection).join(","),
                     cloudType: getCloudId(),
                 },
             });
 
-            await this.panel.dispose();
-            this.dispose();
+            this.closeDialog();
             UserSurvey.getInstance().promptUserForNPSFeedback(CONNECTION_DIALOG_VIEW_ID);
+            return { status: ApiStatus.Loaded };
         } catch (error) {
-            this.state.connectionStatus = ApiStatus.Error;
-            this.state.formMessage = { message: getErrorMessage(error) };
-            this.updateState();
-
             sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.CreateConnection, {
-                ...getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    state.connectionProfile,
-                ),
+                ...getConnectionTelemetryInfo(this._mainController.connectionManager, connection),
                 error,
                 additionalProps: {
                     submitAction: action,
-                    connectionInputType: this.state.selectedInputMode,
-                    authMode: this.state.connectionProfile.authenticationType,
+                    connectionInputType: inputMode,
+                    authMode: connection.authenticationType,
                     cloudType: getCloudId(),
                 },
             });
 
-            return state;
+            return { status: ApiStatus.Error, formMessage: { message: getErrorMessage(error) } };
         }
-        return state;
     }
 
-    private async prepareConnectionForSubmit(
-        state: ConnectionDialogWebviewState,
-    ): Promise<IConnectionDialogProfile | undefined> {
-        this.clearFormError();
-        this.state.connectionStatus = ApiStatus.Loading;
-        this.updateState();
+    /** Closes the panel. The webview goes with it, so it never sees the reply. */
+    private closeDialog(): void {
+        this.panel.dispose();
+        this.dispose();
+    }
 
-        const cleanedConnection = this.cleanConnection(this.state.connectionProfile);
-        const erroredInputs = await this.validateProfile(cleanedConnection);
+    private prepareConnectionForSubmit(
+        connection: IConnectionDialogProfile,
+    ): IConnectionDialogProfile {
+        const cleanedConnection = structuredClone(connection);
 
-        if (erroredInputs.length > 0) {
-            this.state.connectionStatus = ApiStatus.Error;
-            this.updateState(state);
-            this.logger.debug("One more more inputs have errors: " + erroredInputs.join(", "));
-            return undefined;
+        if (cleanedConnection.secureEnclaves !== "Enabled") {
+            cleanedConnection.attestationProtocol = undefined;
+            cleanedConnection.enclaveAttestationUrl = undefined;
         }
 
         this.combineServerAndPort(cleanedConnection);
-
         return cleanedConnection;
     }
 
@@ -1517,10 +957,12 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         connection.port = undefined;
     }
 
+    /** Returns undefined when the test connection succeeds, or the failure to report. */
     private async testConnectionStep(
         connection: IConnectionDialogProfile,
-        state: ConnectionDialogWebviewState,
-    ): Promise<boolean> {
+        action: ConnectionSubmitAction,
+        inputMode: ConnectionInputMode,
+    ): Promise<SubmitConnectionResult | undefined> {
         const tempConnectionUri = uuid();
 
         try {
@@ -1533,47 +975,38 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                 },
             );
 
-            const connectionInfo =
-                this._mainController.connectionManager?.getConnectionInfo(tempConnectionUri);
-
             if (!result) {
-                await this.handleConnectionErrorCodes(connectionInfo, state);
-                this.updateState(state);
-                return false;
+                const connectionInfo =
+                    this._mainController.connectionManager.getConnectionInfo(tempConnectionUri);
+                return await this.handleConnectionErrorCodes(connectionInfo, connection, inputMode);
             }
 
-            return true;
+            return undefined;
         } catch (error) {
-            this.state.formMessage = { message: getErrorMessage(error) };
-            this.state.connectionStatus = ApiStatus.Error;
+            const formMessage: DialogMessageSpec = { message: getErrorMessage(error) };
 
             if (getErrorMessage(error).includes(AzureConstants.multiple_matching_tokens_error)) {
-                this.state.formMessage.buttons = [
+                formMessage.buttons = [
                     {
-                        id: CLEAR_TOKEN_CACHE,
+                        id: ConnectionDialogMessageButtons.clearTokenCache,
                         label: LocalizedConstants.ConnectionDialog.clearTokenCache,
                     },
                 ];
             }
 
-            this.updateState(state);
-
             sendErrorEvent(TelemetryViews.ConnectionDialog, TelemetryActions.CreateConnection, {
-                ...getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    state.connectionProfile,
-                ),
+                ...getConnectionTelemetryInfo(this._mainController.connectionManager, connection),
                 error,
                 includeErrorMessage: false,
                 additionalProps: {
-                    submitAction: this._lastSubmittedAction,
-                    connectionInputType: this.state.selectedInputMode,
-                    authMode: this.state.connectionProfile.authenticationType,
+                    submitAction: action,
+                    connectionInputType: inputMode,
+                    authMode: connection.authenticationType,
                     cloudType: getCloudId(),
                 },
             });
 
-            return false;
+            return { status: ApiStatus.Error, formMessage };
         } finally {
             try {
                 await this._mainController.connectionManager.disconnect(tempConnectionUri);
@@ -1585,146 +1018,9 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         }
     }
 
-    private isConnectionReadyForDatabaseFetch(profile: IConnectionDialogProfile): boolean {
-        if (!profile.server) {
-            return false;
-        }
-
-        switch (profile.authenticationType) {
-            case AuthenticationType.SqlLogin:
-                return !!(profile.user && profile.password);
-            case AuthenticationType.AzureMFA:
-                return !!profile.accountId;
-            case AuthenticationType.Integrated:
-            case AuthenticationType.ActiveDirectoryDefault:
-                return true;
-            case AuthenticationType.ActiveDirectoryServicePrincipal:
-                return !!(profile.user && profile.password);
-            default:
-                return false;
-        }
-    }
-
-    private buildDatabaseOptions(dbs: string[]): FormItemOptions[] {
-        return buildDatabaseOptions(dbs, {
-            userDatabases: LocalizedConstants.ConnectionDialog.userDatabasesGroup,
-            systemDatabases: LocalizedConstants.ConnectionDialog.systemDatabasesGroup,
-        });
-    }
-
-    private buildDatabaseFetchKey(): string {
-        const p = this.state.connectionProfile;
-        return `${p.server ?? ""}|${p.authenticationType ?? ""}|${p.user ?? ""}|${p.accountId ?? ""}|${p.tenantId ?? ""}`;
-    }
-
-    private async loadDatabaseList(): Promise<void> {
-        const counter = ++this._dbFetchCounter;
-        const fetchKey = this.buildDatabaseFetchKey();
-        const dbComponent = this.getFormComponent(this.state, "database");
-
-        if (!dbComponent) {
-            return;
-        }
-
-        // 1. Use cached list if available
-        const cached = this._databaseListCache.get(fetchKey);
-
-        if (cached) {
-            this._activeDbFetchKey = fetchKey;
-            dbComponent.options = this.buildDatabaseOptions(cached);
-            dbComponent.loadStatus = undefined;
-            this.updateState();
-            return;
-        }
-
-        // 2. Display loading state
-        this._activeDbFetchKey = fetchKey;
-        dbComponent.options = [];
-        dbComponent.loadStatus = { status: ApiStatus.Loading };
-        this.updateState();
-
-        // 3. Attempt to fetch database list
-        const tempUri = uuid();
-        try {
-            const profile: IConnectionDialogProfile = {
-                ...this.state.connectionProfile,
-                database: "",
-            };
-
-            const connected = await this._mainController.connectionManager.connect(
-                tempUri,
-                profile,
-                {
-                    shouldHandleErrors: false,
-                    connectionSource: CONNECTION_DIALOG_VIEW_ID,
-                },
-            );
-
-            // Check if this fetch attempt is out-of-date
-            if (counter !== this._dbFetchCounter) {
-                return;
-            }
-
-            // 4a. If connection failed, show error message
-            if (!connected) {
-                const connInfo = this._mainController.connectionManager.getConnectionInfo(tempUri);
-                const errorType = connInfo
-                    ? await getSqlConnectionErrorType(connInfo, this.state.connectionProfile)
-                    : SqlConnectionErrorType.Generic;
-                const errorDetail =
-                    errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled
-                        ? LocalizedConstants.Connection.trustServerCertificateMustBeEnabledMessage
-                        : (connInfo?.errorMessage ?? "");
-                dbComponent.loadStatus = {
-                    status: ApiStatus.Error,
-                    message:
-                        LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(errorDetail),
-                };
-                this._activeDbFetchKey = "";
-                this.updateState();
-                return;
-            }
-
-            const dbs = await this._mainController.connectionManager.listDatabases(tempUri);
-
-            // Check if this fetch attempt is out-of-date
-            if (counter !== this._dbFetchCounter) {
-                return;
-            }
-
-            // 4b. If connection succeeded, cache and display database list
-            this._databaseListCache.set(fetchKey, dbs);
-            dbComponent.options = this.buildDatabaseOptions(dbs);
-            dbComponent.loadStatus = undefined;
-
-            this.updateState();
-        } catch (err) {
-            // Check if this fetch attempt is out-of-date
-            if (counter !== this._dbFetchCounter) {
-                return;
-            }
-
-            dbComponent.loadStatus = {
-                status: ApiStatus.Error,
-                message: LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(
-                    getErrorMessage(err),
-                ),
-            };
-
-            this._activeDbFetchKey = "";
-            this.updateState();
-        } finally {
-            try {
-                await this._mainController.connectionManager.disconnect(tempUri);
-            } catch {
-                // ignore disconnect errors
-            }
-        }
-    }
-
-    private async prepareConnectionForSave(
+    private prepareConnectionForSave(
         connection: IConnectionDialogProfile,
-    ): Promise<IConnectionDialogProfile> {
+    ): IConnectionDialogProfile {
         const preparedConnection = ConnectionCredentials.removeUndefinedProperties(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             connection as any,
@@ -1752,7 +1048,6 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             return;
         }
 
-        this._mainController.connectionManager.getUriForConnection(this._connectionBeingEdited);
         await this._objectExplorerProvider.removeConnectionNodes([this._connectionBeingEdited], {
             preserveProfiles: true,
         });
@@ -1760,10 +1055,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         this._connectionBeingEdited = undefined;
     }
 
-    private async saveProfileStep(
-        connection: IConnectionDialogProfile,
-        state: ConnectionDialogWebviewState,
-    ): Promise<boolean> {
+    private async saveProfileStep(connection: IConnectionDialogProfile): Promise<boolean> {
         if (this._connectionBeingEdited) {
             const updated =
                 await this._mainController.connectionManager.connectionStore.updateProfile(
@@ -1779,15 +1071,10 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                 connection as IConnectionProfile,
             );
         }
-        await this.updateLoadedConnections(state);
-        this.updateState(state);
         return true;
     }
 
-    private async connectAndRevealStep(
-        connection: IConnectionDialogProfile,
-        state: ConnectionDialogWebviewState,
-    ): Promise<void> {
+    private async connectAndRevealStep(connection: IConnectionDialogProfile): Promise<void> {
         let node = await this._mainController.createObjectExplorerSession(connection);
 
         try {
@@ -1798,7 +1085,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             });
         } catch {
             // If revealing the node fails, we've hit an event-based race condition; re-saving and creating the profile should fix it.
-            await this.saveProfileStep(connection, state);
+            await this.saveProfileStep(connection);
             node = await this._mainController.createObjectExplorerSession(connection);
             await this._mainController.objectExplorerTree.reveal(node, {
                 focus: true,
@@ -1810,8 +1097,9 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
 
     private async handleConnectionErrorCodes(
         result: ConnectionInfo,
-        state: ConnectionDialogWebviewState,
-    ): Promise<ConnectionDialogWebviewState> {
+        connection: IConnectionDialogProfile,
+        inputMode: ConnectionInputMode,
+    ): Promise<SubmitConnectionResult> {
         const errorType = await getSqlConnectionErrorType(
             {
                 errorNumber: result.errorNumber,
@@ -1820,20 +1108,20 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             },
             result.credentials,
         );
-        if (errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled) {
-            this.state.connectionStatus = ApiStatus.Error;
-            this.state.dialog = {
-                type: "trustServerCert",
-                message: result.errorMessage,
-            } as TrustServerCertDialogProps;
 
+        if (errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled) {
             // connection failing because the user didn't trust the server cert is not an error worth logging;
             // just prompt the user to trust the cert
+            return {
+                status: ApiStatus.Error,
+                dialog: {
+                    type: "trustServerCert",
+                    message: result.errorMessage,
+                } as TrustServerCertDialogProps,
+            };
+        }
 
-            return state;
-        } else if (errorType === SqlConnectionErrorType.FirewallRuleError) {
-            this.state.connectionStatus = ApiStatus.Error;
-
+        if (errorType === SqlConnectionErrorType.FirewallRuleError) {
             const handleFirewallErrorResult =
                 await this._mainController.connectionManager.firewallService.handleFirewallRule(
                     result.errorNumber,
@@ -1863,704 +1151,238 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                 tenants: {},
                 isSignedIn: true,
                 loadingAccounts: false,
-                serverName: this.state.connectionProfile.server,
+                serverName: connection.server,
                 addFirewallRuleStatus: ApiStatus.NotStarted,
             };
 
-            if (addFirewallDialogState.isSignedIn) {
-                await populateAzureAccountInfo(
-                    addFirewallDialogState,
-                    false /* forceSignInPrompt */,
-                );
-            }
-
+            await populateAzureAccountInfo(addFirewallDialogState, false /* forceSignInPrompt */);
             addFirewallDialogState.isSignedIn = await VsCodeAzureHelper.isSignedIn();
 
-            this.state.dialog = {
-                type: "addFirewallRule",
-                props: addFirewallDialogState,
-            } as AddFirewallRuleDialogProps;
+            return {
+                status: ApiStatus.Error,
+                dialog: {
+                    type: "addFirewallRule",
+                    props: addFirewallDialogState,
+                } as AddFirewallRuleDialogProps,
+            };
+        }
 
-            return state;
-        } else if (errorType === SqlConnectionErrorType.PasswordExpired) {
-            this.state.connectionStatus = ApiStatus.Error;
-            this.state.formMessage = { message: `${result.errorNumber}: ${result.errorMessage}` };
-            this.state.dialog = {
-                type: "changePassword",
-                props: {
-                    server: result.credentials.server,
-                    userName: result.credentials.user,
-                } as ChangePasswordWebviewState,
-            } as ChangePasswordDialogProps;
-            return state;
-        } else {
-            this.state.formMessage = {
+        if (errorType === SqlConnectionErrorType.PasswordExpired) {
+            return {
+                status: ApiStatus.Error,
+                formMessage: { message: `${result.errorNumber}: ${result.errorMessage}` },
+                dialog: {
+                    type: "changePassword",
+                    props: {
+                        server: result.credentials.server,
+                        userName: result.credentials.user,
+                    } as ChangePasswordWebviewState,
+                } as ChangePasswordDialogProps,
+            };
+        }
+
+        sendActionEvent(TelemetryViews.ConnectionDialog, TelemetryActions.CreateConnection, {
+            ...getConnectionTelemetryInfo(
+                this._mainController.connectionManager,
+                result.credentials,
+            ),
+            additionalProps: {
+                result: "connectionError",
+                errorNumber: String(result.errorNumber),
+                newOrEditedConnection: this._connectionBeingEdited ? "edited" : "new",
+                connectionInputType: inputMode,
+                authMode: connection.authenticationType,
+            },
+        });
+
+        return {
+            status: ApiStatus.Error,
+            formMessage: {
                 message: result.errorMessage,
                 buttons:
                     errorType === SqlConnectionErrorType.KerberosNonWindows
                         ? [
                               {
-                                  id: OPEN_KERBEROS_HELP,
+                                  id: ConnectionDialogMessageButtons.openKerberosHelp,
                                   label: LocalizedConstants.Common.learnMore,
                               },
                           ]
                         : undefined,
-            };
-            this.state.connectionStatus = ApiStatus.Error;
-
-            sendActionEvent(TelemetryViews.ConnectionDialog, TelemetryActions.CreateConnection, {
-                ...getConnectionTelemetryInfo(
-                    this._mainController.connectionManager,
-                    result.credentials,
-                ),
-                additionalProps: {
-                    result: "connectionError",
-                    errorNumber: String(result.errorNumber),
-                    newOrEditedConnection: this._connectionBeingEdited ? "edited" : "new",
-                    connectionInputType: this.state.selectedInputMode,
-                    authMode: this.state.connectionProfile.authenticationType,
-                },
-            });
-
-            return state;
-        }
-    }
-
-    private async loadConnectionToEdit(
-        connectionToEdit: IConnectionInfo,
-        openAsNewDraft: boolean = false,
-    ): Promise<void> {
-        if (connectionToEdit) {
-            await this.setConnectionForEdit(connectionToEdit, openAsNewDraft);
-            this.updateState();
-
-            if (this.isConnectionReadyForDatabaseFetch(this.state.connectionProfile)) {
-                void this.loadDatabaseList();
-            }
-        }
-    }
-
-    private loadEmptyConnection() {
-        this.state.connectionProfile = getDefaultConnection();
-        this._connectionBeingEdited = undefined;
-        this.state.isEditingConnection = false;
-        this.state.editingConnectionDisplayName = undefined;
-    }
-
-    private async setConnectionForEdit(
-        connectionToLoad: IConnectionInfo,
-        openAsNewDraft: boolean = false,
-    ): Promise<void> {
-        this.clearFormError();
-        const initializedConnection = await this.initializeConnectionForDialog(
-            structuredClone(connectionToLoad),
-        );
-
-        this.state.connectionProfile = initializedConnection;
-        this.state.selectedInputMode = ConnectionInputMode.Parameters;
-
-        if (openAsNewDraft) {
-            // pre-filling the form, but not editing an existing connection
-            this.state.connectionProfile.id = undefined;
-            this.state.connectionProfile.groupId = undefined;
-            this._connectionBeingEdited = undefined;
-            this.state.isEditingConnection = false;
-            this.state.editingConnectionDisplayName = undefined;
-        } else {
-            // editing an existing connection
-            this._connectionBeingEdited = structuredClone(initializedConnection);
-            this.state.isEditingConnection = true;
-            this.state.editingConnectionDisplayName =
-                getConnectionDisplayName(initializedConnection);
-        }
-
-        await this.updateItemVisibility();
-        await this.handleAzureMFAEdits("authenticationType");
-        await this.handleAzureMFAEdits("accountId");
-        await this.checkReadyToConnect();
-    }
-
-    private async setConnectionAsNewDraft(connectionToCopy: IConnectionInfo): Promise<void> {
-        this.clearFormError();
-        const initializedConnection = await this.initializeConnectionForDialog(
-            structuredClone(connectionToCopy),
-        );
-
-        const connectionDraft = structuredClone(initializedConnection) as IConnectionDialogProfile;
-        // clear properties that will be unique for a cloned connection
-        connectionDraft.id = undefined;
-        connectionDraft.profileName = undefined;
-        delete (connectionDraft as IConnectionProfile).order;
-
-        // clear management properties that aren't serialized
-        delete (connectionDraft as IConnectionProfileWithSource).configSource;
-        delete (connectionDraft as IConnectionProfileWithSource).workspaceFolderUri;
-
-        this._connectionBeingEdited = undefined;
-        this.state.connectionProfile = connectionDraft;
-        this.state.selectedInputMode = ConnectionInputMode.Parameters;
-        this.state.isEditingConnection = false;
-        this.state.editingConnectionDisplayName = undefined;
-
-        await this.updateItemVisibility();
-        await this.handleAzureMFAEdits("authenticationType");
-        await this.handleAzureMFAEdits("accountId");
-        await this.checkReadyToConnect();
-        this.triggerDatabaseFetchIfReady();
-    }
-
-    private async initializeConnectionForDialog(
-        connection: IConnectionInfo,
-    ): Promise<IConnectionDialogProfile> {
-        // Load the password if it's saved
-        if (!connection.password) {
-            // look up password in credential store if one isn't already set
-            const password =
-                await this._mainController.connectionManager.connectionStore.lookupPassword(
-                    connection,
-                );
-            connection.password = password;
-        }
-
-        // The server is serialized to config in "server,port" form; split the port into its own
-        // field so it can be shown in the dedicated port input next to the server input.
-        if (connection.server?.includes(",")) {
-            const commaIndex = connection.server.indexOf(",");
-            const portString = connection.server.substring(commaIndex + 1).trim();
-            const parsedPort = Number(portString);
-
-            if (portString !== "" && !isNaN(parsedPort)) {
-                connection.server = connection.server.substring(0, commaIndex).trim();
-                connection.port = parsedPort;
-            }
-        }
-
-        return connection;
-    }
-
-    //#endregion
-
-    //#region Azure helpers
-
-    /**
-     * Loads VS Code Entra accounts in the background. Tenant options are loaded on demand.
-     */
-    public async loadVscodeEntraDataAsync(): Promise<void> {
-        this._entraDataLoaded = new Deferred<void>();
-        this._cachedEntraAccounts = undefined;
-        this._cachedEntraTenants.clear();
-        const accountComponent = this.getFormComponent(this.state, "accountId");
-
-        try {
-            const accountOptions = await this.getEntraMfaAccountOptions();
-
-            if (accountComponent) {
-                accountComponent.options = accountOptions;
-            }
-
-            this._entraDataLoaded.resolve();
-        } catch (err) {
-            this.logger.error(`Error loading VS Code Entra data: ${getErrorMessage(err)}`);
-            this._entraDataLoaded.resolve();
-        } finally {
-            if (accountComponent) {
-                accountComponent.loadStatus = { status: ApiStatus.Loaded };
-            }
-
-            await this.updateItemVisibility();
-            this.updateState();
-        }
-    }
-
-    private async getConnectionGroups(mainController: MainController): Promise<FormItemOptions[]> {
-        return mainController.connectionManager.connectionUI.getConnectionGroupOptions();
-    }
-
-    private async getEntraMfaAccountOptions(): Promise<FormItemOptions[]> {
-        if (this._cachedEntraAccounts) {
-            return this._cachedEntraAccounts;
-        }
-
-        if (!getUseMsalEntraMfaAuthConfig()) {
-            this._cachedEntraAccounts = await getVscodeEntraAccountOptions();
-        } else {
-            this._cachedEntraAccounts = await getAccounts(
-                this._mainController.azureAccountService,
-                this.logger,
-            );
-        }
-
-        this.logger.debug(
-            `Read ${this._cachedEntraAccounts.length} Azure accounts: ${this._cachedEntraAccounts.map((a) => a.value).join(", ")}`,
-        );
-
-        return this._cachedEntraAccounts;
-    }
-
-    private async getEntraMfaTenantOptions(accountId?: string): Promise<FormItemOptions[]> {
-        if (!accountId) {
-            return [];
-        }
-
-        if (!this._cachedEntraTenants.has(accountId)) {
-            if (!getUseMsalEntraMfaAuthConfig()) {
-                this._cachedEntraTenants.set(
-                    accountId,
-                    await getVscodeEntraTenantOptions(accountId),
-                );
-            } else {
-                this._cachedEntraTenants.set(
-                    accountId,
-                    await getTenants(
-                        this._mainController.azureAccountService,
-                        accountId,
-                        this.logger,
-                    ),
-                );
-            }
-        }
-
-        return this._cachedEntraTenants.get(accountId) ?? [];
-    }
-
-    /** Clears cached VS Code Entra accounts and tenants, forcing a re-fetch on next access */
-    private clearEntraAccountCache(): void {
-        this._cachedEntraAccounts = undefined;
-        this._cachedEntraTenants.clear();
-        this._entraDataLoaded = new Deferred<void>();
-    }
-
-    /**
-     * Normalizes an account ID against the cached accounts list without making
-     * async VS Code API calls. Returns the canonical account ID if found.
-     */
-    private normalizeAccountIdFromCache(accountId?: string): string | undefined {
-        if (!accountId || !this._cachedEntraAccounts) {
-            return undefined;
-        }
-        const exact = this._cachedEntraAccounts.find((a) => a.value === accountId);
-        if (exact) {
-            return exact.value;
-        }
-        const compatible = this._cachedEntraAccounts.find((a) =>
-            areCompatibleEntraAccountIds(a.value, accountId),
-        );
-        return compatible?.value;
-    }
-
-    private async getAzureActionButtons(): Promise<FormItemActionButton[]> {
-        const actionButtons: FormItemActionButton[] = [];
-
-        actionButtons.push({
-            label: LocalizedConstants.ConnectionDialog.signIn,
-            id: "azureSignIn",
-            callback: async () => {
-                if (!getUseMsalEntraMfaAuthConfig()) {
-                    const existingAccountIds = new Set(
-                        (this._cachedEntraAccounts ?? []).map((a) => a.value),
-                    );
-
-                    const auth = VsCodeAzureHelper.getProvider();
-                    const signedIn = await auth.signIn();
-
-                    if (!signedIn) {
-                        this.logger.warn("VS Code Azure sign-in was canceled or failed.");
-                        return;
-                    }
-
-                    const accountsComponent = this.getFormComponent(this.state, "accountId");
-                    if (!accountsComponent) {
-                        this.logger.error("Account component not found");
-                        return;
-                    }
-
-                    accountsComponent.loadStatus = { status: ApiStatus.Loading };
-                    this.updateState();
-
-                    await this.loadVscodeEntraDataAsync();
-
-                    const newlyAddedAccount = accountsComponent.options.find(
-                        (accountOption) => !existingAccountIds.has(accountOption.value),
-                    );
-
-                    if (newlyAddedAccount) {
-                        this.state.connectionProfile.accountId = newlyAddedAccount.value;
-                    }
-
-                    if (!this.state.connectionProfile.accountId && accountsComponent.options[0]) {
-                        this.state.connectionProfile.accountId = accountsComponent.options[0].value;
-                    }
-
-                    this.updateState();
-                    await this.handleAzureMFAEdits("accountId");
-                } else {
-                    const account = await this._mainController.azureAccountService.addAccount();
-                    this.logger.debug(
-                        `Added Azure account '${account.displayInfo?.displayName}', ${account.key.id}`,
-                    );
-
-                    this.clearEntraAccountCache();
-
-                    this.state.connectionProfile.accountId = account.key.id;
-
-                    this.logger.debug(`Selecting '${account.key.id}'`);
-
-                    this.updateState();
-                    await this.handleAzureMFAEdits("accountId");
-                }
             },
-        });
-
-        return actionButtons;
+        };
     }
 
-    private async handleAzureMFAEdits(propertyName: keyof IConnectionDialogProfile) {
-        const mfaComponents: (keyof IConnectionDialogProfile)[] = [
-            "accountId",
-            "tenantId",
-            "authenticationType",
-        ];
+    //#endregion
 
-        if (
-            !mfaComponents.includes(propertyName) ||
-            this.state.connectionProfile.authenticationType !== AuthenticationType.AzureMFA
-        ) {
-            return;
-        }
+    //#region Database list
 
-        const accountComponent = this.getFormComponent(this.state, "accountId");
-
-        if (!accountComponent) {
-            return;
-        }
-
-        const tenantComponent = this.getFormComponent(this.state, "tenantId");
-        const useVscodeAccounts = !getUseMsalEntraMfaAuthConfig();
-
-        // If background loading hasn't finished, show spinner on account and
-        // await the deferred. updateItemVisibility is called for authenticationType
-        // changes so account/tenant fields become visible before pushing state.
-        if (useVscodeAccounts && !this._entraDataLoaded.isCompleted) {
-            accountComponent.loadStatus = { status: ApiStatus.Loading };
-
-            if (propertyName === "authenticationType") {
-                await this.updateItemVisibility();
-            }
-
-            this.updateState();
-
-            await this._entraDataLoaded.promise;
-        }
-
+    /** Connects with the profile and lists its databases. */
+    private async getDatabaseList(profile: IConnectionDialogProfile): Promise<DatabaseListResult> {
+        const tempUri = uuid();
         try {
-            accountComponent.options = await this.getEntraMfaAccountOptions();
-
-            if (this.state.connectionProfile.accountId) {
-                const originalAccountId = this.state.connectionProfile.accountId;
-                const cachedAccountId = this.normalizeAccountIdFromCache(originalAccountId);
-
-                if (cachedAccountId) {
-                    this.state.connectionProfile.accountId = cachedAccountId;
-                } else {
-                    const accountDisplayString =
-                        this.state.connectionProfile.email ??
-                        this.state.connectionProfile.accountId;
-
-                    this.state.connectionProfile.accountId = undefined;
-                    this.state.connectionProfile.tenantId = undefined;
-                    this.state.connectionProfile.email = undefined;
-
-                    this.state.formMessage = {
-                        message: LocalizedConstants.Azure.accountNotFound(accountDisplayString),
-                        intent: "error",
-                        buttons: [
-                            {
-                                id: SIGN_IN_TO_AZURE,
-                                label: LocalizedConstants.ConnectionDialog.signIn,
-                            },
-                        ],
-                    };
-                }
-            }
-
-            let tenants: FormItemOptions[] = [];
-
-            switch (propertyName) {
-                case "accountId":
-                    tenants = await this.getEntraMfaTenantOptions(
-                        this.state.connectionProfile.accountId,
-                    );
-                    if (tenantComponent) {
-                        tenantComponent.options = tenants;
-
-                        if (
-                            tenants.length > 0 &&
-                            !tenants.find((t) => t.value === this.state.connectionProfile.tenantId)
-                        ) {
-                            // if expected tenantId is not in the list of tenants, set it to the first tenant
-                            this.state.connectionProfile.tenantId = tenants[0].value;
-                            await this.validateForm(this.state.formState, "tenantId");
-                        }
-                    }
-
-                    accountComponent.actionButtons = await this.getAzureActionButtons();
-                    break;
-                case "tenantId":
-                    break;
-                case "authenticationType":
-                    // Only default to first account if none is already selected
-                    // (e.g. when editing an existing profile that has an accountId)
-                    if (!this.state.connectionProfile.accountId) {
-                        const firstOption = accountComponent.options[0];
-                        if (firstOption) {
-                            this.state.connectionProfile.accountId = firstOption.value;
-                        }
-                    }
-                    if (this.state.connectionProfile.accountId) {
-                        tenants = await this.getEntraMfaTenantOptions(
-                            this.state.connectionProfile.accountId,
-                        );
-                        if (tenantComponent) {
-                            tenantComponent.options = tenants;
-                            if (
-                                tenants &&
-                                tenants.length > 0 &&
-                                !tenants.find(
-                                    (t) => t.value === this.state.connectionProfile.tenantId,
-                                )
-                            ) {
-                                this.state.connectionProfile.tenantId = tenants[0].value;
-                            }
-                        }
-                    }
-
-                    accountComponent.actionButtons = await this.getAzureActionButtons();
-                    break;
-            }
-        } finally {
-            if (useVscodeAccounts) {
-                accountComponent.loadStatus = { status: ApiStatus.Loaded };
-                await this.updateItemVisibility();
-            }
-        }
-    }
-
-    /**
-     * Refreshes the data used to generate the tenant sign-in count sumary and tooltip
-     */
-    private async refreshUnauthenticatedTenants(
-        state: ConnectionDialogWebviewState,
-        auth: VSCodeAzureSubscriptionProvider,
-    ): Promise<void> {
-        try {
-            // Capture the tenants that aren't signed in
-            const unauthenticatedTenants = await VsCodeAzureAuth.getUnauthenticatedTenants(auth);
-
-            state.unauthenticatedAzureTenants = unauthenticatedTenants.map((tenant) => ({
-                tenantId: tenant.tenantId,
-                tenantName: tenant.displayName ?? tenant.tenantId,
-                accountId: tenant.account.id,
-                accountName: tenant.account.label,
-            }));
-
-            // Capture all the tenants
-            const allTenants = await auth.getTenants();
-            const unauthenticatedSet = new Set(
-                state.unauthenticatedAzureTenants.map(
-                    (tenant) => `${tenant.accountId}/${tenant.tenantId}`,
-                ),
-            );
-            const tenantStatusMap = new Map<
-                string,
+            const connected = await this._mainController.connectionManager.connect(
+                tempUri,
+                { ...this.prepareConnectionForSubmit(profile), database: "" },
                 {
-                    accountId: string;
-                    accountName: string;
-                    signedInTenants: string[];
-                }
-            >();
+                    shouldHandleErrors: false,
+                    connectionSource: CONNECTION_DIALOG_VIEW_ID,
+                },
+            );
 
-            // Use those to get the authenticated tenants per account
-            for (const tenant of allTenants) {
-                const key = tenant.account.id;
-                if (!tenantStatusMap.has(key)) {
-                    tenantStatusMap.set(key, {
-                        accountId: key,
-                        accountName: tenant.account.label,
-                        signedInTenants: [],
-                    });
-                }
-
-                if (!unauthenticatedSet.has(`${key}/${tenant.tenantId}`)) {
-                    const entry = tenantStatusMap.get(key);
-                    entry?.signedInTenants.push(tenant.displayName ?? tenant.tenantId);
-                }
+            if (!connected) {
+                const connInfo = this._mainController.connectionManager.getConnectionInfo(tempUri);
+                const errorType = connInfo
+                    ? await getSqlConnectionErrorType(connInfo, profile)
+                    : SqlConnectionErrorType.Generic;
+                const errorDetail =
+                    errorType === SqlConnectionErrorType.TrustServerCertificateNotEnabled
+                        ? LocalizedConstants.Connection.trustServerCertificateMustBeEnabledMessage
+                        : (connInfo?.errorMessage ?? "");
+                return {
+                    errorMessage:
+                        LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(errorDetail),
+                };
             }
 
-            // Clean up info so it only includes accounts with at least one tenant signed in
-            state.azureTenantStatus = Array.from(tenantStatusMap.values()).filter(
-                (entry) => entry.signedInTenants.length > 0,
-            );
-        } catch (error) {
-            state.unauthenticatedAzureTenants = [];
-            state.azureTenantStatus = [];
-
-            this.logger.error(
-                "Error determining Azure tenants without active sessions: " +
-                    getErrorMessage(error),
-            );
-        }
-    }
-
-    /**
-     * Ensures that Azure accounts and tenants are loaded for browsing and that an account/tenant are selected.
-     */
-    private async ensureAzureBrowseContext(
-        state: ConnectionDialogWebviewState,
-        options: {
-            forceRefreshAccounts?: boolean;
-            forceRefreshTenants?: boolean;
-        } = {},
-    ): Promise<void> {
-        const { forceRefreshAccounts = false, forceRefreshTenants = false } = options;
-
-        const accountsAlreadyLoaded =
-            state.loadingAzureAccountsStatus === ApiStatus.Loaded && state.azureAccounts.length > 0;
-
-        if (forceRefreshAccounts || !accountsAlreadyLoaded) {
-            state.loadingAzureAccountsStatus = ApiStatus.Loading;
-            this.updateState(state);
-
-            state.azureAccounts = (await VsCodeAzureHelper.getAccounts(false)).map((a) => {
-                return {
-                    id: a.id,
-                    name: a.label,
-                } as IAzureAccount;
-            });
-            state.loadingAzureAccountsStatus = ApiStatus.Loaded;
-            this.updateState(state);
-        }
-
-        if (state.azureAccounts.length === 0) {
-            // Nothing to select; clear any stale tenant data
-            state.selectedAccountId = undefined;
-            state.azureTenants = [];
-            state.selectedTenantId = undefined;
-            state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-            return;
-        }
-
-        // Auto-select the first account if none is currently selected, or if the
-        // current selection is no longer in the account list
-        const selectionStillValid =
-            !!state.selectedAccountId &&
-            state.azureAccounts.some((a) => a.id === state.selectedAccountId);
-        if (!selectionStillValid) {
-            state.selectedAccountId = state.azureAccounts[0].id;
-            // Account changed - tenants must be reloaded
-            state.azureTenants = [];
-            state.selectedTenantId = undefined;
-            state.loadingAzureTenantsStatus = ApiStatus.NotStarted;
-        }
-
-        const tenantsAlreadyLoaded =
-            state.loadingAzureTenantsStatus === ApiStatus.Loaded && state.azureTenants.length > 0;
-
-        if (forceRefreshTenants || !tenantsAlreadyLoaded) {
-            state.loadingAzureTenantsStatus = ApiStatus.Loading;
-            state.azureTenants = [];
-            state.selectedTenantId = undefined;
-            this.updateState(state);
-
-            const azureAccount = await VsCodeAzureHelper.getAccountById(state.selectedAccountId);
-            const tenants = await VsCodeAzureHelper.getTenantsForAccount(azureAccount);
-
-            // Check sign-in status for each tenant concurrently
-            const auth = VsCodeAzureHelper.getProvider();
-            const signedInStatuses = await Promise.all(
-                tenants.map((t) => auth.isSignedIn(t.tenantId, azureAccount)),
-            );
-
-            state.azureTenants = tenants.map((t, i) => ({
-                id: t.tenantId!,
-                name: t.displayName!,
-                isSignedIn: signedInStatuses[i],
-            }));
-
-            // Response from VS Code account system shows all tenants as "Home", so we need to extract the home tenant ID manually
-            const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(azureAccount);
-
-            // Auto-select the home tenant if signed in; otherwise fall back to first signed-in tenant, then first overall.
-            const homeTenant = state.azureTenants.find((t) => t.id === homeTenantId);
-            const firstSignedIn = state.azureTenants.find((t) => t.isSignedIn);
-            state.selectedTenantId =
-                (homeTenant?.isSignedIn ? homeTenantId : undefined) ??
-                firstSignedIn?.id ??
-                (state.azureTenants.length > 0 ? state.azureTenants[0].id : undefined);
-
-            state.loadingAzureTenantsStatus = ApiStatus.Loaded;
-            this.updateState(state);
-        }
-    }
-
-    /**
-     * Signs in to a specific tenant using the currently selected account,
-     * then refreshes the `isSignedIn` flag on all tenants in state.
-     *
-     * @returns `true` if sign-in succeeded, `false` if the user cancelled or it failed.
-     */
-    private async signInToTenant(
-        state: ConnectionDialogWebviewState,
-        tenantId: string,
-    ): Promise<boolean> {
-        const azureAccount = await VsCodeAzureHelper.getAccountById(state.selectedAccountId);
-        const auth = VsCodeAzureHelper.getProvider();
-        const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(azureAccount);
-
-        const signedIn = await auth.signIn(
-            tenantId === homeTenantId ? undefined : tenantId,
-            azureAccount,
-        );
-
-        // Reload tenant metadata after sign-in so a home-tenant fallback is replaced by the full list.
-        if (signedIn) {
-            const tenants = await VsCodeAzureHelper.getTenantsForAccount(azureAccount);
-            const statuses = await Promise.all(
-                tenants.map((tenant) => auth.isSignedIn(tenant.tenantId, azureAccount)),
-            );
-            state.azureTenants = tenants.map((tenant, index) => ({
-                id: tenant.tenantId!,
-                name: tenant.displayName!,
-                isSignedIn: statuses[index],
-            }));
-            state.selectedTenantId = tenantId;
-            this.updateState(state);
-        }
-
-        return signedIn;
-    }
-
-    /** Returns the BrowseProvider matching the current input mode, or undefined when not in a browse mode. */
-    private getActiveProvider(state: ConnectionDialogWebviewState): BrowseProvider | undefined {
-        switch (state.selectedInputMode) {
-            case ConnectionInputMode.AzureBrowse:
-                return this._azureBrowseProvider;
-            case ConnectionInputMode.FabricBrowse:
-                return this._fabricBrowseProvider;
-            default:
-                return undefined;
+            const databases = await this._mainController.connectionManager.listDatabases(tempUri);
+            return {
+                options: buildDatabaseOptions(databases, {
+                    userDatabases: LocalizedConstants.ConnectionDialog.userDatabasesGroup,
+                    systemDatabases: LocalizedConstants.ConnectionDialog.systemDatabasesGroup,
+                }),
+            };
+        } catch (err) {
+            return {
+                errorMessage: LocalizedConstants.ConnectionDialog.unableToLoadDatabaseList(
+                    getErrorMessage(err),
+                ),
+            };
+        } finally {
+            try {
+                await this._mainController.connectionManager.disconnect(tempUri);
+            } catch {
+                // ignore disconnect errors
+            }
         }
     }
 
     //#endregion
 
-    //#region Miscellanous helpers
+    //#region Connection strings
 
-    private clearFormError() {
-        this.state.formMessage = undefined;
-        for (const component of this.getActiveFormComponents(this.state).map(
-            (x) => this.state.formComponents[x],
-        )) {
-            component.validation = undefined;
+    private async getConnectionString(connection: IConnectionDialogProfile): Promise<string> {
+        // if the current connection is the untouched default connection, connection string is left empty
+        if (shallowEqualObjects(connection, getDefaultConnection())) {
+            return "";
+        }
+
+        try {
+            const connectionDetails =
+                this._mainController.connectionManager.createConnectionDetails(
+                    this.prepareConnectionForSubmit(connection),
+                );
+
+            let tempUserId = false;
+            if (
+                connectionDetails.options.authenticationType === AuthenticationType.AzureMFA &&
+                connectionDetails.options.user === undefined
+            ) {
+                // STS call for getting connection string expects a user when AzureMFA is used; if user is not set, set it to empty string
+                connectionDetails.options.user = "";
+                tempUserId = true;
+            }
+
+            let connectionString = await this._mainController.connectionManager.getConnectionString(
+                connectionDetails,
+                true /* includePassword */,
+            );
+
+            if (tempUserId) {
+                // remove temporary userId from connection string
+                connectionString = connectionString.replace("User Id=;", "");
+            }
+
+            return connectionString;
+        } catch (error) {
+            this.logger.error("Error generating connection string: " + getErrorMessage(error));
+            return "";
+        }
+    }
+
+    private async parseConnectionString(
+        connectionString: string,
+        currentConnection: IConnectionDialogProfile,
+    ): Promise<ParseConnectionStringResult> {
+        try {
+            const connDetails =
+                await this._mainController.connectionManager.parseConnectionString(
+                    connectionString,
+                );
+
+            const supportedAuthenticationTypes = [
+                AuthenticationType.SqlLogin,
+                AuthenticationType.Integrated,
+                AuthenticationType.AzureMFA,
+                AuthenticationType.ActiveDirectoryDefault,
+                AuthenticationType.ActiveDirectoryServicePrincipal,
+            ];
+
+            if (!supportedAuthenticationTypes.includes(connDetails.options.authenticationType)) {
+                sendActionEvent(
+                    TelemetryViews.ConnectionDialog,
+                    TelemetryActions.LoadFromConnectionString,
+                    {
+                        ...getConnectionTelemetryInfo(
+                            this._mainController.connectionManager,
+                            ConnectionCredentials.createConnectionInfo(connDetails),
+                        ),
+                        additionalProps: {
+                            result: "unsupportedAuthType",
+                            details: connDetails.options.authenticationType,
+                        },
+                    },
+                );
+
+                return {
+                    errorMessage: LocalizedConstants.ConnectionDialog.unsupportedAuthType(
+                        connDetails.options.authenticationType,
+                    ),
+                };
+            }
+
+            const connection = await this.hydrateConnectionDetailsFromProfile(
+                connDetails,
+                currentConnection,
+            );
+            const formMessage = await this.resolveEntraAccount(connection);
+
+            sendActionEvent(
+                TelemetryViews.ConnectionDialog,
+                TelemetryActions.LoadFromConnectionString,
+                {
+                    ...getConnectionTelemetryInfo(
+                        this._mainController.connectionManager,
+                        connection,
+                    ),
+                    additionalProps: {
+                        result: "success",
+                    },
+                },
+            );
+
+            return { connection, formMessage };
+        } catch (error) {
+            this.logger.error("Error parsing connection string: " + getErrorMessage(error));
+
+            sendErrorEvent(
+                TelemetryViews.ConnectionDialog,
+                TelemetryActions.LoadFromConnectionString,
+                { error, includeErrorMessage: false },
+            );
+
+            return {
+                errorMessage: LocalizedConstants.invalidConnectionString0(getErrorMessage(error)),
+            };
         }
     }
 
@@ -2570,10 +1392,6 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     ): Promise<IConnectionDialogProfile> {
         const toProfile: IConnectionDialogProfile =
             ConnectionCredentials.createConnectionInfo(connDetails);
-
-        if (fromProfile.profileName) {
-            toProfile.profileName = fromProfile.profileName;
-        }
 
         toProfile.applicationName =
             connDetails.options.applicationName === "sqltools"
@@ -2614,6 +1432,267 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     }
 
     //#endregion
+
+    //#region Entra accounts for the form
+
+    private async getEntraAccountOptions(): Promise<FormItemOptions[]> {
+        if (this._cachedEntraAccounts) {
+            return this._cachedEntraAccounts;
+        }
+
+        this._cachedEntraAccounts = getUseMsalEntraMfaAuthConfig()
+            ? await getAccounts(this._mainController.azureAccountService, this.logger)
+            : await getVscodeEntraAccountOptions();
+
+        this.logger.debug(
+            `Read ${this._cachedEntraAccounts.length} Azure accounts: ${this._cachedEntraAccounts.map((a) => a.value).join(", ")}`,
+        );
+
+        return this._cachedEntraAccounts;
+    }
+
+    private async getEntraTenantOptions(accountId?: string): Promise<FormItemOptions[]> {
+        if (!accountId) {
+            return [];
+        }
+
+        if (!this._cachedEntraTenants.has(accountId)) {
+            this._cachedEntraTenants.set(
+                accountId,
+                getUseMsalEntraMfaAuthConfig()
+                    ? await getTenants(
+                          this._mainController.azureAccountService,
+                          accountId,
+                          this.logger,
+                      )
+                    : await getVscodeEntraTenantOptions(accountId),
+            );
+        }
+
+        return this._cachedEntraTenants.get(accountId) ?? [];
+    }
+
+    /** Clears cached Entra accounts and tenants, forcing a re-fetch on next access */
+    private clearEntraAccountCache(): void {
+        this._cachedEntraAccounts = undefined;
+        this._cachedEntraTenants.clear();
+    }
+
+    private async signIntoEntraAccount(): Promise<EntraSignInResult> {
+        if (getUseMsalEntraMfaAuthConfig()) {
+            const account = await this._mainController.azureAccountService.addAccount();
+            this.logger.debug(
+                `Added Azure account '${account.displayInfo?.displayName}', ${account.key.id}`,
+            );
+            this.clearEntraAccountCache();
+            return {
+                accounts: await this.getEntraAccountOptions(),
+                newAccountId: account.key.id,
+            };
+        }
+
+        const existingAccountIds = new Set(
+            (await this.getEntraAccountOptions()).map((a) => a.value),
+        );
+
+        const signedIn = await VsCodeAzureHelper.getProvider().signIn();
+        if (!signedIn) {
+            this.logger.warn("VS Code Azure sign-in was canceled or failed.");
+            return {};
+        }
+
+        this.clearEntraAccountCache();
+        const accounts = await this.getEntraAccountOptions();
+
+        return {
+            accounts,
+            newAccountId: accounts.find((a) => !existingAccountIds.has(a.value))?.value,
+        };
+    }
+
+    //#endregion
+
+    //#region Azure and Fabric browse
+
+    private getProvider(mode: BrowseMode): BrowseProvider {
+        return mode === ConnectionInputMode.AzureBrowse
+            ? this._azureBrowseProvider
+            : this._fabricBrowseProvider;
+    }
+
+    private async getBrowseAccounts(): Promise<IAzureAccount[]> {
+        return (await VsCodeAzureHelper.getAccounts(false)).map((a) => ({
+            id: a.id,
+            name: a.label,
+        }));
+    }
+
+    private async signIntoBrowseAccount(): Promise<BrowseSignInResult> {
+        let existingAccountIds: string[] = [];
+        let signInResult: { newAccountId?: string };
+
+        try {
+            existingAccountIds = (await this.getBrowseAccounts()).map((a) => a.id);
+            signInResult = await VsCodeAzureHelper.signIn(true /* forceSignInPrompt */);
+        } catch (error) {
+            this.logger.error("Error signing into Azure: " + getErrorMessage(error));
+            return {
+                accounts: [],
+                errorMessage: LocalizedConstants.Azure.errorSigningIntoAzure(
+                    getErrorMessage(error),
+                ),
+            };
+        }
+
+        const accounts = await this.getBrowseAccounts();
+        const newAccountId =
+            signInResult.newAccountId ??
+            accounts.find((a) => !existingAccountIds.includes(a.id))?.id;
+
+        // A new sign-in may bring in new collections and new Entra accounts.
+        this._azureBrowseProvider.invalidateCache();
+        this._fabricBrowseProvider.invalidateCache();
+        if (newAccountId) {
+            this.clearEntraAccountCache();
+        }
+
+        return {
+            accounts,
+            selectedAccountId: newAccountId ?? accounts[0]?.id,
+            newAccountId,
+            formAccountId:
+                newAccountId && !getUseMsalEntraMfaAuthConfig() ? newAccountId : undefined,
+        };
+    }
+
+    /** Lists the account's tenants. Does not check sign-in: that is one token request per tenant. */
+    private async loadBrowseTenants(accountId: string): Promise<IAzureTenant[]> {
+        const azureAccount = await this.timed("getAccountById", () =>
+            VsCodeAzureHelper.getAccountById(accountId),
+        );
+        const tenants = await this.timed("getTenantsForAccount", () =>
+            VsCodeAzureHelper.getTenantsForAccount(azureAccount),
+        );
+        return tenants.map((t) => ({ id: t.tenantId!, name: t.displayName! }));
+    }
+
+    private async getBrowseTenants(accountId: string): Promise<BrowseTenantsResult> {
+        try {
+            const tenants = await this.loadBrowseTenants(accountId);
+
+            // Response from VS Code account system shows all tenants as "Home", so we need to extract the home tenant ID manually
+            const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(accountId);
+            const defaultTenantId =
+                tenants.find((t) => t.id === homeTenantId)?.id ?? tenants[0]?.id;
+
+            // Check only the tenant the dialog opens with; the webview checks the rest later.
+            if (defaultTenantId) {
+                const statuses = await this.getBrowseTenantSignInStatus(accountId, [
+                    defaultTenantId,
+                ]);
+                const defaultTenant = tenants.find((t) => t.id === defaultTenantId)!;
+                defaultTenant.isSignedIn = statuses[defaultTenantId];
+            }
+
+            return { tenants, defaultTenantId };
+        } catch (error) {
+            this.logger.error(`Error loading tenants: ${getErrorMessage(error)}`);
+            return { tenants: [], errorMessage: getErrorMessage(error) };
+        }
+    }
+
+    /** Checks the account's session for each tenant, a few at a time. */
+    private async getBrowseTenantSignInStatus(
+        accountId: string,
+        tenantIds: string[],
+    ): Promise<Record<string, boolean>> {
+        const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
+        const auth = VsCodeAzureHelper.getProvider();
+        const result: Record<string, boolean> = {};
+        const queue = [...tenantIds];
+
+        const worker = async () => {
+            for (let tenantId = queue.shift(); tenantId; tenantId = queue.shift()) {
+                // A silent token request can hang on the network; treat a slow check as
+                // unknown rather than holding up the dialog. Loading the tenant reports the
+                // real failure if there is one.
+                const signedIn = await withTimeout(
+                    auth.isSignedIn(tenantId, azureAccount).catch(() => false),
+                    TENANT_SIGN_IN_CHECK_TIMEOUT_MS,
+                );
+                if (signedIn === undefined) {
+                    this.logger.warn(
+                        `Connection dialog: sign-in check for tenant ${tenantId} timed out`,
+                    );
+                } else {
+                    result[tenantId] = signedIn;
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: TENANT_SIGN_IN_CHECK_CONCURRENCY }, worker));
+
+        return result;
+    }
+
+    /** Signs in to one tenant of the account, then reloads the account's tenants. */
+    private async signIntoBrowseTenant(
+        accountId: string,
+        tenantId: string,
+    ): Promise<BrowseTenantSignInResult> {
+        const azureAccount = await VsCodeAzureHelper.getAccountById(accountId);
+        const auth = VsCodeAzureHelper.getProvider();
+        const homeTenantId = VsCodeAzureHelper.getHomeTenantIdForAccount(azureAccount);
+
+        const signedIn = await auth.signIn(
+            tenantId === homeTenantId ? undefined : tenantId,
+            azureAccount,
+        );
+
+        if (!signedIn) {
+            return { signedIn, tenants: [] };
+        }
+
+        // Reload tenant metadata after sign-in so a home-tenant fallback is replaced by the full list.
+        this._azureBrowseProvider.invalidateCache();
+        const tenants = await this.loadBrowseTenants(accountId);
+        const signedInTenant = tenants.find((t) => t.id === tenantId);
+        if (signedInTenant) {
+            signedInTenant.isSignedIn = true;
+        }
+        return { signedIn, tenants };
+    }
+
+    /** Runs a browse step and logs how long it took, to find slow Azure and Fabric calls. */
+    /**
+     * Runs a browse step, logs how long it took, and gives up after a time limit. A hung network
+     * call (for example HTTPS in a debugged extension host) then ends in an error the user can
+     * retry, not an endless loading state.
+     */
+    private async timed<T>(
+        name: string,
+        run: () => Promise<T>,
+        timeoutMs: number = BROWSE_REQUEST_TIMEOUT_MS,
+    ): Promise<T> {
+        const start = Date.now();
+        this.logger.info(`Connection dialog: ${name} started`);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                this.logger.error(`Connection dialog: ${name} timed out after ${timeoutMs}ms`);
+                reject(
+                    new Error(
+                        LocalizedConstants.ConnectionDialog.browseRequestTimedOut(timeoutMs / 1000),
+                    ),
+                );
+            }, timeoutMs);
+        });
+        try {
+            return await Promise.race([run(), deadline]);
+        } finally {
+            clearTimeout(timer);
+            this.logger.info(`Connection dialog: ${name} took ${Date.now() - start}ms`);
+        }
+    }
 
     //#endregion
 }

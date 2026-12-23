@@ -660,6 +660,9 @@
     <trans-unit id="++CODE++cfbdd6edf1303a7731f7ba735eee41c3618043e3cb424fe470dced0126aa8c71">
       <source xml:lang="en">Advanced restore options</source>
     </trans-unit>
+    <trans-unit id="++CODE++7b0bd218a84eef9a8bf8983770d23764dc0c503f4a694742e0e64c190a2b612f">
+      <source xml:lang="en">Advanced settings</source>
+    </trans-unit>
     <trans-unit id="++CODE++97c59aa9b524fc50bc1c1eb646c9a306160017cda473234d8d5f3f32bb2e93f1">
       <source xml:lang="en">Advanced...</source>
     </trans-unit>
@@ -684,6 +687,10 @@
     <trans-unit id="++CODE++b19e02e9502bbe5ac59dff4b2d4160768a4a7b8feff5693e5769613562290a45">
       <source xml:lang="en">Alias</source>
     </trans-unit>
+    <trans-unit id="++CODE++c9f89cd5e49d2125c7eec303ba706428f6a32cfff42d3e3c1e122426ecae585e">
+      <source xml:lang="en">All</source>
+      <note>Filter chip that shows items of every type</note>
+    </trans-unit>
     <trans-unit id="++CODE++a52ace420f2175d08b1577a1bea5445e36801229c074ef9ed6c55a73401fd9c2">
       <source xml:lang="en">All</source>
     </trans-unit>
@@ -705,6 +712,9 @@
     <trans-unit id="++CODE++3f39a9ab4aef036971d091c009c8ce5f90c501f15784771b47abb3b5681f3289">
       <source xml:lang="en">All geometry types</source>
     </trans-unit>
+    <trans-unit id="++CODE++9993663c0e210c3e2e2973d71babaa9499f1a3e18c7529d83b25e8922c447538">
+      <source xml:lang="en">All matches</source>
+    </trans-unit>
     <trans-unit id="++CODE++003c8c9a9b2a9babfada323e12b8162dd8662ac3ff0515baaa891a698e4c7ce2">
       <source xml:lang="en">All object types</source>
     </trans-unit>
@@ -722,6 +732,12 @@
     </trans-unit>
     <trans-unit id="++CODE++222b823b4b06fbaee8182e65844c15a278fe21f952490451c025e85fed20945f">
       <source xml:lang="en">All severities</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3de6807b8bc828340f3a06df45b6eecd165f6b5c333281bc43a1d2e3faa0920a">
+      <source xml:lang="en">All subscriptions</source>
+    </trans-unit>
+    <trans-unit id="++CODE++415c8e38f8c60a0709140e388c09b9e49054b75ed5dec510690b74aa478d85cf">
+      <source xml:lang="en">All workspaces</source>
     </trans-unit>
     <trans-unit id="++CODE++4d33c136b843b3ddc449137e1c655e000f830c7ce36da8d6645e9a76633d035f">
       <source xml:lang="en">Allow Null</source>
@@ -802,6 +818,9 @@
     </trans-unit>
     <trans-unit id="++CODE++6615bf1c8fddf2fbb0970f969c21c5d919d912608bd1cceb93855780bec3123d">
       <source xml:lang="en">An unexpected error occurred</source>
+    </trans-unit>
+    <trans-unit id="++CODE++498bcdab0877d3433dc2ecfced69bae0fa911bdb6ebffdf8c6acee1ba73d1bc7">
+      <source xml:lang="en">Analytics endpoint</source>
     </trans-unit>
     <trans-unit id="++CODE++6ca0797fa56ecdc7f5f08c99504d70d93a42ccbe0e904e273144c6fd9efdc21c">
       <source xml:lang="en">Analytics-ready by default</source>
@@ -5831,6 +5850,9 @@
     <trans-unit id="++CODE++60a33e6cf5151f2d52eddae9685cfa270426aa89d8dbc7dfb854606f1d1a40fe">
       <source xml:lang="en">False</source>
     </trans-unit>
+    <trans-unit id="++CODE++7a1f2a83aca9a0819f244d5b4a7a0e7f6b779eb709dd4744136b22e724dbb10b">
+      <source xml:lang="en">Favorites</source>
+    </trans-unit>
     <trans-unit id="++CODE++3033ce280484b7561b413e60665aeccfe353296596164c879502fe52830fef28">
       <source xml:lang="en">Favorites only</source>
     </trans-unit>
@@ -6008,6 +6030,9 @@
     </trans-unit>
     <trans-unit id="++CODE++d9542a271957e5da6241a181f50baa24e710645a5007dfa3e45c27bbad587791">
       <source xml:lang="en">Filter value</source>
+    </trans-unit>
+    <trans-unit id="++CODE++353a76d1f822d78a330a5a900b4e22098b295fe7847fa22ee4745cd5b8013efe">
+      <source xml:lang="en">Filter workspaces</source>
     </trans-unit>
     <trans-unit id="++CODE++50ee55cd30fcbff4593b799f78f7ee159d3eb0ad52bcf7b43f6fea7ea5cf5050">
       <source xml:lang="en">Filter {0}</source>
@@ -6512,6 +6537,9 @@
     <trans-unit id="++CODE++7e6fefff0f0aeb6ca93086d3855d0406bdd0ee53b56771f8c794cf07af6598b7">
       <source xml:lang="en">Hidden</source>
     </trans-unit>
+    <trans-unit id="++CODE++ac20a57bfde0bbc40bfe70895eb1cfacc944aaff06ca784053623c569b3e1b3d">
+      <source xml:lang="en">Hide</source>
+    </trans-unit>
     <trans-unit id="++CODE++cf7a4462cdb4e65708d6da34fafbdbd520b0300850a68be92f1fe3d5be3811d2">
       <source xml:lang="en">Hide Changes</source>
     </trans-unit>
@@ -6523,6 +6551,12 @@
     </trans-unit>
     <trans-unit id="++CODE++594683ed5533aeeab2a537f670f9a1ae7394eef4784dc9398b23309a6b88a965">
       <source xml:lang="en">Hide Definition</source>
+    </trans-unit>
+    <trans-unit id="++CODE++84446f9983623b93b95e3efca7e8f16d873860ef6d03ade77029c67738a82835">
+      <source xml:lang="en">Hide Import from Azure Data Studio</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d5998ade8deb647578ead5cce9271a46fb73aece14bc1b5f50e1d985ac015d6f">
+      <source xml:lang="en">Hide Import from Azure Data Studio?</source>
     </trans-unit>
     <trans-unit id="++CODE++44900cb30578cbda86187326c4e7acfddc7828094583ff5d097f6080464aa6fc">
       <source xml:lang="en">Hide New Password</source>
@@ -6808,6 +6842,9 @@
     </trans-unit>
     <trans-unit id="++CODE++dd856eeb50463bae46757d871d833fcb63d29a39356e7db40fea337f6462c947">
       <source xml:lang="en">Input tokens</source>
+    </trans-unit>
+    <trans-unit id="++CODE++0f9015c3e5e0f9da5ebfbf4e31897b8710673c1dd593fc7baebe21017bf6ca60">
+      <source xml:lang="en">Input type</source>
     </trans-unit>
     <trans-unit id="++CODE++8aa318eb7eaa233aada0d332bec14cb6a631c8fda25deb2c7d4f402888f1b1e2">
       <source xml:lang="en">Insert</source>
@@ -7449,6 +7486,9 @@
     <trans-unit id="++CODE++136a37d2ee433b1eb4302a84ebee86659922e34ca61c2383bc863191b5aeeafa">
       <source xml:lang="en">Loading text view...</source>
     </trans-unit>
+    <trans-unit id="++CODE++29c8ee1577c0cbb38ba4b8a33333d55b7b36809c808ead5b3159dcf45745f520">
+      <source xml:lang="en">Loading the connection form</source>
+    </trans-unit>
     <trans-unit id="++CODE++58878f300e53ea741b29ea101504537639f39f997791a5950d225f8353fad887">
       <source xml:lang="en">Loading workspaces</source>
     </trans-unit>
@@ -8053,6 +8093,9 @@
     <trans-unit id="++CODE++0149b409a73e8498a5256e13dbf70225738e9e1fed0d976e20ad8ef338cc2d22">
       <source xml:lang="en">More Query Actions</source>
     </trans-unit>
+    <trans-unit id="++CODE++f8d46c2570e70736d62beb6e2e8df321d7cb4842a2b894f2025c47b31871d9f1">
+      <source xml:lang="en">More actions</source>
+    </trans-unit>
     <trans-unit id="++CODE++0c94b5f19becc4862e3862d599e2d386c40079841aba3ab70d05241df1ff6802">
       <source xml:lang="en">More actions for {0}</source>
       <note>{0} is the name or summary of a reusable filter</note>
@@ -8442,6 +8485,9 @@
     <trans-unit id="++CODE++d18636c17dc92fc54f5bdfe772accc735102320ced199e661929abf23131693d">
       <source xml:lang="en">No connections found</source>
     </trans-unit>
+    <trans-unit id="++CODE++e0476d2a6a7d2ce65cd0198301e0e0932d368b7dd42e648a1faa67311b0e7a1a">
+      <source xml:lang="en">No connections match your search.</source>
+    </trans-unit>
     <trans-unit id="++CODE++9fc475057175144b8fcda9ed4418c5a9aaba01234c96fc1798278f52a9235eff">
       <source xml:lang="en">No connections were found in the file.</source>
     </trans-unit>
@@ -8685,6 +8731,9 @@
     </trans-unit>
     <trans-unit id="++CODE++42f23e5323393c23245d6bbe61f912df022f3f9e6df0eb0b21e66939a788b773">
       <source xml:lang="en">No servers found in the selected subscription.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c8a65cc9f35ad73303f8ea31e455674595a8e031c81398e22f0bacdbe60c3409">
+      <source xml:lang="en">No settings match your search.</source>
     </trans-unit>
     <trans-unit id="++CODE++f22dbb17b16be5bfbac36adfb176f81d7ac2e9da72c6bb8df6ffcaa9e7aaee76">
       <source xml:lang="en">No shortcut</source>
@@ -10243,6 +10292,10 @@
       <source xml:lang="en">Recent</source>
       <note>The recent period of a comparison</note>
     </trans-unit>
+    <trans-unit id="++CODE++b575b1de94f9dcf8feb326ab064fd1b6ba9183db7da832e61900a691fdcac4dd">
+      <source xml:lang="en">Recent</source>
+      <note>Heading of the recent connections list</note>
+    </trans-unit>
     <trans-unit id="++CODE++690dbe9dc0993c4256683738fc3fd541cfa96f60d299be33343615dd58179d93">
       <source xml:lang="en">Recent</source>
     </trans-unit>
@@ -10552,6 +10605,9 @@
     </trans-unit>
     <trans-unit id="++CODE++bc5b45ae7b60692ade0bb26ebe5b6830f150d97134153e3c3091882eb72e7c25">
       <source xml:lang="en">Reset to default</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e240e635ff6dce4ff2ac0b90a84889cff420f2c9a56014543e78f366681820db">
+      <source xml:lang="en">Reset to defaults</source>
     </trans-unit>
     <trans-unit id="++CODE++91a661b24f1bc2bf723557e11c049600681ce2c73fd5a1962281ba44e293a5fe">
       <source xml:lang="en">Reset zoom</source>
@@ -11067,6 +11123,9 @@
     <trans-unit id="++CODE++f82bf397fbecb2b80b5ae141ab451c140c4635d090b66f828705d7ac5e31f98f">
       <source xml:lang="en">SQL connection string</source>
     </trans-unit>
+    <trans-unit id="++CODE++15c1b9ad4367ae5b053e3709ae40e373a6641a91dd854662a3f31b85be4aab8a">
+      <source xml:lang="en">SQL database</source>
+    </trans-unit>
     <trans-unit id="++CODE++9ae793c44500f6cd1d15d751baaa468f9cf94715473c5cab3bb2603f3c80e942">
       <source xml:lang="en">SQL database in Fabric</source>
     </trans-unit>
@@ -11260,6 +11319,10 @@
     </trans-unit>
     <trans-unit id="++CODE++b06c97aadc7b1480dd3683dd84ca01b97e9812e714e66732531bf6f0961f8b06">
       <source xml:lang="en">Save without connecting</source>
+    </trans-unit>
+    <trans-unit id="++CODE++95fd642b23cf025d5719b5ec5c2f5c26996b409bcc84464bd4a981fd98124745">
+      <source xml:lang="en">Saved</source>
+      <note>Heading of the saved connections list</note>
     </trans-unit>
     <trans-unit id="++CODE++b5c120b316c237a0deab3140267aebedba61947d3ae268d708a53d5be119e9fb">
       <source xml:lang="en">Saved</source>
@@ -11479,8 +11542,14 @@
     <trans-unit id="++CODE++4f5103123c8a9080ba6c1595ab5f058a1aa4715fe8c1aa2b956b6512f28cc365">
       <source xml:lang="en">Search connection groups</source>
     </trans-unit>
+    <trans-unit id="++CODE++b8826956a24d2179754b43ab719fc7c67e86cf2b7b46fa24a6918f468b3e5ac2">
+      <source xml:lang="en">Search connections</source>
+    </trans-unit>
     <trans-unit id="++CODE++1cf83a1fe892674a1b2059008782602852d4c3b4221b53634aca36f143cf56e3">
       <source xml:lang="en">Search databases</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f3677ca1177680c4ac4f954353594fcbc5755cfa3e880e7c2d75ccee22e36bf2">
+      <source xml:lang="en">Search databases in this workspace</source>
     </trans-unit>
     <trans-unit id="++CODE++bf02e2b6200125d467ce1c048b8124906131963d7af4568a0b538aecede4da47">
       <source xml:lang="en">Search extension shortcut</source>
@@ -11502,6 +11571,9 @@
     </trans-unit>
     <trans-unit id="++CODE++bc3bcf661413197025acab2526194bf65df4d86bd96fa5078ee7ba151add72f9">
       <source xml:lang="en">Search schema objects</source>
+    </trans-unit>
+    <trans-unit id="++CODE++f4ee7345a5b64aa66ceeb40c3e81916c4db6006c8e50a2b87a3124ac58190acb">
+      <source xml:lang="en">Search servers and databases</source>
     </trans-unit>
     <trans-unit id="++CODE++6801207d5994165123a10ab767fd9439130fae500f8c407877ae5070843b906d">
       <source xml:lang="en">Search settings...</source>
@@ -12149,6 +12221,9 @@
     <trans-unit id="++CODE++e81c58bb24f1416d99471c5c886ec3d6f77f3bbbc89455d332a4259b7116a2fe">
       <source xml:lang="en">Show Extensions</source>
     </trans-unit>
+    <trans-unit id="++CODE++3f9c3c5ce3b16a67758a1805fb7e5fdd8b919721da467455c496d115f89671b2">
+      <source xml:lang="en">Show Import from Azure Data Studio</source>
+    </trans-unit>
     <trans-unit id="++CODE++8c6f0777a59f6d55efb68be5323e48061f19e0b2c036c9f34f3ea7655eeaead2">
       <source xml:lang="en">Show MSSQL output</source>
     </trans-unit>
@@ -12641,6 +12716,9 @@
     <trans-unit id="++CODE++47c88f5cd9d2cfc141f3799f4299a4630cd28556d91c7fed3f16ebb6bba69bd5">
       <source xml:lang="en">Subscription is required</source>
     </trans-unit>
+    <trans-unit id="++CODE++a151f2e912fe8d5b31e07dae6315f861d39160480d78848a0cdadfb51f09d327">
+      <source xml:lang="en">Subscriptions</source>
+    </trans-unit>
     <trans-unit id="++CODE++0035c67b91c2dd1e5f7a1fd9010b07ee0cdc93e578c2baf656dfc411a80f4b78">
       <source xml:lang="en">Subtree Cost</source>
     </trans-unit>
@@ -13109,6 +13187,9 @@
     <trans-unit id="++CODE++9cb184bfbce8489983076e7d2b758fba742453f68e82aa907ad3b48c7247c61f">
       <source xml:lang="en">The built-in administrator login for the developer container.</source>
     </trans-unit>
+    <trans-unit id="++CODE++3c3f96768cfa2c4d31f915f2f868c066f68cdea90a41474ebdc66627c12b2828">
+      <source xml:lang="en">The button stays hidden the next time you open this dialog. To show it again, use this menu or the mssql.connectionDialog.showAzureDataStudioImport setting.</source>
+    </trans-unit>
     <trans-unit id="++CODE++d7c54293989298ee3944f49558ec6882f3cdee331b1959779bb00e2e6921be28">
       <source xml:lang="en">The cancel request did not complete in time. The editor&apos;s execution state has been reset.</source>
     </trans-unit>
@@ -13330,6 +13411,10 @@
     </trans-unit>
     <trans-unit id="++CODE++a376f4b95da7d2693ee72fe3cf08dd0798dad371c880df2428c67aff5f7ee13c">
       <source xml:lang="en">The recent period is the time range at the top of the page.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++c3aba23321cd05650c4a4d3ecfb74ca971e279e6043749ee4b7485bc14dc4ed2">
+      <source xml:lang="en">The request did not finish in {0} seconds. Check your network connection and try again.</source>
+      <note>{0} is a number of seconds</note>
     </trans-unit>
     <trans-unit id="++CODE++635838b7bfda97932e932008f5863485e9fecce40ff3fc29bb23c8a6476a0e43">
       <source xml:lang="en">The requested token audience does not match the configured SQL resource or the selected Dataverse organization.</source>
@@ -14688,6 +14773,9 @@
     <trans-unit id="++CODE++d53a5854df209c578705bfaec402128f2a44624d1e435ae700ef0f56c958c15e">
       <source xml:lang="en">Workspace is required</source>
     </trans-unit>
+    <trans-unit id="++CODE++1377264ba3b0a7172621971b49ac3e82e33b64b14328d9275d02807e67ea8460">
+      <source xml:lang="en">Workspaces</source>
+    </trans-unit>
     <trans-unit id="++CODE++24eaaedc380dc1d8805ec936ffdf0f1e4943475ac07a1fcab04f049c8d83cf30">
       <source xml:lang="en">World outline</source>
     </trans-unit>
@@ -15625,6 +15713,10 @@
       <source xml:lang="en">{0} issues</source>
       <note>{0} is the number of issues</note>
     </trans-unit>
+    <trans-unit id="++CODE++eab34c6ef50c085dd743bb6e2c14b3c4eee04dfe717290fe14ab162d1057c428">
+      <source xml:lang="en">{0} items</source>
+      <note>{0} is the number of databases, endpoints and warehouses</note>
+    </trans-unit>
     <trans-unit id="++CODE++73afd2cf9e611fa484ed41a837c246f7ced8b96bfa508814d3066138e7a26b07">
       <source xml:lang="en">{0} min</source>
       <note>{0} is a number of minutes</note>
@@ -15662,6 +15754,10 @@
       <source xml:lang="en">{0} of the total of all queries, {1}</source>
       <note>{0} is a percentage, for example 91.3%
 {1} is the exact value, for example 34,630 ms</note>
+    </trans-unit>
+    <trans-unit id="++CODE++80c66ce46fd47d944fa1671c8f007e8962481fbdb29b58feefc5677abb443d21">
+      <source xml:lang="en">{0} of {1}</source>
+      <note>{0} is how many items match the filter, {1} is how many there are</note>
     </trans-unit>
     <trans-unit id="++CODE++48f8bded11e525503381f9350e33b4f291585451934e4dfff2baed0e7a8959a3">
       <source xml:lang="en">{0} of {1}</source>
@@ -15733,6 +15829,10 @@
       <source xml:lang="en">{0} renderable</source>
       <note>{0} is the number of renderable spatial features</note>
     </trans-unit>
+    <trans-unit id="++CODE++8d7af0a167022f3b5d92c661c69c7b4a81fc610bf954739597c8dad93437faf5">
+      <source xml:lang="en">{0} results</source>
+      <note>Read by screen readers after a search. {0} is how many rows match</note>
+    </trans-unit>
     <trans-unit id="++CODE++08d28ae712434acde7968129899d99a2085a2a11f46288f0ae410bbc1d7af999">
       <source xml:lang="en">{0} rows</source>
       <note>{0} is the number of rows</note>
@@ -15778,6 +15878,10 @@
     <trans-unit id="++CODE++00e1f9b501086ed75248767b54cc5caa0b62853d91c148fa2da0b388be7a6388">
       <source xml:lang="en">{0} selected</source>
       <note>{0} is the number of selected rows</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c0575826d16499faa917f5e88911f2cb237375077091144572bb9eafaf264090">
+      <source xml:lang="en">{0} servers · {1} databases</source>
+      <note>{0} is a number of servers, {1} a number of databases</note>
     </trans-unit>
     <trans-unit id="++CODE++95fa4a329ceeda46847f23c83d8b2df1c86ab5e6ec17645bd1ade313919d0481">
       <source xml:lang="en">{0} setting imported</source>
@@ -15921,6 +16025,10 @@
       <source xml:lang="en">{0}: {1}</source>
       <note>{0} is the qualified table name
 {1} is the change description</note>
+    </trans-unit>
+    <trans-unit id="++CODE++23af21e34551dcceadafe976823d8a95616bc9d4e7c54558fe655a73e442b2d9">
+      <source xml:lang="en">{0}: {1}</source>
+      <note>Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12</note>
     </trans-unit>
     <trans-unit id="++CODE++2b85e133b4abad5a9f5b85b3dd903a3f1f84db64680beb66977f6e44743f2434">
       <source xml:lang="en">{0}: {1}</source>
@@ -17624,6 +17732,9 @@
     </trans-unit>
     <trans-unit id="mssql.objectExplorer.v2.showSystemDatabases.description">
       <source xml:lang="en">Show system databases in Connections (Private Preview).</source>
+    </trans-unit>
+    <trans-unit id="mssql.connectionDialog.showAzureDataStudioImport">
+      <source xml:lang="en">Show the Import from Azure Data Studio button in the connection dialog</source>
     </trans-unit>
     <trans-unit id="mssql.queryCodeLens.showSqlCmdMode">
       <source xml:lang="en">Show the SQLCMD mode as CodeLens at the top of the editor. Click to toggle the mode for that SQL document.</source>

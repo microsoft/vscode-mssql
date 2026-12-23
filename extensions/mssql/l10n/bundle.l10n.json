@@ -879,7 +879,6 @@
     "using last known catalog": "using last known catalog",
     "Connection Dialog": "Connection Dialog",
     "Microsoft Account": "Microsoft Account",
-    "Microsoft Account is required": "Microsoft Account is required",
     "Select an account": "Select an account",
     "Add account": "Add account",
     "Save Password": "Save Password",
@@ -889,8 +888,6 @@
     "Enter profile name": "Enter profile name",
     "[Optional] Enter a display name for this connection profile": "[Optional] Enter a display name for this connection profile",
     "Connection Group": "Connection Group",
-    "Server is required": "Server is required",
-    "User name is required": "User name is required",
     "Connection String": "Connection String",
     "Connection string is required": "Connection string is required",
     "Sign in": "Sign in",
@@ -900,13 +897,6 @@
     "Sign in with your Microsoft Entra ID account, including accounts with multi-factor authentication. Click the info icon to learn more.": "Sign in with your Microsoft Entra ID account, including accounts with multi-factor authentication. Click the info icon to learn more.",
     "Authenticate using a Microsoft Entra service principal. Enter the Application (client) ID as the user name and the client secret as the password. Click the info icon to learn more.": "Authenticate using a Microsoft Entra service principal. Enter the Application (client) ID as the user name and the client secret as the password. Click the info icon to learn more.",
     "Kerberos must be configured to use Windows Authentication on macOS and Linux. Click the info icon to learn more.": "Kerberos must be configured to use Windows Authentication on macOS and Linux. Click the info icon to learn more.",
-    "Application (Client) ID": "Application (Client) ID",
-    "The Application (Client) ID of your Microsoft Entra app registration.": "The Application (Client) ID of your Microsoft Entra app registration.",
-    "Client Secret": "Client Secret",
-    "The client secret for your Microsoft Entra app registration.": "The client secret for your Microsoft Entra app registration.",
-    "Application (Client) ID is required.": "Application (Client) ID is required.",
-    "Client secret is required.": "Client secret is required.",
-    "Save Secret": "Save Secret",
     "+ Create Connection Group": "+ Create Connection Group",
     "Select a connection group": "Select a connection group",
     "Search connection groups": "Search connection groups",
@@ -943,6 +933,10 @@
     "Select a database": "Select a database",
     "User databases": "User databases",
     "System databases": "System databases",
+    "The request did not finish in {0} seconds. Check your network connection and try again./{0} is a number of seconds": {
+        "message": "The request did not finish in {0} seconds. Check your network connection and try again.",
+        "comment": ["{0} is a number of seconds"]
+    },
     "Unable to load database list from server: {0} You may enter the database name directly./{0} is the connection error message": {
         "message": "Unable to load database list from server: {0} You may enter the database name directly.",
         "comment": ["{0} is the connection error message"]
@@ -4199,6 +4193,67 @@
     "Export all results to a CSV file": "Export all results to a CSV file",
     "Export all results to an Excel file": "Export all results to an Excel file",
     "Export all results as INSERT statements": "Export all results as INSERT statements",
+    "Server is required": "Server is required",
+    "User name is required": "User name is required",
+    "Microsoft Account is required": "Microsoft Account is required",
+    "Application (Client) ID": "Application (Client) ID",
+    "The Application (Client) ID of your Microsoft Entra app registration.": "The Application (Client) ID of your Microsoft Entra app registration.",
+    "Client Secret": "Client Secret",
+    "The client secret for your Microsoft Entra app registration.": "The client secret for your Microsoft Entra app registration.",
+    "Application (Client) ID is required.": "Application (Client) ID is required.",
+    "Client secret is required.": "Client secret is required.",
+    "Save Secret": "Save Secret",
+    "Loading the connection form": "Loading the connection form",
+    "Input type": "Input type",
+    "Subscriptions": "Subscriptions",
+    "Workspaces": "Workspaces",
+    "Favorites": "Favorites",
+    "All matches": "All matches",
+    "All subscriptions": "All subscriptions",
+    "All workspaces": "All workspaces",
+    "Filter workspaces": "Filter workspaces",
+    "Search databases in this workspace": "Search databases in this workspace",
+    "Search servers and databases": "Search servers and databases",
+    "All/Filter chip that shows items of every type": {
+        "message": "All",
+        "comment": ["Filter chip that shows items of every type"]
+    },
+    "SQL database": "SQL database",
+    "Analytics endpoint": "Analytics endpoint",
+    "Warehouse": "Warehouse",
+    "{0} of {1}/{0} is how many items match the filter, {1} is how many there are": {
+        "message": "{0} of {1}",
+        "comment": ["{0} is how many items match the filter, {1} is how many there are"]
+    },
+    "{0} items/{0} is the number of databases, endpoints and warehouses": {
+        "message": "{0} items",
+        "comment": ["{0} is the number of databases, endpoints and warehouses"]
+    },
+    "{0} servers · {1} databases/{0} is a number of servers, {1} a number of databases": {
+        "message": "{0} servers · {1} databases",
+        "comment": ["{0} is a number of servers, {1} a number of databases"]
+    },
+    "{0}: {1}/Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12": {
+        "message": "{0}: {1}",
+        "comment": [
+            "Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12"
+        ]
+    },
+    "{0} results/Read by screen readers after a search. {0} is how many rows match": {
+        "message": "{0} results",
+        "comment": ["Read by screen readers after a search. {0} is how many rows match"]
+    },
+    "Reset to defaults": "Reset to defaults",
+    "Recent/Heading of the recent connections list": {
+        "message": "Recent",
+        "comment": ["Heading of the recent connections list"]
+    },
+    "Saved/Heading of the saved connections list": {
+        "message": "Saved",
+        "comment": ["Heading of the saved connections list"]
+    },
+    "Search connections": "Search connections",
+    "No connections match your search.": "No connections match your search.",
     "Search workspaces...": "Search workspaces...",
     "Loading Fabric Accounts": "Loading Fabric Accounts",
     "Account": "Account",
@@ -4210,7 +4265,6 @@
     "Filter by type": "Filter by type",
     "SQL Analytics Endpoint": "SQL Analytics Endpoint",
     "SQL Database": "SQL Database",
-    "Warehouse": "Warehouse",
     "No workspaces found": "No workspaces found",
     "Location (Workspace)": "Location (Workspace)",
     "Expand Workspace Explorer": "Expand Workspace Explorer",
@@ -4228,7 +4282,7 @@
     "Connect with the current settings and save the connection profile": "Connect with the current settings and save the connection profile",
     "Connection actions": "Connection actions",
     "Advanced Connection Settings": "Advanced Connection Settings",
-    "Advanced": "Advanced",
+    "Advanced settings": "Advanced settings",
     "Test connection": "Test connection",
     "Test connecting with the current settings": "Test connecting with the current settings",
     "Connection test succeeded": "Connection test succeeded",
@@ -4281,6 +4335,7 @@
     "Paste connection string from clipboard": "Paste connection string from clipboard",
     "Paste": "Paste",
     "Search settings...": "Search settings...",
+    "No settings match your search.": "No settings match your search.",
     "You must be signed into Azure in order to browse SQL databases.": "You must be signed into Azure in order to browse SQL databases.",
     "You must be signed into Fabric in order to browse SQL databases.": "You must be signed into Fabric in order to browse SQL databases.",
     "{0} of {1} tenants/{0} is the number of tenants with active sessions{1} is the total number of tenants": {
@@ -4306,6 +4361,12 @@
     },
     "Connection Authentication": "Connection Authentication",
     "Import from Azure Data Studio": "Import from Azure Data Studio",
+    "More actions": "More actions",
+    "Hide Import from Azure Data Studio": "Hide Import from Azure Data Studio",
+    "Show Import from Azure Data Studio": "Show Import from Azure Data Studio",
+    "Hide Import from Azure Data Studio?": "Hide Import from Azure Data Studio?",
+    "The button stays hidden the next time you open this dialog. To show it again, use this menu or the mssql.connectionDialog.showAzureDataStudioImport setting.": "The button stays hidden the next time you open this dialog. To show it again, use this menu or the mssql.connectionDialog.showAzureDataStudioImport setting.",
+    "Hide": "Hide",
     "Collapse recent and saved connections": "Collapse recent and saved connections",
     "Expand recent and saved connections": "Expand recent and saved connections",
     "Add to favorites": "Add to favorites",
@@ -5674,6 +5735,7 @@
         "message": "Publish Project - {0}",
         "comment": ["{0} is the name of the project being published"]
     },
+    "Advanced": "Advanced",
     "Ignore Options": "Ignore Options",
     "SqlPackage Command": "SqlPackage Command",
     "Generate sqlpackage command": "Generate sqlpackage command",

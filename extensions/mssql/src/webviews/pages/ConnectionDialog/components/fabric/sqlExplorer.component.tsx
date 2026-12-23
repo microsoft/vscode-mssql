@@ -3,179 +3,195 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { useMemo, useRef, useState } from "react";
-import { Label } from "@fluentui/react-components";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import { Field, mergeClasses } from "@fluentui/react-components";
+import { useFormStyles } from "../../../../common/forms/form.component";
+import { useBrowseSelector } from "../../connectionDialogSelector";
+import { ConnectionDialogContext } from "../../connectionDialogStateProvider";
+import { useCompactControlStyles } from "../../compactControls.styles";
 import SqlExplorerHeader from "./sqlExplorerHeader.component";
-import { SqlCollectionContentsList } from "./sqlCollectionContentsList.component";
+import { SelectIntent, SqlCollectionContentsList } from "./sqlCollectionContentsList.component";
 import { SqlCollectionList } from "./sqlCollectionList.component";
 import { SqlDbInfo, SqlCollectionInfo } from "../../../../../sharedInterfaces/fabric";
-import { useSqlExplorerStyles } from "./sqlExplorer.styles";
+import { DEFAULT_LIST_WIDTH, useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
+import {
+    BrowseMode,
+    ConnectionInputMode,
+    IConnectionDialogProfile,
+} from "../../../../../sharedInterfaces/connectionDialog";
 import { locConstants as Loc } from "../../../../common/locConstants";
+import { SubscriptionIcon, WorkspaceIcon } from "../browseIcons";
 
+/** Azure or Fabric browse: account and tenant, the collections, and their contents. */
 export const SqlExplorer = ({
-    onSignIntoMicrosoftAccount,
-    onSelectAccountId,
-    onSelectTenantId,
+    mode,
     onSelectCollection,
     onSelectDatabase,
-    collections: collectionsProp,
-    collectionsLoadStatus,
+    connectionFields,
     strings,
-    showTypeFilter,
-    showResourceGroupColumn,
-    expandableServers,
-    favoritedIds,
-    onToggleFavorite,
-    onSignIntoTenant,
 }: SqlExplorerProps) => {
-    const fabricWorkspaces = useConnectionDialogSelector((s) => s.fabricWorkspaces);
-    const fabricWorkspacesLoadStatus = useConnectionDialogSelector(
-        (s) => s.fabricWorkspacesLoadStatus,
-    );
-    const loadingAzureTenantsStatus = useConnectionDialogSelector(
-        (s) => s.loadingAzureTenantsStatus,
-    );
-    const notSignedInTenant = useConnectionDialogSelector((s) => s.notSignedInTenant);
+    const context = useContext(ConnectionDialogContext)!;
+    const browseActions = context.browseActions;
+    const collections = useBrowseSelector((s) => s.modes[mode].collections);
+    const collectionsLoadStatus = useBrowseSelector((s) => s.modes[mode].collectionsStatus);
+    const favoritedIds = useBrowseSelector((s) => s.modes[mode].favoriteIds);
+    const view = useBrowseSelector((s) => s.modes[mode].view);
+    const tenantsStatus = useBrowseSelector((s) => s.tenantsStatus);
+    const tenantsError = useBrowseSelector((s) => s.tenantsError);
+    const notSignedInTenant = useBrowseSelector((s) => s.notSignedInTenant);
 
-    // Use prop override if provided, otherwise fall back to store
-    const collections = collectionsProp ?? fabricWorkspaces;
+    const styles = useSqlExplorerStyles();
+    const compactStyles = useCompactControlStyles();
+    const formStyles = useFormStyles();
+    const isAzure = mode === ConnectionInputMode.AzureBrowse;
 
-    // When tenants are still loading, show a loading state in both panels
-    // so the user doesn't see stale data from the previous account selection.
-    const tenantsLoading = loadingAzureTenantsStatus === ApiStatus.Loading;
+    const [listWidth, setListWidth] = useState(DEFAULT_LIST_WIDTH);
+    const [isListCollapsed, setIsListCollapsed] = useState(false);
+    const dragStart = useRef<{ x: number; width: number } | undefined>(undefined);
 
-    const notSignedInErrorMessage = notSignedInTenant
+    // While tenants load or fail, show that in both panes rather than stale collections.
+    const tenantsLoading = tenantsStatus === ApiStatus.Loading;
+    const tenantsFailed = tenantsStatus === ApiStatus.Error;
+    const blockedMessage = notSignedInTenant
         ? Loc.connectionDialog.notSignedIntoTenant(notSignedInTenant.name)
-        : undefined;
-
-    const effectiveCollectionsLoadStatus: Status = tenantsLoading
+        : tenantsFailed
+          ? tenantsError
+          : undefined;
+    const effectiveStatus: Status = tenantsLoading
         ? { status: ApiStatus.Loading }
-        : notSignedInTenant
+        : blockedMessage
           ? { status: ApiStatus.Error }
-          : (collectionsLoadStatus ?? fabricWorkspacesLoadStatus);
-    const effectiveLoadingMessage = tenantsLoading
+          : collectionsLoadStatus;
+    const loadingMessage = tenantsLoading
         ? Loc.azure.loadingTenants
-        : strings?.loadingCollectionsMessage;
+        : strings.loadingCollectionsMessage;
+    const visibleCollections = tenantsLoading || blockedMessage ? [] : collections;
+    const selectedCollection = visibleCollections.find((c) => c.id === view.selectedCollectionId);
 
-    const sqlStyles = useSqlExplorerStyles();
+    async function selectDatabase(database: SqlDbInfo, intent: SelectIntent) {
+        await onSelectDatabase(database);
+        if (intent === "connect") {
+            context.connect();
+        } else if (intent === "next") {
+            context.focusNextStep(connectionFields);
+        }
+    }
 
-    const [searchFilter, setSearchFilter] = useState<string>("");
-    const [selectedCollectionId, setSelectedCollectionId] = useState<string | undefined>(undefined);
-    const [sidebarWidth, setSidebarWidth] = useState(250);
+    const sort = useMemo(
+        () => ({ column: view.sortColumn, descending: view.sortDescending }),
+        [view.sortColumn, view.sortDescending],
+    );
 
-    const isDragging = useRef(false);
-    const dragStartX = useRef(0);
-    const dragStartWidth = useRef(0);
+    const handleCollectionSelected = useCallback(
+        (collection: SqlCollectionInfo) => {
+            browseActions.selectCollection(mode, collection.id);
+            onSelectCollection?.(collection);
+        },
+        [browseActions, mode, onSelectCollection],
+    );
 
     function handleDragStart(e: React.MouseEvent) {
-        isDragging.current = true;
-        dragStartX.current = e.clientX;
-        dragStartWidth.current = sidebarWidth;
-
+        dragStart.current = { x: e.clientX, width: listWidth };
         const onMouseMove = (ev: MouseEvent) => {
-            if (!isDragging.current) return;
-            const delta = ev.clientX - dragStartX.current;
-            setSidebarWidth(Math.max(150, Math.min(500, dragStartWidth.current + delta)));
+            if (dragStart.current) {
+                const delta = ev.clientX - dragStart.current.x;
+                setListWidth(Math.max(160, Math.min(480, dragStart.current.width + delta)));
+            }
         };
-
         const onMouseUp = () => {
-            isDragging.current = false;
+            dragStart.current = undefined;
             document.removeEventListener("mousemove", onMouseMove);
             document.removeEventListener("mouseup", onMouseUp);
         };
-
         document.addEventListener("mousemove", onMouseMove);
         document.addEventListener("mouseup", onMouseUp);
         e.preventDefault();
     }
 
-    const selectedCollection = useMemo(() => {
-        if (collections.length === 0 || !selectedCollectionId) {
-            return undefined;
-        }
-
-        return collections.find((w) => w.id === selectedCollectionId);
-    }, [collections, selectedCollectionId]);
-
-    function handleSignIntoMicrosoftAccount() {
-        onSignIntoMicrosoftAccount();
-    }
-
-    function handleSelectAccountId(accountId: string) {
-        onSelectAccountId(accountId);
-    }
-
-    function handleSelectTenantId(tenantId: string) {
-        onSelectTenantId(tenantId);
-    }
-
-    function handleCollectionSelected(collection: SqlCollectionInfo) {
-        setSelectedCollectionId(collection.id);
-        onSelectCollection(collection);
-    }
-
-    function handleDatabaseSelected(database: SqlDbInfo) {
-        onSelectDatabase(database);
-    }
-    function handleSearchValueChanged(searchValue: string) {
-        setSearchFilter(searchValue);
-    }
+    const collectionIcon = isAzure ? <SubscriptionIcon /> : <WorkspaceIcon />;
 
     return (
-        <div className={sqlStyles.sqlExplorerWrapper}>
-            {strings?.title && (
-                <Label className={sqlStyles.sqlExplorerTitle}>{strings.title}</Label>
-            )}
-            <SqlExplorerHeader
-                searchValue={searchFilter}
-                onSignIntoMicrosoftAccount={handleSignIntoMicrosoftAccount}
-                onSelectAccountId={handleSelectAccountId}
-                onSelectTenantId={handleSelectTenantId}
-                onSearchValueChanged={handleSearchValueChanged}
-            />
-            <div className={sqlStyles.workspaceExplorer}>
+        <div className={mergeClasses(styles.sqlExplorerWrapper, compactStyles.root)}>
+            {/* A form field like the others: the label and the pickers line up with the form. */}
+            <div className={formStyles.formComponentDiv}>
+                <Field label={strings.title} orientation="horizontal">
+                    <SqlExplorerHeader
+                        onSignIntoMicrosoftAccount={() => void browseActions.signIn(mode)}
+                        onSelectAccountId={(id) => void browseActions.selectAccount(mode, id)}
+                        onSelectTenantId={(id) => void browseActions.selectTenant(mode, id)}
+                    />
+                </Field>
+            </div>
+            <div className={styles.frame}>
                 <SqlCollectionList
-                    workspaces={tenantsLoading || notSignedInTenant ? [] : collections}
-                    selectedWorkspace={
-                        tenantsLoading || notSignedInTenant ? undefined : selectedCollection
+                    collections={visibleCollections}
+                    selectedId={selectedCollection?.id}
+                    onSelect={handleCollectionSelected}
+                    loadStatus={effectiveStatus}
+                    collectionIcon={collectionIcon}
+                    title={strings.collectionListTitle}
+                    allGroupLabel={strings.allCollectionsLabel}
+                    query={view.collectionQuery}
+                    onQueryChange={(collectionQuery) =>
+                        browseActions.setView(mode, { collectionQuery })
                     }
-                    onSelectWorkspace={handleCollectionSelected}
-                    loadStatus={effectiveCollectionsLoadStatus}
-                    listLabel={strings?.collectionListLabel}
-                    searchPlaceholder={strings?.collectionSearchPlaceholder}
-                    noItemsFoundMessage={strings?.noCollectionsFoundMessage}
-                    loadingMessage={effectiveLoadingMessage}
-                    errorMessage={
-                        notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
-                    }
+                    searchPlaceholder={strings.collectionSearchPlaceholder}
+                    noItemsFoundMessage={strings.noCollectionsFoundMessage}
+                    loadingMessage={loadingMessage}
+                    errorMessage={blockedMessage ?? strings.errorLoadingCollectionsMessage}
                     favoritedIds={favoritedIds}
-                    onToggleFavorite={onToggleFavorite}
-                    width={sidebarWidth}
-                    collapseLabel={strings?.collapseCollectionListLabel}
-                    expandLabel={strings?.expandCollectionListLabel}
+                    onToggleFavorite={(id) => void browseActions.toggleFavorite(mode, id)}
+                    width={listWidth}
+                    isCollapsed={isListCollapsed}
+                    onToggleCollapsed={() => setIsListCollapsed((collapsed) => !collapsed)}
+                    collapseLabel={strings.collapseCollectionListLabel}
+                    expandLabel={strings.expandCollectionListLabel}
                 />
-                <div className={sqlStyles.dragHandle} onMouseDown={handleDragStart} />
+                {!isListCollapsed && (
+                    <div className={styles.dragHandle} onMouseDown={handleDragStart} />
+                )}
                 <SqlCollectionContentsList
-                    selectedWorkspace={
-                        tenantsLoading || notSignedInTenant ? undefined : selectedCollection
+                    variant={isAzure ? "azure" : "fabric"}
+                    collection={selectedCollection}
+                    loadStatus={effectiveStatus}
+                    query={view.contentsQuery}
+                    onQueryChange={(contentsQuery) =>
+                        browseActions.setView(mode, { contentsQuery })
                     }
-                    searchFilter={searchFilter}
-                    onSelectDatabase={handleDatabaseSelected}
-                    loadStatus={effectiveCollectionsLoadStatus}
-                    selectCollectionMessage={strings?.selectCollectionMessage}
-                    loadingCollectionsMessage={effectiveLoadingMessage}
+                    typeFilter={view.typeFilter}
+                    onTypeFilterChange={(typeFilter) => browseActions.setView(mode, { typeFilter })}
+                    expandedServerIds={view.expandedServerIds}
+                    onExpandedServerIdsChange={(expandedServerIds) =>
+                        browseActions.setView(mode, { expandedServerIds })
+                    }
+                    sort={sort}
+                    onSortChange={({ column, descending }) =>
+                        browseActions.setView(mode, {
+                            sortColumn: column,
+                            sortDescending: descending,
+                        })
+                    }
+                    selectedItemId={view.selectedItemId}
+                    onSelectItem={(selectedItemId, item, intent) => {
+                        browseActions.setView(mode, { selectedItemId });
+                        void selectDatabase(item, intent);
+                    }}
+                    searchPlaceholder={strings.contentsSearchPlaceholder}
+                    selectCollectionMessage={strings.selectCollectionMessage}
+                    loadingCollectionsMessage={loadingMessage}
                     errorLoadingCollectionsMessage={
-                        notSignedInErrorMessage ?? strings?.errorLoadingCollectionsMessage
+                        blockedMessage ?? strings.errorLoadingCollectionsMessage
                     }
-                    loadingDatabasesMessage={strings?.loadingDatabasesMessage}
-                    errorLoadingDatabasesMessage={strings?.errorLoadingDatabasesMessage}
-                    noDatabasesInCollectionMessage={strings?.noDatabasesInCollectionMessage}
-                    showTypeFilter={showTypeFilter}
-                    showResourceGroupColumn={showResourceGroupColumn}
-                    expandableServers={expandableServers}
-                    onSignIntoTenant={notSignedInTenant ? onSignIntoTenant : undefined}
+                    loadingDatabasesMessage={strings.loadingDatabasesMessage}
+                    errorLoadingDatabasesMessage={strings.errorLoadingDatabasesMessage}
+                    noDatabasesInCollectionMessage={strings.noDatabasesInCollectionMessage}
+                    onRetry={notSignedInTenant ? undefined : () => void browseActions.retry(mode)}
+                    onSignIntoTenant={
+                        notSignedInTenant
+                            ? () => void browseActions.signIntoSelectedTenant(mode)
+                            : undefined
+                    }
                 />
             </div>
         </div>
@@ -183,59 +199,32 @@ export const SqlExplorer = ({
 };
 
 export interface SqlExplorerStrings {
-    /** Optional title label displayed above the explorer content */
-    title?: string;
-    /** aria-label for the collection list */
-    collectionListLabel?: string;
-    /** Placeholder for the collection search input */
-    collectionSearchPlaceholder?: string;
-    /** Message when no collections are found */
+    /** Section label above the explorer, shown in small caps */
+    title: string;
+    /** "Subscriptions" or "Workspaces" */
+    collectionListTitle: string;
+    /** Label of the non-favorite group when not searching */
+    allCollectionsLabel: string;
+    collectionSearchPlaceholder: string;
+    contentsSearchPlaceholder: string;
     noCollectionsFoundMessage?: string;
-    /** Message when no collection is selected */
     selectCollectionMessage?: string;
-    /** Message while collection list is loading */
     loadingCollectionsMessage?: string;
-    /** Message on collection list load error */
     errorLoadingCollectionsMessage?: string;
-    /** Message while databases/servers are loading (receives collection displayName) */
     loadingDatabasesMessage?: (collectionName?: string) => string;
-    /** Message on database/server load error */
     errorLoadingDatabasesMessage?: string;
-    /** Message when no databases/servers are found (receives collection displayName) */
     noDatabasesInCollectionMessage?: (collectionName?: string) => string;
-    /** aria-label/title for the collapse sidebar button */
     collapseCollectionListLabel?: string;
-    /** aria-label/title for the expand sidebar button */
     expandCollectionListLabel?: string;
 }
 
 export interface SqlExplorerProps {
-    /** Override collections (instead of reading from store) */
-    collections?: SqlCollectionInfo[];
-    /** Override collection list load status (instead of reading from store) */
-    collectionsLoadStatus?: Status;
-    /** IDs of favorited collections (sorted to top with filled star) */
-    favoritedIds?: string[];
-    /** Whether to show the type filter menu button (default: true) */
-    showTypeFilter?: boolean;
-    /** Whether to show the Resource Group column (default: false) */
-    showResourceGroupColumn?: boolean;
-    /**
-     * When true, each server entry is rendered as an expandable parent row whose
-     * children are the actual databases on that server. Server rows toggle expansion
-     * on click and are not selectable; only the revealed database rows are selectable.
-     * (default: false)
-     */
-    expandableServers?: boolean;
-    onSignIntoMicrosoftAccount: () => void;
-    onSelectAccountId: (accountId: string) => void;
-    onSelectTenantId: (tenantId: string) => void;
-    onSelectCollection: (collection: SqlCollectionInfo) => void;
-    onSelectDatabase: (database: SqlDbInfo) => void;
-    /** Called when the user clicks the star for a collection */
-    onToggleFavorite?: (collectionId: string) => void;
-    /** Called when the user clicks "Sign in" from the not-signed-in error state */
-    onSignIntoTenant?: () => void;
-    /** UI strings bundle */
+    /** The browse mode whose collections to show */
+    mode: BrowseMode;
+    onSelectCollection?: (collection: SqlCollectionInfo) => void;
+    /** Fills the form from the database. Resolves once the form has the values. */
+    onSelectDatabase: (database: SqlDbInfo) => void | Promise<void>;
+    /** The form fields shown under the explorer, where Enter on a database moves focus next. */
+    connectionFields: (field: keyof IConnectionDialogProfile) => boolean;
     strings: SqlExplorerStrings;
 }

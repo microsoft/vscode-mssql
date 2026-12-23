@@ -4,32 +4,21 @@
  *--------------------------------------------------------------------------------------------*/
 
 import {
+    Button,
     List,
     ListItem,
-    Spinner,
-    Tooltip,
-    Text,
     mergeClasses,
+    SearchBox,
     SelectionItemId,
-    Button,
-    Input,
+    Spinner,
+    Text,
 } from "@fluentui/react-components";
 import { SqlCollectionInfo } from "../../../../../sharedInterfaces/fabric";
-import {
-    useCallback,
-    SyntheticEvent,
-    useState,
-    BaseSyntheticEvent,
-    useMemo,
-    useEffect,
-} from "react";
+import { ReactNode, SyntheticEvent, useEffect, useMemo } from "react";
 import {
     ChevronDoubleLeftFilled,
     ChevronDoubleRightFilled,
-    DismissRegular,
     ErrorCircleRegular,
-    PeopleTeamRegular,
-    SearchRegular,
     StarFilled,
     StarRegular,
 } from "@fluentui/react-icons";
@@ -37,14 +26,22 @@ import { locConstants as Loc } from "../../../../common/locConstants";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
 import { KeyCode } from "../../../../common/keys";
-import { useConnectionDialogSelector } from "../../connectionDialogSelector";
+import { HighlightedText, matchesQuery } from "../highlightedText.component";
+import { SkeletonRows } from "./explorerSkeleton.component";
+import { useAnnouncement } from "../../connectionDialogSelector";
+import { FocusTargets } from "../../focus";
 
+/** The subscriptions or workspaces of the selected tenant, with favorites first. */
 export const SqlCollectionList = ({
-    workspaces,
-    onSelectWorkspace,
-    selectedWorkspace,
-    loadStatus: loadStatusProp,
-    listLabel,
+    collections,
+    selectedId,
+    onSelect,
+    loadStatus,
+    collectionIcon,
+    title,
+    allGroupLabel,
+    query,
+    onQueryChange,
     searchPlaceholder,
     noItemsFoundMessage,
     loadingMessage,
@@ -52,378 +49,273 @@ export const SqlCollectionList = ({
     favoritedIds,
     onToggleFavorite,
     width,
+    isCollapsed,
+    onToggleCollapsed,
     expandLabel,
     collapseLabel,
 }: SqlCollectionListProps) => {
     const styles = useSqlExplorerStyles();
-    const fabricWorkspacesLoadStatus = useConnectionDialogSelector(
-        (s) => s.fabricWorkspacesLoadStatus,
+
+    const favoriteSet = useMemo(() => new Set(favoritedIds), [favoritedIds]);
+
+    // Favorites first, then alphabetical (case-insensitive).
+    const sorted = useMemo(
+        () =>
+            [...collections].sort((a, b) => {
+                const aFav = favoriteSet.has(a.id);
+                const bFav = favoriteSet.has(b.id);
+                if (aFav !== bFav) {
+                    return aFav ? -1 : 1;
+                }
+                return a.displayName.toLowerCase().localeCompare(b.displayName.toLowerCase());
+            }),
+        [collections, favoriteSet],
     );
 
-    // Use prop override if provided, otherwise fall back to store
-    const effectiveLoadStatus = loadStatusProp ?? fabricWorkspacesLoadStatus;
+    const matches = useMemo(
+        () => sorted.filter((c) => matchesQuery(c.displayName, query) || matchesQuery(c.id, query)),
+        [sorted, query],
+    );
+    const favorites = matches.filter((c) => favoriteSet.has(c.id));
+    const others = matches.filter((c) => !favoriteSet.has(c.id));
 
-    const [isExplorerCollapsed, setIsExplorerCollapsed] = useState(false);
+    // Select the first collection once loaded, unless the user already picked one that is still
+    // listed (for example after switching to another input type and back).
+    useEffect(() => {
+        const selectionListed = sorted.some((c) => c.id === selectedId);
+        if (loadStatus.status === ApiStatus.Loaded && sorted.length > 0 && !selectionListed) {
+            onSelect(sorted[0]);
+        }
+    }, [sorted, selectedId, loadStatus.status, onSelect]);
 
-    const selectedItems: SelectionItemId[] = selectedWorkspace ? [selectedWorkspace.id] : [];
-
-    const toggleExplorer = () => {
-        setIsExplorerCollapsed(!isExplorerCollapsed);
+    const onSelectionChange = (
+        _: SyntheticEvent | Event,
+        data: { selectedItems: SelectionItemId[] },
+    ) => {
+        const collection = collections.find((c) => c.id === data.selectedItems[0]);
+        if (collection) {
+            onSelect(collection);
+        }
     };
 
-    const [workspaceSearchFilter, setWorkspaceSearchFilter] = useState("");
-
-    function handleClearWorkspaceSearch(e: BaseSyntheticEvent) {
-        setWorkspaceSearchFilter("");
-        e?.stopPropagation();
-    }
-
-    // Sort: favorites first (stable), then alphabetical by displayName (case-insensitive)
-    const sortedWorkspaces = useMemo(() => {
-        const favoriteSet = new Set(favoritedIds ?? []);
-        return [...workspaces].sort((a, b) => {
-            const aFav = favoriteSet.has(a.id);
-            const bFav = favoriteSet.has(b.id);
-
-            if (aFav !== bFav) {
-                return aFav ? -1 : 1;
-            }
-
-            return a.displayName.toLowerCase().localeCompare(b.displayName.toLowerCase());
-        });
-    }, [workspaces, favoritedIds]);
-
-    const filteredWorkspaces = useMemo(() => {
-        if (!workspaceSearchFilter.trim()) {
-            return sortedWorkspaces;
-        }
-        const searchTerm = workspaceSearchFilter.toLowerCase();
-        return sortedWorkspaces.filter(
-            (workspace) =>
-                workspace.displayName.toLowerCase().includes(searchTerm) ||
-                workspace.id.toLowerCase().includes(searchTerm),
-        );
-    }, [sortedWorkspaces, workspaceSearchFilter]);
-
-    // Automatically select the first collection when collections are loaded and none is selected.
-    // sortedWorkspaces is favorites-first then alphabetical, so this picks the first favorited
-    // (if any) or the first alphabetically.
-    useEffect(() => {
-        if (
-            effectiveLoadStatus.status === ApiStatus.Loaded &&
-            sortedWorkspaces.length > 0 &&
-            !selectedWorkspace
-        ) {
-            onSelectWorkspace(sortedWorkspaces[0]);
-        }
-    }, [sortedWorkspaces, selectedWorkspace, effectiveLoadStatus.status, onSelectWorkspace]);
-
-    const onSelectionChange = useCallback(
-        (_: SyntheticEvent | Event, data: { selectedItems: SelectionItemId[] }) => {
-            if (data.selectedItems.length > 0) {
-                const selectedId = data.selectedItems[0] as string;
-                const workspace = workspaces.find((w) => w.id === selectedId);
-                if (workspace) {
-                    onSelectWorkspace(workspace);
-                }
-            }
-        },
-        [workspaces, onSelectWorkspace],
+    const countText =
+        loadStatus.status !== ApiStatus.Loaded
+            ? undefined
+            : query.trim()
+              ? Loc.connectionDialog.shownOfTotal(matches.length, collections.length)
+              : String(collections.length);
+    useAnnouncement(
+        countText ? Loc.connectionDialog.listCountAnnouncement(title, countText) : undefined,
     );
 
-    return (
-        <div
-            className={isExplorerCollapsed ? styles.workspaceListCollapsed : styles.workspaceList}
-            style={
-                !isExplorerCollapsed && width !== undefined ? { width: `${width}px` } : undefined
-            }>
-            <div className={styles.workspaceHeader}>
-                {!isExplorerCollapsed && (
-                    <Input
-                        placeholder={searchPlaceholder}
-                        value={workspaceSearchFilter}
-                        onChange={(e) => setWorkspaceSearchFilter(e.target.value)}
-                        contentBefore={<SearchRegular />}
-                        contentAfter={
-                            <DismissRegular
-                                style={{
-                                    cursor: "pointer",
-                                    visibility: workspaceSearchFilter ? "visible" : "hidden",
-                                }}
-                                onClick={handleClearWorkspaceSearch}
-                                onKeyDown={(e) => {
-                                    if (e.code === KeyCode.Enter) {
-                                        handleClearWorkspaceSearch(e);
-                                    }
-                                }}
-                                aria-label={Loc.common.clear}
-                                title={Loc.common.clear}
-                                role="button"
-                                tabIndex={workspaceSearchFilter ? 0 : -1}
-                            />
-                        }
-                        size="small"
-                        style={{ flex: 1 }}
-                    />
-                )}
-                <Button
-                    appearance="subtle"
-                    size="small"
-                    icon={
-                        isExplorerCollapsed ? (
-                            <ChevronDoubleRightFilled className={styles.collapseButtonIcon} />
-                        ) : (
-                            <ChevronDoubleLeftFilled className={styles.collapseButtonIcon} />
-                        )
-                    }
-                    onClick={toggleExplorer}
-                    onKeyDown={(e) => {
-                        if (e.code === KeyCode.Enter || e.code === KeyCode.Space) {
-                            toggleExplorer();
-                            e.preventDefault();
-                        }
-                    }}
-                    aria-label={isExplorerCollapsed ? expandLabel : collapseLabel}
-                    title={isExplorerCollapsed ? expandLabel : collapseLabel}
-                    className={styles.collapseWorkspaceListButton}
-                />
+    const toggleLabel = isCollapsed ? expandLabel : collapseLabel;
+    const toggleButton = (
+        <Button
+            appearance="subtle"
+            size="small"
+            icon={
+                isCollapsed ? (
+                    <ChevronDoubleRightFilled fontSize={12} />
+                ) : (
+                    <ChevronDoubleLeftFilled fontSize={12} />
+                )
+            }
+            onClick={onToggleCollapsed}
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            aria-expanded={!isCollapsed}
+            className={styles.collapseButton}
+        />
+    );
+
+    if (isCollapsed) {
+        return (
+            <div className={mergeClasses(styles.listPane, styles.listPaneCollapsed)}>
+                {toggleButton}
             </div>
-            {!isExplorerCollapsed && (
-                <div className={styles.workspaceListContainer} style={{ position: "relative" }}>
-                    {effectiveLoadStatus.status === ApiStatus.Loading && (
-                        <div className={styles.workspaceListMessageContainer}>
-                            <Spinner size="medium" />
-                            <Text className={styles.messageText}>{loadingMessage}</Text>
-                        </div>
-                    )}
-                    {effectiveLoadStatus.status === ApiStatus.Error && (
-                        <div className={styles.workspaceListMessageContainer}>
-                            <Tooltip
-                                content={effectiveLoadStatus.message || errorMessage || ""}
-                                relationship="label">
-                                <ErrorCircleRegular className={styles.errorIcon} />
-                            </Tooltip>
-                            <Text className={styles.messageText}>{errorMessage}</Text>
-                        </div>
-                    )}
-                    {effectiveLoadStatus.status === ApiStatus.Loaded && (
-                        <>
-                            {!filteredWorkspaces ||
-                                (filteredWorkspaces.length === 0 && (
-                                    <div className={styles.workspaceListMessageContainer}>
-                                        <Text className={styles.messageText}>
-                                            {noItemsFoundMessage}
-                                        </Text>
-                                    </div>
-                                ))}
-                            {filteredWorkspaces.length > 0 && (
-                                <List
-                                    role="listbox"
-                                    aria-label={listLabel}
-                                    selectionMode="single"
-                                    navigationMode="composite"
-                                    selectedItems={selectedItems}
-                                    onSelectionChange={onSelectionChange}>
-                                    {filteredWorkspaces.map((workspace) => (
-                                        <SqlCollectionListItem
-                                            key={workspace.id}
-                                            workspace={workspace}
-                                            isSelected={selectedItems.includes(workspace.id)}
-                                            isFavorited={
-                                                favoritedIds?.includes(workspace.id) ?? false
-                                            }
-                                            onToggleFavorite={onToggleFavorite}
-                                        />
-                                    ))}
-                                </List>
-                            )}
-                        </>
-                    )}
-                </div>
-            )}
+        );
+    }
+
+    const renderItems = (items: SqlCollectionInfo[]) =>
+        items.map((collection) => (
+            <SqlCollectionListItem
+                key={collection.id}
+                collection={collection}
+                icon={collectionIcon}
+                query={query}
+                isSelected={selectedId === collection.id}
+                isFavorited={favoriteSet.has(collection.id)}
+                onToggleFavorite={onToggleFavorite}
+            />
+        ));
+
+    const renderBody = () => {
+        switch (loadStatus.status) {
+            case ApiStatus.Loading:
+                return <SkeletonRows count={8} label={loadingMessage ?? ""} />;
+            case ApiStatus.Error:
+                return (
+                    <div className={styles.messageContainer} role="alert">
+                        <ErrorCircleRegular className={styles.errorIcon} />
+                        <Text>{errorMessage}</Text>
+                    </div>
+                );
+            case ApiStatus.Loaded:
+                break;
+            default:
+                return undefined;
+        }
+
+        if (matches.length === 0) {
+            return <div className={styles.messageContainer}>{noItemsFoundMessage}</div>;
+        }
+
+        const showGroups = favorites.length > 0;
+        return (
+            <List
+                role="listbox"
+                aria-label={title}
+                selectionMode="single"
+                navigationMode="composite"
+                selectedItems={selectedId ? [selectedId] : []}
+                onSelectionChange={onSelectionChange}>
+                {showGroups && (
+                    <div className={styles.groupLabel} role="presentation">
+                        {Loc.connectionDialog.favorites}
+                    </div>
+                )}
+                {renderItems(favorites)}
+                {showGroups && others.length > 0 && (
+                    <div className={styles.groupLabel} role="presentation">
+                        {query.trim() ? Loc.connectionDialog.allMatches : allGroupLabel}
+                    </div>
+                )}
+                {renderItems(others)}
+            </List>
+        );
+    };
+
+    return (
+        <div className={styles.listPane} style={{ width: `${width}px` }}>
+            <div className={styles.listHeader}>
+                <span className={styles.listTitle}>
+                    {countText ? `${title} · ${countText}` : title}
+                </span>
+                {toggleButton}
+            </div>
+            <SearchBox
+                className={styles.listSearch}
+                size="small"
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                // The dialog focuses this search when the user switches to Azure or Fabric.
+                data-focus-id={FocusTargets.browseSearch}
+                value={query}
+                onChange={(_e, data) => onQueryChange(data.value ?? "")}
+            />
+            <div className={styles.listScroll}>{renderBody()}</div>
         </div>
     );
 };
 
 const SqlCollectionListItem = ({
-    workspace,
+    collection,
+    icon,
+    query,
     isSelected,
     isFavorited,
     onToggleFavorite,
-}: SqlCollectionListItemProps) => {
+}: {
+    collection: SqlCollectionInfo;
+    icon: ReactNode;
+    query: string;
+    isSelected: boolean;
+    isFavorited: boolean;
+    onToggleFavorite?: (collectionId: string) => void;
+}) => {
     const styles = useSqlExplorerStyles();
-    const [isHovered, setIsHovered] = useState(false);
+    const favoriteLabel = isFavorited
+        ? Loc.connectionDialog.removeFromFavorites
+        : Loc.connectionDialog.addToFavorites;
 
-    const showStar = isFavorited || isHovered;
+    const toggleFavorite = (e: SyntheticEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onToggleFavorite?.(collection.id);
+    };
 
     return (
         <ListItem
-            key={workspace.id}
-            value={workspace.id}
-            className={mergeClasses(
-                styles.workspaceItem,
-                isSelected && styles.workspaceItemSelected,
-            )}
-            aria-label={workspace.displayName}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
+            value={collection.id}
+            className={mergeClasses(styles.listItem, isSelected && styles.listItemSelected)}
+            aria-label={collection.displayName}
+            // Native tooltip: Fluent tooltips cover neighboring rows and the star.
+            title={`${collection.displayName}\n${collection.id}`}
             // eslint-disable-next-line no-restricted-syntax
             checkmark={null}>
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    minHeight: "20px",
-                    width: "100%",
-                }}>
-                {/* Icon + name with name/ID tooltip on the left */}
-                <Tooltip
-                    content={
-                        <div>
-                            <div>{workspace.displayName}</div>
-                            <div
-                                style={{
-                                    opacity: 0.75,
-                                    fontSize: "11px",
-                                    marginTop: "2px",
-                                    fontFamily: "monospace",
-                                }}>
-                                {workspace.id}
-                            </div>
-                        </div>
-                    }
-                    relationship="description"
-                    positioning="before">
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            flex: 1,
-                            overflow: "hidden",
-                        }}>
-                        {/* Icon container */}
-                        <div className={styles.iconContainer}>
-                            {workspace.loadStatus.status === ApiStatus.Error && (
-                                <Tooltip
-                                    content={workspace.loadStatus.message ?? ""}
-                                    relationship="label">
-                                    <ErrorCircleRegular
-                                        style={{
-                                            width: "100%",
-                                            height: "100%",
-                                        }}
-                                    />
-                                </Tooltip>
-                            )}
-                            {workspace.loadStatus.status === ApiStatus.Loading && (
-                                <Spinner
-                                    size="extra-tiny"
-                                    style={{
-                                        width: "100%",
-                                        height: "100%",
-                                    }}
-                                />
-                            )}
-                            {(workspace.loadStatus.status === ApiStatus.Loaded ||
-                                workspace.loadStatus.status === ApiStatus.NotStarted) && (
-                                <PeopleTeamRegular
-                                    style={{
-                                        width: "100%",
-                                        height: "100%",
-                                    }}
-                                />
-                            )}
-                        </div>
-
-                        <Text
-                            style={{
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                                flex: 1,
-                            }}>
-                            {workspace.displayName}
-                        </Text>
-                    </div>
-                </Tooltip>
-
-                {/* Star button with its own tooltip */}
-                {onToggleFavorite && (
-                    <Tooltip
-                        content={
-                            isFavorited
-                                ? Loc.connectionDialog.removeFromFavorites
-                                : Loc.connectionDialog.addToFavorites
-                        }
-                        relationship="label">
-                        <button
-                            type="button"
-                            className={styles.starButton}
-                            style={{ visibility: showStar ? "visible" : "hidden" }}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleFavorite(workspace.id);
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.code === KeyCode.Enter || e.code === KeyCode.Space) {
-                                    e.stopPropagation();
-                                    onToggleFavorite(workspace.id);
-                                    e.preventDefault();
-                                }
-                            }}
-                            aria-label={
-                                isFavorited
-                                    ? Loc.connectionDialog.removeFromFavorites
-                                    : Loc.connectionDialog.addToFavorites
-                            }
-                            aria-pressed={isFavorited}>
-                            {isFavorited ? (
-                                <StarFilled
-                                    className={styles.starFilled}
-                                    style={{ width: "14px", height: "14px" }}
-                                />
-                            ) : (
-                                <StarRegular style={{ width: "14px", height: "14px" }} />
-                            )}
-                        </button>
-                    </Tooltip>
+            <span className={styles.iconSlot}>
+                {collection.loadStatus.status === ApiStatus.Loading ? (
+                    <Spinner size="extra-tiny" />
+                ) : collection.loadStatus.status === ApiStatus.Error ? (
+                    <ErrorCircleRegular
+                        className={styles.itemIcon}
+                        aria-label={collection.loadStatus.message}
+                    />
+                ) : (
+                    icon
                 )}
-            </div>
+            </span>
+            <span className={styles.itemName}>
+                <HighlightedText text={collection.displayName} query={query} />
+            </span>
+            {onToggleFavorite && (
+                <button
+                    type="button"
+                    className={styles.starButton}
+                    style={{ visibility: isFavorited || isSelected ? "visible" : undefined }}
+                    data-star="true"
+                    onClick={toggleFavorite}
+                    onKeyDown={(e) => {
+                        if (e.code === KeyCode.Enter || e.code === KeyCode.Space) {
+                            toggleFavorite(e);
+                        }
+                    }}
+                    title={favoriteLabel}
+                    aria-label={favoriteLabel}
+                    aria-pressed={isFavorited}>
+                    {isFavorited ? (
+                        <StarFilled className={mergeClasses(styles.itemIcon, styles.starFilled)} />
+                    ) : (
+                        <StarRegular className={styles.itemIcon} />
+                    )}
+                </button>
+            )}
         </ListItem>
     );
 };
 
 export interface SqlCollectionListProps {
-    workspaces: SqlCollectionInfo[];
-    onSelectWorkspace: (workspace: SqlCollectionInfo) => void;
-    selectedWorkspace?: SqlCollectionInfo;
-    /** Override the store's fabricWorkspacesLoadStatus */
-    loadStatus?: Status;
-    /** aria-label for the list */
-    listLabel?: string;
-    /** Placeholder for the search input */
+    collections: SqlCollectionInfo[];
+    selectedId: string | undefined;
+    onSelect: (collection: SqlCollectionInfo) => void;
+    loadStatus: Status;
+    /** Icon shown before each collection's name */
+    collectionIcon: ReactNode;
+    /** "Subscriptions" or "Workspaces" */
+    title: string;
+    /** Label of the non-favorite group when not searching */
+    allGroupLabel: string;
+    query: string;
+    onQueryChange: (query: string) => void;
     searchPlaceholder?: string;
-    /** Message when no items are found */
     noItemsFoundMessage?: string;
-    /** Message while loading */
     loadingMessage?: string;
-    /** Message on error */
     errorMessage?: string;
-    /** IDs of favorited collections (sorted to top with filled star) */
-    favoritedIds?: string[];
-    /** Called when the user clicks the star for a collection */
+    favoritedIds: string[];
     onToggleFavorite?: (collectionId: string) => void;
-    /** Controlled width of the sidebar in pixels */
-    width?: number;
-    /** aria-label/title when the sidebar is expanded (collapse action) */
+    width: number;
+    isCollapsed: boolean;
+    onToggleCollapsed: () => void;
     collapseLabel?: string;
-    /** aria-label/title when the sidebar is collapsed (expand action) */
     expandLabel?: string;
-}
-
-interface SqlCollectionListItemProps {
-    workspace: SqlCollectionInfo;
-    isSelected: boolean;
-    isFavorited: boolean;
-    onToggleFavorite?: (collectionId: string) => void;
 }

@@ -1389,6 +1389,82 @@ export class LocConstants {
 
     public get connectionDialog() {
         return {
+            serverIsRequired: l10n.t("Server is required"),
+            usernameIsRequired: l10n.t("User name is required"),
+            microsoftAccountIsRequired: l10n.t("Microsoft Account is required"),
+            tenantIdIsRequired: l10n.t("Tenant ID is required"),
+            invalidPort: l10n.t("Port must be a number between 1 and 65535"),
+            applicationClientId: l10n.t("Application (Client) ID"),
+            applicationClientIdTooltip: l10n.t(
+                "The Application (Client) ID of your Microsoft Entra app registration.",
+            ),
+            clientSecret: l10n.t("Client Secret"),
+            clientSecretTooltip: l10n.t(
+                "The client secret for your Microsoft Entra app registration.",
+            ),
+            applicationClientIdIsRequired: l10n.t("Application (Client) ID is required."),
+            clientSecretIsRequired: l10n.t("Client secret is required."),
+            saveSecret: l10n.t("Save Secret"),
+            signIn: l10n.t("Sign in"),
+            loadingConnectionForm: l10n.t("Loading the connection form"),
+            inputType: l10n.t("Input type"),
+            subscriptions: l10n.t("Subscriptions"),
+            workspaces: l10n.t("Workspaces"),
+            favorites: l10n.t("Favorites"),
+            allMatches: l10n.t("All matches"),
+            allSubscriptions: l10n.t("All subscriptions"),
+            allWorkspaces: l10n.t("All workspaces"),
+            filterWorkspaces: l10n.t("Filter workspaces"),
+            searchDatabasesInWorkspace: l10n.t("Search databases in this workspace"),
+            searchServersAndDatabases: l10n.t("Search servers and databases"),
+            allTypes: l10n.t({
+                message: "All",
+                comment: ["Filter chip that shows items of every type"],
+            }),
+            sqlDatabaseChip: l10n.t("SQL database"),
+            analyticsEndpointChip: l10n.t("Analytics endpoint"),
+            warehouseChip: l10n.t("Warehouse"),
+            shownOfTotal: (shown: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1}",
+                    args: [shown, total],
+                    comment: ["{0} is how many items match the filter, {1} is how many there are"],
+                }),
+            itemCount: (count: number) =>
+                l10n.t({
+                    message: "{0} items",
+                    args: [count],
+                    comment: ["{0} is the number of databases, endpoints and warehouses"],
+                }),
+            serverAndDatabaseCount: (servers: number, databases: number) =>
+                l10n.t({
+                    message: "{0} servers · {1} databases",
+                    args: [servers, databases],
+                    comment: ["{0} is a number of servers, {1} a number of databases"],
+                }),
+            listCountAnnouncement: (listName: string, count: string) =>
+                l10n.t({
+                    message: "{0}: {1}",
+                    args: [listName, count],
+                    comment: [
+                        "Read by screen readers when a list loads or is filtered. {0} is the list name, such as Subscriptions, {1} is its count, such as 12 or 3 of 12",
+                    ],
+                }),
+            searchResultCount: (count: number) =>
+                l10n.t({
+                    message: "{0} results",
+                    args: [count],
+                    comment: ["Read by screen readers after a search. {0} is how many rows match"],
+                }),
+            resetToDefaults: l10n.t("Reset to defaults"),
+            connections: l10n.t("Connections"),
+            recent: l10n.t({
+                message: "Recent",
+                comment: ["Heading of the recent connections list"],
+            }),
+            saved: l10n.t({ message: "Saved", comment: ["Heading of the saved connections list"] }),
+            searchConnections: l10n.t("Search connections"),
+            noMatchingConnections: l10n.t("No connections match your search."),
             searchFabricWorkspaces: l10n.t("Search workspaces..."),
             loadingFabricAccounts: l10n.t("Loading Fabric Accounts"),
             fabricAccount: l10n.t("Fabric Account"),
@@ -1436,7 +1512,7 @@ export class LocConstants {
             ),
             connectActions: l10n.t("Connection actions"),
             advancedConnectionSettings: l10n.t("Advanced Connection Settings"),
-            advancedSettings: l10n.t("Advanced"),
+            advancedSettings: l10n.t("Advanced settings"),
             testConnection: l10n.t("Test connection"),
             testConnectionTooltip: l10n.t("Test connecting with the current settings"),
             testConnectionSucceeded: l10n.t("Connection test succeeded"),
@@ -1522,6 +1598,7 @@ export class LocConstants {
             copy: l10n.t("Copy"),
             paste: l10n.t("Paste"),
             searchSettings: l10n.t("Search settings..."),
+            noMatchingSettings: l10n.t("No settings match your search."),
             signIntoAzureToBrowse: l10n.t(
                 "You must be signed into Azure in order to browse SQL databases.",
             ),
@@ -1562,6 +1639,14 @@ export class LocConstants {
             connectionAuthentication: l10n.t("Connection Authentication"),
             advancedOptions: l10n.t("Advanced Options"),
             importFromAzureDataStudio: l10n.t("Import from Azure Data Studio"),
+            moreConnectionsActions: l10n.t("More actions"),
+            hideAzureDataStudioImport: l10n.t("Hide Import from Azure Data Studio"),
+            showAzureDataStudioImport: l10n.t("Show Import from Azure Data Studio"),
+            hideAzureDataStudioImportTitle: l10n.t("Hide Import from Azure Data Studio?"),
+            hideAzureDataStudioImportBody: l10n.t(
+                "The button stays hidden the next time you open this dialog. To show it again, use this menu or the mssql.connectionDialog.showAzureDataStudioImport setting.",
+            ),
+            hide: l10n.t("Hide"),
             collapseConnectionsSidebar: l10n.t("Collapse recent and saved connections"),
             expandConnectionsSidebar: l10n.t("Expand recent and saved connections"),
             addToFavorites: l10n.t("Add to favorites"),

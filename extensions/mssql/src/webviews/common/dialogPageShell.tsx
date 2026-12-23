@@ -149,6 +149,12 @@ const useStyles = makeStyles({
         alignItems: "center",
         gap: "12px",
         boxSizing: "border-box",
+        // When the page is too narrow, the groups move to separate lines instead of squeezing
+        // their buttons until the labels wrap.
+        flexWrap: "wrap",
+        "& .fui-Button": {
+            whiteSpace: "nowrap",
+        },
     },
     footerGroup: {
         display: "flex",
@@ -172,6 +178,13 @@ export interface DialogPageShellProps {
     compactHeader?: boolean;
     footerStart?: ReactNode;
     footerEnd?: ReactNode;
+    /**
+     * The narrowest the header and content get. On a narrower page they scroll sideways, as
+     * they scroll down when taller than the page. Default: no minimum, never scroll sideways.
+     */
+    minContentWidth?: number;
+    /** Where the header, content, and footer sit when narrower than the page. Default: center. */
+    contentAlign?: "center" | "start";
     children?: ReactNode;
 }
 
@@ -189,6 +202,8 @@ export const DialogPageShell = ({
     compactHeader = false,
     footerStart,
     footerEnd,
+    minContentWidth,
+    contentAlign = "center",
     children,
 }: DialogPageShellProps) => {
     const styles = useStyles();
@@ -197,14 +212,14 @@ export const DialogPageShell = ({
         ? {
               width: "100%",
               maxWidth: resolvedMaxContentWidth,
-              margin: "0 auto",
+              margin: contentAlign === "start" ? 0 : "0 auto",
           }
         : { width: "100%" };
     const footerWidthStyle = resolvedMaxContentWidth
         ? {
               width: "100%",
               maxWidth: `calc(${resolvedMaxContentWidth} + 48px)`,
-              margin: "0 auto",
+              margin: contentAlign === "start" ? 0 : "0 auto",
           }
         : { width: "100%" };
 
@@ -220,8 +235,12 @@ export const DialogPageShell = ({
 
     return (
         <div className={styles.page} aria-label={title}>
-            <div className={styles.scrollRegion}>
-                <div className={styles.container}>
+            <div
+                className={styles.scrollRegion}
+                style={minContentWidth ? { overflowX: "auto" } : undefined}>
+                <div
+                    className={styles.container}
+                    style={minContentWidth ? { minWidth: `${minContentWidth}px` } : undefined}>
                     {hasHeaderContent && (
                         <div
                             className={styles.headerOuter}

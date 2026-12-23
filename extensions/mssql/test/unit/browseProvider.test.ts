@@ -5,55 +5,35 @@
 
 import * as vscode from "vscode";
 import * as sinon from "sinon";
+import sinonChai from "sinon-chai";
+import * as chai from "chai";
 import { expect } from "chai";
 
 import {
     AzureBrowseProvider,
-    BrowseProviderHost,
     FabricBrowseProvider,
 } from "../../src/connectionconfig/browseProvider";
 import {
     AzureSqlServerInfo,
-    ConnectionDialogWebviewState,
+    BrowseCollection,
     ConnectionInputMode,
 } from "../../src/sharedInterfaces/connectionDialog";
-import { ApiStatus } from "../../src/sharedInterfaces/webview";
-import { SqlCollectionInfo, SqlDbInfo } from "../../src/sharedInterfaces/fabric";
+import { SqlDbInfo } from "../../src/sharedInterfaces/fabric";
 import * as AzureHelpers from "../../src/connectionconfig/azureHelpers";
 import { FabricHelper } from "../../src/fabric/fabricHelper";
-import { configSelectedAzureSubscriptions } from "../../src/constants/constants";
+import {
+    configSelectedAzureSubscriptions,
+    configSelectedFabricWorkspaces,
+} from "../../src/constants/constants";
 import { createStubLogger } from "./utils";
 import {
     mockAccounts,
     mockSubscriptions,
     mockTenants,
     stubFetchServersFromAzure,
-    stubVscodeAzureSignIn,
 } from "./azureHelperStubs";
 
-function createState(overrides: Partial<ConnectionDialogWebviewState> = {}) {
-    const state = new ConnectionDialogWebviewState();
-    Object.assign(state, overrides);
-    return state;
-}
-
-function createHost(state: ConnectionDialogWebviewState): {
-    host: BrowseProviderHost;
-    updateState: sinon.SinonSpy;
-    refreshUnauthenticatedTenants: sinon.SinonStub;
-} {
-    const updateState = sinon.spy();
-    const refreshUnauthenticatedTenants = sinon.stub().resolves();
-    const host: BrowseProviderHost = {
-        get state() {
-            return state;
-        },
-        logger: createStubLogger(),
-        updateState,
-        refreshUnauthenticatedTenants,
-    };
-    return { host, updateState, refreshUnauthenticatedTenants };
-}
+chai.use(sinonChai);
 
 function createFakeWorkspaceConfig(): {
     config: vscode.WorkspaceConfiguration;
@@ -86,8 +66,7 @@ suite("BrowseProvider", () => {
     suite("AzureBrowseProvider", () => {
         suite("parseFavoriteEntry", () => {
             test("strips legacy `tenantId/subscriptionId` prefix", () => {
-                const state = createState();
-                const provider = new AzureBrowseProvider(createHost(state).host);
+                const provider = new AzureBrowseProvider(createStubLogger());
 
                 expect(provider["parseFavoriteEntry"]("tenant-1/sub-1")).to.equal("sub-1");
                 expect(provider["parseFavoriteEntry"]("sub-1")).to.equal("sub-1");
@@ -96,131 +75,102 @@ suite("BrowseProvider", () => {
         });
 
         suite("loadCollections", () => {
-            test("populates subscriptions for the requested tenant and reports Loaded", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host, updateState } = createHost(state);
-                const provider = new AzureBrowseProvider(host);
+            function stubSubscriptions(account = mockAccounts.signedInAccount) {
+                sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getAccountById").resolves(account);
+                const getSubscriptions = sandbox.stub().resolves(mockSubscriptions);
+                sandbox
+                    .stub(AzureHelpers.VsCodeAzureHelper, "getProvider")
+                    .returns({ getSubscriptions } as never);
+                return getSubscriptions;
+            }
 
-                await provider.loadCollections(
-                    state,
+            test("asks for the subscriptions of the requested tenant only", async () => {
+                const getSubscriptions = stubSubscriptions();
+                const provider = new AzureBrowseProvider(createStubLogger());
+
+                const result = await provider.loadCollections(
                     mockAccounts.signedInAccount.id,
                     mockTenants[0].tenantId,
                 );
 
-                expect(state.azureSubscriptionsLoadStatus.status).to.equal(ApiStatus.Loaded);
-                expect(state.azureSubscriptions).to.have.lengthOf(1);
-                expect(state.azureSubscriptions[0].tenantId).to.equal(mockTenants[0].tenantId);
-                expect(updateState.called).to.be.true;
+                expect(getSubscriptions).to.have.been.calledOnceWith({
+                    account: mockAccounts.signedInAccount,
+                    tenantId: mockTenants[0].tenantId,
+                });
+                expect(result.errorMessage).to.be.undefined;
+                expect(result.collections).to.have.lengthOf(1);
+                expect(result.collections[0].tenantId).to.equal(mockTenants[0].tenantId);
             });
 
-            test("discards results if the selected account or tenant changes mid-load", async () => {
-                stubVscodeAzureSignIn(sandbox);
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host } = createHost(state);
-                const provider = new AzureBrowseProvider(host);
+            test("reuses the cached subscriptions for the same account and tenant", async () => {
+                const getSubscriptions = stubSubscriptions();
+                const provider = new AzureBrowseProvider(createStubLogger());
 
-                const loadPromise = provider.loadCollections(
-                    state,
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
+                await provider.loadCollections("account-1", mockTenants[0].tenantId);
+                const second = await provider.loadCollections("account-1", mockTenants[0].tenantId);
+                await provider.loadCollections("account-2", mockTenants[0].tenantId);
 
-                // Simulate the user changing the selected tenant before the load completes
-                state.selectedTenantId = mockTenants[1].tenantId;
-                await loadPromise;
-
-                // Results were dropped — no subscriptions were committed
-                expect(state.azureSubscriptions).to.be.empty;
+                expect(second.collections).to.have.lengthOf(1);
+                expect(getSubscriptions).to.have.been.calledTwice;
             });
 
-            test("reuses the cached subscription list on subsequent calls", async () => {
-                const signIn = stubVscodeAzureSignIn(sandbox);
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host } = createHost(state);
-                const provider = new AzureBrowseProvider(host);
+            test("returns an error when the account is not found", async () => {
+                // eslint-disable-next-line no-restricted-syntax -- getAccountById reports a missing account as null
+                stubSubscriptions(null as never);
+                const provider = new AzureBrowseProvider(createStubLogger());
 
-                await provider.loadCollections(
-                    state,
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
-                await provider.loadCollections(
-                    state,
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
+                const result = await provider.loadCollections("missing", "tenant");
 
-                // signIn returns a fresh auth provider on each call, but the subscription cache
-                // means we only consume it once.
-                expect(signIn.callCount).to.equal(2);
-                expect(state.azureSubscriptions).to.have.lengthOf(1);
+                expect(result.collections).to.be.empty;
+                expect(result.errorMessage).to.not.be.undefined;
             });
         });
 
         suite("loadCollectionContents", () => {
-            test("populates databases on the subscription via fetchServersFromAzure", async () => {
+            test("returns the servers of the subscription", async () => {
                 stubFetchServersFromAzure(sandbox);
-                const state = createState();
-                const { host } = createHost(state);
-                const provider = new AzureBrowseProvider(host);
-
+                const provider = new AzureBrowseProvider(createStubLogger());
                 provider["_subscriptionCache"].set(
                     mockSubscriptions[0].subscriptionId,
                     mockSubscriptions[0],
                 );
 
-                const subscription: SqlCollectionInfo = {
+                const subscription: BrowseCollection = {
                     id: mockSubscriptions[0].subscriptionId,
                     displayName: mockSubscriptions[0].name,
                     tenantId: mockSubscriptions[0].tenantId,
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
                 };
 
-                await provider.loadCollectionContents(state, subscription);
+                const result = await provider.loadCollectionContents(subscription);
 
-                expect(subscription.loadStatus.status).to.equal(ApiStatus.Loaded);
-                expect(subscription.databases).to.have.lengthOf(2);
+                expect(result.errorMessage).to.be.undefined;
+                expect(result.databases).to.have.lengthOf(2);
                 expect(
-                    subscription.databases.some(
+                    result.databases.some(
                         (s) => (s as AzureSqlServerInfo).server === "testServer-Ten0Sub1-2",
                     ),
                 ).to.be.true;
+                expect(result.databases.every((s) => s.collectionId === subscription.id)).to.be
+                    .true;
             });
 
-            test("marks the collection as Error when the subscription is missing from the cache", async () => {
-                const state = createState();
-                const { host } = createHost(state);
-                const provider = new AzureBrowseProvider(host);
+            test("returns an error when the subscription is not found", async () => {
+                const provider = new AzureBrowseProvider(createStubLogger());
 
-                const subscription: SqlCollectionInfo = {
+                const result = await provider.loadCollectionContents({
                     id: "unknown",
                     displayName: "Unknown",
                     tenantId: "tenant",
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
-                };
+                });
 
-                await provider.loadCollectionContents(state, subscription);
-
-                expect(subscription.loadStatus.status).to.equal(ApiStatus.Error);
+                expect(result.databases).to.be.empty;
+                expect(result.errorMessage).to.not.be.undefined;
             });
         });
 
         suite("invalidateCache", () => {
             test("clears the cached subscriptions", () => {
-                const state = createState();
-                const provider = new AzureBrowseProvider(createHost(state).host);
+                const provider = new AzureBrowseProvider(createStubLogger());
                 provider["_subscriptionCache"].set(
                     mockSubscriptions[0].subscriptionId,
                     mockSubscriptions[0],
@@ -238,17 +188,15 @@ suite("BrowseProvider", () => {
                 values[configSelectedAzureSubscriptions] = ["legacy-tenant/legacy-sub"];
                 sandbox.stub(vscode.workspace, "getConfiguration").returns(config);
 
-                const state = createState();
-                const provider = new AzureBrowseProvider(createHost(state).host);
+                const provider = new AzureBrowseProvider(createStubLogger());
 
-                await provider.toggleFavorite(state, "new-sub");
+                const favorites = await provider.toggleFavorite("new-sub");
 
-                const stored = values[configSelectedAzureSubscriptions] as string[];
-                expect(stored).to.deep.equal(["legacy-sub", "new-sub"]);
-                expect(state.favoritedAzureSubscriptionIds).to.deep.equal([
+                expect(values[configSelectedAzureSubscriptions]).to.deep.equal([
                     "legacy-sub",
                     "new-sub",
                 ]);
+                expect(favorites).to.deep.equal(["legacy-sub", "new-sub"]);
             });
 
             test("removes a subscription that was already favorited", async () => {
@@ -256,13 +204,12 @@ suite("BrowseProvider", () => {
                 values[configSelectedAzureSubscriptions] = ["sub-1", "sub-2"];
                 sandbox.stub(vscode.workspace, "getConfiguration").returns(config);
 
-                const state = createState();
-                const provider = new AzureBrowseProvider(createHost(state).host);
+                const provider = new AzureBrowseProvider(createStubLogger());
 
-                await provider.toggleFavorite(state, "sub-1");
+                const favorites = await provider.toggleFavorite("sub-1");
 
                 expect(values[configSelectedAzureSubscriptions]).to.deep.equal(["sub-2"]);
-                expect(state.favoritedAzureSubscriptionIds).to.deep.equal(["sub-2"]);
+                expect(favorites).to.deep.equal(["sub-2"]);
             });
         });
     });
@@ -279,8 +226,11 @@ suite("BrowseProvider", () => {
         }
 
         suite("loadCollections", () => {
-            test("populates workspaces and caches them for the next call", async () => {
+            test("returns workspaces with favorites and caches them for the next call", async () => {
                 stubFabricHelpers();
+                const { config, values } = createFakeWorkspaceConfig();
+                values[configSelectedFabricWorkspaces] = ["ws-2"];
+                sandbox.stub(vscode.workspace, "getConfiguration").returns(config);
                 const fabricStub = sandbox
                     .stub(FabricHelper, "getFabricWorkspaces")
                     .resolves([
@@ -288,82 +238,62 @@ suite("BrowseProvider", () => {
                         { id: "ws-2", displayName: "Workspace Two" } as never,
                     ]);
 
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host } = createHost(state);
-                const provider = new FabricBrowseProvider(host);
+                const provider = new FabricBrowseProvider(createStubLogger());
 
-                await provider.loadCollections(
-                    state,
+                const result = await provider.loadCollections(
                     mockAccounts.signedInAccount.id,
                     mockTenants[0].tenantId,
                 );
 
-                expect(state.fabricWorkspacesLoadStatus.status).to.equal(ApiStatus.Loaded);
-                expect(state.fabricWorkspaces.map((w) => w.id)).to.deep.equal(["ws-1", "ws-2"]);
+                expect(result.collections.map((w) => w.id)).to.deep.equal(["ws-1", "ws-2"]);
+                expect(result.favoriteIds).to.deep.equal(["ws-2"]);
 
                 // Second call must hit the cache instead of the API.
                 await provider.loadCollections(
-                    state,
                     mockAccounts.signedInAccount.id,
                     mockTenants[0].tenantId,
                 );
                 expect(fabricStub.callCount).to.equal(1);
             });
 
-            test("sets fabricWorkspacesLoadStatus to Loading before awaiting the API", async () => {
+            test("returns an empty-list message when there are no workspaces", async () => {
                 stubFabricHelpers();
-                let statusWhenApiCalled: ApiStatus | undefined;
-                sandbox.stub(FabricHelper, "getFabricWorkspaces").callsFake(async () => {
-                    statusWhenApiCalled = state.fabricWorkspacesLoadStatus.status;
-                    return [];
-                });
+                sandbox.stub(FabricHelper, "getFabricWorkspaces").resolves([]);
+                const provider = new FabricBrowseProvider(createStubLogger());
 
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host } = createHost(state);
-                const provider = new FabricBrowseProvider(host);
+                const result = await provider.loadCollections("account", mockTenants[0].tenantId);
 
-                await provider.loadCollections(
-                    state,
-                    mockAccounts.signedInAccount.id,
-                    mockTenants[0].tenantId,
-                );
-
-                expect(statusWhenApiCalled).to.equal(ApiStatus.Loading);
+                expect(result.collections).to.be.empty;
+                expect(result.emptyMessage).to.not.be.undefined;
+                expect(result.errorMessage).to.be.undefined;
             });
 
-            test("reports Error when the API call fails", async () => {
+            test("returns an error when the API call fails", async () => {
                 stubFabricHelpers();
                 sandbox.stub(FabricHelper, "getFabricWorkspaces").rejects(new Error("fabric boom"));
+                const provider = new FabricBrowseProvider(createStubLogger());
 
-                const state = createState({
-                    selectedAccountId: mockAccounts.signedInAccount.id,
-                    selectedTenantId: mockTenants[0].tenantId,
-                });
-                const { host } = createHost(state);
-                const provider = new FabricBrowseProvider(host);
-
-                await provider.loadCollections(
-                    state,
+                const result = await provider.loadCollections(
                     mockAccounts.signedInAccount.id,
                     mockTenants[0].tenantId,
                 );
 
-                expect(state.fabricWorkspacesLoadStatus.status).to.equal(ApiStatus.Error);
+                expect(result.errorMessage).to.contain("fabric boom");
             });
         });
 
         suite("loadCollectionContents", () => {
-            test("populates databases from both FabricHelper APIs", async () => {
+            const workspace: BrowseCollection = {
+                id: "ws-1",
+                displayName: "Workspace One",
+                tenantId: mockTenants[0].tenantId,
+            };
+
+            test("returns databases, endpoints, and warehouses sorted by name", async () => {
                 sandbox.stub(FabricHelper, "getFabricDatabases").resolves([
                     {
                         id: "db-1",
-                        displayName: "DB One",
+                        displayName: "C Database",
                         databases: [],
                         server: "server-1",
                         type: "SqlDatabase",
@@ -372,7 +302,7 @@ suite("BrowseProvider", () => {
                 sandbox.stub(FabricHelper, "getFabricSqlEndpoints").resolves([
                     {
                         id: "ep-1",
-                        displayName: "Endpoint One",
+                        displayName: "A Endpoint",
                         databases: [],
                         server: "server-2",
                         type: "SqlEndpoint",
@@ -381,66 +311,46 @@ suite("BrowseProvider", () => {
                 sandbox.stub(FabricHelper, "getFabricWarehouses").resolves([
                     {
                         id: "wh-1",
-                        displayName: "Warehouse One",
+                        displayName: "B Warehouse",
                         databases: [],
                         server: "server-3",
                         type: "Warehouse",
                     } as SqlDbInfo,
                 ]);
 
-                const state = createState();
-                const { host } = createHost(state);
-                const provider = new FabricBrowseProvider(host);
+                const provider = new FabricBrowseProvider(createStubLogger());
+                const result = await provider.loadCollectionContents(workspace);
 
-                const workspace: SqlCollectionInfo = {
-                    id: "ws-1",
-                    displayName: "Workspace One",
-                    tenantId: mockTenants[0].tenantId,
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
-                };
-
-                await provider.loadCollectionContents(state, workspace);
-
-                expect(workspace.loadStatus.status).to.equal(ApiStatus.Loaded);
-                expect(workspace.databases.map((d) => d.id).sort()).to.deep.equal([
-                    "db-1",
-                    "ep-1",
-                    "wh-1",
-                ]);
+                expect(result.errorMessage).to.be.undefined;
+                expect(result.databases.map((d) => d.id)).to.deep.equal(["ep-1", "wh-1", "db-1"]);
+                expect(result.databases.every((d) => d.collectionName === "Workspace One")).to.be
+                    .true;
             });
 
-            test("reports Error when both APIs fail", async () => {
+            test("returns the loaded items and an error when one API fails", async () => {
                 sandbox.stub(FabricHelper, "getFabricDatabases").rejects(new Error("dbs boom"));
-                sandbox
-                    .stub(FabricHelper, "getFabricSqlEndpoints")
-                    .rejects(new Error("endpoints boom"));
-                sandbox
-                    .stub(FabricHelper, "getFabricWarehouses")
-                    .rejects(new Error("warehouses boom"));
+                sandbox.stub(FabricHelper, "getFabricSqlEndpoints").resolves([
+                    {
+                        id: "ep-1",
+                        displayName: "Endpoint",
+                        databases: [],
+                        server: "server-2",
+                        type: "SqlEndpoint",
+                    } as SqlDbInfo,
+                ]);
+                sandbox.stub(FabricHelper, "getFabricWarehouses").resolves([]);
 
-                const state = createState();
-                const { host } = createHost(state);
-                const provider = new FabricBrowseProvider(host);
+                const provider = new FabricBrowseProvider(createStubLogger());
+                const result = await provider.loadCollectionContents(workspace);
 
-                const workspace: SqlCollectionInfo = {
-                    id: "ws-1",
-                    displayName: "Workspace One",
-                    tenantId: mockTenants[0].tenantId,
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
-                };
-
-                await provider.loadCollectionContents(state, workspace);
-
-                expect(workspace.loadStatus.status).to.equal(ApiStatus.Error);
+                expect(result.databases.map((d) => d.id)).to.deep.equal(["ep-1"]);
+                expect(result.errorMessage).to.contain("dbs boom");
             });
         });
 
         suite("invalidateCache", () => {
             test("clears the cached workspaces", () => {
-                const state = createState();
-                const provider = new FabricBrowseProvider(createHost(state).host);
+                const provider = new FabricBrowseProvider(createStubLogger());
                 provider["_workspaceCache"].set("key", []);
 
                 provider.invalidateCache();
@@ -450,79 +360,15 @@ suite("BrowseProvider", () => {
         });
     });
 
-    suite("autoLoadContents", () => {
-        test("loads favorites even when total collections exceed the autoload limit", async () => {
-            const state = createState();
-            const { host } = createHost(state);
-            const provider = new FabricBrowseProvider(host);
-
-            // Fabric autoload limit is 10
-            const workspaces: SqlCollectionInfo[] = Array.from({ length: 20 }, (_, i) => ({
-                id: `ws-${i}`,
-                displayName: `WS ${i}`,
-                tenantId: "tenant",
-                databases: [],
-                loadStatus: { status: ApiStatus.NotStarted },
-            }));
-            state.fabricWorkspaces = workspaces;
-            state.favoritedFabricWorkspaceIds = ["ws-0", "ws-5"];
-
-            const loadContents = sandbox.stub(provider, "loadCollectionContents").resolves();
-
-            await provider.autoLoadContents(state);
-
-            // Only the two favorites should be loaded; non-favorites are skipped beyond limit.
-            expect(loadContents.callCount).to.equal(2);
-            const loadedIds = loadContents.getCalls().map((c) => c.args[1].id);
-            expect(loadedIds.sort()).to.deep.equal(["ws-0", "ws-5"]);
-        });
-
-        test("loads all collections when within the autoload limit", async () => {
-            const state = createState();
-            const { host } = createHost(state);
-            const provider = new FabricBrowseProvider(host);
-
-            // 3 collections, well within Fabric's autoload limit of 10
-            state.fabricWorkspaces = ["a", "b", "c"].map((id) => ({
-                id,
-                displayName: id,
-                tenantId: "tenant",
-                databases: [],
-                loadStatus: { status: ApiStatus.NotStarted },
-            }));
-            state.favoritedFabricWorkspaceIds = ["a"];
-
-            const loadContents = sandbox.stub(provider, "loadCollectionContents").resolves();
-
-            await provider.autoLoadContents(state);
-
-            expect(loadContents.callCount).to.equal(3);
-        });
-
-        test("is a no-op when there are no collections", async () => {
-            const state = createState();
-            const { host } = createHost(state);
-            const provider = new FabricBrowseProvider(host);
-
-            const loadContents = sandbox.stub(provider, "loadCollectionContents").resolves();
-
-            await provider.autoLoadContents(state);
-
-            expect(loadContents.notCalled).to.be.true;
-        });
-    });
-
     suite("BrowseProvider.inputMode", () => {
         test("AzureBrowseProvider reports AzureBrowse", () => {
-            const state = createState();
-            expect(new AzureBrowseProvider(createHost(state).host).inputMode).to.equal(
+            expect(new AzureBrowseProvider(createStubLogger()).inputMode).to.equal(
                 ConnectionInputMode.AzureBrowse,
             );
         });
 
         test("FabricBrowseProvider reports FabricBrowse", () => {
-            const state = createState();
-            expect(new FabricBrowseProvider(createHost(state).host).inputMode).to.equal(
+            expect(new FabricBrowseProvider(createStubLogger()).inputMode).to.equal(
                 ConnectionInputMode.FabricBrowse,
             );
         });

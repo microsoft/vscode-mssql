@@ -4,22 +4,20 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as LocalizedConstants from "../constants/locConstants";
-import * as os from "os";
 import * as vscode from "vscode";
-import {
-    AzureSubscription,
-    VSCodeAzureSubscriptionProvider,
-} from "@microsoft/vscode-azext-azureauth";
+import { AzureSubscription } from "@microsoft/vscode-azext-azureauth";
 import {
     configSelectedAzureSubscriptions,
     configSelectedFabricWorkspaces,
 } from "../constants/constants";
 import {
-    ConnectionDialogWebviewState,
+    BrowseCollection,
+    BrowseCollectionContentsResult,
+    BrowseCollectionsResult,
+    BrowseMode,
     ConnectionInputMode,
 } from "../sharedInterfaces/connectionDialog";
-import { SqlArtifactTypes, SqlCollectionInfo, SqlDbInfo } from "../sharedInterfaces/fabric";
-import { ApiStatus, Status } from "../sharedInterfaces/webview";
+import { SqlArtifactTypes, SqlDbInfo } from "../sharedInterfaces/fabric";
 import { ActivityStatus, TelemetryActions, TelemetryViews } from "../sharedInterfaces/telemetry";
 
 import { FabricHelper } from "../fabric/fabricHelper";
@@ -29,79 +27,29 @@ import { getCloudId } from "../azure/providerSettings";
 import { startActivity } from "extension-toolkit/vscode";
 import { getErrorMessage } from "../utils/utils";
 
-/** Per-mode limit for auto-loading the contents of every collection on the current tenant. */
-export const AZURE_SUBSCRIPTION_AUTOLOAD_LIMIT = 20;
-/** Fabric REST API rate-limits to 50 requests/user/minute; each workspace takes three requests, so leave some headroom */
-export const FABRIC_WORKSPACE_AUTOLOAD_LIMIT = 7;
-
 /**
- * Subset of the controller surface that browse providers need to interact with.
- */
-export interface BrowseProviderHost {
-    /** Live state object owned by the controller; used by providers for stale-result guards. */
-    readonly state: ConnectionDialogWebviewState;
-    readonly logger: ILogger;
-    /** Push a state update to the webview. */
-    updateState(state?: ConnectionDialogWebviewState): void;
-    /** Refresh tenant-sign-in status data; called as part of the Azure cache priming flow. */
-    refreshUnauthenticatedTenants(
-        state: ConnectionDialogWebviewState,
-        auth: VSCodeAzureSubscriptionProvider,
-    ): Promise<void>;
-}
-
-/**
- * Common abstraction over Azure Browse and Fabric Browse flows.
+ * Common abstraction over Azure Browse and Fabric Browse. Providers hold API caches only; the
+ * webview owns the selection and the loaded data.
  */
 export abstract class BrowseProvider {
-    public abstract readonly inputMode: ConnectionInputMode;
-    public abstract readonly autoloadLimit: number;
+    public abstract readonly inputMode: BrowseMode;
     public abstract readonly favoritesConfigKey: string;
 
-    constructor(protected readonly host: BrowseProviderHost) {}
+    constructor(protected readonly logger: ILogger) {}
 
-    // #region State accessors
-
-    public abstract getCollections(state: ConnectionDialogWebviewState): SqlCollectionInfo[];
-    public abstract setCollections(
-        state: ConnectionDialogWebviewState,
-        collections: SqlCollectionInfo[],
-    ): void;
-    public abstract getCollectionsLoadStatus(state: ConnectionDialogWebviewState): Status;
-    public abstract setCollectionsLoadStatus(
-        state: ConnectionDialogWebviewState,
-        status: Status,
-    ): void;
-    public abstract getFavoritedIds(state: ConnectionDialogWebviewState): string[];
-    public abstract setFavoritedIds(state: ConnectionDialogWebviewState, ids: string[]): void;
-
-    /** Reset the top-level collection list and its load status to NotStarted. */
-    public clearCollectionsState(state: ConnectionDialogWebviewState): void {
-        this.setCollections(state, []);
-        this.setCollectionsLoadStatus(state, { status: ApiStatus.NotStarted });
-    }
-
-    // #endregion
-
-    // #region Operations
-
-    /** Load the top-level collections (Azure subscriptions / Fabric workspaces) for the given account+tenant. */
+    /** Loads the top-level collections (Azure subscriptions or Fabric workspaces). */
     public abstract loadCollections(
-        state: ConnectionDialogWebviewState,
         accountId: string,
         tenantId: string,
-    ): Promise<void>;
+    ): Promise<BrowseCollectionsResult>;
 
-    /** Load the contents (servers/databases) of a single collection in-place. */
+    /** Loads the servers or databases in one collection. */
     public abstract loadCollectionContents(
-        state: ConnectionDialogWebviewState,
-        collection: SqlCollectionInfo,
-    ): Promise<void>;
+        collection: BrowseCollection,
+    ): Promise<BrowseCollectionContentsResult>;
 
-    /** Invalidate any upstream API caches held by this provider. */
+    /** Invalidates any upstream API caches held by this provider. */
     public abstract invalidateCache(): void;
-
-    // #endregion
 
     // #region Favorites
 
@@ -118,14 +66,8 @@ export abstract class BrowseProvider {
         return raw.map((e) => this.parseFavoriteEntry(e));
     }
 
-    public refreshFavoritesIntoState(state: ConnectionDialogWebviewState): void {
-        this.setFavoritedIds(state, this.readFavoritesFromConfig());
-    }
-
-    public async toggleFavorite(
-        state: ConnectionDialogWebviewState,
-        collectionId: string,
-    ): Promise<void> {
+    /** Adds or removes a favorite and returns the new list. */
+    public async toggleFavorite(collectionId: string): Promise<string[]> {
         const config = vscode.workspace.getConfiguration();
         const raw = config.get<string[]>(this.favoritesConfigKey, []);
         // Migrate any legacy composite entries to the bare-ID format on write.
@@ -134,68 +76,28 @@ export abstract class BrowseProvider {
             ? normalized.filter((id) => id !== collectionId)
             : [...normalized, collectionId];
         await config.update(this.favoritesConfigKey, next, vscode.ConfigurationTarget.Global);
-        this.setFavoritedIds(state, next);
+        return next;
     }
 
     // #endregion
-
-    /**
-     * Auto-loads the contents of each collection in the current tenant using a two-wave
-     * strategy:
-     *   1. Favorites — always loaded.
-     *   2. Remaining collections — loaded only if the total count is within `autoloadLimit`.
-     */
-    public async autoLoadContents(state: ConnectionDialogWebviewState): Promise<void> {
-        const collections = this.getCollections(state);
-        if (collections.length === 0) {
-            return;
-        }
-
-        const favoritedIds = this.getFavoritedIds(state);
-        const favorites = collections.filter((c) => favoritedIds.includes(c.id));
-        const rest = collections.filter((c) => !favoritedIds.includes(c.id));
-
-        // Wave 1: favorites — always auto-load, awaited so they appear before the rest start.
-        await Promise.all(favorites.map((c) => this.loadCollectionContents(state, c)));
-
-        // Wave 2: remainder — only auto-load if total count is within threshold.
-        if (collections.length <= this.autoloadLimit) {
-            await Promise.all(rest.map((c) => this.loadCollectionContents(state, c)));
-        }
-    }
 }
 
 // #region Azure
 
 export class AzureBrowseProvider extends BrowseProvider {
-    public readonly inputMode = ConnectionInputMode.AzureBrowse;
-    public readonly autoloadLimit = AZURE_SUBSCRIPTION_AUTOLOAD_LIMIT;
+    public readonly inputMode = ConnectionInputMode.AzureBrowse as const;
     public readonly favoritesConfigKey = configSelectedAzureSubscriptions;
 
-    /** Cached `AzureSubscription` instances, keyed by subscription ID, across all tenants. */
+    /** Cached `AzureSubscription` instances, keyed by subscription ID. */
     private _subscriptionCache: Map<string, AzureSubscription> = new Map();
-
-    public getCollections(state: ConnectionDialogWebviewState): SqlCollectionInfo[] {
-        return state.azureSubscriptions;
-    }
-    public setCollections(state: ConnectionDialogWebviewState, c: SqlCollectionInfo[]): void {
-        state.azureSubscriptions = c;
-    }
-    public getCollectionsLoadStatus(state: ConnectionDialogWebviewState): Status {
-        return state.azureSubscriptionsLoadStatus;
-    }
-    public setCollectionsLoadStatus(state: ConnectionDialogWebviewState, status: Status): void {
-        state.azureSubscriptionsLoadStatus = status;
-    }
-    public getFavoritedIds(state: ConnectionDialogWebviewState): string[] {
-        return state.favoritedAzureSubscriptionIds;
-    }
-    public setFavoritedIds(state: ConnectionDialogWebviewState, ids: string[]): void {
-        state.favoritedAzureSubscriptionIds = ids;
-    }
+    /** Subscription IDs per `accountId|tenantId` that has been loaded. */
+    private _loadedTenants: Map<string, string[]> = new Map();
+    /** The account the latest subscriptions were loaded for; used to reload a missing one. */
+    private _lastAccountId: string | undefined;
 
     public invalidateCache(): void {
         this._subscriptionCache.clear();
+        this._loadedTenants.clear();
     }
 
     /**
@@ -209,138 +111,107 @@ export class AzureBrowseProvider extends BrowseProvider {
     }
 
     public async loadCollections(
-        state: ConnectionDialogWebviewState,
         accountId: string,
         tenantId: string,
-    ): Promise<void> {
+    ): Promise<BrowseCollectionsResult> {
         const telemActivity = startActivity(
             TelemetryViews.ConnectionDialog,
             TelemetryActions.LoadAzureSubscriptions,
         );
 
-        // Snapshot selection at call time to discard results if the user navigates away.
-        const requestedAccountId = accountId;
-        const requestedTenantId = tenantId;
-
         try {
-            state.formMessage = undefined;
-            this.setCollections(state, []);
-            this.setCollectionsLoadStatus(state, { status: ApiStatus.Loading });
-            this.host.updateState(state);
+            const subsForTenant = await this.getTenantSubscriptions(accountId, tenantId);
 
-            const auth = await this.ensureSubscriptionCache(state);
-            if (!auth) {
-                this.setCollectionsLoadStatus(state, { status: ApiStatus.Error });
-                return;
-            }
-
-            if (
-                this.host.state.selectedAccountId !== requestedAccountId ||
-                this.host.state.selectedTenantId !== requestedTenantId
-            ) {
-                return;
-            }
-
-            const subsForTenant = Array.from(this._subscriptionCache.values()).filter(
-                (s) => s.tenantId === tenantId,
-            );
-
-            this.setCollections(
-                state,
-                subsForTenant.map((s) => ({
-                    id: s.subscriptionId,
-                    displayName: s.name,
-                    tenantId: s.tenantId,
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
-                })),
-            );
-            this.setCollectionsLoadStatus(state, {
-                status: ApiStatus.Loaded,
-                message:
-                    subsForTenant.length === 0
-                        ? LocalizedConstants.ConnectionDialog.noSubscriptionsFound
-                        : undefined,
-            });
-            this.refreshFavoritesIntoState(state);
-            this.host.updateState(state);
-
-            this.host.logger.trace(
+            this.logger.trace(
                 `Loaded ${subsForTenant.length} Azure subscriptions for tenant ${tenantId}`,
             );
-
             telemActivity.end(ActivityStatus.Succeeded, {
                 additionalMeasurements: {
                     subscriptionCount: subsForTenant.length,
                 },
             });
+
+            return {
+                collections: subsForTenant.map((s) => ({
+                    id: s.subscriptionId,
+                    displayName: s.name,
+                    tenantId: s.tenantId,
+                })),
+                favoriteIds: this.readFavoritesFromConfig(),
+                emptyMessage:
+                    subsForTenant.length === 0
+                        ? LocalizedConstants.ConnectionDialog.noSubscriptionsFound
+                        : undefined,
+            };
         } catch (error) {
-            state.formMessage = { message: LocalizedConstants.errorLoadingAzureSubscriptions };
-            this.setCollectionsLoadStatus(state, {
-                status: ApiStatus.Error,
-                message: getErrorMessage(error),
-            });
-            this.host.logger.error(state.formMessage.message + os.EOL + getErrorMessage(error));
+            this.logger.error(
+                `${LocalizedConstants.errorLoadingAzureSubscriptions}: ${getErrorMessage(error)}`,
+            );
             telemActivity.endFailed(
                 error,
                 false, // includeErrorMessage
             );
+            return {
+                collections: [],
+                favoriteIds: this.readFavoritesFromConfig(),
+                errorMessage: getErrorMessage(error),
+            };
         }
     }
 
     public async loadCollectionContents(
-        state: ConnectionDialogWebviewState,
-        subscription: SqlCollectionInfo,
-    ): Promise<void> {
+        subscription: BrowseCollection,
+    ): Promise<BrowseCollectionContentsResult> {
         const telemActivity = startActivity(
             TelemetryViews.ConnectionDialog,
             TelemetryActions.LoadAzureDatabases,
         );
 
-        const azSub = this._subscriptionCache.get(subscription.id);
-        if (!azSub) {
-            subscription.loadStatus = {
-                status: ApiStatus.Error,
-                message: LocalizedConstants.azureSubscriptionNotFoundInCache,
-            };
-            this.host.updateState(state);
-            return;
+        // The cache can be cleared by a sign-in while the webview still shows its subscriptions.
+        if (!this._subscriptionCache.has(subscription.id) && this._lastAccountId) {
+            try {
+                await this.getTenantSubscriptions(this._lastAccountId, subscription.tenantId);
+            } catch (error) {
+                this.logger.error(`Error loading Azure subscriptions: ${getErrorMessage(error)}`);
+            }
         }
 
-        subscription.loadStatus = { status: ApiStatus.Loading };
-        this.host.updateState(state);
+        const azSub = this._subscriptionCache.get(subscription.id);
+        if (!azSub) {
+            telemActivity.endFailed(new Error("Subscription not found in cache"), true);
+            return {
+                databases: [],
+                errorMessage: LocalizedConstants.azureSubscriptionNotFoundInCache,
+            };
+        }
 
         try {
             const servers = await VsCodeAzureHelper.fetchServersFromAzure(azSub);
-            subscription.databases = servers.map((s) => ({
+            const databases: SqlDbInfo[] = servers.map((s) => ({
                 ...s,
                 collectionId: subscription.id,
                 collectionName: subscription.displayName,
                 tenantId: subscription.tenantId,
             }));
-            subscription.databases.sort((a, b) =>
+            databases.sort((a, b) =>
                 (a.displayName ?? a.server ?? "").localeCompare(b.displayName ?? b.server ?? ""),
             );
-            subscription.loadStatus = { status: ApiStatus.Loaded };
-            this.host.updateState(state);
-            this.host.logger.trace(
+
+            this.logger.trace(
                 `Loaded ${servers.length} servers for subscription ${azSub.name} (${azSub.subscriptionId})`,
             );
-
             telemActivity.end(ActivityStatus.Succeeded, {
                 additionalMeasurements: {
                     serverCount: servers.length,
                 },
             });
+
+            return { databases };
         } catch (error) {
             const errorMessage = getErrorMessage(error);
-            this.host.logger.error(
+            this.logger.error(
                 `Error loading servers for Azure subscription ${azSub.name} (${azSub.subscriptionId}): ${errorMessage}`,
             );
-
-            subscription.loadStatus = { status: ApiStatus.Error, message: errorMessage };
-            this.host.updateState(state);
-
             telemActivity.endFailed(
                 error,
                 true, // includeErrorMessage
@@ -350,36 +221,43 @@ export class AzureBrowseProvider extends BrowseProvider {
                     cloudType: getCloudId(),
                 },
             );
+
+            return { databases: [], errorMessage };
         }
     }
 
     /**
-     * Ensures the subscription cache is populated and the user has signed in.
-     * Returns the auth provider on success, or `undefined` if sign-in failed.
+     * Gets the subscriptions of one tenant. Asking for one tenant matters: listing all
+     * subscriptions walks every tenant of every account one after another.
      */
-    private async ensureSubscriptionCache(
-        state: ConnectionDialogWebviewState,
-    ): Promise<VSCodeAzureSubscriptionProvider | undefined> {
-        let auth: VSCodeAzureSubscriptionProvider;
-        try {
-            auth = (await VsCodeAzureHelper.signIn()).auth;
-        } catch (error) {
-            state.formMessage = {
-                message: LocalizedConstants.Azure.errorSigningIntoAzure(getErrorMessage(error)),
-            };
-            return undefined;
+    private async getTenantSubscriptions(
+        accountId: string,
+        tenantId: string,
+    ): Promise<AzureSubscription[]> {
+        this._lastAccountId = accountId;
+        const key = `${accountId}|${tenantId}`;
+        const cachedIds = this._loadedTenants.get(key);
+        if (cachedIds) {
+            return cachedIds.map((id) => this._subscriptionCache.get(id)!).filter(Boolean);
         }
 
-        if (this._subscriptionCache.size === 0) {
-            await this.host.refreshUnauthenticatedTenants(state, auth);
-            this.host.updateState(state);
-
-            this._subscriptionCache = new Map(
-                (await auth.getSubscriptions(false)).map((s) => [s.subscriptionId, s]),
-            );
+        const account = await VsCodeAzureHelper.getAccountById(accountId);
+        if (!account) {
+            throw new Error(LocalizedConstants.Azure.accountNotFound(accountId));
         }
 
-        return auth;
+        const subscriptions = (
+            await VsCodeAzureHelper.getProvider().getSubscriptions({ account, tenantId })
+        ).filter((s) => s.tenantId === tenantId);
+
+        for (const subscription of subscriptions) {
+            this._subscriptionCache.set(subscription.subscriptionId, subscription);
+        }
+        this._loadedTenants.set(
+            key,
+            subscriptions.map((s) => s.subscriptionId),
+        );
+        return subscriptions;
     }
 }
 
@@ -388,84 +266,55 @@ export class AzureBrowseProvider extends BrowseProvider {
 // #region Fabric
 
 export class FabricBrowseProvider extends BrowseProvider {
-    public readonly inputMode = ConnectionInputMode.FabricBrowse;
-    public readonly autoloadLimit = FABRIC_WORKSPACE_AUTOLOAD_LIMIT;
+    public readonly inputMode = ConnectionInputMode.FabricBrowse as const;
     public readonly favoritesConfigKey = configSelectedFabricWorkspaces;
 
     /** Cached workspace lists keyed by `accountId|tenantId`. */
-    private _workspaceCache: Map<string, { id: string; displayName: string; tenantId: string }[]> =
-        new Map();
-
-    public getCollections(state: ConnectionDialogWebviewState): SqlCollectionInfo[] {
-        return state.fabricWorkspaces;
-    }
-    public setCollections(state: ConnectionDialogWebviewState, c: SqlCollectionInfo[]): void {
-        state.fabricWorkspaces = c;
-    }
-    public getCollectionsLoadStatus(state: ConnectionDialogWebviewState): Status {
-        return state.fabricWorkspacesLoadStatus;
-    }
-    public setCollectionsLoadStatus(state: ConnectionDialogWebviewState, status: Status): void {
-        state.fabricWorkspacesLoadStatus = status;
-    }
-    public getFavoritedIds(state: ConnectionDialogWebviewState): string[] {
-        return state.favoritedFabricWorkspaceIds;
-    }
-    public setFavoritedIds(state: ConnectionDialogWebviewState, ids: string[]): void {
-        state.favoritedFabricWorkspaceIds = ids;
-    }
+    private _workspaceCache: Map<string, BrowseCollection[]> = new Map();
 
     public invalidateCache(): void {
         this._workspaceCache.clear();
     }
 
     public async loadCollections(
-        state: ConnectionDialogWebviewState,
         accountId: string,
         tenantId: string,
-    ): Promise<void> {
+    ): Promise<BrowseCollectionsResult> {
         const telemActivity = startActivity(
             TelemetryViews.ConnectionDialog,
             TelemetryActions.LoadFabricWorkspaces,
         );
-
-        // Snapshot selection at call time to discard results if the user navigates away.
-        const requestedAccountId = accountId;
-        const requestedTenantId = tenantId;
         const cacheKey = `${accountId}|${tenantId}`;
+        const failed = (errorMessage: string): BrowseCollectionsResult => ({
+            collections: [],
+            favoriteIds: this.readFavoritesFromConfig(),
+            errorMessage,
+        });
 
         try {
-            this.setCollections(state, []);
-            this.setCollectionsLoadStatus(state, { status: ApiStatus.Loading });
-            this.host.updateState(state);
-
-            const vscodeAccount = await VsCodeAzureHelper.getAccountById(accountId);
-            const tenant = await VsCodeAzureHelper.getTenant(vscodeAccount, tenantId);
-
-            if (!tenant) {
-                const message = `Failed to get tenant '${tenantId}' for account '${vscodeAccount.label}'.`;
-                const locMessage = LocalizedConstants.Azure.failedToGetTenantForAccount(
-                    tenantId,
-                    vscodeAccount.label,
-                );
-
-                this.host.logger.error(message);
-                this.setCollectionsLoadStatus(state, {
-                    status: ApiStatus.Error,
-                    message: locMessage,
-                });
-
-                telemActivity.endFailed(
-                    new Error(
-                        "Failed to get tenant info from VS Code; may have been user-canceled.",
-                    ),
-                    true, // includeErrorMessage
-                );
-                return;
-            }
-
             let cachedWorkspaces = this._workspaceCache.get(cacheKey);
             if (!cachedWorkspaces) {
+                const vscodeAccount = await VsCodeAzureHelper.getAccountById(accountId);
+                const tenant = await VsCodeAzureHelper.getTenant(vscodeAccount, tenantId);
+
+                if (!tenant) {
+                    this.logger.error(
+                        `Failed to get tenant '${tenantId}' for account '${vscodeAccount.label}'.`,
+                    );
+                    telemActivity.endFailed(
+                        new Error(
+                            "Failed to get tenant info from VS Code; may have been user-canceled.",
+                        ),
+                        true, // includeErrorMessage
+                    );
+                    return failed(
+                        LocalizedConstants.Azure.failedToGetTenantForAccount(
+                            tenantId,
+                            vscodeAccount.label,
+                        ),
+                    );
+                }
+
                 try {
                     const workspaces = await FabricHelper.getFabricWorkspaces(tenant.tenantId);
                     cachedWorkspaces = workspaces.map((w) => ({
@@ -475,187 +324,123 @@ export class FabricBrowseProvider extends BrowseProvider {
                     }));
                     this._workspaceCache.set(cacheKey, cachedWorkspaces);
                 } catch (err) {
-                    const message = `Failed to get Fabric workspaces for tenant '${tenant.displayName} (${tenant.tenantId})': ${getErrorMessage(err)}`;
-                    const locMessage = LocalizedConstants.Fabric.failedToGetWorkspacesForTenant(
-                        tenant.displayName,
-                        tenant.tenantId,
-                        getErrorMessage(err),
+                    this.logger.error(
+                        `Failed to get Fabric workspaces for tenant '${tenant.displayName} (${tenant.tenantId})': ${getErrorMessage(err)}`,
                     );
-
-                    this.host.logger.error(message);
-                    this.setCollectionsLoadStatus(state, {
-                        status: ApiStatus.Error,
-                        message: locMessage,
-                    });
-
                     telemActivity.endFailed(
                         new Error("Failed to fetch Fabric workspaces"),
                         true, // includeErrorMessage
                     );
-                    return;
+                    return failed(
+                        LocalizedConstants.Fabric.failedToGetWorkspacesForTenant(
+                            tenant.displayName,
+                            tenant.tenantId,
+                            getErrorMessage(err),
+                        ),
+                    );
                 }
             }
 
-            if (
-                this.host.state.selectedAccountId !== requestedAccountId ||
-                this.host.state.selectedTenantId !== requestedTenantId
-            ) {
-                return;
-            }
-
-            this.setCollections(
-                state,
-                cachedWorkspaces.map((w) => ({
-                    id: w.id,
-                    displayName: w.displayName,
-                    tenantId: w.tenantId,
-                    databases: [],
-                    loadStatus: { status: ApiStatus.NotStarted },
-                })),
-            );
-            this.setCollectionsLoadStatus(state, {
-                status: ApiStatus.Loaded,
-                message:
-                    cachedWorkspaces.length === 0
-                        ? LocalizedConstants.ConnectionDialog.noWorkspacesFound
-                        : undefined,
-            });
-            this.refreshFavoritesIntoState(state);
-            this.host.updateState(state);
-
-            this.host.logger.trace(
+            this.logger.trace(
                 `Loaded ${cachedWorkspaces.length} Fabric workspaces for tenant ${tenantId}`,
             );
-
             telemActivity.end(ActivityStatus.Succeeded, {
                 additionalMeasurements: {
                     workspaceCount: cachedWorkspaces.length,
                 },
             });
-        } catch (err) {
-            state.formMessage = { message: getErrorMessage(err) };
 
+            return {
+                collections: cachedWorkspaces,
+                favoriteIds: this.readFavoritesFromConfig(),
+                emptyMessage:
+                    cachedWorkspaces.length === 0
+                        ? LocalizedConstants.ConnectionDialog.noWorkspacesFound
+                        : undefined,
+            };
+        } catch (err) {
             telemActivity.endFailed(
                 new Error("Failure while getting Fabric workspaces"),
                 true, // includeErrorMessage
             );
+            return failed(getErrorMessage(err));
         }
     }
 
     public async loadCollectionContents(
-        state: ConnectionDialogWebviewState,
-        workspace: SqlCollectionInfo,
-    ): Promise<void> {
+        workspace: BrowseCollection,
+    ): Promise<BrowseCollectionContentsResult> {
         const telemActivity = startActivity(
             TelemetryViews.ConnectionDialog,
             TelemetryActions.LoadFabricDatabases,
         );
 
-        workspace.loadStatus = { status: ApiStatus.Loading };
-        this.host.updateState(state);
+        const loaded: SqlDbInfo[][] = [];
+        const errorMessages: string[] = [];
+        const errored: boolean[] = [];
 
-        try {
-            const databases: SqlDbInfo[] = [];
-            const errorMessages: string[] = [];
+        const sources: [string, () => Promise<SqlDbInfo[]>][] = [
+            ["databases", () => FabricHelper.getFabricDatabases(workspace.id, workspace.tenantId)],
+            [
+                "SQL endpoints",
+                () => FabricHelper.getFabricSqlEndpoints(workspace.id, workspace.tenantId),
+            ],
+            [
+                "warehouses",
+                () => FabricHelper.getFabricWarehouses(workspace.id, workspace.tenantId),
+            ],
+        ];
 
+        // Sequential on purpose: the Fabric API rate limit is per user.
+        for (const [label, load] of sources) {
             try {
-                databases.push(
-                    ...(await FabricHelper.getFabricDatabases(workspace.id, workspace.tenantId)),
-                );
+                loaded.push(await load());
+                errored.push(false);
             } catch (error) {
                 const errorMessage = getErrorMessage(error);
-                this.host.logger.error(
-                    `Error loading Fabric databases for workspace ${workspace.id}: ${errorMessage}`,
+                this.logger.error(
+                    `Error loading Fabric ${label} for workspace ${workspace.id}: ${errorMessage}`,
                 );
                 errorMessages.push(errorMessage);
+                loaded.push([]);
+                errored.push(true);
             }
-
-            const sqlDbCount = databases.length;
-            const sqlDbErrored = errorMessages.length > 0;
-
-            try {
-                databases.push(
-                    ...(await FabricHelper.getFabricSqlEndpoints(workspace.id, workspace.tenantId)),
-                );
-            } catch (error) {
-                const errorMessage = getErrorMessage(error);
-                this.host.logger.error(
-                    `Error loading Fabric SQL endpoints for workspace ${workspace.id}: ${errorMessage}`,
-                );
-                errorMessages.push(errorMessage);
-            }
-
-            const sqlEndpointCount = databases.length - sqlDbCount;
-            const sqlEndpointErrored = errorMessages.length > (sqlDbErrored ? 1 : 0);
-
-            try {
-                databases.push(
-                    ...(await FabricHelper.getFabricWarehouses(workspace.id, workspace.tenantId)),
-                );
-            } catch (error) {
-                const errorMessage = getErrorMessage(error);
-                this.host.logger.error(
-                    `Error loading Fabric warehouses for workspace ${workspace.id}: ${errorMessage}`,
-                );
-                errorMessages.push(errorMessage);
-            }
-
-            workspace.databases = databases.map((db) => ({
-                id: db.id,
-                databases: db.databases,
-                displayName: db.displayName,
-                server: db.server,
-                type: db.type,
-                collectionId: workspace.id,
-                collectionName: workspace.displayName,
-                tenantId: workspace.tenantId,
-            }));
-
-            workspace.databases.sort((a, b) => a.displayName.localeCompare(b.displayName));
-
-            workspace.loadStatus =
-                errorMessages.length > 0
-                    ? { status: ApiStatus.Error, message: errorMessages.join("\n") }
-                    : { status: ApiStatus.Loaded };
-
-            const totalCount = workspace.databases.length;
-            const warehouseCount = totalCount - sqlDbCount - sqlEndpointCount;
-            this.host.logger.trace(
-                `Loaded ${sqlDbCount} Fabric databases, ${sqlEndpointCount} SQL endpoints, and ${warehouseCount} warehouses for workspace ${workspace.id}`,
-            );
-
-            telemActivity.end(ActivityStatus.Succeeded, {
-                additionalProps: {
-                    sqlDbErrored: String(sqlDbErrored),
-                    sqlAnalyticsEndpointErrored: String(sqlEndpointErrored),
-                    warehouseErrored: String(
-                        errorMessages.length -
-                            (sqlDbErrored ? 1 : 0) -
-                            (sqlEndpointErrored ? 1 : 0),
-                    ),
-                },
-                additionalMeasurements: {
-                    sqlDbCount,
-                    sqlAnalyticsEndpointCount: sqlEndpointCount,
-                    warehouseCount,
-                },
-            });
-
-            this.host.updateState(state);
-        } catch (err) {
-            const errorMessage = getErrorMessage(err);
-            this.host.logger.error(
-                `Error loading Fabric databases for workspace ${workspace.id}: ${errorMessage}`,
-            );
-            workspace.loadStatus = { status: ApiStatus.Error, message: errorMessage };
-
-            telemActivity.endFailed(
-                err,
-                true, // includeErrorMessage
-                undefined, // errorCode
-                undefined, // errorType
-            );
         }
+
+        const [sqlDbs, sqlEndpoints, warehouses] = loaded;
+        const databases: SqlDbInfo[] = [...sqlDbs, ...sqlEndpoints, ...warehouses].map((db) => ({
+            id: db.id,
+            databases: db.databases,
+            displayName: db.displayName,
+            server: db.server,
+            type: db.type,
+            collectionId: workspace.id,
+            collectionName: workspace.displayName,
+            tenantId: workspace.tenantId,
+        }));
+        databases.sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+        this.logger.trace(
+            `Loaded ${sqlDbs.length} Fabric databases, ${sqlEndpoints.length} SQL endpoints, and ${warehouses.length} warehouses for workspace ${workspace.id}`,
+        );
+        telemActivity.end(ActivityStatus.Succeeded, {
+            additionalProps: {
+                sqlDbErrored: String(errored[0]),
+                sqlAnalyticsEndpointErrored: String(errored[1]),
+                // Historically a count rather than a boolean; kept for telemetry continuity.
+                warehouseErrored: String(errored[2] ? 1 : 0),
+            },
+            additionalMeasurements: {
+                sqlDbCount: sqlDbs.length,
+                sqlAnalyticsEndpointCount: sqlEndpoints.length,
+                warehouseCount: warehouses.length,
+            },
+        });
+
+        return {
+            databases,
+            errorMessage: errorMessages.length > 0 ? errorMessages.join("\n") : undefined,
+        };
     }
 }
 

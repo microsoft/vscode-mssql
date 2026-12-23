@@ -13,6 +13,7 @@ import {
     SplitButton,
     Spinner,
     Tooltip,
+    makeStyles,
 } from "@fluentui/react-components";
 import { CSSProperties, MouseEvent, useContext, useState } from "react";
 import { CheckmarkCircleRegular } from "@fluentui/react-icons";
@@ -21,8 +22,26 @@ import { useConnectionDialogSelector } from "../connectionDialogSelector";
 import { ApiStatus } from "../../../../sharedInterfaces/webview";
 import { ConnectionSubmitAction } from "../../../../sharedInterfaces/connectionDialog";
 import { locConstants } from "../../../common/locConstants";
+import { ConnectButtonId } from "../focus";
 
-export const ConnectButtonId = "connectButton";
+export { ConnectButtonId };
+
+const useStyles = makeStyles({
+    // A filled secondary button, like VS Code's own dialogs: no outline.
+    secondaryButton: {
+        backgroundColor: "var(--vscode-button-secondaryBackground)",
+        color: "var(--vscode-button-secondaryForeground)",
+        border: "none",
+        ":hover": {
+            backgroundColor: "var(--vscode-button-secondaryHoverBackground)",
+            color: "var(--vscode-button-secondaryForeground)",
+        },
+        ":disabled": {
+            backgroundColor: "var(--vscode-button-secondaryBackground)",
+            opacity: 0.6,
+        },
+    },
+});
 
 export const ConnectButton = ({
     style,
@@ -39,6 +58,7 @@ export const ConnectButton = ({
     const readyToConnect = useConnectionDialogSelector((s) => s.readyToConnect);
     const testConnectionSucceeded = useConnectionDialogSelector((s) => s.testConnectionSucceeded);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const styles = useStyles();
 
     if (!context) {
         return undefined;
@@ -78,6 +98,7 @@ export const ConnectButton = ({
                 relationship="description">
                 <Button
                     appearance="secondary"
+                    className={styles.secondaryButton}
                     disabled={isLoading || !readyToConnect}
                     onClick={() => context.testConnection()}>
                     {isTesting
