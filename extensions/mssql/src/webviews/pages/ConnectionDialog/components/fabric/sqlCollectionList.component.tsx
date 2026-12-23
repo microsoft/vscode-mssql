@@ -26,7 +26,7 @@ import { locConstants as Loc } from "../../../../common/locConstants";
 import { useSqlExplorerStyles } from "./sqlExplorer.styles";
 import { ApiStatus, Status } from "../../../../../sharedInterfaces/webview";
 import { KeyCode } from "../../../../common/keys";
-import { HighlightedText, matchesQuery } from "../highlightedText.component";
+import { HighlightedText, matchesQuery } from "../../../../common/highlightedText.component";
 import { SkeletonRows } from "./explorerSkeleton.component";
 import { useAnnouncement } from "../../connectionDialogSelector";
 import { FocusTargets } from "../../focus";

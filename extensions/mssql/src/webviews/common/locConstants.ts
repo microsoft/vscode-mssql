@@ -752,6 +752,12 @@ export class LocConstants {
             signIn: l10n.t("Sign In"),
             loading: l10n.t("Loading"),
             loadingWithEllipsis: l10n.t("Loading..."),
+            useTypedValue: (value: string) =>
+                l10n.t({
+                    message: 'Use "{0}"',
+                    args: [value],
+                    comment: ["{0} is the text the user typed, which is not in the list"],
+                }),
             general: l10n.t("General"),
             databaseNameRequired: l10n.t("Database name is required"),
             databaseNameTooLong: l10n.t("Database name must be 128 characters or fewer"),
@@ -1390,6 +1396,77 @@ export class LocConstants {
     public get connectionDialog() {
         return {
             serverIsRequired: l10n.t("Server is required"),
+            defaultDatabase: l10n.t("Default database"),
+            enterConnectionInfoFirst: l10n.t("Enter server and sign-in details first"),
+            typeDatabaseName: l10n.t("Type a database name"),
+            loadingDatabasesFrom: (server: string) =>
+                l10n.t({
+                    message: "Loading databases from {0}...",
+                    args: [server],
+                    comment: ["{0} is the server name"],
+                }),
+            stillConnectingTo: (server: string) =>
+                l10n.t({
+                    message: "Still connecting to {0}. You can type a database name.",
+                    args: [server],
+                    comment: ["{0} is the server name"],
+                }),
+            couldNotSignInAs: (user: string) =>
+                l10n.t({
+                    message: "Couldn't sign in as {0}.",
+                    args: [user],
+                    comment: ["{0} is the user name"],
+                }),
+            couldNotSignIn: l10n.t("Couldn't sign in."),
+            couldNotConnectTo: (server: string) =>
+                l10n.t({
+                    message: "Couldn't connect to {0}.",
+                    args: [server],
+                    comment: ["{0} is the server name"],
+                }),
+            couldNotVerifyCertificate: (server: string) =>
+                l10n.t({
+                    message: "Couldn't verify the certificate of {0}.",
+                    args: [server],
+                    comment: ["{0} is the server name"],
+                }),
+            couldNotListDatabases: (server: string) =>
+                l10n.t({
+                    message: "Couldn't list the databases on {0}.",
+                    args: [server],
+                    comment: ["{0} is the server name"],
+                }),
+            showErrorDetails: l10n.t("Details"),
+            hideErrorDetails: l10n.t("Hide details"),
+            databaseCount: (count: number) =>
+                count === 1
+                    ? l10n.t("1 database")
+                    : l10n.t({
+                          message: "{0} databases",
+                          args: [count],
+                          comment: ["{0} is the number of databases"],
+                      }),
+            filteredDatabaseCount: (count: number, total: number) =>
+                l10n.t({
+                    message: "{0} of {1} databases",
+                    args: [count, total],
+                    comment: [
+                        "{0} is the number of databases that match the search",
+                        "{1} is the number of all databases",
+                    ],
+                }),
+            userCannotSeeDatabase: (user: string, database: string) =>
+                l10n.t({
+                    message: '{0} can\'t see "{1}" on this server. Pick another or keep it.',
+                    args: [user, database],
+                    comment: ["{0} is the user name", "{1} is the database name"],
+                }),
+            loginCannotSeeDatabase: (database: string) =>
+                l10n.t({
+                    message: 'This login can\'t see "{0}" on this server. Pick another or keep it.',
+                    args: [database],
+                    comment: ["{0} is the database name"],
+                }),
             usernameIsRequired: l10n.t("User name is required"),
             microsoftAccountIsRequired: l10n.t("Microsoft Account is required"),
             tenantIdIsRequired: l10n.t("Tenant ID is required"),
@@ -3896,6 +3973,10 @@ export class LocConstants {
     public get connectionGroups() {
         return {
             createNew: l10n.t("Create New Connection Group"),
+            connectionGroup: l10n.t("Connection Group"),
+            selectConnectionGroup: l10n.t("Select a connection group"),
+            createConnectionGroup: l10n.t("Create connection group"),
+            noMatchingGroups: l10n.t("No matching groups"),
             editConnectionGroup: (groupName: string) =>
                 l10n.t({
                     message: "Edit Connection Group: {0}",

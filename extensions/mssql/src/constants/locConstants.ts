@@ -1604,15 +1604,6 @@ export class ConnectionDialog {
             comment: ["{0} is a number of seconds"],
         });
     }
-    public static unableToLoadDatabaseList(errorMessage: string) {
-        return l10n.t({
-            message:
-                "Unable to load database list from server: {0} You may enter the database name directly.",
-            args: [errorMessage],
-            comment: ["{0} is the connection error message"],
-        });
-    }
-
     public static unsupportedAuthType(authenticationType: string) {
         return l10n.t({
             message:

@@ -1152,7 +1152,7 @@ suite("Azure SQL container configuration", () => {
             expect(connectionManager.connect).to.have.been.calledWith(
                 `localhost,1433/${form.containerName}/deployment`,
                 expectedProfile,
-                { shouldHandleErrors: false },
+                { shouldHandleErrors: false, startupRetry: false },
             );
             expect(connectionUI.saveProfile).to.have.been.calledWith(expectedProfile);
             expect(mainController.createObjectExplorerSession).to.have.been.calledWith(
@@ -1429,7 +1429,7 @@ suite("Azure SQL container configuration", () => {
                     password: form.password,
                     server: "localhost,1433",
                 }),
-                { shouldHandleErrors: false },
+                { shouldHandleErrors: false, startupRetry: false },
             );
             expect(connectionManager.disconnect).to.have.been.calledWith(
                 "localhost,1433/azure_sql_db_container/deployment",

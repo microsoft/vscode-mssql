@@ -295,10 +295,25 @@ export namespace SignIntoEntraAccountRequest {
     );
 }
 
+/** The step that failed while the databases of a server were loading. */
+export enum DatabaseListErrorReason {
+    SignIn = "signIn",
+    Certificate = "certificate",
+    Connection = "connection",
+    /** The connection worked, but the databases could not be listed. */
+    List = "list",
+}
+
+export interface DatabaseListError {
+    reason: DatabaseListErrorReason;
+    /** The message of the server or driver. */
+    message: string;
+}
+
 export interface DatabaseListResult {
     /** Database options, grouped into user and system databases. */
     options?: FormItemOptions[];
-    errorMessage?: string;
+    error?: DatabaseListError;
 }
 
 export namespace GetDatabaseListRequest {

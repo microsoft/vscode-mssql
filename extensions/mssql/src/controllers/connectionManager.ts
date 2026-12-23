@@ -71,6 +71,7 @@ import { ILogger } from "../sharedInterfaces/logger";
 import { logger } from "../models/logger";
 import { getServerTypes, canCheckDatabasePauseStatus } from "../models/connectionInfo";
 import * as AzureConstants from "../azure/constants";
+import { SqlStartupRetry } from "../services/sqlStartupRetry";
 import { ChangePasswordService } from "../services/changePasswordService";
 import { checkIfConnectionIsDockerContainer } from "../docker/dockerUtils";
 import { getUseMsalEntraMfaAuthConfig } from "../azure/utils";
@@ -146,6 +147,8 @@ export default class ConnectionManager {
     private _statusView: StatusView;
     private _connections: { [fileUri: string]: ConnectionInfo };
     private _connectionCredentialsToServerInfoMap: Map<IConnectionInfo, IServerInfo>;
+    /** Documents whose connection waits to be tried again, with no request in flight. */
+    private readonly _urisWaitingToRetry = new Set<string>();
     private _uriToConnectionCompleteParamsMap: Map<
         string,
         Deferred<ConnectionContracts.ConnectionCompleteParams>
@@ -1502,6 +1505,8 @@ export default class ConnectionManager {
             shouldHandleErrors?: boolean;
             connectionSource?: string;
             serverlessWakeFailedAttempts?: number;
+            /** Pass false when the caller has its own retries for a server that is starting. */
+            startupRetry?: SqlStartupRetry | false;
         } = {},
     ): Promise<boolean> {
         this.normalizeServerName(credentials);
@@ -1531,6 +1536,8 @@ export default class ConnectionManager {
         }
 
         credentials = await this.prepareConnectionInfo(credentials, connectionActivity);
+        // After the preparation, so that a password prompt does not use up the time.
+        const startupRetry = options.startupRetry ?? new SqlStartupRetry(credentials);
 
         // Measure the actual connection attempt. Credential/Entra preparation
         // may prompt, throw, or be cancelled and must not leave an orphan begin.
@@ -1551,6 +1558,7 @@ export default class ConnectionManager {
         connectionInfo.connecting = true;
 
         this._connections[fileUri] = connectionInfo;
+        this._urisWaitingToRetry.delete(fileUri);
         this._onConnectionsChangedEmitter.fire();
         this.updateConnectionsContext();
 
@@ -1646,6 +1654,36 @@ export default class ConnectionManager {
         });
 
         const result = await this.awaitConnectionCompletion(connectionCompletePromise.promise);
+
+        if (
+            startupRetry &&
+            Utils.isEmpty(result.connectionId) &&
+            startupRetry.shouldRetry(result.errorMessage)
+        ) {
+            this._logger.info(
+                `SQL Server on "${credentials.server}" is still starting; trying again.`,
+            );
+            connectionActivity.update({ additionalProps: { retryConnection: "true" } });
+            connectionActivity.end(ActivityStatus.Retrying);
+            Perf.marker("mssql.connection.failed", "instant", {
+                error: true,
+                reason: "startupRetry",
+            });
+
+            this._urisWaitingToRetry.add(fileUri);
+            await startupRetry.wait();
+            // The user can cancel, or connect the same document to something else, in the meantime.
+            if (this._connections[fileUri] !== connectionInfo) {
+                throw new Error("Connection cancelled");
+            }
+
+            return await this.connect(fileUri, credentials, {
+                shouldHandleErrors,
+                connectionSource,
+                serverlessWakeFailedAttempts,
+                startupRetry,
+            });
+        }
 
         connectionInfo.connecting = false;
 
@@ -2172,10 +2210,13 @@ export default class ConnectionManager {
         }, Constants.stsImmediateActivityTimeout);
 
         try {
-            const result = await this.client.sendRequest(
-                ConnectionContracts.CancelConnectRequest.type,
-                cancelParams,
-            );
+            // Between two tries, there is no request to cancel.
+            const result =
+                this._urisWaitingToRetry.delete(fileUri) ||
+                (await this.client.sendRequest(
+                    ConnectionContracts.CancelConnectRequest.type,
+                    cancelParams,
+                ));
             cancelRequestCompleted = true;
             if (result) {
                 this.statusView.setNotConnected(fileUri);

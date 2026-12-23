@@ -17,6 +17,8 @@ import ConnectionManager, {
     serverlessWakeMaxRetryAttempts,
     SqlConnectionErrorType,
 } from "../../src/controllers/connectionManager";
+import * as Utils from "../../src/models/utils";
+import { SqlStartupRetry } from "../../src/services/sqlStartupRetry";
 import SqlToolsServerClient from "../../src/languageservice/serviceclient";
 import StatusView from "../../src/views/statusView";
 import { CredentialStore } from "../../src/credentialstore/credentialstore";
@@ -1398,6 +1400,96 @@ suite("ConnectionManager Tests", () => {
             expect(creds.emptyPasswordInput).to.be.true;
             expect(creds.password).to.equal("");
             expect(creds.azureAccountToken).to.be.undefined;
+        });
+    });
+
+    suite("Retry while a local SQL Server starts", () => {
+        const uri = "file:///starting.sql";
+        const startingResult = {
+            errorMessage:
+                "An error occurred during the pre-login handshake. (provider: TCP Provider)",
+        };
+        let manager: ConnectionManager;
+        /** The results of the connection attempts, in order. The last one repeats. */
+        let results: { connectionId?: string; errorMessage?: string }[];
+        let connectRequests: number;
+
+        setup(async () => {
+            sandbox.stub(vscode.commands, "executeCommand").resolves();
+            manager = createConnectionManager({});
+            await manager.initialized;
+            sandbox.stub(manager, "prepareConnectionInfo").callsFake(async (info) => info);
+            sandbox.stub(manager as any, "handleConnectionSuccess").resolves();
+            connectRequests = 0;
+            mockServiceClient.sendRequest.callsFake((async (type: unknown) => {
+                if (type === ConnectionContracts.ConnectionRequest.type) {
+                    const result = results[Math.min(connectRequests++, results.length - 1)];
+                    setTimeout(() =>
+                        manager["_uriToConnectionCompleteParamsMap"]
+                            .get(uri)
+                            ?.resolve({ serverInfo: {}, ...result } as any),
+                    );
+                    return true;
+                }
+                return false;
+            }) as any);
+        });
+
+        const connect = (
+            server: string,
+            startupRetry = new SqlStartupRetry({ server } as any, 5),
+        ) => manager.connect(uri, { server } as any, { shouldHandleErrors: false, startupRetry });
+
+        test("connects once the server is ready", async () => {
+            results = [startingResult, startingResult, { connectionId: "1" }];
+
+            expect(await connect("localhost")).to.be.true;
+            expect(connectRequests).to.equal(3);
+        });
+
+        test("does not retry a remote server or another error", async () => {
+            results = [startingResult];
+            expect(await connect("example.com")).to.be.false;
+            expect(connectRequests).to.equal(1);
+
+            results = [{ errorMessage: "Login failed for user 'sa'." }];
+            expect(await connect("localhost")).to.be.false;
+            expect(connectRequests).to.equal(2);
+        });
+
+        test("reports the error when the server does not start in time", async () => {
+            results = [startingResult];
+            const retry = new SqlStartupRetry(
+                { server: "localhost", connectTimeout: 0.05 } as any,
+                5,
+            );
+
+            expect(await connect("localhost", retry)).to.be.false;
+            expect(connectRequests).to.be.greaterThan(1);
+            expect(manager.getConnectionInfo(uri).errorMessage).to.equal(
+                startingResult.errorMessage,
+            );
+        });
+
+        test("can be cancelled between two tries", async () => {
+            results = [startingResult];
+            sandbox.stub(Utils, "getActiveTextEditorUri").returns(uri);
+            const retry = new SqlStartupRetry({ server: "localhost" } as any, 50);
+            const waiting = sandbox.spy(retry, "wait");
+            const connection = connect("localhost", retry).then(
+                () => undefined,
+                (error: Error) => error,
+            );
+            while (!waiting.called) {
+                await new Promise((resolve) => setTimeout(resolve, 1));
+            }
+            expect(manager.isConnecting(uri)).to.be.true;
+
+            await manager.cancelConnect();
+
+            expect((await connection)?.message).to.equal("Connection cancelled");
+            expect(connectRequests).to.equal(1);
+            expect(manager.isConnecting(uri)).to.be.false;
         });
     });
 

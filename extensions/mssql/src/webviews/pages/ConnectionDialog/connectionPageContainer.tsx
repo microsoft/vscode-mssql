@@ -16,10 +16,7 @@ import {
     ChangePasswordDialogProps,
     TrustServerCertDialogProps,
 } from "../../../sharedInterfaces/connectionDialog";
-import {
-    CREATE_NEW_GROUP_ID,
-    CreateConnectionGroupDialogProps,
-} from "../../../sharedInterfaces/connectionGroup";
+import { CreateConnectionGroupDialogProps } from "../../../sharedInterfaces/connectionGroup";
 import {
     Field,
     Link,
@@ -33,21 +30,18 @@ import {
 import { useCompactControlStyles } from "./compactControls.styles";
 import { Form20Regular } from "@fluentui/react-icons";
 import { MemoFormField, useFormStyles } from "../../common/forms/form.component";
-import { ReactNode, useContext, useMemo } from "react";
+import { ReactNode, useContext } from "react";
 
 import { AzureBrowsePage } from "./azureBrowsePage";
 import { ConnectionDialogContext } from "./connectionDialogStateProvider";
 import { useConnectionDialogSelector } from "./connectionDialogSelector";
 import { ConnectionFormPage } from "./connectionFormPage";
 import { TrustServerCertificateDialog } from "./components/trustServerCertificateDialog.component";
+import { ConnectionGroupPicker } from "./components/connectionGroupPicker.component";
 import { ConnectionStringDialog } from "./components/connectionStringDialog.component";
 import { locConstants } from "../../common/locConstants";
 import { AddFirewallRuleDialog } from "../AddFirewallRule/addFirewallRule.component";
 import { ConnectionGroupDialog } from "../ConnectionGroup/connectionGroup.component";
-import {
-    renderColorSwatch,
-    SearchableDropdownOptions,
-} from "../../common/searchableDropdown.component";
 import { FabricBrowsePage } from "./fabricBrowsePage";
 import { AzureIcon20, FabricIcon20 } from "../../common/icons/fluentIcons";
 import { ChangePasswordDialog } from "../ChangePassword/changePasswordDialog";
@@ -109,6 +103,9 @@ const FormSkeleton = ({ rowClassName }: { rowClassName: string }) => (
 
 const FIELD_PROPS = { orientation: "horizontal" } as const;
 
+/** One element for every render, so that the memoized field does not render again. */
+const groupPicker = <ConnectionGroupPicker />;
+
 /**
  * Profile name and connection group. Reads the form state here rather than in the container, so
  * that a keystroke renders these two memoized fields and not the whole page.
@@ -118,25 +115,6 @@ const ProfileAndGroupFields = () => {
     const formState = useConnectionDialogSelector((s) => s.formState);
     const profileName = useConnectionDialogSelector((s) => s.formComponents.profileName);
     const groupId = useConnectionDialogSelector((s) => s.formComponents.groupId);
-
-    const groupComponentProps = useMemo(
-        () => ({
-            onSelect: (option: SearchableDropdownOptions) => {
-                if (option.value === CREATE_NEW_GROUP_ID) {
-                    context.openCreateConnectionGroupDialog();
-                } else {
-                    context.formAction({
-                        propertyName: "groupId",
-                        isAction: false,
-                        value: option.value,
-                    });
-                }
-            },
-            renderDecoration: (option: SearchableDropdownOptions) =>
-                renderColorSwatch(option.color),
-        }),
-        [context],
-    );
 
     return (
         <>
@@ -163,7 +141,7 @@ const ProfileAndGroupFields = () => {
                 component={groupId as ConnectionDialogFormItemSpec}
                 idx={0}
                 props={FIELD_PROPS}
-                componentProps={groupComponentProps}
+                control={groupPicker}
             />
         </>
     );

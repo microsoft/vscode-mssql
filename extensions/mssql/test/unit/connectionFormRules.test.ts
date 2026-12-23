@@ -13,6 +13,7 @@ import {
     getDatabaseFetchKey,
     getInvalidFields,
     isReadyForDatabaseFetch,
+    shouldRefreshDatabaseList,
     validateField,
 } from "../../src/webviews/pages/ConnectionDialog/connectionFormRules";
 import {
@@ -287,7 +288,7 @@ suite("Connection form rules", () => {
         ).to.be.true;
     });
 
-    test("getDatabaseFetchKey includes connection fields but excludes the password", () => {
+    test("getDatabaseFetchKey changes with every detail that can change the list", () => {
         const base = profile({
             server: "myServer",
             authenticationType: AuthenticationType.SqlLogin,
@@ -296,11 +297,40 @@ suite("Connection form rules", () => {
             tenantId: "ten1",
         });
 
-        const key1 = getDatabaseFetchKey({ ...base, password: "pw1" });
-        const key2 = getDatabaseFetchKey({ ...base, password: "pw2" });
+        const key = getDatabaseFetchKey(base);
+        expect(getDatabaseFetchKey({ ...base })).to.equal(key);
+        expect(getDatabaseFetchKey({ ...base, profileName: "name", database: "db" })).to.equal(key);
 
-        expect(key1).to.include("myServer").and.include("sa").and.include("acc1");
-        expect(key1).to.not.include("pw1");
-        expect(key1).to.equal(key2);
+        const changes: Partial<IConnectionDialogProfile>[] = [
+            { server: "other" },
+            { port: 1434 },
+            { user: "reader" },
+            { password: "new" },
+            { accountId: "acc2" },
+            { tenantId: "ten2" },
+            { encrypt: "Strict" },
+            { trustServerCertificate: true },
+        ];
+        for (const change of changes) {
+            const changed = getDatabaseFetchKey({ ...base, ...change });
+            expect(changed, JSON.stringify(change)).to.not.equal(key);
+        }
+    });
+
+    test("shouldRefreshDatabaseList waits for blur only on typed fields", () => {
+        for (const typed of ["server", "port", "user", "password"] as const) {
+            expect(shouldRefreshDatabaseList(typed, false), typed).to.be.false;
+            expect(shouldRefreshDatabaseList(typed, true), typed).to.be.true;
+        }
+        for (const picked of [
+            "authenticationType",
+            "accountId",
+            "tenantId",
+            "encrypt",
+            "trustServerCertificate",
+        ] as const) {
+            expect(shouldRefreshDatabaseList(picked, false), picked).to.be.true;
+        }
+        expect(shouldRefreshDatabaseList("profileName", true)).to.be.false;
     });
 });

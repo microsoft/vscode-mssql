@@ -57,6 +57,7 @@ import { ExpandErrorNode } from "./nodes/expandErrorNode";
 import { NoItemsNode } from "./nodes/noItemNode";
 import { ConnectionNode } from "./nodes/connectionNode";
 import { ConnectionGroupNode } from "./nodes/connectionGroupNode";
+import { SqlStartupRetry } from "../services/sqlStartupRetry";
 import { canCheckDatabasePauseStatus, getConnectionDisplayName } from "../models/connectionInfo";
 import { NewDeploymentTreeNode } from "../deployment/newDeploymentTreeNode";
 import { getErrorMessage, uuid } from "../utils/utils";
@@ -924,6 +925,8 @@ export class ObjectExplorerService {
             }
         };
 
+        const startupRetry = new SqlStartupRetry(connectionProfile);
+
         // Retry loop for paused Azure serverless databases
         const maxAttempts = serverlessWakeMaxRetryAttempts + 1;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -984,6 +987,16 @@ export class ObjectExplorerService {
                 });
                 finalizeSession();
                 return successResponse;
+            }
+
+            if (startupRetry.shouldRetry(sessionCreationResult.errorMessage)) {
+                this._logger.info(
+                    `SQL Server on "${connectionProfile.server}" is still starting; trying again.`,
+                );
+                await startupRetry.wait();
+                // Has its own time limit, so it does not use up an attempt.
+                attempt--;
+                continue;
             }
 
             this._logger.error(

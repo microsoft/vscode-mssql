@@ -352,9 +352,9 @@ test.describe("MSSQL Extension - Connection Dialog SQL Login connection", () => 
             const { page } = getContext();
             const dialog = await openDialog(page);
             await dialog.getByRole("textbox", { name: "Profile Name" }).fill(PROFILE_NAME);
-            await dialog.getByRole("button", { name: "Connection Group" }).click();
+            await dialog.getByRole("combobox", { name: "Connection Group" }).click();
             await dialog.getByRole("option", { name: GROUP_NAME }).click();
-            await expect(dialog.getByRole("button", { name: "Connection Group" })).toHaveText(
+            await expect(dialog.getByRole("combobox", { name: "Connection Group" })).toHaveText(
                 new RegExp(GROUP_NAME),
             );
             await dialog.getByRole("textbox", { name: "Server name" }).fill(getServerName());

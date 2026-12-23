@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { IDialogProps } from "./connectionDialog";
+import { FormItemOptions } from "./form";
 import { CoreRPCs } from "./webview";
 
 /**
@@ -22,6 +23,17 @@ export interface IConnectionGroup {
     parentId?: string;
     color?: string;
     description?: string;
+}
+
+/**
+ * A connection group in a list the user picks from. `displayName` has the parents in it when
+ * several groups share a name.
+ */
+export interface ConnectionGroupOption extends FormItemOptions {
+    /** The group's own name. Not set on the default and "create" entries. */
+    name?: string;
+    /** Not set on a top-level group. */
+    parentId?: string;
 }
 
 /**

@@ -27,6 +27,7 @@ import {
     ConnectionInputMode,
     ConnectionLists,
     ConnectionSubmitAction,
+    DatabaseListErrorReason,
     DatabaseListResult,
     DeleteSavedConnectionRequest,
     GetBrowseCollectionsRequest,
@@ -976,7 +977,7 @@ suite("ConnectionDialogWebviewController Tests", () => {
             expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
 
-        test("returns the connection error", async () => {
+        test("returns a failed sign-in", async () => {
             const errorMessage = "Login failed for user 'sa'";
             connectionManager.connect.resolves(false);
             connectionManager.getConnectionInfo.returns({
@@ -992,7 +993,10 @@ suite("ConnectionDialogWebviewController Tests", () => {
             const result = await getDatabaseList();
 
             expect(result.options).to.be.undefined;
-            expect(result.errorMessage).to.equal(Loc.unableToLoadDatabaseList(errorMessage));
+            expect(result.error).to.deep.equal({
+                reason: DatabaseListErrorReason.SignIn,
+                message: errorMessage,
+            });
             expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
 
@@ -1010,11 +1014,19 @@ suite("ConnectionDialogWebviewController Tests", () => {
 
             const result = await getDatabaseList();
 
-            expect(result.errorMessage).to.equal(
-                Loc.unableToLoadDatabaseList(
-                    ConnectionLoc.trustServerCertificateMustBeEnabledMessage,
-                ),
-            );
+            expect(result.error).to.deep.equal({
+                reason: DatabaseListErrorReason.Certificate,
+                message: ConnectionLoc.trustServerCertificateMustBeEnabledMessage,
+            });
+        });
+
+        test("tells a failed listing from a failed connection", async () => {
+            connectionManager.listDatabases.rejects(new Error("no permission"));
+
+            const result = await getDatabaseList();
+
+            expect(result.error?.reason).to.equal(DatabaseListErrorReason.List);
+            expect(result.error?.message).to.include("no permission");
         });
 
         test("returns an exception as an error", async () => {
@@ -1022,7 +1034,8 @@ suite("ConnectionDialogWebviewController Tests", () => {
 
             const result = await getDatabaseList();
 
-            expect(result.errorMessage).to.include("network timeout");
+            expect(result.error?.reason).to.equal(DatabaseListErrorReason.Connection);
+            expect(result.error?.message).to.include("network timeout");
             expect(connectionManager.disconnect).to.have.been.calledOnce;
         });
     });

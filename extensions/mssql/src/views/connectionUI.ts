@@ -18,8 +18,11 @@ import {
 } from "../models/interfaces";
 import { Timer } from "../models/utils";
 import { INameValueChoice, IPrompter, IQuestion, QuestionTypes } from "../prompts/question";
-import { CREATE_NEW_GROUP_ID, IConnectionGroup } from "../sharedInterfaces/connectionGroup";
-import { FormItemOptions } from "../sharedInterfaces/form";
+import {
+    ConnectionGroupOption,
+    CREATE_NEW_GROUP_ID,
+    IConnectionGroup,
+} from "../sharedInterfaces/connectionGroup";
 import { ConnectionConfig } from "../connectionconfig/connectionconfig";
 
 /**
@@ -414,9 +417,9 @@ export class ConnectionUI {
 
     /**
      * Get the options for connection groups.
-     * @returns A promise that resolves to an array of FormItemOptions for connection groups.
+     * @returns A promise that resolves to an array of options for connection groups.
      */
-    public async getConnectionGroupOptions(): Promise<FormItemOptions[]> {
+    public async getConnectionGroupOptions(): Promise<ConnectionGroupOption[]> {
         let connectionGroups = await this._connectionStore.readAllConnectionGroups();
         connectionGroups = connectionGroups.filter((g) => g.id !== ConnectionConfig.ROOT_GROUP_ID);
 
@@ -451,6 +454,9 @@ export class ConnectionUI {
                     displayName,
                     value: g.id,
                     color: g.color || undefined,
+                    name: g.name,
+                    parentId:
+                        g.parentId === ConnectionConfig.ROOT_GROUP_ID ? undefined : g.parentId,
                 };
             })
             .sort((a, b) => a.displayName.localeCompare(b.displayName));

@@ -492,6 +492,7 @@ export async function waitForContainerConnection(
         try {
             const connected = await connectionManager.connect(probeUri, connection, {
                 shouldHandleErrors: false,
+                startupRetry: false, // this loop retries, and stops when the signal aborts
             });
             if (connected) {
                 break;

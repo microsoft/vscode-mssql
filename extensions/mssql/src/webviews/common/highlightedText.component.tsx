@@ -24,8 +24,19 @@ export function matchesQuery(text: string | undefined, query: string): boolean {
     return !q || (text ?? "").toLowerCase().includes(q);
 }
 
-/** Renders `text` with every case-insensitive occurrence of `query` highlighted. */
-export const HighlightedText = ({ text, query }: { text: string; query: string }) => {
+/**
+ * Renders `text` with every case-insensitive occurrence of `query` highlighted. `matchClassName`
+ * replaces the default look of a match.
+ */
+export const HighlightedText = ({
+    text,
+    query,
+    matchClassName,
+}: {
+    text: string;
+    query: string;
+    matchClassName?: string;
+}) => {
     const styles = useStyles();
     const q = query.trim().toLowerCase();
 
@@ -43,7 +54,7 @@ export const HighlightedText = ({ text, query }: { text: string; query: string }
             parts.push(<Fragment key={`t${start}`}>{text.slice(start, index)}</Fragment>);
         }
         parts.push(
-            <mark key={`m${index}`} className={styles.match}>
+            <mark key={`m${index}`} className={matchClassName ?? styles.match}>
                 {text.slice(index, index + q.length)}
             </mark>,
         );
