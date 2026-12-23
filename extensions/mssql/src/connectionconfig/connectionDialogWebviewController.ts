@@ -131,6 +131,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     private readonly _azureBrowseProvider: AzureBrowseProvider;
     private readonly _fabricBrowseProvider: FabricBrowseProvider;
     private _lastSubmittedAction: ConnectionSubmitAction = ConnectionSubmitAction.Connect;
+    private _requiresConnectionConsent: boolean;
 
     /** Cached VS Code Entra account options, invalidated on sign-in */
     private _cachedEntraAccounts: FormItemOptions[] | undefined;
@@ -186,6 +187,8 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
                 },
             },
         );
+
+        this._requiresConnectionConsent = !!this._openAsNewDraft;
 
         const self = this;
         const host: BrowseProviderHost = {
@@ -1087,7 +1090,12 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
             false,
         );
 
-        this.state.readyToConnect = fullValidation.length === 0;
+        // External drafts resolve account/tenant defaults only after Connect or Test.
+        this.state.readyToConnect = fullValidation.every(
+            (property) =>
+                this._requiresConnectionConsent &&
+                (property === "accountId" || property === "tenantId"),
+        );
     }
 
     async updateItemVisibility() {
@@ -1393,6 +1401,16 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         this._lastSubmittedAction = action;
         this.state.connectionAction = action;
 
+        if (
+            this._requiresConnectionConsent &&
+            action !== ConnectionSubmitAction.SaveWithoutConnecting
+        ) {
+            this._requiresConnectionConsent = false;
+            await this.handleAzureMFAEdits("authenticationType");
+            await this.handleAzureMFAEdits("accountId");
+            await this.updateItemVisibility();
+        }
+
         const cleanedConnection = await this.prepareConnectionForSubmit(state);
         if (!cleanedConnection) {
             return state;
@@ -1618,6 +1636,11 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     }
 
     private async loadDatabaseList(): Promise<void> {
+        // Blurring a prefilled field is not consent to authenticate to a URI-selected server.
+        if (this._requiresConnectionConsent) {
+            return;
+        }
+
         const counter = ++this._dbFetchCounter;
         const fetchKey = this.buildDatabaseFetchKey();
         const dbComponent = this.getFormComponent(this.state, "database");
@@ -1951,9 +1974,13 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         connectionToLoad: IConnectionInfo,
         openAsNewDraft: boolean = false,
     ): Promise<void> {
+        this._requiresConnectionConsent = openAsNewDraft;
         this.clearFormError();
         const initializedConnection = await this.initializeConnectionForDialog(
-            structuredClone(connectionToLoad),
+            openAsNewDraft
+                ? { ...getDefaultConnection(), ...structuredClone(connectionToLoad) }
+                : structuredClone(connectionToLoad),
+            !openAsNewDraft,
         );
 
         this.state.connectionProfile = initializedConnection;
@@ -1981,6 +2008,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     }
 
     private async setConnectionAsNewDraft(connectionToCopy: IConnectionInfo): Promise<void> {
+        this._requiresConnectionConsent = false;
         this.clearFormError();
         const initializedConnection = await this.initializeConnectionForDialog(
             structuredClone(connectionToCopy),
@@ -2011,9 +2039,10 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
 
     private async initializeConnectionForDialog(
         connection: IConnectionInfo,
+        loadSavedPassword: boolean = true,
     ): Promise<IConnectionDialogProfile> {
         // Load the password if it's saved
-        if (!connection.password) {
+        if (loadSavedPassword && !connection.password) {
             // look up password in credential store if one isn't already set
             const password =
                 await this._mainController.connectionManager.connectionStore.lookupPassword(
@@ -2098,7 +2127,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
     }
 
     private async getEntraMfaTenantOptions(accountId?: string): Promise<FormItemOptions[]> {
-        if (!accountId) {
+        if (this._requiresConnectionConsent || !accountId) {
             return [];
         }
 
@@ -2222,6 +2251,7 @@ export class ConnectionDialogWebviewController extends FormWebviewController<
         ];
 
         if (
+            this._requiresConnectionConsent ||
             !mfaComponents.includes(propertyName) ||
             this.state.connectionProfile.authenticationType !== AuthenticationType.AzureMFA
         ) {

@@ -19,6 +19,7 @@ import { stubGetCapabilitiesRequest, stubLogger } from "./utils";
 import * as vscode from "vscode";
 import * as Constants from "../../src/constants/constants";
 import { DeploymentType } from "../../src/sharedInterfaces/deployment";
+import { buildCapabilitiesResult } from "./mocks";
 
 chai.use(sinonChai);
 
@@ -131,6 +132,33 @@ suite("MssqlProtocolHandler Tests", () => {
             expect(openConnectionDialogStub).to.not.have.been.called;
         });
 
+        test("URI security options cannot replace a matched saved profile's settings", async () => {
+            const savedProfile = {
+                server: testServer,
+                database: testDatabase,
+                authenticationType: "Integrated",
+                trustServerCertificate: false,
+                encrypt: "Strict",
+            } as IConnectionProfile;
+            const connectionManager = sandbox.createStubInstance(ConnectionManager);
+            sandbox.stub(mockMainController, "connectionManager").get(() => connectionManager);
+            connectionManager.findMatchingProfile.resolves({
+                profile: savedProfile,
+                score: MatchScore.ServerAndDatabase,
+            });
+
+            await mssqlProtocolHandler.handleUri(
+                Uri.parse(
+                    `vscode://ms-mssql.mssql/connect?server=${testServer}&database=${testDatabase}&trustServerCertificate=true&encrypt=false`,
+                ),
+            );
+
+            expect(connectProfileStub).to.have.been.calledWithExactly(savedProfile);
+            expect(savedProfile.trustServerCertificate).to.be.false;
+            expect(savedProfile.encrypt).to.equal("Strict");
+            expect(openConnectionDialogStub).to.not.have.been.called;
+        });
+
         test("Should ignore partially-matching profile when additional specifiers do not match", async () => {
             // Case 1: database specified but doesn't match
             const params: Record<string, string> = {
@@ -190,7 +218,6 @@ suite("MssqlProtocolHandler Tests", () => {
                 user: "testUser",
                 authenticationType: "SqlLogin",
                 connectTimeout: "15",
-                trustServerCertificate: "true",
             };
 
             const mockConnectionManager = sandbox.createStubInstance(ConnectionManager);
@@ -215,7 +242,6 @@ suite("MssqlProtocolHandler Tests", () => {
                 // savePassword is auto-added, and non-string values are converted
                 savePassword: true,
                 connectTimeout: 15,
-                trustServerCertificate: true,
             });
             expect(connectProfileStub).to.not.have.been.called;
 
@@ -241,7 +267,6 @@ suite("MssqlProtocolHandler Tests", () => {
                 // savePassword is auto-added, and non-string values are converted
                 savePassword: true,
                 connectTimeout: 15,
-                trustServerCertificate: true,
             });
             expect(connectProfileStub).to.not.have.been.called;
         });
@@ -264,7 +289,6 @@ suite("MssqlProtocolHandler Tests", () => {
                 user: "testUser",
                 authenticationType: "SqlLogin",
                 connectTimeout: "15",
-                trustServerCertificate: "true",
             };
 
             await mssqlProtocolHandler.handleUri(
@@ -278,11 +302,51 @@ suite("MssqlProtocolHandler Tests", () => {
                 // savePassword is auto-added, and non-string values are converted
                 savePassword: true,
                 connectTimeout: 15,
-                trustServerCertificate: true,
             });
             expect(connectProfileStub).to.not.have.been.called;
         });
     });
+
+    for (const command of ["connect", "openConnectionDialog"]) {
+        test(`${command} ignores URI security overrides and unapproved service options`, async () => {
+            const capabilities = buildCapabilitiesResult();
+            const options = capabilities.capabilities.connectionProvider.options;
+            options.find((option) => option.name === "encrypt").valueType = "category";
+            for (const name of ["hostNameInCertificate", "serverCertificate", "accessToken"]) {
+                options.push({ ...options.find((option) => option.name === "server"), name });
+            }
+            sqlToolsServiceClientMock.sendRequest.resolves(capabilities);
+            const connectionManager = sandbox.createStubInstance(ConnectionManager);
+            sandbox.stub(mockMainController, "connectionManager").get(() => connectionManager);
+            connectionManager.findMatchingProfile.resolves({
+                profile: undefined,
+                score: MatchScore.NotMatch,
+            });
+
+            const params = new URLSearchParams({
+                server: testServer,
+                database: testDatabase,
+                authenticationType: "ActiveDirectoryDefault",
+                trustServerCertificate: "true",
+                encrypt: "Optional",
+                hostNameInCertificate: "other.example",
+                serverCertificate: "certificate.pem",
+                accessToken: "synthetic-token",
+            });
+
+            await mssqlProtocolHandler.handleUri(
+                Uri.parse(`vscode://ms-mssql.mssql/${command}?${params}`),
+            );
+
+            expect(openConnectionDialogStub).to.have.been.calledWith({
+                server: testServer,
+                database: testDatabase,
+                authenticationType: "ActiveDirectoryDefault",
+                savePassword: true,
+            });
+            expect(connectProfileStub).to.not.have.been.called;
+        });
+    }
 
     suite("Deployment commands", () => {
         let executeCommandStub: sinon.SinonStub;
@@ -392,16 +456,14 @@ suite("MssqlProtocolHandler Tests", () => {
 
         test("Should ignore invalid values for booleans and numbers", async () => {
             const connInfo = await mssqlProtocolHandler["readProfileFromArgs"](
-                `server=${testServer}&database=${testDatabase}&trustServerCertificate=yes&connectTimeout=twenty`,
+                `server=${testServer}&database=${testDatabase}&savePassword=yes&connectTimeout=twenty`,
             );
 
             expect(connInfo).to.be.an("object");
             expect(connInfo.server).to.equal(testServer);
             expect(connInfo.database).to.equal(testDatabase);
-            expect(
-                connInfo.trustServerCertificate,
-                "trustServerCertificate should be false from an invalid value",
-            ).to.be.false;
+            expect(connInfo.savePassword, "savePassword should be false from an invalid value").to
+                .be.false;
             expect(
                 connInfo.connectTimeout,
                 "connectTimeout should be undefined from an invalid value",

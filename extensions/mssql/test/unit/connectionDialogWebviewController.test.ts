@@ -42,7 +42,7 @@ import {
     IConnectionProfileWithSource,
 } from "../../src/models/interfaces";
 import { AzureAccountService } from "../../src/services/azureAccountService";
-import { ConnectionDetails, IAccount } from "vscode-mssql";
+import { ConnectionDetails, IAccount, IConnectionInfo } from "vscode-mssql";
 import SqlToolsServerClient from "../../src/languageservice/serviceclient";
 import { VSCodeAzureSubscriptionProvider } from "@microsoft/vscode-azext-azureauth";
 import {
@@ -75,6 +75,8 @@ import { FirewallRuleSpec } from "../../src/sharedInterfaces/firewallRule";
 import { FirewallService } from "../../src/firewall/firewallService";
 import { AddFirewallRuleState } from "../../src/sharedInterfaces/addFirewallRule";
 import { deepClone } from "../../src/models/utils";
+import { Deferred } from "../../src/protocol";
+import * as AzureUtils from "../../src/azure/utils";
 
 chai.use(sinonChai);
 
@@ -1879,6 +1881,231 @@ suite("ConnectionDialogWebviewController Tests", () => {
                     signedInTenants: [mockTenants[0].displayName],
                 },
             ]);
+        });
+    });
+
+    suite("external connection drafts", () => {
+        let getTenants: sinon.SinonStub;
+        let useMsalAuth: sinon.SinonStub;
+
+        setup(() => {
+            useMsalAuth = sandbox.stub(AzureUtils, "getUseMsalEntraMfaAuthConfig").returns(true);
+            sandbox
+                .stub(AzureHelpers, "getAccounts")
+                .resolves([{ displayName: "Test account", value: "test-account" }]);
+            getTenants = sandbox.stub(AzureHelpers, "getTenants").resolves([
+                { displayName: "Test tenant", value: "test-tenant" },
+                { displayName: "Other tenant", value: "other-tenant" },
+            ]);
+            connectionManager.connect.resolves(true);
+            connectionManager.listDatabases.resolves(["master", "test-database"]);
+            connectionManager.disconnect.resolves();
+        });
+
+        async function openExternalDraft(profile: Partial<IConnectionDialogProfile>) {
+            controller = new ConnectionDialogWebviewController(
+                mockContext,
+                mainController,
+                mockObjectExplorerProvider,
+                profile as IConnectionInfo,
+                undefined,
+                true,
+            );
+            observeWebviewReady(controller);
+            await controller.initialized;
+            await new Promise<void>((resolve) => setImmediate(resolve));
+        }
+
+        const profiles: Partial<IConnectionDialogProfile>[] = [
+            { server: "uri-server", authenticationType: AuthenticationType.Integrated },
+            { server: "uri-server", authenticationType: AuthenticationType.ActiveDirectoryDefault },
+            {
+                server: "uri-server",
+                authenticationType: AuthenticationType.SqlLogin,
+                user: "test-user",
+                password: "synthetic-password",
+            },
+            {
+                server: "uri-server",
+                authenticationType: AuthenticationType.ActiveDirectoryServicePrincipal,
+                user: "test-client",
+                password: "synthetic-secret",
+            },
+            {
+                server: "uri-server",
+                authenticationType: AuthenticationType.AzureMFA,
+                accountId: "test-account",
+                tenantId: "test-tenant",
+            },
+            { server: "uri-server", authenticationType: AuthenticationType.AzureMFA },
+        ];
+
+        for (const profile of profiles) {
+            test(`does not authenticate while prefilling ${profile.authenticationType} ${profile.accountId ?? ""}`, async () => {
+                await openExternalDraft(profile);
+
+                expect(controller.state.connectionProfile).to.include(profile);
+                expect(controller.state.connectionProfile.encrypt).to.equal("Mandatory");
+                expect(controller.state.isEditingConnection).to.be.false;
+                expect(controller.state.readyToConnect).to.be.true;
+                expect(connectionManager.connect).to.not.have.been.called;
+                expect(connectionManager.listDatabases).to.not.have.been.called;
+                expect(connectionStore.lookupPassword).to.not.have.been.calledWith(
+                    sinon.match({ server: "uri-server" }),
+                );
+                expect(azureAccountService.getAccountSecurityToken).to.not.have.been.called;
+                expect(getTenants).to.not.have.been.called;
+            });
+        }
+
+        test("does not authenticate on blur or field edits before connection consent", async () => {
+            await openExternalDraft({
+                server: "uri-server",
+                authenticationType: AuthenticationType.ActiveDirectoryDefault,
+            });
+
+            for (const server of ["uri-server", "edited-server"]) {
+                await controller["_reducerHandlers"].get("formAction")(controller.state, {
+                    event: {
+                        propertyName: "server",
+                        value: server,
+                        isAction: false,
+                        updateValidation: true,
+                    },
+                });
+            }
+            await new Promise<void>((resolve) => setImmediate(resolve));
+
+            expect(connectionManager.connect).to.not.have.been.called;
+            expect(connectionManager.listDatabases).to.not.have.been.called;
+        });
+
+        test("delayed VS Code account loading does not select an identity or authenticate", async () => {
+            useMsalAuth.returns(false);
+            loadVscodeEntraDataAsyncStub.restore();
+            const accounts = new Deferred<vscode.AuthenticationSessionAccountInformation[]>();
+            sandbox.stub(AzureHelpers.VsCodeAzureHelper, "getAccounts").returns(accounts.promise);
+            const getVscodeTenants = sandbox.stub(
+                AzureHelpers.VsCodeAzureHelper,
+                "getTenantsForAccount",
+            );
+
+            await openExternalDraft({
+                server: "uri-server",
+                authenticationType: AuthenticationType.AzureMFA,
+            });
+            accounts.resolve([mockAccounts.signedInAccount]);
+            await controller["_entraDataLoaded"].promise;
+            await new Promise<void>((resolve) => setImmediate(resolve));
+
+            expect(controller.state.formComponents.accountId.options).to.not.be.empty;
+            expect(controller.state.connectionProfile.accountId).to.be.undefined;
+            expect(controller.state.connectionProfile.tenantId).to.be.undefined;
+            expect(getVscodeTenants).to.not.have.been.called;
+            expect(connectionManager.connect).to.not.have.been.called;
+            expect(connectionStore.lookupPassword).to.not.have.been.calledWith(
+                sinon.match({ server: "uri-server" }),
+            );
+        });
+
+        for (const action of ["connect", "testConnection"] as const) {
+            test(`${action} explicitly permits authentication to the prefilled server`, async () => {
+                await openExternalDraft({
+                    server: "uri-server",
+                    authenticationType: AuthenticationType.ActiveDirectoryDefault,
+                });
+                connectionManager.connect.resolves(false);
+                sandbox
+                    .stub(ConnectionManagerModule, "getSqlConnectionErrorType")
+                    .resolves(SqlConnectionErrorType.Generic);
+                connectionManager.getConnectionInfo.returns({
+                    credentials: controller.state.connectionProfile,
+                    errorMessage: "Synthetic connection failure",
+                } as ConnectionInfo);
+
+                await controller["_reducerHandlers"].get(action)(controller.state, {});
+
+                expect(connectionManager.connect).to.have.been.calledWith(
+                    sinon.match.string,
+                    sinon.match({
+                        server: "uri-server",
+                        authenticationType: AuthenticationType.ActiveDirectoryDefault,
+                        encrypt: "Mandatory",
+                    }),
+                    sinon.match.object,
+                );
+            });
+        }
+
+        test("explicit Test Connection resolves deferred Entra account and tenant defaults", async () => {
+            await openExternalDraft({
+                server: "uri-server",
+                authenticationType: AuthenticationType.AzureMFA,
+            });
+
+            await controller["_reducerHandlers"].get("testConnection")(controller.state, {});
+
+            expect(connectionManager.connect).to.have.been.calledWith(
+                sinon.match.string,
+                sinon.match({
+                    server: "uri-server",
+                    authenticationType: AuthenticationType.AzureMFA,
+                    accountId: "test-account",
+                    tenantId: "test-tenant",
+                }),
+                sinon.match.object,
+            );
+            expect(controller.state.testConnectionSucceeded).to.be.true;
+        });
+
+        test("saving an external draft does not authenticate", async () => {
+            stubTelemetry(sandbox);
+            connectionStore.saveProfile.callsFake(async (profile) => profile);
+            await openExternalDraft({
+                server: "uri-server",
+                authenticationType: AuthenticationType.Integrated,
+            });
+
+            await controller["_reducerHandlers"].get("saveWithoutConnecting")(controller.state, {});
+
+            expect(connectionStore.saveProfile).to.have.been.calledWith(
+                sinon.match({ server: "uri-server" }),
+            );
+            expect(connectionManager.connect).to.not.have.been.called;
+            expect(connectionStore.lookupPassword).to.not.have.been.calledWith(
+                sinon.match({ server: "uri-server" }),
+            );
+        });
+
+        test("saved profile initialization still loads credentials and databases", async () => {
+            connectionStore.lookupPassword
+                .withArgs(sinon.match({ server: "saved-server" }))
+                .resolves("saved-password");
+            controller = new ConnectionDialogWebviewController(
+                mockContext,
+                mainController,
+                mockObjectExplorerProvider,
+                {
+                    server: "saved-server",
+                    user: "saved-user",
+                    authenticationType: AuthenticationType.SqlLogin,
+                } as IConnectionInfo,
+            );
+            observeWebviewReady(controller);
+            await controller.initialized;
+            await new Promise<void>((resolve) => setImmediate(resolve));
+
+            expect(controller.state.isEditingConnection).to.be.true;
+            expect(connectionManager.connect).to.have.been.calledWith(
+                sinon.match.string,
+                sinon.match({
+                    server: "saved-server",
+                    user: "saved-user",
+                    password: "saved-password",
+                }),
+                sinon.match.object,
+            );
+            expect(connectionManager.listDatabases).to.have.been.called;
         });
     });
 
