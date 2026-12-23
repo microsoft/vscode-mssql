@@ -3973,6 +3973,10 @@ export class LocConstants {
     public get connectionGroups() {
         return {
             createNew: l10n.t("Create New Connection Group"),
+            connectionGroup: l10n.t("Connection Group"),
+            selectConnectionGroup: l10n.t("Select a connection group"),
+            createConnectionGroup: l10n.t("Create connection group"),
+            noMatchingGroups: l10n.t("No matching groups"),
             editConnectionGroup: (groupName: string) =>
                 l10n.t({
                     message: "Edit Connection Group: {0}",

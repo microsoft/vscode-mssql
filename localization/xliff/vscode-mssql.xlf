@@ -3375,6 +3375,9 @@
     <trans-unit id="++CODE++920a110919d9017fb66218139efb71c5907532cbe6292a1db645f05d06a171ae">
       <source xml:lang="en">Create as Script</source>
     </trans-unit>
+    <trans-unit id="++CODE++bf46d15b22da41226cead02be247358e8ce9a8f1837ca9b04dd7d20e0eed9f86">
+      <source xml:lang="en">Create connection group</source>
+    </trans-unit>
     <trans-unit id="++CODE++5fdf42a6ed0b37b824047b5a30083785210a65a7a4632320f26a9de5f96e6e20">
       <source xml:lang="en">Create local container</source>
     </trans-unit>
@@ -8623,6 +8626,9 @@
     </trans-unit>
     <trans-unit id="++CODE++4b4d7ac22cee34f92cd16fbe4193b0eb106e185100ea38f72b0190e1affaf933">
       <source xml:lang="en">No matches found</source>
+    </trans-unit>
+    <trans-unit id="++CODE++3aa9119d98366b135b29449fc6894adbd9fd05b269efbff667dd44914bab5065">
+      <source xml:lang="en">No matching groups</source>
     </trans-unit>
     <trans-unit id="++CODE++95dd64aef10e1cc924061e71213731b1e58612d3d24e9b4f88fdd410c2d8687d">
       <source xml:lang="en">No matching shortcuts</source>

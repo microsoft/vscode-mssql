@@ -423,6 +423,14 @@ suite("Connection UI tests", () => {
             "Parent Group Two > Child Group",
             "Other Child Group",
         ]);
+
+        const child = options.find((group) => group.value === "0000-0000");
+        expect(child?.name, "Should have the name without parents").to.equal("Child Group");
+        expect(child?.parentId).to.equal("0000");
+        expect(
+            options.find((group) => group.value === "0000")?.parentId,
+            "A top-level group should have no parent",
+        ).to.be.undefined;
     });
 
     suite("Dependency injection", () => {

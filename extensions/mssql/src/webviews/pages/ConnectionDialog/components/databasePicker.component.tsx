@@ -31,9 +31,8 @@ import { locConstants } from "../../../common/locConstants";
 import { ConnectionDialogContext, DatabaseListState } from "../connectionDialogStateProvider";
 import { useAnnouncement, useConnectionDialogSelector } from "../connectionDialogSelector";
 import { buildDatabaseRows, moveActiveOption } from "../databasePickerRows";
+import { PICKER_ROW_HEIGHT, usePickerPopupStyles } from "./pickerPopup.styles";
 
-const ROW_HEIGHT = 24;
-const MAX_VISIBLE_ROWS = 10;
 /** When a load counts as slow, and the list says that the user need not wait for it. */
 const SLOW_LOAD_MS = 4000;
 
@@ -48,44 +47,6 @@ const useStyles = makeStyles({
     chevron: {
         cursor: "pointer",
     },
-    popup: {
-        display: "flex",
-        flexDirection: "column",
-        boxSizing: "border-box",
-        overflow: "hidden",
-        zIndex: 1000,
-        fontSize: "13px",
-        color: "var(--vscode-editorWidget-foreground, var(--vscode-foreground))",
-        backgroundColor: "var(--vscode-editorWidget-background)",
-        border: "1px solid var(--vscode-editorWidget-border, var(--vscode-contrastBorder, transparent))",
-        borderRadius: "4px",
-        boxShadow: "0 4px 12px var(--vscode-widget-shadow)",
-    },
-    list: {
-        position: "relative",
-        flexShrink: 1,
-        minHeight: `${ROW_HEIGHT}px`,
-        maxHeight: `${ROW_HEIGHT * MAX_VISIBLE_ROWS}px`,
-        overflowY: "auto",
-        overflowX: "hidden",
-    },
-    rows: {
-        position: "relative",
-        width: "100%",
-    },
-    row: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        height: `${ROW_HEIGHT}px`,
-        lineHeight: `${ROW_HEIGHT}px`,
-        boxSizing: "border-box",
-        padding: "0 10px",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-    },
     header: {
         fontSize: "12px",
         color: "var(--vscode-descriptionForeground)",
@@ -95,35 +56,8 @@ const useStyles = makeStyles({
         position: "sticky",
         top: 0,
         zIndex: 1,
-        marginBottom: `-${ROW_HEIGHT}px`,
+        marginBottom: `-${PICKER_ROW_HEIGHT}px`,
         backgroundColor: "var(--vscode-editorWidget-background)",
-    },
-    option: {
-        cursor: "pointer",
-        ":hover": {
-            backgroundColor: "var(--vscode-list-hoverBackground)",
-        },
-    },
-    selectedOption: {
-        backgroundColor: "var(--vscode-list-inactiveSelectionBackground)",
-        color: "var(--vscode-list-inactiveSelectionForeground, inherit)",
-    },
-    activeOption: {
-        backgroundColor: "var(--vscode-list-activeSelectionBackground)",
-        color: "var(--vscode-list-activeSelectionForeground)",
-        outline: "1px solid var(--vscode-contrastActiveBorder, transparent)",
-        outlineOffset: "-1px",
-        ":hover": {
-            backgroundColor: "var(--vscode-list-activeSelectionBackground)",
-        },
-    },
-    match: {
-        backgroundColor: "transparent",
-        color: "var(--vscode-list-highlightForeground)",
-        fontWeight: 600,
-    },
-    activeMatch: {
-        color: "var(--vscode-list-focusHighlightForeground, inherit)",
     },
     loading: {
         padding: "6px 10px",
@@ -218,6 +152,7 @@ function getPlaceholder(status: ApiStatus): string {
  */
 export const DatabasePicker = () => {
     const styles = useStyles();
+    const popupStyles = usePickerPopupStyles();
     const context = useContext(ConnectionDialogContext)!;
     const loc = locConstants.connectionDialog;
     const list = useConnectionDialogSelector((s) => s.databaseList);
@@ -420,7 +355,7 @@ export const DatabasePicker = () => {
                 <Portal>
                     <div
                         ref={mergedPopupRef}
-                        className={styles.popup}
+                        className={popupStyles.popup}
                         // Keeps the focus in the text field.
                         onMouseDown={(event) => event.preventDefault()}>
                         {isLoading ? (
@@ -504,15 +439,16 @@ const DatabaseOptions = ({
     onPick: (database: string) => void;
 }) => {
     const styles = useStyles();
+    const popupStyles = usePickerPopupStyles();
     // eslint-disable-next-line no-restricted-syntax -- React refs start as null
     const scrollRef = useRef<HTMLDivElement>(null);
     const virtualizer = useVirtualizer({
         count: rows.length,
         getScrollElement: () => scrollRef.current,
-        estimateSize: () => ROW_HEIGHT,
+        estimateSize: () => PICKER_ROW_HEIGHT,
         overscan: 6,
         // The sticky header covers the first row.
-        scrollPaddingStart: ROW_HEIGHT,
+        scrollPaddingStart: PICKER_ROW_HEIGHT,
     });
 
     // Show the selected database when the list opens.
@@ -533,7 +469,7 @@ const DatabaseOptions = ({
         }
     }, [activeOption, rows, virtualizer]);
 
-    const firstVisibleRow = Math.floor((virtualizer.scrollOffset ?? 0) / ROW_HEIGHT);
+    const firstVisibleRow = Math.floor((virtualizer.scrollOffset ?? 0) / PICKER_ROW_HEIGHT);
     const stickyHeader = rows
         .slice(0, firstVisibleRow + 1)
         .findLast((row) => row.kind === "header");
@@ -542,19 +478,19 @@ const DatabaseOptions = ({
         <div
             id={listId}
             ref={scrollRef}
-            className={styles.list}
+            className={popupStyles.list}
             role="listbox"
             aria-label={locConstants.schemaCompare.database}>
             {stickyHeader && (
                 <div
                     aria-hidden
-                    className={mergeClasses(styles.row, styles.header, styles.stickyHeader)}>
+                    className={mergeClasses(popupStyles.row, styles.header, styles.stickyHeader)}>
                     {stickyHeader.label}
                 </div>
             )}
             <div
                 role="presentation"
-                className={styles.rows}
+                className={popupStyles.rows}
                 style={{ height: `${virtualizer.getTotalSize()}px` }}>
                 {virtualizer.getVirtualItems().map((item) => {
                     const row = rows[item.index];
@@ -564,7 +500,7 @@ const DatabaseOptions = ({
                             <div
                                 key={item.key}
                                 role="presentation"
-                                className={mergeClasses(styles.row, styles.header)}
+                                className={mergeClasses(popupStyles.row, styles.header)}
                                 style={position}>
                                 {row.label}
                             </div>
@@ -579,10 +515,10 @@ const DatabaseOptions = ({
                             role="option"
                             aria-selected={isSelected}
                             className={mergeClasses(
-                                styles.row,
-                                styles.option,
-                                isSelected && styles.selectedOption,
-                                isActive && styles.activeOption,
+                                popupStyles.row,
+                                popupStyles.option,
+                                isSelected && popupStyles.selectedOption,
+                                isActive && popupStyles.activeOption,
                             )}
                             style={position}
                             title={row.database}
@@ -594,8 +530,8 @@ const DatabaseOptions = ({
                                     text={row.database}
                                     query={query}
                                     matchClassName={mergeClasses(
-                                        styles.match,
-                                        isActive && styles.activeMatch,
+                                        popupStyles.match,
+                                        isActive && popupStyles.activeMatch,
                                     )}
                                 />
                             )}
