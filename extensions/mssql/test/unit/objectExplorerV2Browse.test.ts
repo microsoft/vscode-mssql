@@ -808,12 +808,12 @@ suite("Object Explorer v2 browse (B18)", () => {
                 id: "p1",
                 server: "srv",
                 groupId: "ROOT",
-                authenticationType: "ActiveDirectoryDefault",
+                authenticationType: "ActiveDirectoryPassword",
             },
         });
         expect(await h.controller.connectProfile("p1")).to.equal(false);
         expect(h.registry.stateOf("p1")).to.equal("failed");
-        expect(h.registry.get("p1")?.failureReason).to.include("ActiveDirectoryDefault");
+        expect(h.registry.get("p1")?.failureReason).to.include("ActiveDirectoryPassword");
         h.controller.dispose();
     });
 

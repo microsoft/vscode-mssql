@@ -11,6 +11,7 @@
  * synthesis (the completion ALWAYS settles), and fatal → connectionLost.
  */
 
+import { ConnectionDialog } from "../../src/constants/locConstants";
 import { expect } from "chai";
 import {
     DataPlaneAvailability,
@@ -764,6 +765,67 @@ suite("STS2 binding conformance (scripted wire)", () => {
         ).profile.auth;
         expect(auth).to.deep.equal({ kind: "accessToken", token: "token-canary-x" });
         expect(auth.password).to.equal(undefined);
+    });
+
+    test("Entra Default and Service Principal send native auth without a token", async () => {
+        const rpc = standardRpc();
+        const backend = new Sts2Backend(rpc);
+        await backend.start();
+        const tokenProvider = async () => expect.fail("the service signs in");
+        await backend.openSession({
+            profile: { ...PROFILE, authKind: "entraDefault", user: undefined },
+            applicationName: "test",
+            auth: { tokenProvider },
+        });
+        await backend.openSession({
+            profile: { ...PROFILE, authKind: "entraServicePrincipal", user: "app-id" },
+            applicationName: "test",
+            auth: { tokenProvider, passwordProvider: async () => "client-secret" },
+        });
+        const auth = rpc.requests
+            .filter((request) => request.method === STS2_METHODS.connectionOpen)
+            .map((request) => (request.params as { profile: { auth: unknown } }).profile.auth);
+        expect(auth).to.deep.equal([
+            { kind: "entraDefault" },
+            { kind: "entraServicePrincipal", user: "app-id", password: "client-secret" },
+        ]);
+    });
+
+    test("a service principal without a client secret fails before RPC", async () => {
+        const rpc = standardRpc();
+        const backend = new Sts2Backend(rpc);
+        await backend.start();
+        const error = await backend
+            .openSession({
+                profile: { ...PROFILE, authKind: "entraServicePrincipal", user: "app-id" },
+                applicationName: "test",
+                auth: { passwordProvider: async () => "" },
+            })
+            .catch((failure: unknown) => failure);
+        expect(error).to.include({
+            code: "SqlDataPlane.Auth",
+            message: ConnectionDialog.clientSecretIsRequired,
+        });
+        expect(
+            rpc.requests.filter((request) => request.method === STS2_METHODS.connectionOpen),
+        ).to.have.length(0);
+    });
+
+    test("Entra sign-in support comes from the initialize result", async () => {
+        for (const advertised of [true, false]) {
+            const rpc = standardRpc();
+            if (advertised) {
+                rpc.responders.set(STS2_METHODS.initialize, () => ({
+                    specVersion: "2.0.0-preview.1",
+                    capabilities: { entraDefaultAuth: true, entraServicePrincipalAuth: true },
+                }));
+            }
+            const availability = await new Sts2Backend(rpc).start();
+            expect(availability).to.have.nested.include({
+                "capabilities.entraDefaultAuth": advertised,
+                "capabilities.entraServicePrincipalAuth": advertised,
+            });
+        }
     });
 
     test("missing AzureMFA token fails locally as SqlDataPlane.Auth before RPC", async () => {

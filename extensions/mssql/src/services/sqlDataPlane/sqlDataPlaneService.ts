@@ -41,6 +41,7 @@ import {
     SqlDataPlaneError,
     DataPlaneErrorCodes,
     SqlDataPlaneErrorInfo,
+    SqlConnectionProfileRef,
 } from "./api";
 import {
     BackendEntrySnapshot,
@@ -70,6 +71,7 @@ import {
     FallbackInteraction,
     resolveCapabilityFallback,
 } from "./providerSuggestions";
+import { SqlDataPlane as LocSqlDataPlane } from "../../constants/locConstants";
 import { tsNativeFactory } from "./tsNativeFactory";
 import { FakeBackend, FAKE_CAPABILITIES } from "./fakeBackend";
 import { openWithServerlessWake } from "./serverlessWake";
@@ -165,6 +167,10 @@ function sts2LocalFactory(providerVersion: string): SqlBackendFactory {
         staticCapabilities: capabilitySet({
             "auth.sqlLogin": supported("static"),
             "auth.entraToken": supported("static"),
+            // Stated here so other providers can fall back to this one before it starts. The
+            // handshake withdraws them when the running service is too old.
+            "auth.entraDefault": supported("static"),
+            "auth.entraServicePrincipal": supported("static"),
             "auth.integrated": supported("static"),
             "auth.hostDelegated": unsupported("static", "localDeployment"),
             "connect.tcp": supported("static"),
@@ -273,6 +279,15 @@ export interface OpenSessionOptions {
 }
 
 const DISPOSE_TIMEOUT_MS = 10_000;
+
+const AUTH_CAPABILITY: Readonly<Record<SqlConnectionProfileRef["authKind"], SqlCapabilityId>> = {
+    sql: "auth.sqlLogin",
+    integrated: "auth.integrated",
+    aad: "auth.entraToken",
+    bearer: "auth.entraToken",
+    entraDefault: "auth.entraDefault",
+    entraServicePrincipal: "auth.entraServicePrincipal",
+};
 
 let instance: SqlDataPlaneService | undefined;
 
@@ -516,7 +531,7 @@ export class SqlDataPlaneService {
         if (!check.ok) {
             throw new SqlDataPlaneError(
                 DataPlaneErrorCodes.capabilityUnsupported,
-                check.reason ?? "required capabilities not supported by the selected backend",
+                this.unsupportedReason(check, opts?.backendKind ?? this.defaultBackendKind()),
                 false,
                 { backend: { kind: opts?.backendKind ?? this.defaultBackendKind() } },
             );
@@ -569,7 +584,7 @@ export class SqlDataPlaneService {
             if (decision.kind !== "useAlternative" || !decision.alternative) {
                 throw new SqlDataPlaneError(
                     DataPlaneErrorCodes.capabilityUnsupported,
-                    check.reason ?? "the selected SQL data plane provider cannot open this profile",
+                    this.unsupportedReason(check, backendKind ?? this.defaultBackendKind()),
                     false,
                     { backend: { kind: backendKind ?? this.defaultBackendKind() } },
                 );
@@ -755,16 +770,23 @@ export class SqlDataPlaneService {
         return staticSet;
     }
 
+    private unsupportedReason(check: CapabilityCheck, kind: SqlBackendKind): string {
+        const authentication = check.missing
+            ?.map((id) => LocSqlDataPlane.authenticationName(id))
+            .find((name) => name !== undefined);
+        return authentication
+            ? LocSqlDataPlane.authenticationNotSupported(authentication, this.displayNameFor(kind))
+            : (check.reason ?? "required capabilities not supported by the selected backend");
+    }
+
     private requirementsFor(params: OpenSessionParams) {
         const fromParams = params.requiredCapabilities ?? [];
         // Profile-derived hard requirements (auth kind must be openable).
-        const authRequirement =
-            params.profile.authKind === "integrated"
-                ? ([{ id: "auth.integrated", require: "supported" }] as const)
-                : params.profile.authKind === "sql"
-                  ? ([{ id: "auth.sqlLogin", require: "supported" }] as const)
-                  : ([{ id: "auth.entraToken", require: "supported" }] as const);
-        return [...fromParams, ...authRequirement];
+        const authRequirement: SqlCapabilityRequirement = {
+            id: AUTH_CAPABILITY[params.profile.authKind],
+            require: "supported",
+        };
+        return [...fromParams, authRequirement];
     }
 
     private alternativesFor(id: SqlCapabilityId, excluding?: SqlBackendKind): SqlBackendKind[] {
@@ -787,7 +809,7 @@ export class SqlDataPlaneService {
                 (entry) =>
                     entry.factory.kind !== excluding &&
                     entry.factory.realmClass !== "test" &&
-                    evaluateRequirements(entry.factory.staticCapabilities, requirements).ok,
+                    evaluateRequirements(this.effectiveSet(entry), requirements).ok,
             )
             .map((entry) => entry.factory.kind);
     }
@@ -821,7 +843,7 @@ export class SqlDataPlaneService {
         const throwUnsupported = (check: CapabilityCheck): never => {
             throw new SqlDataPlaneError(
                 DataPlaneErrorCodes.capabilityUnsupported,
-                check.reason ?? "required capabilities not supported by the selected backend",
+                registry.unsupportedReason(check, entry.factory.kind),
                 false,
                 { backend: { kind: entry.factory.kind } },
             );

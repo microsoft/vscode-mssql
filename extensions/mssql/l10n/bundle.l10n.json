@@ -2817,6 +2817,13 @@
     "Select location to clone repository locally": "Select location to clone repository locally",
     "Project file": "Project file",
     "Refresh": "Refresh",
+    "The authentication type '{0}' is not supported by this version of {1}./{0} is the name of an authentication type, such as Windows Authentication{1} is the display name of the SQL data plane provider": {
+        "message": "The authentication type '{0}' is not supported by this version of {1}.",
+        "comment": [
+            "{0} is the name of an authentication type, such as Windows Authentication",
+            "{1} is the display name of the SQL data plane provider"
+        ]
+    },
     "Open with {0}/{0} is the display name of the alternative SQL data plane provider": {
         "message": "Open with {0}",
         "comment": ["{0} is the display name of the alternative SQL data plane provider"]

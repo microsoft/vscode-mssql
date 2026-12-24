@@ -13097,6 +13097,11 @@
     <trans-unit id="++CODE++937f464ef0aeec05ccd346845932275ed958c6a2703921f0ef89d5095e189f82">
       <source xml:lang="en">The affected extensions could not be opened. Open the Extensions view and uninstall older Data Workspace and SQL Database Projects extensions.</source>
     </trans-unit>
+    <trans-unit id="++CODE++4c7b2b28ad79000164b8418bab4d8984538b5845ec7c16eef4ee6c72ac0f49dd">
+      <source xml:lang="en">The authentication type &apos;{0}&apos; is not supported by this version of {1}.</source>
+      <note>{0} is the name of an authentication type, such as Windows Authentication
+{1} is the display name of the SQL data plane provider</note>
+    </trans-unit>
     <trans-unit id="++CODE++da2282046faea4f8b041fcbd9df14a0a986cd8cfd5c29974e415064e706ec87e">
       <source xml:lang="en">The baseline must end before the recent period starts. Choose another baseline.</source>
     </trans-unit>

@@ -159,6 +159,8 @@ suite("SQL Data Plane capability model (FOUND-2)", () => {
         replayDescriptors: true,
         resumeAfterDisconnect: false,
         metadataEndpoints: false,
+        entraDefaultAuth: true,
+        entraServicePrincipalAuth: false,
     };
 
     test("every boolean struct field has a capability id and round-trips", () => {

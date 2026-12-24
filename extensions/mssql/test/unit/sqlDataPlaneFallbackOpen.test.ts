@@ -14,6 +14,11 @@
  */
 
 import { expect } from "chai";
+import * as sinon from "sinon";
+import {
+    authTypeAzureActiveDirectoryDefault,
+    SqlDataPlane,
+} from "../../src/constants/locConstants";
 import {
     DataPlaneErrorCodes,
     ISqlConnectionService,
@@ -136,6 +141,39 @@ suite("SQL Data Plane fallback open (TSQ2 §8.2)", () => {
         expect(notes).to.have.length(1);
         expect(decision?.automatic).to.equal(true);
         expect(decision?.alternative).to.equal("sts2-local");
+    });
+
+    test("a running service too old for Entra Default is refused by name, before any open", async () => {
+        const old = new FakeBackend({});
+        const open = sinon.spy(old, "openSession");
+        const service = new SqlDataPlaneService(
+            new TestConfig(),
+            [
+                {
+                    ...backend("sts2-local", true),
+                    staticCapabilities: capabilitySet({ "auth.entraDefault": supported("static") }),
+                    create: async () => {
+                        const { availability } = old;
+                        if (availability.state === "available") {
+                            availability.capabilities.entraDefaultAuth = false;
+                        }
+                        return old;
+                    },
+                },
+            ],
+            "test",
+        );
+        const error = await service
+            .openSession(params({ ...WIN_PROFILE, authKind: "entraDefault" }))
+            .catch((failure: unknown) => failure);
+        expect(error).to.include({
+            code: DataPlaneErrorCodes.capabilityUnsupported,
+            message: SqlDataPlane.authenticationNotSupported(
+                authTypeAzureActiveDirectoryDefault,
+                "SQL Tools Service",
+            ),
+        });
+        expect(open).to.not.have.been.called;
     });
 
     test("remembers the route: a reconnect to the same profile does not re-prompt", async () => {

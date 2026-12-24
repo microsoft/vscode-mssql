@@ -39,6 +39,37 @@ suite("profileAuthAdapter SQL credentials", () => {
     });
 });
 
+suite("profileAuthAdapter Entra credentials without an account", () => {
+    const profile = {
+        server: "srv",
+        user: "app-id",
+        email: "earlier-account@example.test",
+        authenticationType: "ActiveDirectoryServicePrincipal",
+    };
+
+    test("a service principal defers its client secret and keeps it out of the profile", async () => {
+        const lookupPassword = async () => "secret-canary";
+        const prepared = prepareConnection(profile, { lookupPassword });
+        expect(prepared.profileRef).to.include({
+            authKind: "entraServicePrincipal",
+            user: "app-id",
+        });
+        expect(prepared.auth.tokenProvider).to.equal(undefined);
+        expect(await prepared.auth.passwordProvider!()).to.equal("secret-canary");
+        expect(JSON.stringify(prepared)).not.to.contain("secret-canary");
+    });
+
+    test("Default has no secret and never takes an earlier account for a client ID", () => {
+        const prepared = prepareConnection(
+            { ...profile, user: "", authenticationType: "ActiveDirectoryDefault" },
+            { lookupPassword: async () => expect.fail("must not look up a secret") },
+        );
+        expect(prepared.authKind).to.equal("entraDefault");
+        expect(prepared.auth).to.deep.equal({});
+        expect(prepared.profileRef).to.not.have.property("user");
+    });
+});
+
 suite("profileAuthAdapter stableProfileId", () => {
     test("a saved id always wins over the derived recipe", () => {
         expect(

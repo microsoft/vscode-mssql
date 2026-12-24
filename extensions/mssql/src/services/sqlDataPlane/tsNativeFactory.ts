@@ -50,6 +50,8 @@ export function tsNativeFactory(providerVersion: string): SqlBackendFactory {
         staticCapabilities: capabilitySet({
             "auth.sqlLogin": supported("static"),
             "auth.entraToken": supported("static"),
+            "auth.entraDefault": unsupported("static", "driver.noEntraSignIn"),
+            "auth.entraServicePrincipal": unsupported("static", "driver.noEntraSignIn"),
             "auth.integrated": unsupported("static", "driver.noIntegratedAuth"),
             "auth.hostDelegated": unsupported("static", "localDeployment"),
             "connect.tcp": supported("static"),

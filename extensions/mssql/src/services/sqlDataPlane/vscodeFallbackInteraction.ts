@@ -15,6 +15,14 @@ import * as vscode from "vscode";
 import * as LocConstants from "../../constants/locConstants";
 import { FallbackInteraction } from "./providerSuggestions";
 
+/** Shows authentication types by name; other capabilities keep their ID. */
+function capabilityNames(ids: string): string {
+    return ids
+        .split(", ")
+        .map((id) => LocConstants.SqlDataPlane.authenticationName(id) ?? id)
+        .join(", ");
+}
+
 export function vscodeFallbackInteraction(): FallbackInteraction {
     return {
         // Modal: this decision blocks the connection, so it must be deliberate.
@@ -22,7 +30,7 @@ export function vscodeFallbackInteraction(): FallbackInteraction {
         prompt: async ({ missingCapabilities, currentDisplayName, alternativeDisplayName }) => {
             const action = LocConstants.SqlDataPlane.openWithProvider(alternativeDisplayName);
             const message = LocConstants.SqlDataPlane.fallbackPrompt(
-                missingCapabilities,
+                capabilityNames(missingCapabilities),
                 currentDisplayName,
             );
             const choice = await vscode.window.showWarningMessage(message, { modal: true }, action);
@@ -31,7 +39,7 @@ export function vscodeFallbackInteraction(): FallbackInteraction {
         notify: ({ missingCapabilities, currentDisplayName, alternativeDisplayName }) =>
             void vscode.window.showInformationMessage(
                 LocConstants.SqlDataPlane.fallbackNotification(
-                    missingCapabilities,
+                    capabilityNames(missingCapabilities),
                     currentDisplayName,
                     alternativeDisplayName,
                 ),

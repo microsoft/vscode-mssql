@@ -93,13 +93,18 @@ export interface ProfileTokenSource {
     acquireSqlAccessToken(profile: StoredConnectionProfile): Promise<string | undefined>;
 }
 
-export type ResolvedAuthKind = "sql" | "integrated" | "aad";
+export type ResolvedAuthKind =
+    | "sql"
+    | "integrated"
+    | "aad"
+    | "entraDefault"
+    | "entraServicePrincipal";
 
 export class UnsupportedProfileAuthenticationError extends Error {
     constructor(authenticationType: string) {
         super(
             `Authentication type '${authenticationType}' is not supported by the SQL Data Plane. ` +
-                "Use SQL Login, Integrated authentication, or Microsoft Entra MFA.",
+                "Use SQL Login, Integrated authentication, or Microsoft Entra MFA, Default, or Service Principal.",
         );
         this.name = "UnsupportedProfileAuthenticationError";
         Object.setPrototypeOf(this, UnsupportedProfileAuthenticationError.prototype);
@@ -118,14 +123,29 @@ export function resolveAuthKind(stored: StoredConnectionProfile): ResolvedAuthKi
         case "azuremfa":
         case "activedirectoryinteractive":
             return "aad";
+        case "activedirectorydefault":
+            return "entraDefault";
+        case "activedirectoryserviceprincipal":
+            return "entraServicePrincipal";
         default:
             throw new UnsupportedProfileAuthenticationError(authenticationType);
     }
 }
 
+/** The principal the provider signs in with. */
+function authPrincipal(
+    stored: StoredConnectionProfile,
+    authKind: ResolvedAuthKind,
+): string | undefined {
+    // Here the user is a client ID. An email left from an earlier account must not replace it.
+    return authKind === "entraDefault" || authKind === "entraServicePrincipal"
+        ? stored.user?.trim() || undefined
+        : profilePrincipal(stored);
+}
+
 export function buildProfileRef(stored: StoredConnectionProfile): SqlConnectionProfileRef {
     const authKind = resolveAuthKind(stored);
-    const principal = profilePrincipal(stored);
+    const principal = authPrincipal(stored, authKind);
     return {
         profileFingerprint: profileFingerprint({
             ...stored,
@@ -150,9 +170,9 @@ export function buildProfileRef(stored: StoredConnectionProfile): SqlConnectionP
 }
 
 /**
- * Deferred credential providers. SQL auth resolves the credential-store
- * password at open time; Entra MFA resolves a SQL-resource token; integrated
- * auth carries no secret provider.
+ * Deferred credential providers. SQL and service principal auth resolve the
+ * credential-store secret at open time; Entra MFA resolves a SQL-resource
+ * token; integrated and Entra Default auth carry no secret provider.
  */
 export function buildAuthBundle(
     stored: StoredConnectionProfile,
@@ -162,6 +182,7 @@ export function buildAuthBundle(
     const authKind = resolveAuthKind(stored);
     switch (authKind) {
         case "sql":
+        case "entraServicePrincipal":
             return {
                 passwordProvider: async () => stored.password || secrets.lookupPassword(stored),
             };
@@ -177,6 +198,7 @@ export function buildAuthBundle(
                 },
             };
         case "integrated":
+        case "entraDefault":
             return {};
     }
 }
@@ -198,7 +220,7 @@ export function prepareConnection(
     tokens?: ProfileTokenSource,
 ): PreparedConnection {
     const authKind = resolveAuthKind(stored);
-    const principal = profilePrincipal(stored);
+    const principal = authPrincipal(stored, authKind);
     return {
         profileRef: buildProfileRef(stored),
         auth: buildAuthBundle(stored, secrets, tokens),

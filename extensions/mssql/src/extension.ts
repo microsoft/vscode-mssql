@@ -53,6 +53,7 @@ import {
 import { extensionId } from "./constants/constants";
 import { ISqlProjectLookup, SqlProjectLookup } from "./languageservice/sqlProjectLookup";
 import { SqlProjectRefactoringContribution } from "./languageservice/sqlProjectRefactoringContribution";
+import { MsalSqlTokenContribution } from "./services/sqlDataPlane/msalSqlTokenContribution";
 import { DatabaseHubContribution } from "./databaseHub/databaseHubContribution";
 import { ExecutionPlanComparisonContribution } from "./controllers/executionPlanComparisonContribution";
 import { SharedConnectionsAuthenticationProvider } from "./connectionSharing/sharedConnectionsAuthenticationProvider";
@@ -213,6 +214,12 @@ class MssqlActivation {
             await startStsDiagListener();
         }
         await controller.activate();
+        context.subscriptions.push(
+            this._instantiationService.createInstance(
+                MsalSqlTokenContribution,
+                controller.connectionManager,
+            ),
+        );
         registerQueryStudio(context);
 
         const sharedConnectionsService = new SharedConnectionsService(

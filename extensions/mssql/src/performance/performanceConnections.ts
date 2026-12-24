@@ -6,18 +6,13 @@
 import { IConnectionInfo } from "vscode-mssql";
 import ConnectionManager from "../controllers/connectionManager";
 import {
-    acquireTokenFromVscodeAccountForResource,
-    getCloudResourceEndpoint,
-} from "../azure/vscodeEntraMfaUtils";
-import { getUseMsalEntraMfaAuthConfig } from "../azure/utils";
-import {
     PreparedConnection,
     ProfileSecretSource,
     ProfileTokenSource,
     StoredConnectionProfile,
     prepareConnection,
-    profilePrincipal,
 } from "../services/metadata/profileAuthAdapter";
+import { vscodeSqlTokenSource } from "../services/sqlDataPlane/vscodeSqlTokenSource";
 import { PerformanceUnavailable } from "../sharedInterfaces/performanceDashboard";
 import { unavailable, unavailableFromError } from "./performanceSessionPool";
 
@@ -34,16 +29,15 @@ export interface PerformanceConnectionResolver {
 
 /**
  * Resolves saved profile IDs through the connection manager. The data plane opens its own
- * sessions with the same credentials: the password from the credential store, or a Microsoft
- * Entra token from the VS Code account.
+ * sessions with the same credentials: the secret from the credential store, or a token from the
+ * Microsoft Entra account.
  */
 export class ConnectionManagerPerformanceResolver implements PerformanceConnectionResolver {
     private readonly _secrets: ProfileSecretSource;
 
     constructor(
         private readonly _connectionManager: ConnectionManager,
-        private readonly _tokens: ProfileTokenSource = vscodeAccountTokenSource,
-        private readonly _usesMsalEntraAccounts: () => boolean = getUseMsalEntraMfaAuthConfig,
+        private readonly _tokens: ProfileTokenSource = vscodeSqlTokenSource,
     ) {
         this._secrets = {
             lookupPassword: async (credentials) => {
@@ -75,25 +69,6 @@ export class ConnectionManagerPerformanceResolver implements PerformanceConnecti
         } catch (error) {
             return unavailableFromError(error);
         }
-        if (connection.authKind === "aad" && this._usesMsalEntraAccounts()) {
-            // Entra connections that use the MSAL token cache have no token to give the data plane.
-            return unavailable("authenticationUnsupported", {
-                detail: "Microsoft Entra connections need VS Code accounts.",
-            });
-        }
         return { connection, database: profile.database ?? "" };
     }
 }
-
-/** Gets a SQL access token for an Entra profile from its VS Code account. */
-export const vscodeAccountTokenSource: ProfileTokenSource = {
-    async acquireSqlAccessToken(profile: StoredConnectionProfile): Promise<string | undefined> {
-        const tokenInfo = await acquireTokenFromVscodeAccountForResource(
-            getCloudResourceEndpoint("sqlResource"),
-            profile.accountId,
-            profile.tenantId,
-            profilePrincipal(profile),
-        );
-        return tokenInfo.token.token;
-    },
-};

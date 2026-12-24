@@ -91,8 +91,10 @@ export interface V2ConnectionProfile {
     database?: string;
     driver: "sqlclient" | "sqlite";
     auth: {
-        kind: "sqlLogin" | "accessToken" | "integrated";
+        kind: "sqlLogin" | "accessToken" | "integrated" | "entraDefault" | "entraServicePrincipal";
+        /** Login name, application ID, or the client ID of a managed identity. */
         user?: string;
+        /** Login password or client secret. */
         password?: string;
         /** Canonical STS2 SPEC §7.4 access-token field. */
         token?: string;
