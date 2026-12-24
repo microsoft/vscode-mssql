@@ -16,7 +16,6 @@ import { SqlProjects } from "../../constants/locConstants";
 import { dotnetRuntimeExtensionId, extensionId } from "../../constants/constants";
 
 export const DBProjectConfigurationKey = "sqlDatabaseProjects";
-export const NetCoreInstallLocationKey = "netCoreSDKLocation";
 export const DotnetInstallLocationKey = "dotnetSDK Location";
 export const NetCoreDoNotAskAgainKey = "netCoreDoNotAsk";
 export const NetCoreMacDefaultPath = "/usr/local/share";
@@ -102,12 +101,9 @@ export class NetCoreTool extends ShellExecutionHelper {
     }
 
     public async acquireNetCoreSdk(): Promise<string> {
-        const configuredLocation = vscode.workspace
-            .getConfiguration(DBProjectConfigurationKey)
-            .get<string>(DotnetInstallLocationKey);
         const candidates = new Set([
             ...[
-                configuredLocation,
+                this.configuredDotnetLocation,
                 process.env.DOTNET_ROOT,
                 this.defaultLocalInstallLocationByDistribution,
             ]
@@ -218,20 +214,24 @@ export class NetCoreTool extends ShellExecutionHelper {
     }
 
     private get isNetCoreInstallationPresent(): boolean {
-        const netCoreInstallationPresent =
-            !!this.netcoreInstallLocation && fs.existsSync(this.netcoreInstallLocation);
+        const location = this.netcoreInstallLocation;
+        const netCoreInstallationPresent = !!location && fs.existsSync(location);
         if (!netCoreInstallationPresent) {
             this.netCoreInstallState = netCoreInstallState.netCoreNotPresent;
         }
         return netCoreInstallationPresent;
     }
 
-    public get netcoreInstallLocation(): string {
-        return (
-            vscode.workspace.getConfiguration(DBProjectConfigurationKey)[
-                DotnetInstallLocationKey
-            ] || this.defaultLocalInstallLocationByDistribution
-        );
+    private get configuredDotnetLocation(): string | undefined {
+        if (!vscode.workspace.isTrusted) {
+            return undefined;
+        }
+        const config = vscode.workspace.getConfiguration(DBProjectConfigurationKey);
+        return config.inspect<string>(DotnetInstallLocationKey)?.globalValue;
+    }
+
+    public get netcoreInstallLocation(): string | undefined {
+        return this.configuredDotnetLocation || this.defaultLocalInstallLocationByDistribution;
     }
 
     private get defaultLocalInstallLocationByDistribution(): string | undefined {
@@ -356,7 +356,11 @@ export class NetCoreTool extends ShellExecutionHelper {
 
         await this.verifyNetCoreInstallation(skipVersionSupportedCheck);
 
-        const dotnetPath = path.join(this.netcoreInstallLocation, dotnet);
+        const location = this.netcoreInstallLocation;
+        if (!location) {
+            throw new DotNetError(SqlProjects.DotnetInstallationConfirmation);
+        }
+        const dotnetPath = path.join(location, dotnet);
         const args = options.argument ? options.argument.split(/\s+/) : [];
 
         try {

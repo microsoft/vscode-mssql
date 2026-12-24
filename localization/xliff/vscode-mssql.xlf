@@ -17721,6 +17721,9 @@
     <trans-unit id="mssql.connectionGroup.color">
       <source xml:lang="en">The color of the connection group.</source>
     </trans-unit>
+    <trans-unit id="mssql.untrustedWorkspaces.description">
+      <source xml:lang="en">The custom .NET SDK location is ignored in Restricted Mode.</source>
+    </trans-unit>
     <trans-unit id="mssql.connectionGroup.description">
       <source xml:lang="en">The description of the connection group.</source>
     </trans-unit>

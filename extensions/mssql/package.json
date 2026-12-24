@@ -204,7 +204,11 @@
     },
     "capabilities": {
         "untrustedWorkspaces": {
-            "supported": true
+            "supported": "limited",
+            "description": "%mssql.untrustedWorkspaces.description%",
+            "restrictedConfigurations": [
+                "sqlDatabaseProjects.dotnetSDK Location"
+            ]
         },
         "virtualWorkspaces": {
             "supported": true
@@ -5832,6 +5836,7 @@
                     },
                     "sqlDatabaseProjects.dotnetSDK Location": {
                         "type": "string",
+                        "scope": "machine",
                         "description": "%sqlDatabaseProjects.dotnetInstallLocation%"
                     },
                     "sqlDatabaseProjects.netCoreDoNotAsk": {

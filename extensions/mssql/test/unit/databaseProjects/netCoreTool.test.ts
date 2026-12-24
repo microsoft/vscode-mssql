@@ -43,18 +43,6 @@ suite("NetCoreTool: Net core tests", function (): void {
         await deleteGeneratedTestFolder();
     });
 
-    test("Should override dotnet default value with settings", async function (): Promise<void> {
-        sandbox.stub(vscode.workspace, "getConfiguration").returns({
-            [DotnetInstallLocationKey]: "test value path",
-            get: (key: string) =>
-                key === DotnetInstallLocationKey ? "test value path" : undefined,
-        } as unknown as vscode.WorkspaceConfiguration);
-        const netcoreTool = new NetCoreTool(testContext.outputChannel);
-        sandbox.stub(netcoreTool, "showInstallDialog").returns(Promise.resolve());
-        expect(netcoreTool.netcoreInstallLocation).to.equal("test value path");
-        expect(await netcoreTool.findOrInstallNetCore()).to.equal(false);
-    });
-
     test("Should find right dotnet default paths", async function (): Promise<void> {
         const netcoreTool = new NetCoreTool(testContext.outputChannel);
         sandbox.stub(netcoreTool, "showInstallDialog").returns(Promise.resolve());
@@ -111,14 +99,16 @@ suite("NetCoreTool: Net core tests", function (): void {
         let execFile: sinon.SinonStub;
         let getExtension: sinon.SinonStub;
         let tool: NetCoreTool;
-        let configuredLocation: string | undefined;
+        let get: sinon.SinonStub;
+        let inspect: sinon.SinonStub;
 
         setup(() => {
-            configuredLocation = undefined;
+            get = sandbox.stub();
+            inspect = sandbox.stub();
             sandbox.stub(vscode.workspace, "getConfiguration").returns({
-                get: sandbox.stub().callsFake(() => configuredLocation),
+                get,
                 has: sandbox.stub(),
-                inspect: sandbox.stub(),
+                inspect,
                 update: sandbox.stub().resolves(),
             });
             getExtension = sandbox.stub(vscode.extensions, "getExtension");
@@ -162,8 +152,21 @@ suite("NetCoreTool: Net core tests", function (): void {
             expect(executeCommand).not.to.have.been.calledWith("dotnet.acquireGlobalSDK");
         });
 
-        test("honors a configured supported SDK outside PATH", async () => {
-            configuredLocation = path.join("custom", "sdk");
+        test("reports a missing SDK at the configured User location", async () => {
+            inspect.withArgs(DotnetInstallLocationKey).returns({ globalValue: "missing-sdk" });
+            sandbox.stub(fs, "existsSync").withArgs("missing-sdk").returns(false);
+            sandbox.stub(tool, "showInstallDialog").resolves();
+            expect(tool.netcoreInstallLocation).to.equal("missing-sdk");
+            expect(await tool.findOrInstallNetCore()).to.equal(false);
+        });
+
+        test("honors a supported SDK in User settings outside PATH", async () => {
+            const configuredLocation = path.join("custom", "sdk");
+            inspect.withArgs(DotnetInstallLocationKey).returns({
+                globalValue: configuredLocation,
+                workspaceValue: "workspace-sdk",
+            });
+            expect(tool.netcoreInstallLocation).to.equal(configuredLocation);
             const executable = path.join(
                 configuredLocation,
                 os.platform() === "win32" ? "dotnet.exe" : "dotnet",
@@ -174,12 +177,30 @@ suite("NetCoreTool: Net core tests", function (): void {
             expect(executeCommand).not.to.have.been.called;
         });
 
+        for (const [description, trusted, settings] of [
+            ["workspace SDK settings even when trusted", true, { workspaceValue: "custom-sdk" }],
+            ["User SDK settings in Restricted Mode", false, { globalValue: "custom-sdk" }],
+        ] as const) {
+            test(`ignores ${description} and discovers a system SDK`, async () => {
+                sandbox.stub(vscode.workspace, "isTrusted").get(() => trusted);
+                const defaultLocation = tool.netcoreInstallLocation;
+                get.returns("custom-sdk");
+                inspect.returns(settings);
+                const executable = os.platform() === "win32" ? "dotnet.exe" : "dotnet";
+                execFile.withArgs(executable).callsArgWith(3, undefined, "10.0.402 [sdk]\n", "");
+
+                expect(tool.netcoreInstallLocation).to.equal(defaultLocation);
+                expect(await tool.acquireNetCoreSdk()).to.equal(executable);
+                expect(execFile).not.to.have.been.calledWith(path.join("custom-sdk", executable));
+            });
+        }
+
         for (const [description, installs] of [
             ["only a runtime is installed", ""],
             ["the SDK is too old", "7.0.410 [sdk]\n"],
         ] as const) {
             test(`acquires an SDK when ${description}`, async () => {
-                configuredLocation = path.join("custom", "sdk");
+                inspect.withArgs(DotnetInstallLocationKey).returns({ globalValue: "custom-sdk" });
                 execFile.callsArgWith(3, undefined, installs, "");
                 const executable = path.join("acquired-sdk", "dotnet");
                 executeCommand

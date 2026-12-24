@@ -583,6 +583,7 @@
     "sqlDatabaseProjects.openReferencedSqlProject": "Open project",
     "sqlDatabaseProjects.openDocumentation": "Documentation",
     "sqlDatabaseProjects.Settings": "MSSQL Database Projects",
+    "mssql.untrustedWorkspaces.description": "The custom .NET SDK location is ignored in Restricted Mode.",
     "sqlDatabaseProjects.dotnetInstallLocation": "Full path to .NET SDK on the machine. For example, if dotnet.exe is located at C:\\folder1\\dotnet\\dotnet.exe, set the path for this setting to C:\\folder1\\dotnet",
     "sqlDatabaseProjects.netCoreDoNotAsk": "Whether to prompt the user to install .NET SDK when not detected.",
     "sqlDatabaseProjects.collapseProjectNodes": "Whether project nodes start collapsed",

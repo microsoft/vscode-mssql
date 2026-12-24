@@ -53,7 +53,7 @@ CREATE TABLE [dbo].[Product] (
 
 ### General Settings
 
-- `sqlDatabaseProjects.dotnetSDK Location`: The path to the folder containing the `dotnet` folder for the .NET SDK. If not set, the extension will attempt to find the .NET SDK on the system.
+- `sqlDatabaseProjects.dotnetSDK Location`: The folder containing the `dotnet` executable. Set this in User settings, not Workspace settings. If the setting is unset or VS Code is in Restricted Mode, the extension looks for a system SDK.
 - `sqlDatabaseProjects.microsoftBuildSqlVersion`: Version of Microsoft.Build.Sql to use for SQL projects. Controls the SDK version referenced in newly created SDK-style project templates and the binaries used when building non-SDK-style SQL projects. If not set, the extension will use Microsoft.Build.Sql 2.3.0.
 - `sqlDatabaseProjects.netCoreDoNotAsk`: When true, no longer prompts to install .NET SDK when a supported installation is not found.
 - `sqlDatabaseProjects.collapseProjectNodes`: Option to set the default state of the project nodes in the database projects view to collapsed. If not set, the extension will default to expanded.
