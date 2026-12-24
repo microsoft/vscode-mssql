@@ -10,12 +10,6 @@ import * as path from "path";
 
 import { ExtractTarget } from "../common/enums";
 import { ProjectsController } from "./projectController";
-import {
-    DBProjectConfigurationKey,
-    DotnetInstallLocationKey,
-    NetCoreInstallLocationKey,
-    NetCoreTool,
-} from "../tools/netcoreTool";
 import { IconPathHelper } from "../common/iconHelper";
 import type { WorkspaceTreeItem } from "dataworkspace";
 import * as constants from "../common/constants";
@@ -30,14 +24,12 @@ import { SqlProjects } from "../../constants/locConstants";
  */
 export default class MainController implements vscode.Disposable {
     protected projectsController: ProjectsController;
-    protected netcoreTool: NetCoreTool;
     private _outputChannel: vscode.OutputChannel = vscode.window.createOutputChannel(
         SqlProjects.projectsOutputChannel,
     );
 
     public constructor(private context: vscode.ExtensionContext) {
         this.projectsController = new ProjectsController(this._outputChannel);
-        this.netcoreTool = new NetCoreTool(this._outputChannel);
     }
 
     public get extensionContext(): vscode.ExtensionContext {
@@ -51,19 +43,6 @@ export default class MainController implements vscode.Disposable {
     public deactivate(): void {}
 
     public async activate(): Promise<SqlDatabaseProjectProvider> {
-        // upgrade path from former netCoreSDKLocation setting to dotnetSDK Location setting
-        // copy old setting's value to new setting
-        const oldNetCoreInstallSetting =
-            vscode.workspace.getConfiguration(DBProjectConfigurationKey)[NetCoreInstallLocationKey];
-        if (
-            oldNetCoreInstallSetting &&
-            !vscode.workspace.getConfiguration(DBProjectConfigurationKey)[DotnetInstallLocationKey]
-        ) {
-            await vscode.workspace
-                .getConfiguration(DBProjectConfigurationKey)
-                .update(DotnetInstallLocationKey, oldNetCoreInstallSetting, true);
-        }
-
         // Warn about invalid proxy settings early during activation
         new VscodeHttpClient().warnOnInvalidProxySettings();
 
