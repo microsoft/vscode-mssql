@@ -48,8 +48,11 @@ export interface SqlConnectionProfileRef {
     profileFingerprint: string;
     server: string;
     database?: string;
-    /** `aad` is a saved Entra profile; `bearer` is a caller-supplied token source. */
-    authKind: "sql" | "integrated" | "aad" | "bearer";
+    /**
+     * `aad` is a signed-in Entra account and `bearer` a caller-supplied token source: the host
+     * gets both tokens. With `entraDefault` and `entraServicePrincipal` the provider signs in.
+     */
+    authKind: "sql" | "integrated" | "aad" | "bearer" | "entraDefault" | "entraServicePrincipal";
     user?: string;
     encrypt?: string | boolean;
     trustServerCertificate?: boolean;
@@ -67,7 +70,7 @@ export interface SqlConnectionProfileRef {
 }
 
 export interface AuthProviderBundle {
-    /** Resolves the password at open time; result never stored. */
+    /** Resolves the password or client secret at open time; result never stored. */
     passwordProvider?: () => Promise<string | undefined>;
     /** Resolves a bearer/AAD token at open time (and on refresh). */
     tokenProvider?: () => Promise<string | undefined>;
@@ -110,6 +113,10 @@ export interface SqlBackendCapabilities {
     replayDescriptors: boolean;
     resumeAfterDisconnect: boolean;
     metadataEndpoints?: boolean;
+    /** Backend signs in with the Entra credentials found on its machine. */
+    entraDefaultAuth?: boolean;
+    /** Backend signs in as an Entra application with a client secret. */
+    entraServicePrincipalAuth?: boolean;
 }
 
 export interface BackendInfo {
@@ -128,6 +135,8 @@ export type SqlCapabilityId =
     // auth
     | "auth.sqlLogin"
     | "auth.entraToken"
+    | "auth.entraDefault"
+    | "auth.entraServicePrincipal"
     | "auth.integrated"
     | "auth.hostDelegated"
     // connectivity

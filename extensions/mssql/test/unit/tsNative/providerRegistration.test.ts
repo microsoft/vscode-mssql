@@ -36,6 +36,11 @@ suite("Native TypeScript provider registration", () => {
         expect(registry.defaultBackendKind()).to.equal("sts2-local");
         expect(registry.providerSupports("ts-native", "auth.sqlLogin").supported).to.equal(true);
         expect(registry.providerSupports("ts-native", "auth.integrated").supported).to.equal(false);
+        for (const id of ["auth.entraDefault", "auth.entraServicePrincipal"] as const) {
+            const answer = registry.providerSupports("ts-native", id);
+            expect(answer.supported, id).to.equal(false);
+            expect(answer.alternatives, id).to.deep.equal(["sts2-local"]);
+        }
         expect(registry.providerSupports("ts-native", "types.decimalExact").supported).to.equal(
             false,
         );

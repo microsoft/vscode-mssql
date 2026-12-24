@@ -362,11 +362,13 @@ suite("MetadataStore (B15)", () => {
         expect(resolveAuthKind({ authenticationType: "ActiveDirectoryInteractive" })).to.equal(
             "aad",
         );
-        for (const authenticationType of [
-            "ActiveDirectoryDefault",
-            "ActiveDirectoryServicePrincipal",
-            "unknown-auth",
-        ]) {
+        expect(resolveAuthKind({ authenticationType: "ActiveDirectoryDefault" })).to.equal(
+            "entraDefault",
+        );
+        expect(resolveAuthKind({ authenticationType: "ActiveDirectoryServicePrincipal" })).to.equal(
+            "entraServicePrincipal",
+        );
+        for (const authenticationType of ["ActiveDirectoryPassword", "unknown-auth"]) {
             expect(() => resolveAuthKind({ authenticationType })).to.throw(
                 UnsupportedProfileAuthenticationError,
             );

@@ -50,7 +50,9 @@ import {
     SqlDataPlaneError,
     TruncatedCellEncoding,
     packBitmap,
+    SqlConnectionProfileRef,
 } from "../sqlDataPlane/api";
+import { ConnectionDialog } from "../../constants/locConstants";
 import { isTransientSqlStartupError } from "../sqlDataPlane/connectionOpenErrors";
 import {
     STS2_ERROR_CODES,
@@ -324,6 +326,9 @@ export class Sts2Backend implements ISqlConnectionService {
                     compactRows: result.capabilities?.["compactRows"] === true,
                     vectorBinaryV1: result.capabilities?.["vectorBinaryV1"] === true,
                     spatialWkbV1: result.capabilities?.["spatialWkbV1"] === true,
+                    entraDefaultAuth: result.capabilities?.["entraDefaultAuth"] === true,
+                    entraServicePrincipalAuth:
+                        result.capabilities?.["entraServicePrincipalAuth"] === true,
                     protocolVersion: result.specVersion,
                 },
             };
@@ -517,12 +522,7 @@ export class Sts2Backend implements ISqlConnectionService {
         const timeoutMs = params.openTimeoutMs ?? this.deadlines.openMs;
         const deadlineAt = Date.now() + timeoutMs;
         const openId = nextLocalId("open");
-        const requestedAuthKind =
-            params.profile.authKind === "sql"
-                ? "sqlLogin"
-                : params.profile.authKind === "aad" || params.profile.authKind === "bearer"
-                  ? "accessToken"
-                  : "integrated";
+        const requestedAuthKind = WIRE_AUTH_KIND[params.profile.authKind];
         const span = this.diagnostics.startSpan({
             type: "sqlDataPlane.openSession",
             fields: {
@@ -631,6 +631,24 @@ export class Sts2Backend implements ISqlConnectionService {
             }
             return { kind: "accessToken", token };
         }
+        const { authKind, user } = params.profile;
+        if (authKind === "entraServicePrincipal") {
+            const secret = await params.auth?.passwordProvider?.().catch(() => undefined);
+            if (!user || !secret) {
+                throw new SqlDataPlaneError(
+                    DataPlaneErrorCodes.auth,
+                    user
+                        ? ConnectionDialog.clientSecretIsRequired
+                        : ConnectionDialog.applicationClientIdIsRequired,
+                    false,
+                    { backend: { kind: "sts2-jsonrpc" } },
+                );
+            }
+            return { kind: "entraServicePrincipal", user, password: secret };
+        }
+        if (authKind === "entraDefault") {
+            return { kind: "entraDefault", ...(user ? { user } : {}) };
+        }
         return { kind: "integrated" };
     }
 
@@ -682,6 +700,17 @@ export class Sts2Backend implements ISqlConnectionService {
         this.availabilityEmitter.fire(this.availability);
     }
 }
+
+const WIRE_AUTH_KIND: Readonly<
+    Record<SqlConnectionProfileRef["authKind"], V2ConnectionProfile["auth"]["kind"]>
+> = {
+    sql: "sqlLogin",
+    integrated: "integrated",
+    aad: "accessToken",
+    bearer: "accessToken",
+    entraDefault: "entraDefault",
+    entraServicePrincipal: "entraServicePrincipal",
+};
 
 function mapOpenError(error: unknown): SqlDataPlaneError {
     if (error instanceof SqlDataPlaneError) {

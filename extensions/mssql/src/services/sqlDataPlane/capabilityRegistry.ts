@@ -60,12 +60,16 @@ export const STRUCT_FIELD_TO_CAPABILITY: Readonly<
     replayDescriptors: "diag.replayDescriptor",
     resumeAfterDisconnect: "diag.resumeAfterDisconnect",
     metadataEndpoints: "metadata.endpoints",
+    entraDefaultAuth: "auth.entraDefault",
+    entraServicePrincipalAuth: "auth.entraServicePrincipal",
 };
 
 /** All capability ids (kept in one runtime list for exhaustive iteration). */
 export const ALL_CAPABILITY_IDS: readonly SqlCapabilityId[] = [
     "auth.sqlLogin",
     "auth.entraToken",
+    "auth.entraDefault",
+    "auth.entraServicePrincipal",
     "auth.integrated",
     "auth.hostDelegated",
     "connect.tcp",
@@ -188,6 +192,8 @@ export function booleanProjection(
         replayDescriptors: has("diag.replayDescriptor"),
         resumeAfterDisconnect: has("diag.resumeAfterDisconnect"),
         metadataEndpoints: has("metadata.endpoints"),
+        entraDefaultAuth: has("auth.entraDefault"),
+        entraServicePrincipalAuth: has("auth.entraServicePrincipal"),
     };
     if (protocolVersion !== undefined) {
         projected.protocolVersion = protocolVersion;

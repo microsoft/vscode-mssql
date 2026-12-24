@@ -5336,6 +5336,32 @@ export class DataWorkspace {
 }
 
 export class SqlDataPlane {
+    /** The name of the authentication type that a capability ID stands for, if it is one. */
+    public static authenticationName = (capabilityId: string): string | undefined => {
+        switch (capabilityId) {
+            case "auth.integrated":
+                return authTypeIntegrated;
+            case "auth.entraDefault":
+                return authTypeAzureActiveDirectoryDefault;
+            case "auth.entraServicePrincipal":
+                return authTypeAzureServicePrincipal;
+            default:
+                return undefined;
+        }
+    };
+    public static authenticationNotSupported = (
+        authentication: string,
+        providerDisplayName: string,
+    ): string =>
+        l10n.t({
+            message: "The authentication type '{0}' is not supported by this version of {1}.",
+            args: [authentication, providerDisplayName],
+            comment: [
+                "{0} is the name of an authentication type, such as Windows Authentication",
+                "{1} is the display name of the SQL data plane provider",
+            ],
+        });
+
     public static openWithProvider = (alternativeDisplayName: string): string =>
         l10n.t({
             message: "Open with {0}",

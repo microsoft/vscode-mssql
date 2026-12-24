@@ -16,7 +16,6 @@ import {
     acquireTokenFromVscodeAccountForResource,
     areCompatibleEntraAccountIds,
     getCloudResourceEndpoint,
-    VscodeEntraSqlTokenInfo,
 } from "../../azure/vscodeEntraMfaUtils";
 import { getUseMsalEntraMfaAuthConfig } from "../../azure/utils";
 import { diag } from "../../diagnostics/diagnosticsCore";
@@ -26,18 +25,22 @@ import {
     StoredConnectionProfile,
 } from "../metadata/profileAuthAdapter";
 
+/** The parts of an account token that the data plane checks and uses. */
+export interface AccountSqlToken {
+    account: { id: string };
+    tenantId: string;
+    token: { token: string; expiresOn?: number };
+}
+
 export type AcquireVscodeSqlToken = (
     accountId?: string,
     tenantId?: string,
     accountLabel?: string,
-) => Promise<VscodeEntraSqlTokenInfo>;
+) => Promise<AccountSqlToken>;
 
 export class UnsupportedEntraAccountStoreError extends Error {
     constructor() {
-        super(
-            "SQL Data Plane Microsoft Entra authentication requires VS Code account authentication. " +
-                "Disable mssql.useMsalEntraMfaAuth and re-select the account and tenant in the connection profile.",
-        );
+        super("Microsoft Entra accounts are not ready yet. Try the connection again.");
         this.name = "UnsupportedEntraAccountStoreError";
         Object.setPrototypeOf(this, UnsupportedEntraAccountStoreError.prototype);
     }
@@ -57,16 +60,33 @@ export class EntraIdentityMismatchError extends Error {
 export class EntraTokenExpiryError extends Error {
     constructor() {
         super(
-            "VS Code returned a SQL access token too close to expiration. Retry the connection or sign in again.",
+            "Microsoft Entra returned a SQL access token too close to expiration. Retry the connection or sign in again.",
         );
         this.name = "EntraTokenExpiryError";
         Object.setPrototypeOf(this, EntraTokenExpiryError.prototype);
     }
 }
 
+let msalAcquire: AcquireVscodeSqlToken | undefined;
+
+/** Registers how to get a token for an MSAL account, used when `mssql.useMsalEntraMfaAuth` is on. */
+export function setMsalSqlTokenAcquirer(acquire: AcquireVscodeSqlToken): { dispose(): void } {
+    msalAcquire = acquire;
+    return {
+        dispose: () => {
+            if (msalAcquire === acquire) {
+                msalAcquire = undefined;
+            }
+        },
+    };
+}
+
 const defaultAcquire: AcquireVscodeSqlToken = (accountId, tenantId, accountLabel) => {
     if (getUseMsalEntraMfaAuthConfig()) {
-        throw new UnsupportedEntraAccountStoreError();
+        if (!msalAcquire) {
+            throw new UnsupportedEntraAccountStoreError();
+        }
+        return msalAcquire(accountId, tenantId, accountLabel);
     }
     return acquireTokenFromVscodeAccountForResource(
         getCloudResourceEndpoint("sqlResource"),
@@ -77,6 +97,15 @@ const defaultAcquire: AcquireVscodeSqlToken = (accountId, tenantId, accountLabel
 };
 
 const MIN_TOKEN_LIFETIME_SECONDS = 60;
+
+function assertTokenLifetime(expiresOn: number | undefined): void {
+    if (
+        expiresOn !== undefined &&
+        expiresOn <= Math.floor(Date.now() / 1000) + MIN_TOKEN_LIFETIME_SECONDS
+    ) {
+        throw new EntraTokenExpiryError();
+    }
+}
 
 function sameTenant(left: string, right: string): boolean {
     return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
@@ -173,13 +202,7 @@ export class VscodeSqlTokenSource implements ProfileTokenSource {
                 });
                 return undefined;
             }
-            if (
-                tokenInfo.token.expiresOn !== undefined &&
-                tokenInfo.token.expiresOn <=
-                    Math.floor(Date.now() / 1000) + MIN_TOKEN_LIFETIME_SECONDS
-            ) {
-                throw new EntraTokenExpiryError();
-            }
+            assertTokenLifetime(tokenInfo.token.expiresOn);
             span.end("ok", {
                 result: { raw: "acquired", cls: "diagnostic.metadata" },
                 expiryBucket: {

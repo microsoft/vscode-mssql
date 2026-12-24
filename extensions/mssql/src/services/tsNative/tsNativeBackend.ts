@@ -167,6 +167,16 @@ export class TsNativeBackend implements ISqlConnectionService {
                 reason: "Windows integrated authentication is not supported by the Native TypeScript provider",
             };
         }
+        if (
+            params.profile.authKind === "entraDefault" ||
+            params.profile.authKind === "entraServicePrincipal"
+        ) {
+            return {
+                ok: false,
+                missing: [`auth.${params.profile.authKind}`],
+                reason: "This Microsoft Entra authentication type is not supported by the Native TypeScript provider",
+            };
+        }
         return { ok: true };
     }
 
