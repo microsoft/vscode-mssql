@@ -354,15 +354,11 @@ export interface ScriptingCompleteParams extends ScriptingEventParams {
     /**
      * Indicates if there were errors during the scripting operation
      */
-    hasErrors: boolean;
+    hasError: boolean;
     /**
      * Indicates if the scripting operation was canceled
      */
     canceled: boolean;
-    /**
-     * Final message for the scripting operation
-     */
-    message: string;
     /**
      * The generated script from the operation. Only included if returnScriptAsEvent was true in the request
      */

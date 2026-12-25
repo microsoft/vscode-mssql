@@ -33,18 +33,29 @@ import { ILogger } from "../sharedInterfaces/logger";
 import { logger } from "../models/logger";
 import { UserSurvey } from "../nps/userSurvey";
 
-export const SCRIPT_OPERATION_CANCELED_ERROR = "Scripting operation cancelled by user.";
+/** The user stopped the script. */
+const canceled = Symbol("canceled");
+
+/** What SQL Tools Service answers to a request. */
+interface ScriptingAnswer {
+    readonly script?: string;
+    readonly hasError?: boolean;
+    readonly errorMessage?: string;
+    readonly errorDetails?: string;
+    readonly isCanceled?: boolean;
+}
+
+/** An error that the user has seen already. */
+export class ReportedError extends Error {}
 
 export class ScriptingService {
     private _client: SqlToolsServiceClient;
     private _onGoingScriptingOperations: Map<
         string, // Key is operationId returned from STS for each scripting request
-        Deferred<{
-            script: string;
-            errorMessage: string;
-            errorDetails: string;
-        }>
+        Deferred<ScriptingAnswer>
     > = new Map();
+    /** The last script on the shared connection of each node. */
+    private readonly _connectionQueues = new Map<string, Promise<unknown>>();
     private _logger: ILogger;
 
     constructor(
@@ -120,43 +131,36 @@ export class ScriptingService {
 
         // Handle scripting progress notifications
         this._client.onNotification(ScriptingProgressNotification.type, (params) => {
-            if (!params.errorMessage) {
-                // Ignore progress updates without errors
-                return;
-            }
-            const defferedOperation = this._onGoingScriptingOperations.get(params.operationId);
-            if (!defferedOperation) {
-                return;
-            }
-            this._onGoingScriptingOperations.delete(params.operationId);
-
             /**
              * Sometimes a progress notification reports an error, but the final completion
              * event still returns an empty or partial script without any error.
              * To ensure correctness, we treat any progress error as fatal and stop the operation,
              * since it's better to show an error than an invalid script.
              */
-            defferedOperation.resolve({
-                script: undefined,
-                errorMessage: params.errorMessage,
-                errorDetails: params.errorDetails,
-            });
+            if (params.errorMessage) {
+                this.answer(params.operationId, {
+                    hasError: true,
+                    errorMessage: params.errorMessage,
+                    errorDetails: params.errorDetails,
+                });
+            }
         });
 
         // Handle scripting complete notifications
         this._client.onNotification(ScriptingCompleteNotification.type, (params) => {
-            const defferedOperation = this._onGoingScriptingOperations.get(params.operationId);
-            if (!defferedOperation) {
-                return;
-            }
-            this._onGoingScriptingOperations.delete(params.operationId);
-
-            defferedOperation.resolve({
+            this.answer(params.operationId, {
                 script: params.script,
+                hasError: params.hasError || !!params.errorMessage,
                 errorMessage: params.errorMessage,
                 errorDetails: params.errorDetails,
+                isCanceled: params.canceled,
             });
         });
+    }
+
+    private answer(operationId: string, answer: ScriptingAnswer): void {
+        this._onGoingScriptingOperations.get(operationId)?.resolve(answer);
+        this._onGoingScriptingOperations.delete(operationId);
     }
 
     /**
@@ -211,41 +215,16 @@ export class ScriptingService {
             },
         );
 
+        let isScriptOpen = false;
         try {
             const nodeUri = ObjectExplorerUtils.getNodeUri(node);
-            const connectionCreds = { ...node.connectionProfile };
-            const databaseName = ObjectExplorerUtils.getDatabaseName(node);
-            if (
-                !this._connectionManager.isConnected(nodeUri) ||
-                connectionCreds.database !== databaseName
-            ) {
-                connectionCreds.database = databaseName;
-                if (!this._connectionManager.isConnecting(nodeUri)) {
-                    const isConnected = await this._connectionManager.connect(
-                        nodeUri,
-                        connectionCreds,
-                        {
-                            connectionSource: "scriptNode",
-                        },
-                    );
-                    if (isConnected) {
-                        node.updateEntraTokenInfo(connectionCreds); // may be updated Entra token after connect() call
-                    } else {
-                        /**
-                         * The connection wasn't successful. Stopping scripting operation.
-                         * Not throwing an error because the user is already notified of
-                         * the connection failure in the connection manager.
-                         */
-                        throw new Error("Connection failed");
-                    }
-                }
-            }
-            scriptTelemetryActivity.update(
-                getConnectionTelemetryInfo(this._connectionManager, nodeUri),
-            );
+            const connectionCreds = {
+                ...node.connectionProfile,
+                database: ObjectExplorerUtils.getDatabaseName(node),
+            };
 
             // Get scripting object first to validate it exists
-            let scriptingObject = this.getScriptingObjectFromNode(node);
+            const scriptingObject = this.getScriptingObjectFromNode(node);
             if (!scriptingObject) {
                 throw new Error(
                     LocalizedConstants.msgScriptingObjectNotFound(
@@ -255,12 +234,24 @@ export class ScriptingService {
                 );
             }
 
-            let generatedScript = await this.scriptTreeNode(node, nodeUri, operation);
+            const generatedScript = await this.oneAtATime(nodeUri, async () => {
+                await this.connectNode(node, nodeUri, connectionCreds);
+                scriptTelemetryActivity.update(
+                    getConnectionTelemetryInfo(this._connectionManager, nodeUri),
+                );
+                return this.scriptTreeNode(node, nodeUri, operation);
+            });
+            if (generatedScript === canceled) {
+                scriptTelemetryActivity.end(ActivityStatus.Canceled);
+                return;
+            }
             if (!generatedScript) {
-                throw new Error(LocalizedConstants.msgScriptingFailed);
+                void vscode.window.showErrorMessage(LocalizedConstants.msgScriptingFailed);
+                throw new ReportedError(LocalizedConstants.msgScriptingFailed);
             }
 
-            let title = `${scriptingObject.schema}.${scriptingObject.name}`;
+            const { schema, name } = scriptingObject;
+            const title = schema ? `${schema}.${name}` : name;
             const editor = await this._sqlDocumentService.newQuery({
                 content: generatedScript,
                 connectionStrategy: ConnectionStrategy.CopyConnectionFromInfo,
@@ -270,6 +261,7 @@ export class ScriptingService {
             if (!editor) {
                 throw new Error(LocalizedConstants.msgScriptingEditorFailed);
             }
+            isScriptOpen = true;
 
             node.updateEntraTokenInfo(connectionCreds); // newQuery calls connect() internally, so may be updated Entra token
 
@@ -294,9 +286,65 @@ export class ScriptingService {
         } catch (error) {
             this._logger.error("Scripting failed: ", getErrorMessage(error));
             scriptTelemetryActivity.endFailed(error, false /* do not include error message */);
+            // A query that fails afterwards shows its own error.
+            if (!isScriptOpen && !(error instanceof ReportedError)) {
+                void vscode.window.showErrorMessage(
+                    LocalizedConstants.msgScriptingOperationFailed(getErrorMessage(error)),
+                );
+            }
         }
 
         UserSurvey.getInstance()?.promptUserForNPSFeedback("scriptAs");
+    }
+
+    /**
+     * All databases of a server share one connection for their scripts. So a script waits for the one
+     * before it, which could be connected to a different database.
+     */
+    private async oneAtATime<T>(nodeUri: string, run: () => Promise<T>): Promise<T> {
+        const previous = this._connectionQueues.get(nodeUri) ?? Promise.resolve();
+        const current = previous.then(run, run);
+        this._connectionQueues.set(nodeUri, current);
+        try {
+            return await current;
+        } finally {
+            if (this._connectionQueues.get(nodeUri) === current) {
+                this._connectionQueues.delete(nodeUri);
+            }
+        }
+    }
+
+    /** Connects a node to its database, unless its connection is there already. */
+    private async connectNode(
+        node: TreeNodeInfo,
+        nodeUri: string,
+        connectionCreds: IConnectionProfile,
+    ): Promise<void> {
+        const { database, port, id, accountId } = connectionCreds;
+        const current = this._connectionManager.getConnectionInfoFromUri(nodeUri) as
+            | IConnectionProfile
+            | undefined;
+        // Two profiles can have the same URI: it has no port, and no Entra account.
+        const isSame =
+            current?.database === database &&
+            current.id === id &&
+            (!accountId || current.accountId === accountId) &&
+            (current.port || undefined) === (port || undefined);
+        if (
+            isSame &&
+            node.connectionProfile.database === database &&
+            this._connectionManager.isConnected(nodeUri)
+        ) {
+            return;
+        }
+        const isConnected = await this._connectionManager.connect(nodeUri, connectionCreds, {
+            connectionSource: "scriptNode",
+        });
+        if (!isConnected) {
+            // The connection manager has told the user about it.
+            throw new ReportedError("Connection failed");
+        }
+        node.updateEntraTokenInfo(connectionCreds); // may be updated Entra token after connect() call
     }
 
     public static getScriptCompatibility(serverMajorVersion: number, serverMinorVersion: number) {
@@ -455,9 +503,9 @@ export class ScriptingService {
         node: TreeNodeInfo,
         uri: string,
         operation: ScriptOperation,
-    ): Promise<string> {
+    ): Promise<string | typeof canceled | undefined> {
         const scriptingParams = this.createScriptingRequestParamsFromTreeNode(node, uri, operation);
-        return this.script(scriptingParams);
+        return this.scriptOrCancel(scriptingParams);
     }
 
     /**
@@ -492,7 +540,15 @@ export class ScriptingService {
         }
     }
 
-    public async script(scriptingParams: IScriptingParams): Promise<string> {
+    /** Undefined when the user cancels it, or when the service has no script. */
+    public async script(scriptingParams: IScriptingParams): Promise<string | undefined> {
+        const script = await this.scriptOrCancel(scriptingParams);
+        return script === canceled ? undefined : script;
+    }
+
+    private async scriptOrCancel(
+        scriptingParams: IScriptingParams,
+    ): Promise<string | typeof canceled | undefined> {
         const scriptTelemetryActivity = startActivity(
             TelemetryViews.ScriptingService,
             TelemetryActions.Script,
@@ -503,78 +559,90 @@ export class ScriptingService {
                 },
             },
         );
-        return await vscode.window.withProgress(
+        let answer: ScriptingAnswer | undefined;
+        try {
+            answer = await this.askService(scriptingParams);
+        } catch (error) {
+            scriptTelemetryActivity.endFailed(error, false /* do not include error message */);
+            throw error;
+        }
+        if (!answer) {
+            const error = new Error("Missing operation id from scripting response");
+            scriptTelemetryActivity.endFailed(error, true /* include error message */);
+            return undefined;
+        }
+        if (answer.isCanceled) {
+            scriptTelemetryActivity.end(ActivityStatus.Canceled);
+            return canceled;
+        }
+        if (answer.hasError) {
+            const error = new ReportedError(
+                answer.errorMessage || LocalizedConstants.msgScriptingFailed,
+            );
+            scriptTelemetryActivity.endFailed(error, false /* do not include error message */);
+            void vscode.window.showErrorMessage(
+                answer.errorMessage
+                    ? LocalizedConstants.msgScriptingOperationFailed(answer.errorMessage)
+                    : LocalizedConstants.msgScriptingFailed,
+            );
+            this._logger.error(
+                "Scripting error details: ",
+                answer.errorMessage,
+                answer.errorDetails,
+            );
+            throw error;
+        }
+        scriptTelemetryActivity.end(ActivityStatus.Succeeded);
+        return answer.script;
+    }
+
+    /** Undefined when the service does not start the operation. */
+    private askService(scriptingParams: IScriptingParams): Thenable<ScriptingAnswer | undefined> {
+        return vscode.window.withProgress(
             {
                 location: vscode.ProgressLocation.Notification,
                 title: LocalizedConstants.ObjectExplorer.GeneratingScript,
                 cancellable: true,
             },
             async (_progress, token) => {
-                const scriptPromise = new Deferred<{
-                    script: string;
-                    errorMessage: string;
-                    errorDetails: string;
-                }>();
-
                 let operationId: string | undefined;
-
-                token.onCancellationRequested(() => {
+                let isCanceled = false;
+                // The service can stop an operation only by its ID, which comes with its response.
+                const cancel = () => {
+                    isCanceled = true;
+                    if (operationId && this._onGoingScriptingOperations.has(operationId)) {
+                        this.answer(operationId, { isCanceled });
+                        this._client
+                            .sendRequest(ScriptingCancelRequest.type, { operationId })
+                            .then(undefined, (error) =>
+                                this._logger.warn("Cancel failed: ", getErrorMessage(error)),
+                            );
+                    }
+                };
+                const listener = token.onCancellationRequested(cancel);
+                try {
+                    const response = await this._client.sendRequest(
+                        ScriptingRequest.type,
+                        scriptingParams,
+                    );
+                    operationId = response?.operationId;
                     if (!operationId) {
-                        scriptTelemetryActivity.end(ActivityStatus.Canceled);
-                        return;
+                        return isCanceled ? { isCanceled } : undefined;
                     }
-                    this._client.sendRequest(ScriptingCancelRequest.type, {
-                        operationId,
-                    });
-                    const pending = this._onGoingScriptingOperations.get(operationId);
-                    if (pending) {
-                        this._onGoingScriptingOperations.delete(operationId);
-                        pending.resolve({
-                            script: undefined,
-                            errorMessage: SCRIPT_OPERATION_CANCELED_ERROR,
-                            errorDetails: undefined,
-                        });
+                    const answer = new Deferred<ScriptingAnswer>();
+                    this._onGoingScriptingOperations.set(operationId, answer);
+                    if (isCanceled) {
+                        cancel();
                     }
-                });
-
-                const result = await this._client.sendRequest(
-                    ScriptingRequest.type,
-                    scriptingParams,
-                );
-
-                operationId = result?.operationId;
-
-                if (!operationId) {
-                    const error = new Error("Missing operation id from scripting response");
-                    scriptTelemetryActivity.endFailed(error, true /* include error message */);
-                    return undefined;
+                    return await answer.promise;
+                } catch (error) {
+                    if (isCanceled) {
+                        return { isCanceled };
+                    }
+                    throw error;
+                } finally {
+                    listener.dispose();
                 }
-
-                this._onGoingScriptingOperations.set(operationId, scriptPromise);
-
-                const scriptResult = await scriptPromise.promise;
-
-                if (scriptResult.errorMessage) {
-                    scriptTelemetryActivity.endFailed(
-                        new Error(scriptResult.errorMessage),
-                        false /* do not include error message */,
-                    );
-                    if (scriptResult.errorMessage === SCRIPT_OPERATION_CANCELED_ERROR) {
-                        scriptTelemetryActivity.end(ActivityStatus.Canceled);
-                        return;
-                    }
-                    vscode.window.showErrorMessage(
-                        LocalizedConstants.msgScriptingOperationFailed(scriptResult.errorMessage),
-                    );
-                    this._logger.error(
-                        "Scripting error details: ",
-                        scriptResult.errorMessage,
-                        scriptResult.errorDetails,
-                    );
-                    throw new Error(scriptResult.errorMessage);
-                }
-                scriptTelemetryActivity.end(ActivityStatus.Succeeded);
-                return scriptResult.script;
             },
         );
     }

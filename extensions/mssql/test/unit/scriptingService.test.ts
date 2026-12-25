@@ -8,7 +8,13 @@ import sinonChai from "sinon-chai";
 import { expect } from "chai";
 import * as chai from "chai";
 import * as vscode from "vscode";
-import { IServerInfo, MetadataType, ObjectMetadata, IScriptingObject } from "vscode-mssql";
+import {
+    IConnectionInfo,
+    IScriptingObject,
+    IServerInfo,
+    MetadataType,
+    ObjectMetadata,
+} from "vscode-mssql";
 import ConnectionManager from "../../src/controllers/connectionManager";
 import SqlDocumentService, { ConnectionStrategy } from "../../src/controllers/sqlDocumentService";
 import SqlToolsServiceClient from "../../src/languageservice/serviceclient";
@@ -246,8 +252,8 @@ suite("Scripting Service", () => {
 
         connectionManager.getServerInfo.callsFake(() => serverInfo);
         connectionManager.isConnected.returns(true);
-        connectionManager.isConnecting.returns(false);
         connectionManager.connect.resolves(true);
+        connectionManager.getConnectionInfoFromUri.returns(undefined);
 
         scriptingService = new ScriptingService(
             stubExtensionContext(sandbox),
@@ -265,8 +271,8 @@ suite("Scripting Service", () => {
         cancellationCallback = undefined;
         configurationGetStub.returns(false);
         connectionManager.isConnected.returns(true);
-        connectionManager.isConnecting.returns(false);
         connectionManager.connect.resolves(true);
+        connectionManager.getConnectionInfoFromUri.returns(undefined);
         sendRequestStub.resetBehavior();
         sendRequestStub.resolves({ operationId: "operation-id" });
         sqlDocumentService.newQuery.resolves(TEST_DOCUMENT);
@@ -333,6 +339,7 @@ suite("Scripting Service", () => {
         const node = createTableNode();
         applyConnectionProfile(node, TEST_DB_NAME);
         sandbox.stub(node, "updateEntraTokenInfo");
+        connectionManager.getConnectionInfoFromUri.returns(node.connectionProfile);
         configurationGetStub.returns(true);
 
         const scriptTreeStub = sandbox
@@ -372,6 +379,8 @@ suite("Scripting Service", () => {
             expect(sqlDocumentService.newQuery).to.not.have.been.called;
             expect(sqlOutputContentProvider.runQuery).to.not.have.been.called;
             expect(telemetryActivities[0].endFailed).to.have.been.called;
+            // The connection manager shows its own error.
+            expect(showErrorMessageStub).to.not.have.been.called;
         } finally {
             scriptTreeStub.restore();
         }
@@ -415,14 +424,61 @@ suite("Scripting Service", () => {
         expect(sqlDocumentService.newQuery).to.not.have.been.called;
         expect(sqlOutputContentProvider.runQuery).to.not.have.been.called;
         expect(telemetryActivities[0].endFailed).to.have.been.called;
+        expect(showErrorMessageStub).to.have.been.calledOnceWithExactly(
+            LocalizedConstants.msgScriptingFailed,
+        );
         scriptTreeStub.restore();
+    });
+
+    test("scriptNode shows each error once", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node);
+        sandbox.stub(node, "updateEntraTokenInfo");
+        const failed = LocalizedConstants.msgScriptingOperationFailed;
+
+        // The request itself fails.
+        sendRequestStub.resetBehavior();
+        sendRequestStub.rejects(new Error("no service"));
+        await scriptingService.scriptNode(node, ScriptOperation.Create);
+        expect(showErrorMessageStub).to.have.been.calledOnceWithExactly(failed("no service"));
+
+        // The service reports an error.
+        showErrorMessageStub.resetHistory();
+        sendRequestStub.resetBehavior();
+        sendRequestStub.resolves({ operationId: "operation-id" });
+        const scripting = scriptingService.scriptNode(node, ScriptOperation.Create);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        scriptingCompleteHandler!({ operationId: "operation-id", errorMessage: "no table" });
+        await scripting;
+        expect(showErrorMessageStub).to.have.been.calledOnceWithExactly(failed("no table"));
+        expect(sqlDocumentService.newQuery).to.not.have.been.called;
+    });
+
+    test("scriptNode opens no editor and shows no error after a cancel", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node);
+        sandbox.stub(node, "updateEntraTokenInfo");
+
+        const scripting = scriptingService.scriptNode(node, ScriptOperation.Create);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        cancellationCallback?.(undefined);
+        await scripting;
+
+        expect(sqlDocumentService.newQuery).to.not.have.been.called;
+        expect(showErrorMessageStub).to.not.have.been.called;
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+        expect(telemetryActivities[0].endFailed).to.not.have.been.called;
     });
 
     test("scriptTreeNode forwards scripting params to script", async () => {
         const node = createTableNode();
         applyConnectionProfile(node);
 
-        const scriptStub = sandbox.stub(scriptingService, "script").resolves("SELECT 1");
+        const scriptStub = sandbox
+            .stub(scriptingService as any, "scriptOrCancel")
+            .resolves("SELECT 1");
         const result = await (scriptingService as any).scriptTreeNode(
             node,
             "owner-uri",
@@ -433,6 +489,69 @@ suite("Scripting Service", () => {
         expect(scriptStub).to.have.been.calledOnce;
         expect(result).to.equal("SELECT 1");
         scriptStub.restore();
+    });
+
+    test("two scripts of one server do not share a connection at the same time", async () => {
+        const databases = ["A", "B"];
+        const getDatabaseName = ObjectExplorerUtils.getDatabaseName as sinon.SinonStub;
+        const nodes = databases.map((database) => {
+            const node = createTableNode();
+            applyConnectionProfile(node);
+            sandbox.stub(node, "updateEntraTokenInfo");
+            getDatabaseName.withArgs(node).returns(database);
+            return node;
+        });
+        const events: string[] = [];
+        connectionManager.connect.callsFake(async (_uri, { database }) => {
+            await new Promise((resolve) => setImmediate(resolve));
+            events.push(`connect ${database}`);
+            return true;
+        });
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .callsFake(async (node) => {
+                const database = getDatabaseName(node);
+                events.push(`start ${database}`);
+                await new Promise((resolve) => setImmediate(resolve));
+                events.push(`end ${database}`);
+                return database === "A" ? undefined : "SELECT 1";
+            });
+        try {
+            await Promise.all(
+                nodes.map((node) => scriptingService.scriptNode(node, ScriptOperation.Create)),
+            );
+            expect(events).to.deep.equal(
+                databases.flatMap((name) => [`connect ${name}`, `start ${name}`, `end ${name}`]),
+            );
+        } finally {
+            scriptTreeStub.restore();
+        }
+    });
+
+    test("a connection to another database, port, profile or account is not used", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node, TEST_DB_NAME);
+        sandbox.stub(node, "updateEntraTokenInfo");
+        node.updateConnectionProfile({ ...node.connectionProfile, accountId: "account" });
+        const own = node.connectionProfile;
+        const others = [
+            { ...own, database: "B" },
+            { ...own, port: 14330 },
+            { ...own, id: "another-profile" },
+            { ...own, accountId: "another-account" },
+        ];
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .resolves("SELECT 1");
+        try {
+            for (const [index, other] of others.entries()) {
+                connectionManager.getConnectionInfoFromUri.returns(other as IConnectionInfo);
+                await scriptingService.scriptNode(node, ScriptOperation.Create);
+                expect(connectionManager.connect).to.have.callCount(index + 1);
+            }
+        } finally {
+            scriptTreeStub.restore();
+        }
     });
 
     test("createScriptingRequestParams honors engine settings", () => {
@@ -634,6 +753,114 @@ suite("Scripting Service", () => {
         expect(cancellationCalls).to.have.lengthOf(1);
         expect((cancellationCalls[0] as { operationId: string }).operationId).to.equal("op-cancel");
         expect(showErrorMessageStub).to.not.have.been.called;
+    });
+
+    /** Sends a request, and answers it with what the service would send. */
+    async function answerWith(answer: object): Promise<string | undefined> {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        scriptingCompleteHandler!({ operationId: "operation-id", ...answer });
+        return script;
+    }
+
+    test("script fails when the service reports an error without a message", async () => {
+        const error = await answerWith({ hasError: true, script: "" }).then(
+            () => undefined,
+            (reason: Error) => reason.message,
+        );
+        expect(error).to.equal(LocalizedConstants.msgScriptingFailed);
+        expect(showErrorMessageStub).to.have.been.calledOnceWithExactly(
+            LocalizedConstants.msgScriptingFailed,
+        );
+        expect(telemetryActivities[0].endFailed).to.have.been.calledOnce;
+        expect(telemetryActivities[0].end).to.not.have.been.called;
+    });
+
+    test("script has no result when the service says that it was canceled", async () => {
+        expect(await answerWith({ canceled: true, script: "CREATE" })).to.equal(undefined);
+        expect(showErrorMessageStub).to.not.have.been.called;
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+    });
+
+    test("cancel works before the service gives the ID of the operation", async () => {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        let start: (response: unknown) => void = () => undefined;
+        const canceledIds: string[] = [];
+        sendRequestStub.resetBehavior();
+        sendRequestStub.callsFake(async (type, payload) => {
+            if (type === ScriptingRequest.type) {
+                return new Promise((resolve) => (start = resolve));
+            }
+            canceledIds.push(payload.operationId);
+            return undefined;
+        });
+
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        cancellationCallback?.(undefined);
+        expect(canceledIds).to.deep.equal([]);
+        start({ operationId: "late" });
+
+        expect(await script).to.equal(undefined);
+        expect(canceledIds).to.deep.equal(["late"]);
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+        expect(telemetryActivities[0].endFailed).to.not.have.been.called;
+    });
+
+    test("a request that fails after a cancel is no error", async () => {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        let fail: (reason: Error) => void = () => undefined;
+        sendRequestStub.resetBehavior();
+        sendRequestStub.returns(new Promise((_, reject) => (fail = reject)));
+
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        cancellationCallback?.(undefined);
+        fail(new Error("too late"));
+
+        expect(await script).to.equal(undefined);
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+    });
+
+    test("a query that fails after its script is open is no scripting error", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node);
+        sandbox.stub(node, "updateEntraTokenInfo");
+        configurationGetStub.returns(false);
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .resolves("SELECT 1");
+        try {
+            sqlOutputContentProvider.runQuery.rejects(new Error("no such column"));
+            await scriptingService.scriptNode(node, ScriptOperation.Select);
+            expect(sqlOutputContentProvider.runQuery).to.have.been.calledOnce;
+            expect(showErrorMessageStub).to.not.have.been.called;
+        } finally {
+            configureRunQueryStub();
+            scriptTreeStub.restore();
+        }
     });
 
     test("scriptNode commands use tree selection when node not provided", async () => {
