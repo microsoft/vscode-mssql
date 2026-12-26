@@ -17,7 +17,7 @@ import { MetadataType, ObjectMetadata } from "../../src/sharedInterfaces/metadat
 import { SearchResultItem } from "../../src/sharedInterfaces/searchDatabase";
 import { ApiStatus } from "../../src/sharedInterfaces/webview";
 import { stubTelemetry } from "./utils";
-import { ScriptingService } from "../../src/scripting/scriptingService";
+import { ReportedError, ScriptingService } from "../../src/scripting/scriptingService";
 import type { IConnectionInfo } from "vscode-mssql";
 
 suite("SearchDatabaseWebViewController", () => {
@@ -667,6 +667,29 @@ suite("SearchDatabaseWebViewController", () => {
             await scriptReducer!(controller.state, { object: testObject, scriptType: "CREATE" });
 
             expect(mockScriptingService.script).to.have.been.called;
+        });
+
+        test("an error that the scripting service has shown is not shown again", async () => {
+            createController();
+            await waitForInitialization();
+            const showError = sandbox.stub(vscode.window, "showErrorMessage");
+            const object: SearchResultItem = {
+                name: "Users",
+                schema: "dbo",
+                type: MetadataType.Table,
+                typeName: "Table",
+                metadataTypeName: "Table",
+                fullName: "dbo.Users",
+            };
+            const scriptReducer = controller["_reducerHandlers"].get("scriptObject")!;
+
+            (mockScriptingService.script as sinon.SinonStub).rejects(new ReportedError("shown"));
+            await scriptReducer(controller.state, { object, scriptType: "CREATE" });
+            expect(showError).to.not.have.been.called;
+
+            (mockScriptingService.script as sinon.SinonStub).rejects(new Error("new"));
+            await scriptReducer(controller.state, { object, scriptType: "CREATE" });
+            expect(showError).to.have.been.calledOnce;
         });
 
         test("scriptObject reducer generates DROP script for table", async () => {

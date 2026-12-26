@@ -55,6 +55,19 @@ suite("Performance DataPlaneSqlReader", () => {
     }
 
     suite("values", () => {
+        test("rejects a value that the data plane cut, when the caller needs all of it", async () => {
+            const cut = { $t: "truncated", of: "string", v: "start" };
+            respond = () => ({ resultSets: [{ columns: ["text"], values: [[cut]] }] });
+
+            const error = await readError(
+                createReader({ cutValueMessage: "too long" }).read("SELECT text"),
+            );
+            expect(error.kind).to.equal("server");
+            expect(error.message).to.equal("too long");
+            const [set] = await createReader().read("SELECT text");
+            expect(set.rows).to.deep.equal([["start"]]);
+        });
+
         test("maps data plane cells to sql-core values", async () => {
             const nulls = new Array<boolean>(14).fill(false);
             nulls[12] = true;

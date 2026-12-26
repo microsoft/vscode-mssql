@@ -17,6 +17,7 @@
  * plane like classic OE unless the user explicitly disconnected it.
  */
 
+import type { ScriptObjectRef, ScriptObjectType } from "sql-core/scripting";
 import { diag } from "../../../diagnostics/diagnosticsCore";
 import { DataPlaneErrorCodes } from "../../../services/sqlDataPlane/api";
 import { isTransientSqlStartupError } from "../../../services/sqlDataPlane/connectionOpenErrors";
@@ -26,7 +27,7 @@ import {
     ProfileSecretSource,
     ProfileTokenSource,
 } from "../../../services/metadata/profileAuthAdapter";
-import { ObjectExplorerV2 } from "../../../constants/locConstants";
+import { ObjectExplorerV2, Scripting } from "../../../constants/locConstants";
 import { OeV2MetadataCoordinator } from "../metadata/oeV2MetadataCoordinator";
 import {
     ConnectionProfileSource,
@@ -53,6 +54,8 @@ import { CatalogLanguageMetadataProvider } from "../../../sqlLanguage/provider/c
 import { createStrictScriptingService } from "../../../sqlLanguage/host/scriptingHost";
 import type { ScriptOperation } from "../../../sqlScripting/api";
 import type { FreshCatalogResult } from "../../../services/metadata/cache/metadataFreshness";
+import { oeV2ScriptType, serverDatabase, serverTypes } from "../../../scripting/scriptMenu";
+import { EngineOperation, untilAborted, writeScript } from "../../../scripting/scriptWriter";
 import { OeV2Node } from "./oeV2Node";
 import {
     childrenOfGroup,
@@ -61,7 +64,50 @@ import {
     rootChildren,
 } from "./oeV2NodeFactory";
 import { errorNode, loadingNode, noItemsNode, statusNode } from "./oeV2Readiness";
-import { encodePath } from "./oeV2Path";
+import { encodePath, OeV2ObjectKind } from "./oeV2Path";
+
+const scriptTypes: Readonly<Record<OeV2ObjectKind, ScriptObjectType>> = {
+    table: "table",
+    view: "view",
+    procedure: "procedure",
+    scalarFunction: "function",
+    tableFunction: "function",
+    synonym: "synonym",
+};
+
+/** What a script of this node is for, and the database that knows it. */
+function scriptTarget(
+    node: OeV2Node,
+): { readonly object: ScriptObjectRef; readonly database: string } | undefined {
+    const { path, schema, objectName, database } = node;
+    if (path.kind === "serverObjectItem") {
+        const server = serverTypes[oeV2ScriptType(node) ?? ""];
+        return (
+            server && {
+                object: { type: server.type, name: path.name },
+                database: serverDatabase,
+            }
+        );
+    }
+    if (path.kind !== "object" || !database || !objectName) {
+        return undefined;
+    }
+    return { object: { type: scriptTypes[path.objectKind], schema, name: objectName }, database };
+}
+
+/** The scripts that the saved catalog has enough facts for. */
+const offlineOperations: Readonly<Partial<Record<EngineOperation, ScriptOperation>>> = {
+    create: "create",
+    alter: "alter",
+    createOrAlter: "createOrAlter",
+    drop: "drop",
+    dropAndCreate: "dropAndCreate",
+    select: "selectTop",
+    insert: "insert",
+    update: "update",
+    delete: "delete",
+    execute: "execute",
+};
 
 export interface DataPlaneProbe {
     enabled(): boolean;
@@ -247,7 +293,7 @@ export class OeV2TreeController {
 
     async scriptObject(
         node: OeV2Node,
-        operation: Extract<ScriptOperation, "create" | "alter" | "drop" | "execute">,
+        operation: ScriptOperation,
         offlineMode: boolean,
     ): Promise<{ script?: string; error?: string }> {
         if (!node.connectionId || !node.database || !node.schema || !node.objectName) {
@@ -283,6 +329,46 @@ export class OeV2TreeController {
             operation,
         });
         return { script: result.text };
+    }
+
+    /** A script of the engine of `mssql.scripting.v2.enabled`. Rejects with a reason for the user. */
+    async writeScript(
+        node: OeV2Node,
+        operation: EngineOperation,
+        offlineMode: boolean,
+        signal: AbortSignal,
+    ): Promise<string> {
+        const target = scriptTarget(node);
+        if (!target || !node.connectionId) {
+            throw new Error(ObjectExplorerV2.selectObjectToScript);
+        }
+        if (offlineMode) {
+            // The saved catalog has nothing of the server.
+            if (node.path.kind !== "object") {
+                throw new Error(Scripting.needsConnection);
+            }
+            // The new engine has no saved facts yet, so the scripts come from the saved catalog.
+            const offlineOperation = offlineOperations[operation];
+            if (!offlineOperation) {
+                throw new Error(Scripting.needsConnection);
+            }
+            const { script, error } = await this.scriptObject(node, offlineOperation, offlineMode);
+            if (script === undefined) {
+                throw new Error(error);
+            }
+            return script;
+        }
+        const runtime = this.runtimes.get(node.connectionId);
+        if (!runtime) {
+            throw new Error(ObjectExplorerV2.connectBeforeScripting);
+        }
+        const facts = runtime.coordinator.scriptCatalog(target.database);
+        try {
+            const catalog = await untilAborted(facts.open(), signal);
+            return await writeScript(catalog, target.object, operation, { signal });
+        } finally {
+            facts.dispose();
+        }
     }
 
     // -- commands (wired by activation) ---------------------------------------

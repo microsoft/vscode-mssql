@@ -23,7 +23,9 @@
  * `maxIdleDatabases` (LRU) so large servers cannot pile up idle sessions.
  */
 
+import { ScriptCatalog } from "sql-core/scripting";
 import { diag } from "../../diagnostics/diagnosticsCore";
+import { DataPlaneSqlReaderOptions } from "../../performance/dataPlaneSqlReader";
 import { ISqlConnectionService, OpenSessionParams } from "../sqlDataPlane/api";
 import { AuxiliaryCatalog } from "./auxiliaryCatalog";
 import { DATABASE_AUX_SECTIONS } from "./auxiliaryCatalogDatabaseSections";
@@ -37,6 +39,7 @@ import {
     ModuleDefinitionResult,
 } from "./metadataService";
 import { PreparedConnection } from "./profileAuthAdapter";
+import { MetadataOfflineError, ScriptCatalogSession } from "./scriptCatalogSession";
 import {
     FreshCatalogResult,
     FreshServerCatalogResult,
@@ -131,7 +134,8 @@ class LazyMetadataSessionSource implements DisposableMetadataSessionSource {
             if (this.disposed) {
                 throw new Error("Metadata session source disposed");
             }
-            this.inner = new DataPlaneMetadataSessionSource(service, this.params);
+            // Another open can be first: a second source would lose the session of that one.
+            this.inner ??= new DataPlaneMetadataSessionSource(service, this.params);
         }
         return this.inner.open();
     }
@@ -186,6 +190,13 @@ export interface DatabaseCatalogLease {
     dispose(): void;
 }
 
+export interface ScriptCatalogLease {
+    readonly key: DatabaseKey;
+    /** Opens the connection, and gives the facts for scripts. They are read anew for each script. */
+    open(): Promise<ScriptCatalog>;
+    dispose(): void;
+}
+
 export interface MetadataStoreStatus {
     readonly servers: readonly {
         readonly readiness: ServerCatalogStatus["readiness"];
@@ -221,6 +232,8 @@ export interface MetadataStoreOptions {
     idleTtlMs?: number;
     /** Max zero-ref database entries kept warm (LRU, default 4). */
     maxIdleDatabases?: number;
+    /** For the reads of scripts. */
+    scriptReader?: DataPlaneSqlReaderOptions;
     /** Synchronous host gate checked before publishing a lease. */
     assertAcquisitionAllowed?: () => void;
     /**
@@ -270,9 +283,19 @@ interface DatabaseEntry {
     cacheSource: "disk" | "live" | undefined;
 }
 
+interface ScriptEntry {
+    key: DatabaseKey;
+    source: DisposableMetadataSessionSource;
+    session: ScriptCatalogSession;
+    refCount: number;
+    idleTimer: ReturnType<typeof setTimeout> | undefined;
+    lastReleasedAt: number;
+}
+
 export class MetadataStore {
     private servers = new Map<string, ServerEntry>();
     private databases = new Map<string, DatabaseEntry>();
+    private scripts = new Map<string, ScriptEntry>();
     private serverCreations = new Map<string, Promise<void>>();
     private databaseCreations = new Map<string, Promise<void>>();
     private violations = 0;
@@ -732,7 +755,7 @@ export class MetadataStore {
         if (entry.refCount === 0) {
             entry.lastReleasedAt = Date.now();
             this.scheduleIdle(entry, () => this.disposeDatabaseEntry(entry));
-            this.enforceIdleCap();
+            this.enforceIdleCap(this.databases, (idle) => this.disposeDatabaseEntry(idle));
         }
     }
 
@@ -748,16 +771,101 @@ export class MetadataStore {
     }
 
     /** LRU cap on zero-ref entries (oldest released go first). */
-    private enforceIdleCap(): void {
+    private enforceIdleCap<E extends DatabaseEntry | ScriptEntry>(
+        entries: ReadonlyMap<string, E>,
+        disposeEntry: (entry: E) => void,
+    ): void {
         const cap = this.options.maxIdleDatabases ?? 4;
-        const idle = [...this.databases.values()]
+        const idle = [...entries.values()]
             .filter((entry) => entry.refCount === 0)
             .sort((a, b) => a.lastReleasedAt - b.lastReleasedAt);
         while (idle.length > cap) {
             const evict = idle.shift()!;
             this.cancelIdle(evict);
-            this.disposeDatabaseEntry(evict);
+            disposeEntry(evict);
         }
+    }
+
+    // -- Facts for scripts ---------------------------------------------------
+
+    /**
+     * The facts for the scripts of a database. Unlike `acquireDatabase`, it reads nothing by itself, so
+     * it is cheap for someone who only wants the script of one object.
+     */
+    acquireScriptCatalog(prepared: PreparedConnection, database: string): ScriptCatalogLease {
+        this.assertLive();
+        this.options.assertAcquisitionAllowed?.();
+        const key: DatabaseKey = { serverFingerprint: prepared.serverFingerprint, database };
+        const id = databaseKeyOf(key);
+        let entry = this.scripts.get(id);
+        this.emitAcquire("metadataStore.acquireScriptCatalog", prepared, entry !== undefined);
+        if (!entry) {
+            const source = new LazyMetadataSessionSource(
+                new LazyMetadataConnection(
+                    () => this.service(prepared.profileRef.profileFingerprint),
+                    () => this.networkAllowed(),
+                ),
+                {
+                    profile: prepared.profileRef,
+                    ...(database ? { database } : {}),
+                    applicationName: "vscode-mssql-metadata",
+                    auth: prepared.auth,
+                },
+            );
+            entry = {
+                key,
+                source,
+                session: new ScriptCatalogSession(source, this.options.scriptReader),
+                refCount: 0,
+                idleTimer: undefined,
+                lastReleasedAt: 0,
+            };
+            this.scripts.set(id, entry);
+        }
+        const resolved = entry;
+        resolved.refCount++;
+        this.cancelIdle(resolved);
+        let disposed = false;
+        return {
+            key,
+            open: async () => {
+                if (!this.networkAllowed()) {
+                    throw new MetadataOfflineError();
+                }
+                try {
+                    return await resolved.session.open();
+                } catch (error) {
+                    // The next script starts anew, with the password that its connection has then.
+                    this.disposeScriptEntry(resolved);
+                    throw error;
+                }
+            },
+            dispose: () => {
+                if (disposed) {
+                    return;
+                }
+                disposed = true;
+                this.releaseScriptEntry(resolved);
+            },
+        };
+    }
+
+    private releaseScriptEntry(entry: ScriptEntry): void {
+        entry.refCount--;
+        if (entry.refCount === 0 && this.scripts.get(databaseKeyOf(entry.key)) === entry) {
+            entry.lastReleasedAt = Date.now();
+            const disposeEntry = (idle: ScriptEntry) => this.disposeScriptEntry(idle);
+            this.scheduleIdle(entry, () => disposeEntry(entry));
+            this.enforceIdleCap(this.scripts, disposeEntry);
+        }
+    }
+
+    private disposeScriptEntry(entry: ScriptEntry): void {
+        const id = databaseKeyOf(entry.key);
+        if (this.scripts.get(id) === entry) {
+            this.scripts.delete(id);
+        }
+        entry.source.dispose();
     }
 
     // -- Drift + status ------------------------------------------------------
@@ -818,6 +926,11 @@ export class MetadataStore {
             this.disposeDatabaseEntry(entry);
         }
         this.databases.clear();
+        for (const entry of this.scripts.values()) {
+            this.cancelIdle(entry);
+            entry.source.dispose();
+        }
+        this.scripts.clear();
         for (const entry of this.servers.values()) {
             this.cancelIdle(entry);
             entry.accessSubscription?.dispose();
@@ -862,7 +975,10 @@ export class MetadataStore {
     }
 
     private emitAcquire(
-        type: "metadataStore.acquireServer" | "metadataStore.acquireDatabase",
+        type:
+            | "metadataStore.acquireServer"
+            | "metadataStore.acquireDatabase"
+            | "metadataStore.acquireScriptCatalog",
         prepared: PreparedConnection,
         cacheHit: boolean,
     ): void {

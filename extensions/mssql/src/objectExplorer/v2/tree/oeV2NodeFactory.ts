@@ -15,6 +15,7 @@ import {
     OeV2ProfileRecord,
     OeV2ProfileTree,
 } from "../sessions/oeV2ProfileAdapter";
+import { oeV2ScriptType } from "../../../scripting/scriptMenu";
 import { commandFlagsFor } from "../commands/oeV2CommandRegistry";
 import { capabilitiesFor, contextValueFor } from "./oeV2Capabilities";
 import {
@@ -208,14 +209,14 @@ export function childrenOfGroup(
 
 /** Context value used by the vscode edge (kept here so tests stay pure). */
 export function nodeContextValue(node: OeV2Node): string {
-    return contextValueFor(
-        node.kind,
-        node.capabilities,
-        commandFlagsFor({
+    const scriptType = oeV2ScriptType(node);
+    return contextValueFor(node.kind, node.capabilities, [
+        ...commandFlagsFor({
             kind: node.kind,
             ...(node.database !== undefined ? { database: node.database } : {}),
             ...(node.path.kind === "object" ? { objectKind: node.path.objectKind } : {}),
             ...(node.containerName !== undefined ? { isContainer: true } : {}),
         }),
-    );
+        ...(scriptType ? [`oe2:script=${scriptType}`] : []),
+    ]);
 }

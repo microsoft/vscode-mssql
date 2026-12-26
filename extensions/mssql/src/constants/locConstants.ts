@@ -1156,6 +1156,363 @@ export class Notebooks {
     }
 }
 
+export class Scripting {
+    public static objectNotFound = (name: string) =>
+        l10n.t({
+            message: "{0} was not found, or your login cannot see it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static objectLocked = (name: string) =>
+        l10n.t({
+            message: "{0} is locked by another session. Try again when that session is done.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteEncrypted = (name: string) =>
+        l10n.t({
+            message: "{0} is encrypted. The server does not give its text.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteNoPermission = (name: string, permission: string) =>
+        l10n.t({
+            message: "{0}: your login cannot read its definition. It needs the {1} permission.",
+            args: [name, permission || "VIEW DEFINITION"],
+            comment: [
+                "{0} is the name of the object",
+                "{1} is the name of a permission in SQL, such as VIEW DEFINITION",
+            ],
+        });
+    public static noteClr = (name: string) =>
+        l10n.t({
+            message: "{0} is a CLR object and is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteOperation = (name: string) =>
+        l10n.t({
+            message: "{0}: there is no script of this kind for it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteFileTable = (name: string) =>
+        l10n.t({
+            message: "{0} is a FileTable and is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteIndexType = (name: string, type: string) =>
+        l10n.t({
+            message: "{0} is not in this script: indexes of the type {1} are not supported.",
+            args: [name, type],
+            comment: [
+                "{0} is the name of the object",
+                "{1} is the type of the index, such as VECTOR",
+            ],
+        });
+    public static noteGraphIndex = (name: string) =>
+        l10n.t({
+            message: "{0} is not in this script: it is on internal columns of a graph table.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteDisabledIndex = (name: string) =>
+        l10n.t({
+            message: "{0} is disabled. This script makes it, but does not disable it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteAnsiPadding = (name: string) =>
+        l10n.t({
+            message:
+                "{0} has columns with and without ANSI_PADDING. This script makes all of them with it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteChangeDataCapture = (name: string) =>
+        l10n.t({
+            message: "{0} uses change data capture. This script does not turn it on again.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteDataRetention = (name: string) =>
+        l10n.t({
+            message: "{0} deletes its old rows by itself. This script does not turn that on again.",
+            args: [name],
+            comment: ["{0} is the name of the table"],
+        });
+    public static noteClassification = (name: string) =>
+        l10n.t({
+            message:
+                "{0}: your login cannot see if it has sensitivity classifications. It needs the VIEW ANY SENSITIVITY CLASSIFICATION permission.",
+            args: [name],
+            comment: [
+                "{0} is the name of the table",
+                "{Locked='VIEW ANY SENSITIVITY CLASSIFICATION'}",
+            ],
+        });
+    public static noteSavedCopy = (database: string, time: string) =>
+        l10n.t({
+            message:
+                "This script is from a saved copy of {0} ({1}). The database can be different now.",
+            args: [database, time],
+            comment: ["{0} is the name of the database", "{1} is a date and time"],
+        });
+    public static noteNeedsConnection = (name: string) =>
+        l10n.t({
+            message: "{0}: this script needs a connection to the server.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteRoundedData = (name: string) =>
+        l10n.t({
+            message:
+                "{0}: the server writes vectors with 8 digits, so a value can change in its last digit.",
+            args: [name],
+            comment: ["{0} is the name of the table"],
+        });
+    public static noteSignature = (name: string) =>
+        l10n.t({
+            message: "{0} is signed. The signature is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteModuleText = (name: string) =>
+        l10n.t({
+            message:
+                "{0} is not in this script: its definition could not be changed to this kind of script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteIndexStatistic = (name: string) =>
+        l10n.t({
+            message: "{0} is the statistic of an index. Script the index instead.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteUsedSequence = (name: string) =>
+        l10n.t({
+            message: "{0} has given its last number. In this script it starts again.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static valueTooLong = l10n.t(
+        "A value is longer than 1 MB, so it cannot be in a script.",
+    );
+    public static noteSystemPrincipal = (name: string) =>
+        l10n.t({
+            message: "{0} is in every database, so it is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteCertificateUser = (name: string) =>
+        l10n.t({
+            message: "{0} is a user for a certificate or key and is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteSystemObject = (name: string) =>
+        l10n.t({
+            message: "{0} is a part of SQL Server. You cannot create, change or drop it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteServerPrincipal = (name: string) =>
+        l10n.t({
+            message: "{0} is on every server, so it is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of a login or server role"],
+        });
+    public static noteCertificateLogin = (name: string) =>
+        l10n.t({
+            message: "{0} is a login for a certificate or key and is not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the login"],
+        });
+    public static noteAuditOption = (name: string) =>
+        l10n.t({
+            message: "{0} has an option that scripts do not support.",
+            args: [name],
+            comment: ["{0} is the name of an audit or audit specification"],
+        });
+    public static noteMissingAudit = (name: string) =>
+        l10n.t({
+            message: "{0} is not in this script, because its audit is not on this server.",
+            args: [name],
+            comment: ["{0} is the name of an audit specification"],
+        });
+    public static notePermission = (name: string) =>
+        l10n.t({
+            message:
+                "{0} has a permission that is not in this script: your login cannot see what it is for, or scripts do not support it.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteEncryptedData = (name: string) =>
+        l10n.t({
+            message: "{0} has encrypted columns, so its rows are not in this script.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteEdgeData = (name: string) =>
+        l10n.t({
+            message:
+                "{0} is an edge table. Its rows are not in this script, because node IDs are different in every database.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteNoKey = (name: string) =>
+        l10n.t({
+            message: "{0} has no key that finds one row, so this script cannot be made.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static notePermissionsHidden = (name: string) =>
+        l10n.t({
+            message: "{0}: your login cannot see all of its owner and permissions.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteLoginUnknown = (name: string) =>
+        l10n.t({
+            message:
+                "{0}: the server does not show its login. This script uses the name of the user.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteViewIndexes = (name: string) =>
+        l10n.t({
+            message: "{0}: ALTER VIEW removes its indexes, so this script makes them again.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteOtherIndexes = (name: string) =>
+        l10n.t({
+            message:
+                "{0}: its DROP also removes indexes and statistics that need it, so this script makes them again.",
+            args: [name],
+            comment: ["{0} is the name of the index"],
+        });
+    public static noteOpenChanges = (name: string) =>
+        l10n.t({
+            message:
+                "{0}: another session is changing this database. This script can have a change that is not final.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteDropLeftOut = (name: string) =>
+        l10n.t({
+            message: "{0}: there is no DROP, because this script cannot make all of it again.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteMaskedData = (name: string) =>
+        l10n.t({
+            message:
+                "{0} has masked columns, so its rows are not in this script. Your login needs the UNMASK permission.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteNoRows = (name: string) =>
+        l10n.t({
+            message: "{0} has no rows.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteQueryFailed = (name: string, error: string) =>
+        l10n.t({
+            message: "The server refused to read {0}: {1}",
+            args: [name, error],
+            comment: ["{0} is the name of a catalog query", "{1} is the error of the server"],
+        });
+    public static noteReadOnlyEndpoint = (name: string) =>
+        l10n.t({
+            message: "{0}: this endpoint is read-only. The script only describes the table.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static notePassword = (name: string) =>
+        l10n.t({
+            message: "{0}: the server does not give its password. Replace <password>.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteCreatedByLedger = (name: string) =>
+        l10n.t({
+            message: "{0} is created by its ledger table.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static noteRowLimit = (name: string, count: string) =>
+        l10n.t({
+            message: "{0} has more rows. This script has the first {1}.",
+            args: [name, count],
+            comment: ["{0} is the name of the object", "{1} is the number of rows"],
+        });
+    public static needsPreview = l10n.t(
+        "This script needs the new scripting engine. Turn on mssql.scripting.v2.enabled and mssql.sqlDataPlane.enabled, then reload.",
+    );
+    public static pickOperation = (name: string) =>
+        l10n.t({
+            message: "Script {0} as",
+            args: [name],
+            comment: ["{0} is the name of the object. A list of scripts follows, such as Create"],
+        });
+    public static copied = (name: string) =>
+        l10n.t({
+            message: "The script of {0} is on the clipboard.",
+            args: [name],
+            comment: ["{0} is the name of the object"],
+        });
+    public static saved = (path: string) =>
+        l10n.t({
+            message: "The script is saved in {0}.",
+            args: [path],
+            comment: ["{0} is the path of the file"],
+        });
+    public static openFile = l10n.t("Open File");
+    public static sqlFiles = l10n.t("SQL files");
+    public static operationNames: Readonly<Record<string, string>> = {
+        Create: l10n.t("Create"),
+        Alter: l10n.t("Alter"),
+        CreateOrAlter: l10n.t("Create or Alter"),
+        Delete: l10n.t("Drop"),
+        DropAndCreate: l10n.t("Drop and Create"),
+        Select: l10n.t("Select"),
+        Insert: l10n.t("Insert"),
+        Update: l10n.t("Update"),
+        DeleteRows: l10n.t("Delete"),
+        Merge: l10n.t("Merge"),
+        Data: l10n.t("Data as Insert"),
+        CrudProcedures: l10n.t("CRUD Procedures"),
+        Execute: l10n.t("Execute"),
+        Refresh: l10n.t("Refresh"),
+    };
+    public static needsReload = l10n.t(
+        "This script needs the SQL data plane. Reload the window to start it.",
+    );
+    public static notSupported = l10n.t("This script is not available for this object.");
+    public static needsConnection = l10n.t(
+        "This script needs a connection. Turn off mssql.metadataCache.offlineMode, then try again.",
+    );
+    public static signInNotSupported = l10n.t(
+        "This script is not available for the authentication type of this connection.",
+    );
+    public static connectionOption = (option: string) =>
+        l10n.t({
+            message: "This script is not available for connections that use {0}.",
+            args: [option],
+            comment: ["{0} is the name of a connection option, such as hostNameInCertificate"],
+        });
+    public static cannotConnect = (error: string) =>
+        l10n.t({
+            message: "The script needs its own connection, which did not open: {0}",
+            args: [error],
+            comment: ["{0} is the error message"],
+        });
+}
+
 export class ObjectExplorer {
     public static ErrorLoadingRefreshToTryAgain = l10n.t("Error loading; refresh to try again");
     public static NoItems = l10n.t("No items");

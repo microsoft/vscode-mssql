@@ -356,6 +356,9 @@
     <trans-unit id="++CODE++7a5526ab0698b7dd7cbb752f99f460152882f16e31e1b0d1b22bcae1ca8737d6">
       <source xml:lang="en">A tour of what the extension can do, grouped by what you want to accomplish.</source>
     </trans-unit>
+    <trans-unit id="++CODE++2b02c8948158ea46729c1954df233865b25d8a1f29c3f4fe079cb414cdecb60d">
+      <source xml:lang="en">A value is longer than 1 MB, so it cannot be in a script.</source>
+    </trans-unit>
     <trans-unit id="++CODE++7078c833200717b99c1414ef7696aaf5d7af1c16d201435b2ce243dba8891e4b">
       <source xml:lang="en">A {0} script already exists. The new script will not be included in build.</source>
     </trans-unit>
@@ -1522,6 +1525,9 @@
     </trans-unit>
     <trans-unit id="++CODE++1f3d52c395b7926d3087135bd609bb40e93c5967914e7eb9cfc4c93d7e02edf0">
       <source xml:lang="en">CPU time</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2eb507121d8f406265efdb1a7cc69c2ac2f178de611de145fbeffc62f6468d61">
+      <source xml:lang="en">CRUD Procedures</source>
     </trans-unit>
     <trans-unit id="++CODE++eb6b42f54c42d2832e296319f7fdad64d46aecd1ec19b0e9c80b85b7cfc6dcae">
       <source xml:lang="en">CSV</source>
@@ -3351,6 +3357,9 @@
       <source xml:lang="en">Create new firewall rule for {0}</source>
       <note>{0} is the server name that the firewall rule will be created for</note>
     </trans-unit>
+    <trans-unit id="++CODE++bccceb9a961dcbe06e6f5a5b151f28bd688c0c615cc0f0403c08ba9074533242">
+      <source xml:lang="en">Create or Alter</source>
+    </trans-unit>
     <trans-unit id="++CODE++7a596cfe3c51eaf3f1c9452b44fb3ca5ae20982f949fbe3a99a0888f7d378842">
       <source xml:lang="en">Create or change tables, columns, keys, indexes, and constraints visually, and preview the generated script. Right-click Tables or a table in Object Explorer and select New Table or Modify Table Structure.</source>
     </trans-unit>
@@ -3614,6 +3623,9 @@
     </trans-unit>
     <trans-unit id="++CODE++8b7c451fb29fc1b409dbc0a8bdd3002b63a7a7c0238e99462ab524b51157a70d">
       <source xml:lang="en">Data Workspace and SQL Database Projects functionality is now included in the SQL Server (mssql) extension. Uninstall Data Workspace 0.7.0 or earlier and SQL Database Projects 1.8.0 or earlier to avoid duplicated user interface elements.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d1ae6ef16a061eeb31d8efd5685f1c5531d7a4d13d4eaa003d7b200918effcc9">
+      <source xml:lang="en">Data as Insert</source>
     </trans-unit>
     <trans-unit id="++CODE++e3a5d47b33a0d2d672730f3278c43f30e8a43b8c973534f001e775f9dc5135bf">
       <source xml:lang="en">Data automatically replicated to OneLake in real time with a SQL analytics endpoint.</source>
@@ -4368,6 +4380,9 @@
     </trans-unit>
     <trans-unit id="++CODE++0301e63bd19eb739abb705445f40ef5338164e75b5ccdaed58dc76bbebeb4f06">
       <source xml:lang="en">Drop active connections</source>
+    </trans-unit>
+    <trans-unit id="++CODE++d4dcfd478e62fd6d2a30b43c9575040e646e2f94ad2988e9a77bd311d75bb9d5">
+      <source xml:lang="en">Drop and Create</source>
     </trans-unit>
     <trans-unit id="++CODE++e4ea91ab495e4ed16436fda81a38fb5a495867623d57c24d796d9474b4fbac96">
       <source xml:lang="en">Dropped Ledger Tables</source>
@@ -7841,6 +7856,9 @@
     <trans-unit id="++CODE++c33705692062ab4f78487a5c193896fb1f0be4cf02b86610816a219e0fd794b3">
       <source xml:lang="en">Memory (KB)</source>
     </trans-unit>
+    <trans-unit id="++CODE++8851aaa7d08ca1ae7e5d63278037532f3222a8b746e7abdd8af3fb06d6d4f993">
+      <source xml:lang="en">Merge</source>
+    </trans-unit>
     <trans-unit id="++CODE++2f77668a9dfbf8d5848b9eeb4a7145ca94c6ed9236e4a773f6dcafa5132b2f91">
       <source xml:lang="en">Message</source>
     </trans-unit>
@@ -11070,6 +11088,9 @@
     <trans-unit id="++CODE++9ae793c44500f6cd1d15d751baaa468f9cf94715473c5cab3bb2603f3c80e942">
       <source xml:lang="en">SQL database in Fabric</source>
     </trans-unit>
+    <trans-unit id="++CODE++7fb346026acfeda78c1a83d09073e12f09832e8cef9abc2bd146a2e91170680b">
+      <source xml:lang="en">SQL files</source>
+    </trans-unit>
     <trans-unit id="++CODE++b817377d5ac3048e0e8e58e02fe100740f7e6739b226c2713bc2f98d695940c2">
       <source xml:lang="en">SQL files you open will show up here.</source>
     </trans-unit>
@@ -11444,6 +11465,10 @@
     </trans-unit>
     <trans-unit id="++CODE++0fa2fcc906f37ba513ba034858611a8ca8efb5bada90e29e0c66b5679dea5b92">
       <source xml:lang="en">Script copied to clipboard.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++de5365a590e57c1c7f6898963388ac9da3b89e378ebcad470fbecf48ef624e8a">
+      <source xml:lang="en">Script {0} as</source>
+      <note>{0} is the name of the object. A list of scripts follows, such as Create</note>
     </trans-unit>
     <trans-unit id="++CODE++41412c01bfcdcf81ad59ad1e92a62eef54f7fa7b9a6609c87ad3ce49c5927b4f">
       <source xml:lang="en">Script.PostDeployment</source>
@@ -13349,6 +13374,18 @@
     <trans-unit id="++CODE++58eb8c2d39a2f2828eb58bdfe2cc8c15773ce5a8403383edbdd34b138515a9f4">
       <source xml:lang="en">The script is not the script for this change. Prepare it again.</source>
     </trans-unit>
+    <trans-unit id="++CODE++0990dcd0f1b3645df149118443c680b709d9cbc37dfca76de583d7567ad80d8f">
+      <source xml:lang="en">The script is saved in {0}.</source>
+      <note>{0} is the path of the file</note>
+    </trans-unit>
+    <trans-unit id="++CODE++a76a8b21350533a786d923d600d17c7b53c90dac8f25534aaac60bb5034999fe">
+      <source xml:lang="en">The script needs its own connection, which did not open: {0}</source>
+      <note>{0} is the error message</note>
+    </trans-unit>
+    <trans-unit id="++CODE++ee885c647027c18c5aa054d7a4a78df2f38233deb5ed074df7a8cf3b7d853d5f">
+      <source xml:lang="en">The script of {0} is on the clipboard.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
     <trans-unit id="++CODE++ea13943c4f06ddf0a81173991d20e8cf8252b636b94c0c2476e58098d9fbc1f3">
       <source xml:lang="en">The second value must be set for the {0} operator in the {1} filter</source>
       <note>{0} is the operator for the filter
@@ -13411,6 +13448,11 @@
     </trans-unit>
     <trans-unit id="++CODE++a86e2ead14b2a9e0d57302dddc7ad0efa3b75c5ec50bd729dbdda6bbf351e910">
       <source xml:lang="en">The server does not show whether automatic tuning forced the current plan.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++1a06444c53ee840e0834f321ba4844f66d856002fbb12cfa8a38332122c530ef">
+      <source xml:lang="en">The server refused to read {0}: {1}</source>
+      <note>{0} is the name of a catalog query
+{1} is the error of the server</note>
     </trans-unit>
     <trans-unit id="++CODE++221a6647042e962a326162fd3dcdd7a1e01f628fb4eedc3ecc4b2c33038109fe">
       <source xml:lang="en">The service is no longer running a query for this editor. The editor&apos;s execution state has been reset.</source>
@@ -13590,6 +13632,30 @@
     </trans-unit>
     <trans-unit id="++CODE++d2cd4222b87fe208131546fa04e7a1627d7270f2581fc96c91e88a4e870c9fc0">
       <source xml:lang="en">This project type does not support drag and drop.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++a650c15555523089329156e5dea32acc662931f24552cfbb7ff163b309cde169">
+      <source xml:lang="en">This script is from a saved copy of {0} ({1}). The database can be different now.</source>
+      <note>{0} is the name of the database
+{1} is a date and time</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f28ae3474f595d72a3ca90d67541ca80501b5076e98387f5375f29830de62c70">
+      <source xml:lang="en">This script is not available for connections that use {0}.</source>
+      <note>{0} is the name of a connection option, such as hostNameInCertificate</note>
+    </trans-unit>
+    <trans-unit id="++CODE++04cf75c14c102bf32c070de2cf8620b31ffe47b0a9cf5e048c70c94206192aee">
+      <source xml:lang="en">This script is not available for the authentication type of this connection.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++8828a7116de6b4d01c3f64de205a5001e1ac7cfca6c9938010d96da4f35f58fa">
+      <source xml:lang="en">This script is not available for this object.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++e54a55fddf539a5827c19a15a6ab225cd036729094aa01139eb827d30106175a">
+      <source xml:lang="en">This script needs a connection. Turn off mssql.metadataCache.offlineMode, then try again.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++595b1ecb31361ba11756555eb606a26c6a16f2b9d9c93d26ad00da885e635ff5">
+      <source xml:lang="en">This script needs the SQL data plane. Reload the window to start it.</source>
+    </trans-unit>
+    <trans-unit id="++CODE++788ba71213ac55a7ec6f28a93a19da0aeb1edd276ff50075b947ec3005ffbfd3">
+      <source xml:lang="en">This script needs the new scripting engine. Turn on mssql.scripting.v2.enabled and mssql.sqlDataPlane.enabled, then reload.</source>
     </trans-unit>
     <trans-unit id="++CODE++cbc6ae36d1aec69e8b4ab32b18eac65c87ac1ded2fe8e3c342df068fb83be36d">
       <source xml:lang="en">This server only supports Microsoft Entra ID authentication.</source>
@@ -15551,6 +15617,10 @@
       <source xml:lang="en">{0} deleted successfully.</source>
       <note>{0} deleted successfully.</note>
     </trans-unit>
+    <trans-unit id="++CODE++ea49258979eb83a052ed6b747283b6654e58f428ed0450876175264300430400">
+      <source xml:lang="en">{0} deletes its old rows by itself. This script does not turn that on again.</source>
+      <note>{0} is the name of the table</note>
+    </trans-unit>
     <trans-unit id="++CODE++4439a2124618f359ca56b36355f08329d4f03137e5721c2c05ada1e28f009291">
       <source xml:lang="en">{0} differences</source>
       <note>{0} is the total number of schema differences</note>
@@ -15585,6 +15655,14 @@
       <source xml:lang="en">{0} filter value</source>
       <note>{0} is a filter property name</note>
     </trans-unit>
+    <trans-unit id="++CODE++eb466fdbc14d1b4455a3a595f2b2d728372ab90ec567c060771c9e0b1b40a6fb">
+      <source xml:lang="en">{0} has a permission that is not in this script: your login cannot see what it is for, or scripts do not support it.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++11cdd0e3bfc3fbe5d50b5404986debcfb457d941841574ced7338ffb57395981">
+      <source xml:lang="en">{0} has an option that scripts do not support.</source>
+      <note>{0} is the name of an audit or audit specification</note>
+    </trans-unit>
     <trans-unit id="++CODE++16885df9a4767fe04d26b997deabc5a36f96f34bf58bbed4b4a87d029f25209b">
       <source xml:lang="en">{0} has been closed. Would you like to restore it?</source>
       <note>{0} is the webview name</note>
@@ -15594,9 +15672,38 @@
       <note>{0} is the DAB source type, e.g. Table or View
 {1} is a comma-separated list of column names and their data types</note>
     </trans-unit>
+    <trans-unit id="++CODE++bb217c2dfe29216c5e7a47b75bbd32a6ced110a837c063ce4134c99bab95788a">
+      <source xml:lang="en">{0} has columns with and without ANSI_PADDING. This script makes all of them with it.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++393fc2c3fe2b34275349099567f8c41c7d1927e520129ce8dbbef712e586a251">
+      <source xml:lang="en">{0} has encrypted columns, so its rows are not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c32bf761fb73ffc6efd13e618e7d2b64751b87eb9643ee85ce48c24ff19396d0">
+      <source xml:lang="en">{0} has given its last number. In this script it starts again.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++bb7c25d657a3aaad772187a3b0641b4b6afaf7dd4e1e13372f0433b046b3347a">
+      <source xml:lang="en">{0} has masked columns, so its rows are not in this script. Your login needs the UNMASK permission.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++16ef93195d6663164424a16bbdeac4ff4a87698332f4b5af5779a2715eafcb8f">
+      <source xml:lang="en">{0} has more rows. This script has the first {1}.</source>
+      <note>{0} is the name of the object
+{1} is the number of rows</note>
+    </trans-unit>
     <trans-unit id="++CODE++ec99fed6d13f137ca304b1951a44793fb37929f8cb9b2ce0d8230911e4f501cb">
       <source xml:lang="en">{0} has no key fields. Data API builder requires at least one.</source>
       <note>{0} is the DAB source type, e.g. Table or View</note>
+    </trans-unit>
+    <trans-unit id="++CODE++f1bd9f22cde910733d0d20bd78b865213b2a1a249a1b0c2ccc30e180d52e854c">
+      <source xml:lang="en">{0} has no key that finds one row, so this script cannot be made.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++ec8ce6b83b63507156da6600fca04ed00c956aad94b98ad4d5f15d64e9b8c8cc">
+      <source xml:lang="en">{0} has no rows.</source>
+      <note>{0} is the name of the object</note>
     </trans-unit>
     <trans-unit id="++CODE++ebbe9b87a489ba1d93c1d28e404806351782810745a3555c03dbd9008ea36f14">
       <source xml:lang="en">{0} included trace files, {1} included events</source>
@@ -15605,17 +15712,90 @@
       <source xml:lang="en">{0} invalid Entra accounts have been removed; you may need to run `MS SQL: Clear Microsoft Entra account token cache` and log in again.</source>
       <note>{0} is the number of invalid accounts that have been removed</note>
     </trans-unit>
+    <trans-unit id="++CODE++9307cf13a01ffb72efe2f46b0776485df72da17b2ca8ddddc1ac8b6c4da474c4">
+      <source xml:lang="en">{0} is a CLR object and is not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++09190d30ac56ac3f1046f1af98f022ec62f1859b88c536d0812d191f849d58dd">
+      <source xml:lang="en">{0} is a FileTable and is not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
     <trans-unit id="++CODE++73906edf27e7c7c43d594c2c0fe0b39b0892105499b7b69b41616b8edc373b2d">
       <source xml:lang="en">{0} is a logical key column. It cannot be hidden.</source>
       <note>{0} is the backing database column name</note>
+    </trans-unit>
+    <trans-unit id="++CODE++62e0df18de67efb4e6ed5717220c57fca39fa6baef923af876a8c92e643017be">
+      <source xml:lang="en">{0} is a login for a certificate or key and is not in this script.</source>
+      <note>{0} is the name of the login</note>
+    </trans-unit>
+    <trans-unit id="++CODE++680ce0dacfeb6ef2a07cd33b7095744a6b6c921cb0a6d7712859a9fae89005e4">
+      <source xml:lang="en">{0} is a part of SQL Server. You cannot create, change or drop it.</source>
+      <note>{0} is the name of the object</note>
     </trans-unit>
     <trans-unit id="++CODE++8ee4e65df77291c702e67b2a14060cddd3d53d15c05a64ed6a95e8ef5c53441b">
       <source xml:lang="en">{0} is a primary key column and can&apos;t be disabled.</source>
       <note>{0} is the backing database column name</note>
     </trans-unit>
+    <trans-unit id="++CODE++18529097d6f33b5375a36528e8a2bf74f76ddc0e6f50f437a96bb1ac08c5a45b">
+      <source xml:lang="en">{0} is a user for a certificate or key and is not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b73500e186467c1ceb23fd4e39832b780a73ee60fafbf0c70b8b0772ec70c939">
+      <source xml:lang="en">{0} is an edge table. Its rows are not in this script, because node IDs are different in every database.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++0dc73c44d0c63baf94c7057def89ed5fd1e77b1c375617c5c36531bcd1ec017e">
+      <source xml:lang="en">{0} is created by its ledger table.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++505fc984a499327f81e9b4686f8f8613d971d8d068ba5012c7f72d9fd56300c3">
+      <source xml:lang="en">{0} is disabled. This script makes it, but does not disable it.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++ed2c85dfbc4295d94da66387c998f7a97a6a38f08bd28cebd02cc17b13283ab3">
+      <source xml:lang="en">{0} is encrypted. The server does not give its text.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c8aedc3ab9acf5d0334df6705f96850ab7537fefb45fec27302cd49a6d920a18">
+      <source xml:lang="en">{0} is in every database, so it is not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++99b52006e3ff195bd20913894e7bd3a2c5eb2b63540a5395354153d50662e14b">
+      <source xml:lang="en">{0} is locked by another session. Try again when that session is done.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
     <trans-unit id="++CODE++1f44c82a6944c1ab12879c8bc4ce97845b4e39673c57cd328b2d2e81275b3c58">
       <source xml:lang="en">{0} is not enabled globally</source>
       <note>{0} is the API type, e.g. REST, GraphQL, or MCP</note>
+    </trans-unit>
+    <trans-unit id="++CODE++b41c77727b492d145c6eb3a938f66e69671f6a678005e6db0571c7f96d6bb732">
+      <source xml:lang="en">{0} is not in this script, because its audit is not on this server.</source>
+      <note>{0} is the name of an audit specification</note>
+    </trans-unit>
+    <trans-unit id="++CODE++86f4b81bbd778db7a4011c46e7f57fb2c13a6e2cb2b5fb99db90c6223a877811">
+      <source xml:lang="en">{0} is not in this script: indexes of the type {1} are not supported.</source>
+      <note>{0} is the name of the object
+{1} is the type of the index, such as VECTOR</note>
+    </trans-unit>
+    <trans-unit id="++CODE++4e248804d88fbf7753b28e0648e398db420f4d0b08ee5d32c9430c7810b74c70">
+      <source xml:lang="en">{0} is not in this script: it is on internal columns of a graph table.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++98986f04b0914e7631419677ab7dcdbdef859314dcf577b6826bc65a20ca1514">
+      <source xml:lang="en">{0} is not in this script: its definition could not be changed to this kind of script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++393495d152b199e20f6a378e5b9cc9a2e0bb2a3fdcf178dac0226123245815af">
+      <source xml:lang="en">{0} is on every server, so it is not in this script.</source>
+      <note>{0} is the name of a login or server role</note>
+    </trans-unit>
+    <trans-unit id="++CODE++c8e893f1198cfa4cebeef0c971dcd047193c7c37c465a681b375c806fac52906">
+      <source xml:lang="en">{0} is signed. The signature is not in this script.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++99fb0ac84a6d8ff32fc29287caf0c3719f87919ad3f8c1f944c4893d06aeaaba">
+      <source xml:lang="en">{0} is the statistic of an index. Script the index instead.</source>
+      <note>{0} is the name of the object</note>
     </trans-unit>
     <trans-unit id="++CODE++e3620e8a37371c6057d768faed05a7608c6e5ee783372a58b137b047300e8b7a">
       <source xml:lang="en">{0} issue</source>
@@ -15808,12 +15988,20 @@
     <trans-unit id="++CODE++0914554395f3232ceadba2a361d9578da37571caad74df4759b68ccc1db65885">
       <source xml:lang="en">{0} unavailable: {1}. Refresh to retry.</source>
     </trans-unit>
+    <trans-unit id="++CODE++cfb4eeebcf540714491fd7d80e87eb9f76895d581f8945082ca5e1b8fdc870b1">
+      <source xml:lang="en">{0} uses change data capture. This script does not turn it on again.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
     <trans-unit id="++CODE++7d33bcc7230885743420b92613d8227d9ef0854c0de564463dd056e3fec9bc6f">
       <source xml:lang="en">{0} warnings</source>
     </trans-unit>
     <trans-unit id="++CODE++c4777dc358a4dd9d44e2865392ea9fb6b761d10b718279ab38df4f72f5645fa7">
       <source xml:lang="en">{0} warnings</source>
       <note>{0} is the number of warnings</note>
+    </trans-unit>
+    <trans-unit id="++CODE++5ea64b27d71eeffad345d365c3daced991a0517bdcc915f72d853782d7de75f2">
+      <source xml:lang="en">{0} was not found, or your login cannot see it.</source>
+      <note>{0} is the name of the object</note>
     </trans-unit>
     <trans-unit id="++CODE++cae2c3d90c47b81d0cc503a5ce7809d61e2358ec2f097074d940fa0e52a4a254">
       <source xml:lang="en">{0} x {1}</source>
@@ -15906,6 +16094,60 @@
     </trans-unit>
     <trans-unit id="++CODE++5fd44598ec268805cf92bd60814f615bb3e35574bd29adccd8359cfe1952ba76">
       <source xml:lang="en">{0}/{1} shown</source>
+    </trans-unit>
+    <trans-unit id="++CODE++2312eded966e4e4990a36084e3e547da602131d223a9f0c43b08460658c8aeca">
+      <source xml:lang="en">{0}: ALTER VIEW removes its indexes, so this script makes them again.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++e8f5a1c8daa06bfeb3e75e27a512ef14c4e30154fff15ee0c6e2feff8d7c8075">
+      <source xml:lang="en">{0}: another session is changing this database. This script can have a change that is not final.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++0805cd09ad49735105850ac64f86fcb571de22d028c86feea383729fb3d37231">
+      <source xml:lang="en">{0}: its DROP also removes indexes and statistics that need it, so this script makes them again.</source>
+      <note>{0} is the name of the index</note>
+    </trans-unit>
+    <trans-unit id="++CODE++9b2a62110cadab3eee2ef23cca647633d4d4c9c69dd9ac815f3fed70f47d1894">
+      <source xml:lang="en">{0}: the server does not give its password. Replace &lt;password&gt;.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++05ba1c2d6a64347edb8e9768c6f994aaed678b3848d91eed30f0724af429691b">
+      <source xml:lang="en">{0}: the server does not show its login. This script uses the name of the user.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++be938813e91e32252826dd8e75b3545485e6b026a7adf45e5c8c6f14b93f617d">
+      <source xml:lang="en">{0}: the server writes vectors with 8 digits, so a value can change in its last digit.</source>
+      <note>{0} is the name of the table</note>
+    </trans-unit>
+    <trans-unit id="++CODE++d48c1db22f3efb08e3cd411db8cf4a5570cd8b4834f5841acf4905e42ae5e151">
+      <source xml:lang="en">{0}: there is no DROP, because this script cannot make all of it again.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++1e48c9f1f74829f94f8db1a06238286eab5564a35d1bf9545184ac39526c2ed4">
+      <source xml:lang="en">{0}: there is no script of this kind for it.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++8f9cc2c7e5d3ca186ea51564458c76b2fa95bcc3af3224901089f5f8ad0a1c8b">
+      <source xml:lang="en">{0}: this endpoint is read-only. The script only describes the table.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++32ffd010ec204170616d56551cc7486810dc06b765db8527e9aab3cfceaa5aa4">
+      <source xml:lang="en">{0}: this script needs a connection to the server.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++d90ddc9b2da11b3bf44ff4741f29c8e4a397b66be3d79bd21d3c302411c19629">
+      <source xml:lang="en">{0}: your login cannot read its definition. It needs the {1} permission.</source>
+      <note>{0} is the name of the object
+{1} is the name of a permission in SQL, such as VIEW DEFINITION</note>
+    </trans-unit>
+    <trans-unit id="++CODE++350dd12ec6df62a52ebd154c225ecf86c43fde59f75b3b503ace2eb5fc4fd14d">
+      <source xml:lang="en">{0}: your login cannot see all of its owner and permissions.</source>
+      <note>{0} is the name of the object</note>
+    </trans-unit>
+    <trans-unit id="++CODE++8cd80b86ef9956969b485ddc5953d9c01daf40f9ea6d2e1e08681a83f72611af">
+      <source xml:lang="en">{0}: your login cannot see if it has sensitivity classifications. It needs the VIEW ANY SENSITIVITY CLASSIFICATION permission.</source>
+      <note>{0} is the name of the table
+{Locked=&apos;VIEW ANY SENSITIVITY CLASSIFICATION&apos;}</note>
     </trans-unit>
     <trans-unit id="++CODE++a2d133c4fbcb2f605ecd460e6639e824d6bc388d75b5df672fd4cbf95d1e71f9">
       <source xml:lang="en">{0}: {1}</source>
@@ -16436,6 +16678,9 @@
     </trans-unit>
     <trans-unit id="mssql.copyObjectName">
       <source xml:lang="en">Copy Object Name</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptToClipboard">
+      <source xml:lang="en">Copy Script to Clipboard...</source>
     </trans-unit>
     <trans-unit id="mssql.createAzureFunction">
       <source xml:lang="en">Create Azure Function with SQL binding</source>
@@ -17235,6 +17480,9 @@
     <trans-unit id="mssql.performanceMonitoring.regressedQueries.enabled.description">
       <source xml:lang="en">Private preview. Show the Regressed category on the Queries page of the Query Performance Dashboard. Requires mssql.enableExperimentalFeatures. Reopen the dashboard after changing this setting.</source>
     </trans-unit>
+    <trans-unit id="mssql.scripting.v2.enabled.description">
+      <source xml:lang="en">Private preview. Write the scripts of both Object Explorers with the new scripting engine, and show its menus. Requires mssql.enableExperimentalFeatures and mssql.sqlDataPlane.enabled. Reload the window after changing mssql.sqlDataPlane.enabled.</source>
+    </trans-unit>
     <trans-unit id="title.projectsView">
       <source xml:lang="en">Projects</source>
     </trans-unit>
@@ -17442,6 +17690,9 @@
     <trans-unit id="mssql.quickQueries.query">
       <source xml:lang="en">SQL text for this Quick Query. Use {arg} to insert selected query-editor text; otherwise, it is appended.</source>
     </trans-unit>
+    <trans-unit id="mssql.scriptToFile">
+      <source xml:lang="en">Save Script to File...</source>
+    </trans-unit>
     <trans-unit id="mssql.copilot.inlineCompletions.trace.captureEnabled.description">
       <source xml:lang="en">Save recorded inline completion diagnostics to a local trace file when the extension deactivates.</source>
     </trans-unit>
@@ -17450,6 +17701,12 @@
     </trans-unit>
     <trans-unit id="sqlDatabaseProjects.schemaCompare">
       <source xml:lang="en">Schema Compare</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptCrudProcedures">
+      <source xml:lang="en">Script CRUD Procedures</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptData">
+      <source xml:lang="en">Script Data as Insert</source>
     </trans-unit>
     <trans-unit id="mssql.scriptAlter">
       <source xml:lang="en">Script as Alter</source>
@@ -17460,17 +17717,41 @@
     <trans-unit id="mssql.scriptCreate">
       <source xml:lang="en">Script as Create</source>
     </trans-unit>
+    <trans-unit id="mssql.scriptCreateOrAlter">
+      <source xml:lang="en">Script as Create or Alter</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptDeleteRows">
+      <source xml:lang="en">Script as Delete</source>
+    </trans-unit>
     <trans-unit id="mssql.objectExplorerV2.scriptDrop">
       <source xml:lang="en">Script as Drop</source>
     </trans-unit>
     <trans-unit id="mssql.scriptDelete">
       <source xml:lang="en">Script as Drop</source>
     </trans-unit>
+    <trans-unit id="mssql.scriptDropAndCreate">
+      <source xml:lang="en">Script as Drop and Create</source>
+    </trans-unit>
     <trans-unit id="mssql.objectExplorerV2.scriptExecute">
       <source xml:lang="en">Script as Execute</source>
     </trans-unit>
     <trans-unit id="mssql.scriptExecute">
       <source xml:lang="en">Script as Execute</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptInsert">
+      <source xml:lang="en">Script as Insert</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptMerge">
+      <source xml:lang="en">Script as Merge</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptRefresh">
+      <source xml:lang="en">Script as Refresh</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptAsSelect">
+      <source xml:lang="en">Script as Select</source>
+    </trans-unit>
+    <trans-unit id="mssql.scriptUpdate">
+      <source xml:lang="en">Script as Update</source>
     </trans-unit>
     <trans-unit id="mssql.searchDatabase">
       <source xml:lang="en">Search Database Objects...</source>

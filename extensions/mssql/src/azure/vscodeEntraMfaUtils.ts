@@ -335,24 +335,28 @@ export function getCloudResourceEndpoint(endpoint: keyof IProviderResources): st
         : resource.endpoint;
 }
 
+/** Whether a host is a Dataverse organization. */
+export function isDataverseHost(host: string): boolean {
+    const domain = /^[a-z0-9-]+\.([a-z0-9-]+(?:\.[a-z0-9-]+)*)$/.exec(host.toLowerCase())?.[1];
+    const customDomain = getCloudProviderSettings()
+        .dataverse?.dynamicsCrmDnsSuffix?.replace(/^\.|\.$/g, "")
+        .toLowerCase();
+    return (
+        !!domain &&
+        // Keep the built-in domains in sync with SqlTokenAudience in SQL Tools Service.
+        (domain === customDomain ||
+            /^(?:crm[0-9]*\.dynamics\.com|crm\.microsoftdynamics\.(?:us|de)|crm\.appsplatform\.us|crm\.dynamics\.cn)$/.test(
+                domain,
+            ))
+    );
+}
+
 /** Select an audience independently of the SQL server's challenge. */
 export function getSqlLoginResource(requested: string, dataverseHost?: string): string {
     let endpoint: string;
     if (dataverseHost) {
         const host = dataverseHost.toLowerCase();
-        const match = /^[a-z0-9-]+\.([a-z0-9-]+(?:\.[a-z0-9-]+)*)$/.exec(host);
-        const domain = match?.[1];
-        const customDomain = getCloudProviderSettings()
-            .dataverse.dynamicsCrmDnsSuffix?.replace(/^\.|\.$/g, "")
-            .toLowerCase();
-        if (
-            !domain ||
-            // Keep the built-in domains in sync with SqlTokenAudience in SQL Tools Service.
-            (domain !== customDomain &&
-                !/^(?:crm[0-9]*\.dynamics\.com|crm\.microsoftdynamics\.(?:us|de)|crm\.appsplatform\.us|crm\.dynamics\.cn)$/.test(
-                    domain,
-                ))
-        ) {
+        if (!isDataverseHost(host)) {
             throw new Error(locConstants.Azure.unexpectedSqlTokenAudience);
         }
         endpoint = `https://${host}/`;

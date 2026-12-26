@@ -33,6 +33,8 @@ import { ObjectExplorerProvider } from "../objectExplorer/objectExplorerProvider
 import { ConnectionGroupExpansionStateStore } from "../objectExplorer/connectionGroupExpansionStateStore";
 import { initializeSpatialBasemapHost } from "../queryResults/spatialBasemap/spatialBasemapHost";
 import { activateObjectExplorerV2 } from "../objectExplorer/v2/activation";
+import { OeV2Scripts } from "../objectExplorer/v2/commands/oeV2Scripts";
+import { trackScriptingV2 } from "../scripting/scriptingPreview";
 import {
     ContainerConnectAdapter,
     oeV2ContainerConnectAdapter,
@@ -242,6 +244,7 @@ export default class MainController implements vscode.Disposable {
     private _backgroundTaskLogContentProvider: BackgroundTaskLogContentProvider;
     private _backgroundTasksProvider: BackgroundTasksProvider;
     private _scriptingService: ScriptingService;
+    private _oeV2Scripts: OeV2Scripts | undefined;
     private _queryHistoryRegistered: boolean = false;
     private _availableCommands: string[] | undefined;
     private _logger: ILogger;
@@ -1762,6 +1765,7 @@ export default class MainController implements vscode.Disposable {
                 PrivatePreviewFeature.ObjectExplorerV2,
             );
         const objectExplorerV2ActiveAtActivation = objectExplorerV2Enabled();
+        this._context.subscriptions.push(trackScriptingV2());
         void vscode.commands.executeCommand(
             "setContext",
             PrivatePreviewContextKey.ObjectExplorerV2Active,
@@ -1775,7 +1779,7 @@ export default class MainController implements vscode.Disposable {
                     await this.connectionManager.connectionStore.removeProfile(profile);
                 },
             });
-            activateObjectExplorerV2(this._context, {
+            this._oeV2Scripts = activateObjectExplorerV2(this._context, {
                 deployNewDatabase: () =>
                     this.onDeployNewDatabase(
                         undefined,
@@ -2584,6 +2588,7 @@ export default class MainController implements vscode.Disposable {
             this._outputContentProvider,
             this._statusview,
             this.objectExplorerTree,
+            { oeV2Scripts: this._oeV2Scripts },
         );
 
         /**

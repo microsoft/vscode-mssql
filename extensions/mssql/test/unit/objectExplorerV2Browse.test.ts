@@ -25,6 +25,7 @@ import { MetadataStore } from "../../src/services/metadata/metadataStore";
 import { OeV2MetadataCoordinator } from "../../src/objectExplorer/v2/metadata/oeV2MetadataCoordinator";
 import { OeV2SessionRegistry } from "../../src/objectExplorer/v2/sessions/oeV2SessionRegistry";
 import { OeV2TreeController } from "../../src/objectExplorer/v2/tree/oeV2TreeController";
+import { Scripting } from "../../src/constants/locConstants";
 import { OeV2Node } from "../../src/objectExplorer/v2/tree/oeV2Node";
 import type {
     ProfileSecretSource,
@@ -406,6 +407,65 @@ suite("Object Explorer v2 browse (B18)", () => {
             "Security",
             "Server Objects",
         ]);
+        h.controller.dispose();
+    });
+
+    test("scripts come from the facts for scripts, and offline from the saved catalog", async () => {
+        const h = harness();
+        await browseToDatabases(h);
+        const lease = { key: undefined as never, open: sinon.stub(), dispose: sinon.stub() };
+        const acquire = sinon.stub(h.store, "acquireScriptCatalog").returns(lease);
+        const node = {
+            kind: "object",
+            path: { kind: "object", objectKind: "table" },
+            connectionId: "p1",
+            database: "AppDb",
+            schema: "dbo",
+            objectName: "Orders",
+        } as unknown as OeV2Node;
+        lease.open.rejects(new Error("No connection."));
+        const { signal } = new AbortController();
+        const errorOf = (operation: "drop" | "merge", isOffline: boolean) =>
+            h.controller.writeScript(node, operation, isOffline, signal).then(
+                () => undefined,
+                (error: Error) => error.message,
+            );
+        expect(await errorOf("drop", false)).to.equal("No connection.");
+        const answer = {
+            dialect: {},
+            rows: { all: () => [], by: () => [], has: () => false },
+            notes: [],
+            targets: [{ ref: { type: "table", name: "Orders" }, name: "[dbo].[Orders]", ids: {} }],
+        };
+        lease.open.resolves({ read: async () => answer });
+        expect(await errorOf("drop", false)).to.contain("Orders");
+        expect(acquire).to.have.been.calledWith(sinon.match.any, "AppDb");
+        expect(lease.dispose).to.have.callCount(2);
+
+        const catalog = await h.store.acquireDatabase(acquire.lastCall.args[0], "AppDb");
+        await catalog.ensureFresh({ mode: "requireLive", reason: "scripting" });
+        catalog.dispose();
+        expect(await h.controller.writeScript(node, "drop", true, signal)).to.contain("DROP TABLE");
+        expect(await errorOf("merge", true)).to.equal(Scripting.needsConnection);
+        expect(acquire).to.have.callCount(2);
+
+        const login = {
+            kind: "serverObject",
+            path: { kind: "serverObjectItem", folder: "security/logins", name: "reader" },
+            connectionId: "p1",
+        } as unknown as OeV2Node;
+        const read = sinon.stub().rejects(new Error("Stop here."));
+        lease.open.resolves({ read });
+        const scriptLogin = (isOffline: boolean) =>
+            h.controller.writeScript(login, "create", isOffline, signal).then(
+                () => undefined,
+                (error: Error) => error.message,
+            );
+        expect(await scriptLogin(false)).to.equal("Stop here.");
+        expect(acquire).to.have.been.calledWith(sinon.match.any, "master");
+        expect(read.lastCall.args[0].objects).to.deep.equal([{ type: "login", name: "reader" }]);
+        expect(await scriptLogin(true)).to.equal(Scripting.needsConnection);
+        expect(acquire).to.have.callCount(3);
         h.controller.dispose();
     });
 

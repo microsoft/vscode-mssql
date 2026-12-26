@@ -19,7 +19,7 @@ import { IMetadataService } from "../services/metadataService";
 import { ApiStatus } from "../sharedInterfaces/webview";
 import { MetadataType, ObjectMetadata } from "../sharedInterfaces/metadata";
 import { getErrorMessage, uuid } from "../utils/utils";
-import { ScriptingService } from "../scripting/scriptingService";
+import { ReportedError, ScriptingService } from "../scripting/scriptingService";
 import { ScriptOperation } from "../models/contracts/scripting/scriptingRequest";
 import { IScriptingObject, type IConnectionInfo } from "vscode-mssql";
 import * as Constants from "../constants/constants";
@@ -958,9 +958,11 @@ export class SearchDatabaseWebViewController extends WebviewPanelController<
             });
         } catch (error) {
             this.logError(`Error scripting object '${object.fullName}': ${getErrorMessage(error)}`);
-            void vscode.window.showErrorMessage(
-                LocConstants.SearchDatabase.failedToScriptObject(getErrorMessage(error)),
-            );
+            if (!(error instanceof ReportedError)) {
+                void vscode.window.showErrorMessage(
+                    LocConstants.SearchDatabase.failedToScriptObject(getErrorMessage(error)),
+                );
+            }
 
             endActivity.endFailed(
                 new Error("Failed to script object"),

@@ -36,7 +36,7 @@ function emitCommand(command: string, route: "native" | "unavailable", node?: Oe
     });
 }
 
-async function openQueryStudioFromContext(args: {
+export async function openQueryStudioFromContext(args: {
     profileId: string;
     database?: string;
     initialSql?: string;

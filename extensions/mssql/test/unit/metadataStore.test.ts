@@ -32,6 +32,7 @@ import {
     UnsupportedProfileAuthenticationError,
 } from "../../src/services/metadata/profileAuthAdapter";
 import { MetadataStore } from "../../src/services/metadata/metadataStore";
+import { MetadataOfflineError } from "../../src/services/metadata/scriptCatalogSession";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -562,6 +563,102 @@ suite("MetadataStore (B15)", () => {
         (await lruStore.acquireDatabase(prepared, "DbB")).dispose();
         const keys = lruStore.status().databases;
         expect(keys).to.have.length(1); // DbA (oldest idle) evicted
+        lruStore.dispose();
+    });
+
+    test("script catalogs: one session in the right database, opened by the first script", async () => {
+        const backend = new FakeBackend({ scripts: catalogScripts("T") });
+        const store = new MetadataStore(async () => backend, { pollSeconds: 0 });
+        const prepared = prepareConnection(INTEGRATED, NO_SECRETS);
+        const [first, second] = [
+            store.acquireScriptCatalog(prepared, "DbA"),
+            store.acquireScriptCatalog(prepared, "DbA"),
+        ];
+        const other = store.acquireScriptCatalog(prepared, "DbB");
+        await sleep(5);
+        expect(backend.sessions).to.have.length(0);
+        const [catalog, same] = await Promise.all([first.open(), second.open()]);
+        expect(same).to.equal(catalog);
+        expect(await first.open()).to.equal(catalog);
+        expect(await other.open()).to.not.equal(catalog);
+        expect(backend.sessions.map((session) => session.info.database)).to.deep.equal([
+            "DbA",
+            "DbB",
+        ]);
+        // No catalog of a whole database is read for a script.
+        expect(store.status().databases).to.have.length(0);
+
+        // The next session can be on a server with another version.
+        backend.sessions[0].fatal("lost");
+        expect(await first.open()).to.not.equal(catalog);
+        expect(backend.sessions).to.have.length(3);
+        store.dispose();
+        expect(backend.sessions.filter((session) => session.state === "open")).to.have.length(0);
+    });
+
+    test("script catalogs: a failed connection is not kept, and offline opens nothing", async () => {
+        const passwords: (string | undefined)[] = [];
+        let isOffline = false;
+        const backend = new FakeBackend({ scripts: catalogScripts("T") });
+        const openSession = backend.openSession.bind(backend);
+        backend.openSession = async (params) => {
+            const password = await params.auth?.passwordProvider?.();
+            passwords.push(password);
+            if (password !== "right") {
+                throw new Error("Login failed.");
+            }
+            return openSession(params);
+        };
+        const store = new MetadataStore(async () => backend, {
+            pollSeconds: 0,
+            cache: { coordinator: {} as never, offlineMode: () => isOffline },
+        });
+        const open = async (password: string) => {
+            const profile = { ...INTEGRATED, authenticationType: "SqlLogin", user: "u", password };
+            const lease = store.acquireScriptCatalog(prepareConnection(profile, NO_SECRETS), "DbA");
+            return lease
+                .open()
+                .then(
+                    () => undefined,
+                    (error: Error) => error,
+                )
+                .finally(() => lease.dispose());
+        };
+        expect((await open("wrong"))?.message).to.equal("Login failed.");
+        expect(await open("right")).to.equal(undefined);
+        expect(passwords).to.deep.equal(["wrong", "right"]);
+        isOffline = true;
+        expect(await open("right")).to.be.instanceOf(MetadataOfflineError);
+        expect(backend.sessions).to.have.length(1);
+        store.dispose();
+    });
+
+    test("script catalogs: idle sessions close, the oldest first", async () => {
+        const backend = new FakeBackend({ scripts: catalogScripts("T") });
+        const prepared = prepareConnection(INTEGRATED, NO_SECRETS);
+        const useOnce = async (store: MetadataStore, database: string) => {
+            const lease = store.acquireScriptCatalog(prepared, database);
+            await lease.open();
+            lease.dispose();
+            lease.dispose();
+        };
+        const isOpen = () => backend.sessions.map((session) => session.state === "open");
+        const ttlStore = new MetadataStore(async () => backend, { pollSeconds: 0, idleTtlMs: 5 });
+        await useOnce(ttlStore, "DbA");
+        expect(isOpen()).to.deep.equal([true]);
+        await sleep(30);
+        expect(isOpen()).to.deep.equal([false]);
+        ttlStore.dispose();
+
+        const lruStore = new MetadataStore(async () => backend, {
+            pollSeconds: 0,
+            maxIdleDatabases: 1,
+        });
+        await useOnce(lruStore, "DbA");
+        await sleep(2); // distinct release timestamps
+        await useOnce(lruStore, "DbB");
+        await sleep(2);
+        expect(isOpen()).to.deep.equal([false, false, true]);
         lruStore.dispose();
     });
 
