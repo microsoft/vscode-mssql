@@ -25,6 +25,7 @@ import { CatalogSnapshot } from "../../../services/metadata/catalogModel";
 import {
     DatabaseCatalogLease,
     MetadataStore,
+    ScriptCatalogLease,
     ServerCatalogLease,
 } from "../../../services/metadata/metadataStore";
 import { PreparedConnection } from "../../../services/metadata/profileAuthAdapter";
@@ -196,6 +197,11 @@ export class OeV2MetadataCoordinator {
     async ensureDatabaseAuxSection(database: string, sectionKey: string): Promise<void> {
         const lease = await this.ensureDatabase(database);
         await lease.auxiliary.ensureSection(sectionKey);
+    }
+
+    /** The facts for one script. The caller disposes the lease. */
+    scriptCatalog(database: string): ScriptCatalogLease {
+        return this.store.acquireScriptCatalog(this.prepared, database);
     }
 
     async refreshDatabase(database: string): Promise<void> {

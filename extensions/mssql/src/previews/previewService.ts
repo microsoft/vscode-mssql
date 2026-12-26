@@ -29,6 +29,7 @@ export enum PrivatePreviewFeature {
     SessionDiagnostics = "mssql.sessionDiag.enabled",
     ObjectExplorerV2 = "mssql.objectExplorer.v2.enabled",
     QueryStudio = "mssql.queryStudio.enabled",
+    ScriptingV2 = "mssql.scripting.v2.enabled",
     RegressedQueries = "mssql.performanceMonitoring.regressedQueries.enabled",
 }
 

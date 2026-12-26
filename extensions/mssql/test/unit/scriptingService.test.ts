@@ -7,8 +7,17 @@ import * as sinon from "sinon";
 import sinonChai from "sinon-chai";
 import { expect } from "chai";
 import * as chai from "chai";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import * as vscode from "vscode";
-import { IServerInfo, MetadataType, ObjectMetadata, IScriptingObject } from "vscode-mssql";
+import {
+    IConnectionInfo,
+    IScriptingObject,
+    IServerInfo,
+    MetadataType,
+    ObjectMetadata,
+} from "vscode-mssql";
 import ConnectionManager from "../../src/controllers/connectionManager";
 import SqlDocumentService, { ConnectionStrategy } from "../../src/controllers/sqlDocumentService";
 import SqlToolsServiceClient from "../../src/languageservice/serviceclient";
@@ -16,6 +25,9 @@ import { SqlOutputContentProvider } from "../../src/models/sqlOutputContentProvi
 import StatusView from "../../src/views/statusView";
 import { TreeNodeInfo } from "../../src/objectExplorer/nodes/treeNodeInfo";
 import { ObjectExplorerUtils } from "../../src/objectExplorer/objectExplorerUtils";
+import { OeV2Node } from "../../src/objectExplorer/v2/tree/oeV2Node";
+import { previewService } from "../../src/previews/previewService";
+import { DataPlaneScripter } from "../../src/scripting/dataPlaneScripter";
 import { ScriptingService } from "../../src/scripting/scriptingService";
 import {
     ScriptOperation,
@@ -27,6 +39,7 @@ import {
 import * as telemetry from "extension-toolkit/vscode/telemetry";
 import * as Constants from "../../src/constants/constants";
 import * as LocalizedConstants from "../../src/constants/locConstants";
+import { ILogger } from "../../src/sharedInterfaces/logger";
 import { ActivityObject, ActivityStatus } from "../../src/sharedInterfaces/telemetry";
 import {
     stubExtensionContext,
@@ -68,6 +81,7 @@ suite("Scripting Service", () => {
     let telemetryActivities: ActivityObject[];
     let cancellationCallback: ((e: unknown) => void) | undefined;
     let removeRecentlyUsedStub: sinon.SinonStub;
+    let oeV2Scripts: { script: sinon.SinonStub; open: sinon.SinonStub };
 
     function configureRunQueryStub(): void {
         sqlOutputContentProvider.runQuery.callsFake(
@@ -151,6 +165,7 @@ suite("Scripting Service", () => {
 
     suiteSetup(() => {
         sandbox = sinon.createSandbox();
+        oeV2Scripts = { script: sandbox.stub(), open: sandbox.stub() };
         initializeIconUtils();
         telemetryActivities = [];
         registeredCommands = {};
@@ -233,7 +248,7 @@ suite("Scripting Service", () => {
             } else if (type === ScriptingCompleteNotification.type) {
                 scriptingCompleteHandler = handler;
             }
-            return undefined;
+            return new vscode.Disposable(() => undefined);
         });
 
         removeRecentlyUsedStub = sandbox.stub().resolves();
@@ -248,6 +263,7 @@ suite("Scripting Service", () => {
         connectionManager.isConnected.returns(true);
         connectionManager.isConnecting.returns(false);
         connectionManager.connect.resolves(true);
+        connectionManager.getConnectionInfoFromUri.returns(undefined);
 
         scriptingService = new ScriptingService(
             stubExtensionContext(sandbox),
@@ -256,6 +272,7 @@ suite("Scripting Service", () => {
             sqlOutputContentProvider as unknown as SqlOutputContentProvider,
             statusView,
             objectExplorerTree as unknown as vscode.TreeView<TreeNodeInfo>,
+            { oeV2Scripts },
         );
     });
 
@@ -267,6 +284,7 @@ suite("Scripting Service", () => {
         connectionManager.isConnected.returns(true);
         connectionManager.isConnecting.returns(false);
         connectionManager.connect.resolves(true);
+        connectionManager.getConnectionInfoFromUri.returns(undefined);
         sendRequestStub.resetBehavior();
         sendRequestStub.resolves({ operationId: "operation-id" });
         sqlDocumentService.newQuery.resolves(TEST_DOCUMENT);
@@ -286,6 +304,18 @@ suite("Scripting Service", () => {
             Constants.cmdScriptDelete,
             Constants.cmdScriptExecute,
             Constants.cmdScriptAlter,
+            Constants.cmdScriptInsert,
+            Constants.cmdScriptUpdate,
+            Constants.cmdScriptDeleteRows,
+            Constants.cmdScriptDropAndCreate,
+            Constants.cmdScriptCreateOrAlter,
+            Constants.cmdScriptData,
+            Constants.cmdScriptAsSelect,
+            Constants.cmdScriptMerge,
+            Constants.cmdScriptCrudProcedures,
+            Constants.cmdScriptRefresh,
+            Constants.cmdScriptToClipboard,
+            Constants.cmdScriptToFile,
         ];
         expect(registerCommandStub).to.have.callCount(commandArrays.length);
         expect(registeredCommands).to.have.keys(commandArrays);
@@ -333,6 +363,7 @@ suite("Scripting Service", () => {
         const node = createTableNode();
         applyConnectionProfile(node, TEST_DB_NAME);
         sandbox.stub(node, "updateEntraTokenInfo");
+        connectionManager.getConnectionInfoFromUri.returns(node.connectionProfile);
         configurationGetStub.returns(true);
 
         const scriptTreeStub = sandbox
@@ -422,7 +453,9 @@ suite("Scripting Service", () => {
         const node = createTableNode();
         applyConnectionProfile(node);
 
-        const scriptStub = sandbox.stub(scriptingService, "script").resolves("SELECT 1");
+        const scriptStub = sandbox
+            .stub(scriptingService as any, "scriptWithService")
+            .resolves("SELECT 1");
         const result = await (scriptingService as any).scriptTreeNode(
             node,
             "owner-uri",
@@ -433,6 +466,399 @@ suite("Scripting Service", () => {
         expect(scriptStub).to.have.been.calledOnce;
         expect(result).to.equal("SELECT 1");
         scriptStub.restore();
+    });
+
+    suite("with the data plane", () => {
+        const object: IScriptingObject = { type: "Table", schema: "dbo", name: "t" };
+        let stubs: sinon.SinonSandbox;
+        let dataPlane: sinon.SinonStubbedInstance<DataPlaneScripter>;
+        let withService: sinon.SinonStub;
+
+        // The suite shares one service, so these tests put back what they replace.
+        setup(() => {
+            stubs = sinon.createSandbox();
+            dataPlane = stubs.createStubInstance(DataPlaneScripter);
+            dataPlane.refusal.returns(undefined);
+            dataPlane.script.resolves({ text: "CREATE TABLE dbo.t(a int)" });
+            stubs.stub(scriptingService as any, "_dataPlane").value(dataPlane);
+            withService = stubs
+                .stub(scriptingService as any, "scriptWithService")
+                .resolves("from the service");
+            connectionManager.getConnectionInfoFromUri.returns({ server: "s" } as IConnectionInfo);
+        });
+        teardown(() => stubs.restore());
+
+        const request = (operation = ScriptOperation.Create) =>
+            scriptingService.createScriptingRequestParams(
+                serverInfo,
+                object,
+                "owner-uri",
+                operation,
+            );
+
+        async function messageOf(work: Promise<unknown>): Promise<string | undefined> {
+            return work.then(
+                () => undefined,
+                (error: Error) => error.message,
+            );
+        }
+
+        test("the service writes what the data plane refuses", async () => {
+            expect(await scriptingService.script(request())).to.equal("CREATE TABLE dbo.t(a int)");
+            expect(withService).to.not.have.been.called;
+
+            const refusal = { reason: "connectionFailed", message: "No connection." } as const;
+            dataPlane.script.resolves({ refusal });
+            expect(await scriptingService.script(request())).to.equal("from the service");
+
+            dataPlane.script.resetHistory();
+            dataPlane.refusal.returns(refusal);
+            expect(await scriptingService.script(request())).to.equal("from the service");
+            expect(dataPlane.script).to.not.have.been.called;
+        });
+
+        test("a request with more than one object or with options goes to the service", async () => {
+            const [plain, two, statistics, file] = [request(), request(), request(), request()];
+            two.scriptingObjects = [object, object];
+            statistics.scriptOptions.scriptStatistics = "ScriptStatsAll";
+            file.filePath = "C:/script.sql";
+            for (const params of [two, statistics, file]) {
+                await scriptingService.script(params);
+                expect(withService.lastCall.args).to.deep.equal([params]);
+            }
+            expect(dataPlane.script).to.not.have.been.called;
+            await scriptingService.script(plain);
+            expect(dataPlane.script).to.have.been.calledOnce;
+        });
+
+        test("an operation that the service does not have shows why the data plane refused", async () => {
+            dataPlane.refusal.returns({ reason: "disabled", message: "Turn it on." });
+            expect(
+                await messageOf(scriptingService.script(request(ScriptOperation.Data))),
+            ).to.equal("Turn it on.");
+            expect(showErrorMessageStub).to.have.been.calledOnceWithExactly("Turn it on.");
+            expect(withService).to.not.have.been.called;
+        });
+
+        test("with the setting off, the service gets the same requests as before", async () => {
+            const lookupPassword = async () => "";
+            const off = { lookupPassword, logger: {} as ILogger, isEnabled: () => false };
+            stubs.stub(scriptingService as any, "_dataPlane").value(new DataPlaneScripter(off));
+            withService.resolves("");
+            for (let operation = ScriptOperation.Select; operation <= 6; operation++) {
+                const params = request(operation);
+                expect(await scriptingService.script(params), ScriptOperation[operation]).to.equal(
+                    "",
+                );
+                expect(withService.lastCall.args).to.deep.equal([params]);
+            }
+            expect(withService).to.have.callCount(7);
+            expect(showErrorMessageStub).to.not.have.been.called;
+        });
+
+        test("with the setting on, Insert and Update tell why there is no script", async () => {
+            dataPlane.refusal.returns({ reason: "notSupported", message: "Not here." });
+            for (const operation of [ScriptOperation.Insert, ScriptOperation.Update]) {
+                expect(await messageOf(scriptingService.script(request(operation)))).to.equal(
+                    "Not here.",
+                );
+            }
+            expect(withService).to.not.have.been.called;
+        });
+
+        test("the service never gets an operation that it does not have", async () => {
+            withService.restore();
+            connectionManager.getConnectionInfoFromUri.returns(undefined);
+            const work = scriptingService.script(request(ScriptOperation.DropAndCreate));
+            expect(await messageOf(work)).to.equal(LocalizedConstants.Scripting.notSupported);
+            expect(sendRequestStub).to.not.have.been.called;
+        });
+
+        test("cancel does not start the service", async () => {
+            const refusal = { reason: "connectionFailed", message: "No connection." } as const;
+            for (const finish of ["reject", "refuse", "write"]) {
+                dataPlane.script.callsFake(async () => {
+                    cancellationCallback?.(undefined);
+                    if (finish === "reject") {
+                        throw new Error("Canceled.");
+                    }
+                    return finish === "refuse" ? { refusal } : { text: "SELECT 1" };
+                });
+                expect(await scriptingService.script(request())).to.equal(undefined);
+            }
+            expect(withService).to.not.have.been.called;
+            expect(showErrorMessageStub).to.not.have.been.called;
+            for (const { end, endFailed } of telemetryActivities) {
+                expect(end).to.have.been.calledOnceWithExactly(ActivityStatus.Canceled);
+                expect(endFailed).to.not.have.been.called;
+            }
+        });
+
+        test("a canceled script of a node opens no editor", async () => {
+            const node = createTableNode();
+            applyConnectionProfile(node);
+            dataPlane.script.callsFake(async () => {
+                cancellationCallback?.(undefined);
+                throw new Error("Canceled.");
+            });
+            await scriptingService.scriptNode(node, ScriptOperation.Create);
+            expect(connectionManager.connect).to.not.have.been.called;
+            expect(sqlDocumentService.newQuery).to.not.have.been.called;
+            expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+                ActivityStatus.Canceled,
+            );
+        });
+    });
+
+    suite("targets and Object Explorer v2", () => {
+        const v2Node = {
+            kind: "object",
+            readiness: { kind: "notApplicable" },
+            path: {
+                kind: "object",
+                connectionId: "p1",
+                database: "Shop",
+                schema: "dbo",
+                name: "Item",
+                objectKind: "table",
+            },
+            label: "dbo.Item",
+            connectionId: "p1",
+            database: "Shop",
+            schema: "dbo",
+            objectName: "Item",
+        } as unknown as OeV2Node;
+        let stubs: sinon.SinonSandbox;
+        let isEnabled: sinon.SinonStub;
+        let showQuickPick: sinon.SinonStub;
+        let writeText: sinon.SinonStub;
+        let folder: string;
+
+        setup(() => {
+            stubs = sinon.createSandbox();
+            const dataPlane = stubs.createStubInstance(DataPlaneScripter);
+            dataPlane.refusal.returns(undefined);
+            dataPlane.script.resolves({ text: "SELECT N'é'" });
+            stubs.stub(scriptingService as any, "_dataPlane").value(dataPlane);
+            isEnabled = stubs.stub(previewService, "isPrivatePreviewEnabled").returns(true);
+            showQuickPick = stubs.stub(vscode.window, "showQuickPick");
+            showQuickPick.callsFake(async (items) => items[0]);
+            writeText = stubs.stub().resolves();
+            stubs.stub(vscode.env, "clipboard").value({ writeText });
+            oeV2Scripts.script.resolves("SELECT 2");
+            oeV2Scripts.open.resolves();
+            folder = fs.mkdtempSync(path.join(os.tmpdir(), "mssql-script-"));
+        });
+        teardown(() => {
+            stubs.restore();
+            fs.rmSync(folder, { recursive: true });
+        });
+
+        const run = (command: string, node: unknown) => registeredCommands[command](node);
+        const classicNode = () => {
+            const node = createTableNode();
+            applyConnectionProfile(node);
+            return node;
+        };
+
+        test("Script as Select opens the query and does not run it", async () => {
+            await run(Constants.cmdScriptAsSelect, classicNode());
+            expect(sqlDocumentService.newQuery).to.have.been.calledOnce;
+            expect(sqlOutputContentProvider.runQuery).to.not.have.been.called;
+            await run(Constants.cmdScriptSelect, classicNode());
+            expect(sqlOutputContentProvider.runQuery).to.have.been.calledOnce;
+        });
+
+        test("copies the script that the user picks, and opens no editor", async () => {
+            await run(Constants.cmdScriptToClipboard, classicNode());
+            expect(
+                showQuickPick.lastCall.args[0].map((item: vscode.QuickPickItem) => item.label),
+            ).to.include.members(["Create", "Merge", "CRUD Procedures"]);
+            expect(writeText).to.have.been.calledOnceWithExactly("SELECT N'é'");
+            showQuickPick.resolves(undefined);
+            await run(Constants.cmdScriptToClipboard, classicNode());
+            expect(writeText).to.have.been.calledOnce;
+            expect(sqlDocumentService.newQuery).to.not.have.been.called;
+        });
+
+        test("saves the script in a file that sqlcmd reads as UTF-8", async () => {
+            const file = path.join(folder, "Item.sql");
+            const showSaveDialog = stubs.stub(vscode.window, "showSaveDialog").resolves(undefined);
+            await run(Constants.cmdScriptToFile, classicNode());
+            expect(showErrorMessageStub).to.not.have.been.called;
+            expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+                ActivityStatus.Canceled,
+            );
+            showSaveDialog.resolves(vscode.Uri.file(file));
+            await run(Constants.cmdScriptToFile, classicNode());
+            expect(showSaveDialog.lastCall.args[0].defaultUri.path).to.match(
+                /dbo\.test_table\.sql$/,
+            );
+            expect(fs.readFileSync(file, "utf8")).to.equal("\uFEFFSELECT N'é'");
+            expect(sqlDocumentService.newQuery).to.not.have.been.called;
+        });
+
+        test("shows why a script was not saved, in both Object Explorers", async () => {
+            // A folder cannot be written as a file.
+            stubs.stub(vscode.window, "showSaveDialog").resolves(vscode.Uri.file(folder));
+            for (const node of [classicNode(), v2Node]) {
+                showErrorMessageStub.resetHistory();
+                await run(Constants.cmdScriptToFile, node);
+                expect(showErrorMessageStub).to.have.been.calledOnce;
+            }
+        });
+
+        test("a node without scripts opens no empty list", async () => {
+            const node = classicNode();
+            node.nodeType = "Folder";
+            await run(Constants.cmdScriptToFile, node);
+            expect(showQuickPick).to.not.have.been.called;
+            expect(showInformationMessageStub).to.have.been.calledWith(
+                LocalizedConstants.Scripting.notSupported,
+            );
+        });
+
+        test("a login is scripted from master, and SQL Tools Service does not get it", async () => {
+            const dataPlane = (scriptingService as any)._dataPlane;
+            const node = classicNode();
+            node.nodeType = "ServerLevelLogin";
+            const metadata = { metadataTypeName: "Login", name: "reader" } as ObjectMetadata;
+            stubs.stub(node, "metadata").get(() => metadata);
+            await run(Constants.cmdScriptCreate, node);
+            const [connection, object] = dataPlane.script.lastCall.args;
+            expect(connection.database).to.equal("master");
+            expect(object).to.include({ type: "ServerLevelLogin", name: "reader" });
+            expect(sqlDocumentService.newQuery.lastCall.args[0].connectionInfo?.database).to.equal(
+                "master",
+            );
+
+            const refusal = { reason: "connectionFailed", message: "No connection." };
+            dataPlane.script.resolves({ refusal });
+            await run(Constants.cmdScriptCreate, node);
+            expect(showErrorMessageStub).to.have.been.calledOnceWithExactly("No connection.");
+            expect(connectionManager.connect).to.not.have.been.called;
+        });
+
+        test("things of the server in Object Explorer v2 have scripts too", async () => {
+            const node = {
+                ...v2Node,
+                kind: "serverObject",
+                path: {
+                    kind: "serverObjectItem",
+                    connectionId: "p1",
+                    folder: "security/logins",
+                    name: "reader",
+                },
+                label: "reader",
+                database: undefined,
+                schema: undefined,
+                objectName: undefined,
+            } as unknown as OeV2Node;
+            await run(Constants.cmdScriptCreate, node);
+            expect(oeV2Scripts.script).to.have.been.calledOnceWith(node, "create");
+            const showSaveDialog = stubs.stub(vscode.window, "showSaveDialog").resolves(undefined);
+            await run(Constants.cmdScriptToFile, node);
+            expect(showQuickPick.lastCall.args[0]).to.have.length(3);
+            expect(showSaveDialog.lastCall.args[0].defaultUri.path).to.match(/\/reader\.sql$/);
+            // A folder of the server has no script.
+            const folderPath = { kind: "serverFolder", connectionId: "p1", folder: "security" };
+            await run(Constants.cmdScriptCreate, { ...node, path: folderPath });
+            expect(oeV2Scripts.script).to.have.callCount(2);
+        });
+
+        test("nodes of Object Explorer v2 use its connection", async () => {
+            await run(Constants.cmdScriptSelect, v2Node);
+            expect(oeV2Scripts.script).to.have.been.calledOnceWith(v2Node, "select");
+            expect(oeV2Scripts.open).to.have.been.calledOnceWithExactly(v2Node, "SELECT 2", true);
+            await run(Constants.cmdScriptMerge, v2Node);
+            expect(oeV2Scripts.script.lastCall.args[1]).to.equal("merge");
+            expect(oeV2Scripts.open.lastCall.args[2]).to.equal(false);
+            await run(Constants.cmdScriptToClipboard, v2Node);
+            expect(writeText).to.have.been.calledOnceWithExactly("SELECT 2");
+            expect(connectionManager.connect).to.not.have.been.called;
+        });
+
+        test("Object Explorer v2 shows an error, and nothing after a cancel", async () => {
+            oeV2Scripts.script.rejects(new Error("No connection."));
+            await run(Constants.cmdScriptCreate, v2Node);
+            expect(showErrorMessageStub.lastCall.args[0]).to.contain("No connection.");
+            showErrorMessageStub.resetHistory();
+            oeV2Scripts.script.callsFake(async () => {
+                cancellationCallback?.(undefined);
+                throw new Error("Canceled.");
+            });
+            await run(Constants.cmdScriptCreate, v2Node);
+            expect(showErrorMessageStub).to.not.have.been.called;
+            isEnabled.returns(false);
+            await run(Constants.cmdScriptCreate, v2Node);
+            expect(showErrorMessageStub.lastCall.args[0]).to.equal(
+                LocalizedConstants.Scripting.needsPreview,
+            );
+            expect(oeV2Scripts.open).to.not.have.been.called;
+        });
+    });
+
+    test("two scripts of one server do not share a connection at the same time", async () => {
+        const databases = ["A", "B"];
+        const getDatabaseName = ObjectExplorerUtils.getDatabaseName as sinon.SinonStub;
+        const nodes = databases.map((database) => {
+            const node = createTableNode();
+            applyConnectionProfile(node);
+            sandbox.stub(node, "updateEntraTokenInfo");
+            getDatabaseName.withArgs(node).returns(database);
+            return node;
+        });
+        const events: string[] = [];
+        connectionManager.connect.callsFake(async (_uri, { database }) => {
+            await new Promise((resolve) => setImmediate(resolve));
+            events.push(`connect ${database}`);
+            return true;
+        });
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .callsFake(async (node) => {
+                const database = getDatabaseName(node);
+                events.push(`start ${database}`);
+                await new Promise((resolve) => setImmediate(resolve));
+                events.push(`end ${database}`);
+                return database === "A" ? undefined : "SELECT 1";
+            });
+        try {
+            await Promise.all(
+                nodes.map((node) => scriptingService.scriptNode(node, ScriptOperation.Create)),
+            );
+            expect(events).to.deep.equal(
+                databases.flatMap((name) => [`connect ${name}`, `start ${name}`, `end ${name}`]),
+            );
+        } finally {
+            scriptTreeStub.restore();
+        }
+    });
+
+    test("a connection to another database, port, profile or account is not used", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node, TEST_DB_NAME);
+        sandbox.stub(node, "updateEntraTokenInfo");
+        node.updateConnectionProfile({ ...node.connectionProfile, accountId: "account" });
+        const own = node.connectionProfile;
+        const others = [
+            { ...own, database: "B" },
+            { ...own, port: 14330 },
+            { ...own, id: "another-profile" },
+            { ...own, accountId: "another-account" },
+        ];
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .resolves("SELECT 1");
+        try {
+            for (const [index, other] of others.entries()) {
+                connectionManager.getConnectionInfoFromUri.returns(other as IConnectionInfo);
+                await scriptingService.scriptNode(node, ScriptOperation.Create);
+                expect(connectionManager.connect).to.have.callCount(index + 1);
+            }
+        } finally {
+            scriptTreeStub.restore();
+        }
     });
 
     test("createScriptingRequestParams honors engine settings", () => {
@@ -636,6 +1062,114 @@ suite("Scripting Service", () => {
         expect(showErrorMessageStub).to.not.have.been.called;
     });
 
+    /** Sends a request, and answers it with what the service would send. */
+    async function answerWith(answer: object): Promise<string | undefined> {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        scriptingCompleteHandler!({ operationId: "operation-id", ...answer });
+        return script;
+    }
+
+    test("script fails when the service reports an error without a message", async () => {
+        const error = await answerWith({ hasError: true, script: "" }).then(
+            () => undefined,
+            (reason: Error) => reason.message,
+        );
+        expect(error).to.equal(LocalizedConstants.msgScriptingFailed);
+        expect(showErrorMessageStub).to.have.been.calledOnceWithExactly(
+            LocalizedConstants.msgScriptingFailed,
+        );
+        expect(telemetryActivities[0].endFailed).to.have.been.calledOnce;
+        expect(telemetryActivities[0].end).to.not.have.been.called;
+    });
+
+    test("script has no result when the service says that it was canceled", async () => {
+        expect(await answerWith({ canceled: true, script: "CREATE" })).to.equal(undefined);
+        expect(showErrorMessageStub).to.not.have.been.called;
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+    });
+
+    test("cancel works before the service gives the ID of the operation", async () => {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        let start: (response: unknown) => void = () => undefined;
+        const canceledIds: string[] = [];
+        sendRequestStub.resetBehavior();
+        sendRequestStub.callsFake(async (type, payload) => {
+            if (type === ScriptingRequest.type) {
+                return new Promise((resolve) => (start = resolve));
+            }
+            canceledIds.push(payload.operationId);
+            return undefined;
+        });
+
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        cancellationCallback?.(undefined);
+        expect(canceledIds).to.deep.equal([]);
+        start({ operationId: "late" });
+
+        expect(await script).to.equal(undefined);
+        expect(canceledIds).to.deep.equal(["late"]);
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+        expect(telemetryActivities[0].endFailed).to.not.have.been.called;
+    });
+
+    test("a request that fails after a cancel is no error", async () => {
+        const params = scriptingService.createScriptingRequestParams(
+            serverInfo,
+            { type: "Table", schema: "dbo", name: "test_table" } as IScriptingObject,
+            "owner-uri",
+            ScriptOperation.Create,
+        );
+        let fail: (reason: Error) => void = () => undefined;
+        sendRequestStub.resetBehavior();
+        sendRequestStub.returns(new Promise((_, reject) => (fail = reject)));
+
+        const script = scriptingService.script(params);
+        await new Promise((resolve) => setImmediate(resolve));
+        cancellationCallback?.(undefined);
+        fail(new Error("too late"));
+
+        expect(await script).to.equal(undefined);
+        expect(telemetryActivities[0].end).to.have.been.calledOnceWithExactly(
+            ActivityStatus.Canceled,
+        );
+    });
+
+    test("a query that fails after its script is open is no scripting error", async () => {
+        const node = createTableNode();
+        applyConnectionProfile(node);
+        sandbox.stub(node, "updateEntraTokenInfo");
+        configurationGetStub.returns(false);
+        const scriptTreeStub = sandbox
+            .stub(scriptingService as any, "scriptTreeNode")
+            .resolves("SELECT 1");
+        try {
+            sqlOutputContentProvider.runQuery.rejects(new Error("no such column"));
+            await scriptingService.scriptNode(node, ScriptOperation.Select);
+            expect(sqlOutputContentProvider.runQuery).to.have.been.calledOnce;
+            expect(showErrorMessageStub).to.not.have.been.called;
+        } finally {
+            configureRunQueryStub();
+            scriptTreeStub.restore();
+        }
+    });
+
     test("scriptNode commands use tree selection when node not provided", async () => {
         const createCommand = registeredCommands[Constants.cmdScriptCreate];
         const node = createTableNode();
@@ -645,7 +1179,7 @@ suite("Scripting Service", () => {
 
         try {
             await createCommand(undefined);
-            expect(scriptNodeStub).to.have.been.calledOnceWithExactly(node, ScriptOperation.Create);
+            expect(scriptNodeStub).to.have.been.calledOnceWith(node, ScriptOperation.Create);
         } finally {
             scriptNodeStub.restore();
         }

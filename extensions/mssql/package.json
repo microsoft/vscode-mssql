@@ -367,6 +367,10 @@
                 "label": "%mssql.sqlScriptsSubmenu%"
             },
             {
+                "id": "mssql.generateScriptSubmenu",
+                "label": "%mssql.sqlScriptsSubmenu%"
+            },
+            {
                 "id": "sqlDatabaseProjects.objectExplorerSubmenu",
                 "title": "%sqlDatabaseProjects.objectExplorerSubmenu%",
                 "label": "%sqlDatabaseProjects.objectExplorerSubmenu%"
@@ -474,6 +478,85 @@
                 {
                     "command": "mssql.scriptDelete",
                     "group": "1_scripts@2"
+                }
+            ],
+            "mssql.generateScriptSubmenu": [
+                {
+                    "command": "mssql.scriptCreate",
+                    "group": "1_scripts@1"
+                },
+                {
+                    "command": "mssql.scriptAlter",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|AggregateFunction|ServerLevelServerTrigger|PartitionFunction)\\b/",
+                    "group": "1_scripts@2"
+                },
+                {
+                    "command": "mssql.scriptCreateOrAlter",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|ServerLevelServerTrigger)\\b/",
+                    "group": "1_scripts@3"
+                },
+                {
+                    "command": "mssql.scriptDelete",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|AggregateFunction|ServerLevelServerTrigger|Index|Key|Statistic|Schema|User|DatabaseRole|ApplicationRole|Synonym|Sequence|UserDefinedDataType|UserDefinedTableType|XmlSchemaCollection|PartitionFunction|PartitionScheme|SecurityPolicy|Rule|Default|ColumnMasterKey|ColumnEncryptionKey|ExternalDataSource|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer|ServerLevelErrorMessage)\\b/",
+                    "group": "1_scripts@4"
+                },
+                {
+                    "command": "mssql.scriptDropAndCreate",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|ServerLevelServerTrigger|Index|Key|Statistic|Schema|User|DatabaseRole|ApplicationRole|Synonym|Sequence|UserDefinedDataType|UserDefinedTableType|XmlSchemaCollection|PartitionFunction|PartitionScheme|SecurityPolicy|Rule|Default|ColumnMasterKey|ColumnEncryptionKey|ExternalDataSource|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer|ServerLevelErrorMessage)\\b/",
+                    "group": "1_scripts@5"
+                },
+                {
+                    "command": "mssql.scriptAsSelect",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|HistoryTable|View)\\b/",
+                    "group": "2_rows@1"
+                },
+                {
+                    "command": "mssql.scriptInsert",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|View)\\b/",
+                    "group": "2_rows@2"
+                },
+                {
+                    "command": "mssql.scriptUpdate",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|View)\\b/",
+                    "group": "2_rows@3"
+                },
+                {
+                    "command": "mssql.scriptDeleteRows",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|View)\\b/",
+                    "group": "2_rows@4"
+                },
+                {
+                    "command": "mssql.scriptMerge",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table)\\b/",
+                    "group": "2_rows@5"
+                },
+                {
+                    "command": "mssql.scriptData",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table|HistoryTable)\\b/",
+                    "group": "3_more@1"
+                },
+                {
+                    "command": "mssql.scriptCrudProcedures",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(Table)\\b/",
+                    "group": "3_more@2"
+                },
+                {
+                    "command": "mssql.scriptExecute",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(StoredProcedure|ScalarValuedFunction|TableValuedFunction)\\b/",
+                    "group": "3_more@3"
+                },
+                {
+                    "command": "mssql.scriptRefresh",
+                    "when": "viewItem =~ /\\b(type|oe2:script)=(View|StoredProcedure|ScalarValuedFunction|TableValuedFunction)\\b/",
+                    "group": "3_more@4"
+                },
+                {
+                    "command": "mssql.scriptToClipboard",
+                    "group": "4_target@1"
+                },
+                {
+                    "command": "mssql.scriptToFile",
+                    "group": "4_target@2"
                 }
             ],
             "view/title": [
@@ -998,7 +1081,7 @@
                 },
                 {
                     "submenu": "mssql.sqlScriptsSubmenu",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
+                    "when": "!mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable)\\b/",
                     "group": "3a_MSSQL_tableScripts@1"
                 },
                 {
@@ -1008,22 +1091,42 @@
                 },
                 {
                     "command": "mssql.scriptCreate",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
+                    "when": "!mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
                     "group": "3_MSSQL_script@2"
                 },
                 {
                     "command": "mssql.scriptDelete",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
+                    "when": "!mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(View|AggregateFunction|PartitionFunction|ScalarValuedFunction|Schema|StoredProcedure|TableValuedFunction|User|UserDefinedTableType|Trigger|DatabaseTrigger|Index|Key|User|DatabaseRole|ApplicationRole)\\b/",
                     "group": "3_MSSQL_script@3"
                 },
                 {
                     "command": "mssql.scriptAlter",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(AggregateFunction|PartitionFunction|ScalarValuedFunction|StoredProcedure|TableValuedFunction|View)\\b/",
+                    "when": "!mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(AggregateFunction|PartitionFunction|ScalarValuedFunction|StoredProcedure|TableValuedFunction|View)\\b/",
                     "group": "3_MSSQL_script@4"
                 },
                 {
                     "command": "mssql.scriptExecute",
-                    "when": "view == objectExplorer && viewItem =~ /\\btype=(StoredProcedure)\\b/",
+                    "when": "!mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(StoredProcedure)\\b/",
+                    "group": "3_MSSQL_script@5"
+                },
+                {
+                    "command": "mssql.scriptCreate",
+                    "when": "mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|AggregateFunction|ServerLevelServerTrigger|Index|Key|Statistic|Schema|User|DatabaseRole|ApplicationRole|Synonym|Sequence|UserDefinedDataType|UserDefinedTableType|XmlSchemaCollection|PartitionFunction|PartitionScheme|SecurityPolicy|Rule|Default|ColumnMasterKey|ColumnEncryptionKey|ExternalDataSource|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer)\\b/",
+                    "group": "3_MSSQL_script@2"
+                },
+                {
+                    "command": "mssql.scriptAlter",
+                    "when": "mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|AggregateFunction|ServerLevelServerTrigger)\\b/",
+                    "group": "3_MSSQL_script@3"
+                },
+                {
+                    "command": "mssql.scriptExecute",
+                    "when": "mssql.scriptingV2Active && view == objectExplorer && viewItem =~ /\\btype=(StoredProcedure)\\b/",
+                    "group": "3_MSSQL_script@4"
+                },
+                {
+                    "submenu": "mssql.generateScriptSubmenu",
+                    "when": "mssql.scriptingV2Active && ((view == objectExplorer && viewItem =~ /\\btype=(Table|HistoryTable|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Trigger|DatabaseTrigger|AggregateFunction|ServerLevelServerTrigger|Index|Key|Statistic|Schema|User|DatabaseRole|ApplicationRole|Synonym|Sequence|UserDefinedDataType|UserDefinedTableType|XmlSchemaCollection|PartitionFunction|PartitionScheme|SecurityPolicy|Rule|Default|ColumnMasterKey|ColumnEncryptionKey|ExternalDataSource|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer)\\b/) || (mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(Table|HistoryTable|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Synonym|ServerLevelServerTrigger|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer|ServerLevelErrorMessage)\\b/))",
                     "group": "3_MSSQL_script@5"
                 },
                 {
@@ -1353,13 +1456,38 @@
                 },
                 {
                     "command": "mssql.objectExplorerV2.selectTop",
-                    "when": "mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && (mssql.privatePreview.queryStudioActive && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.queryStudio.enabled && (view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:canSelectTop\\b/))",
+                    "when": "!mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && (mssql.privatePreview.queryStudioActive && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.queryStudio.enabled && (view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:canSelectTop\\b/))",
                     "group": "1_MSSQL_primary@2"
                 },
                 {
                     "submenu": "mssql.objectExplorerV2.generateScriptSubmenu",
-                    "when": "mssql.privatePreview.queryStudioActive && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.queryStudio.enabled && (view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:canGenerateScript\\b/)",
+                    "when": "!mssql.scriptingV2Active && mssql.privatePreview.queryStudioActive && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.queryStudio.enabled && (view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:canGenerateScript\\b/)",
                     "group": "3a_MSSQL_tableScripts@1"
+                },
+                {
+                    "command": "mssql.scriptSelect",
+                    "when": "mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(Table|HistoryTable)\\b/",
+                    "group": "1_MSSQL_primary@2"
+                },
+                {
+                    "command": "mssql.scriptSelect",
+                    "when": "mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(View)\\b/",
+                    "group": "3_MSSQL_script@1"
+                },
+                {
+                    "command": "mssql.scriptCreate",
+                    "when": "mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(Table|HistoryTable|View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|Synonym|ServerLevelServerTrigger|ServerLevelLogin|ServerLevelServerRole|ServerLevelCredential|ServerLevelCryptographicProvider|ServerLevelServerAudit|ServerLevelServerAuditSpecification|ServerLevelEndpoint|ServerLevelLinkedServer|ServerLevelErrorMessage)\\b/",
+                    "group": "3_MSSQL_script@2"
+                },
+                {
+                    "command": "mssql.scriptAlter",
+                    "when": "mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(View|StoredProcedure|ScalarValuedFunction|TableValuedFunction|ServerLevelServerTrigger)\\b/",
+                    "group": "3_MSSQL_script@3"
+                },
+                {
+                    "command": "mssql.scriptExecute",
+                    "when": "mssql.scriptingV2Active && mssql.privatePreview.objectExplorerV2Active && config.mssql.enableExperimentalFeatures && config.mssql.sqlDataPlane.enabled && config.mssql.objectExplorer.v2.enabled && mssql.privatePreview.queryStudioActive && config.mssql.queryStudio.enabled && view == mssql.objectExplorerV2 && viewItem =~ /\\boe2:script=(StoredProcedure)\\b/",
+                    "group": "3_MSSQL_script@4"
                 },
                 {
                     "command": "mssql.objectExplorerV2.newQuery",
@@ -1731,6 +1859,54 @@
                 {
                     "command": "mssql.scriptAlter",
                     "when": "view == objectExplorer && viewItem =~ /\\btype=(AggregateFunction|PartitionFunction|ScalarValuedFunction|StoredProcedure|TableValuedFunction|View)\\b/"
+                },
+                {
+                    "command": "mssql.scriptAsSelect",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptInsert",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptUpdate",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptDeleteRows",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptMerge",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptDropAndCreate",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptCreateOrAlter",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptData",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptCrudProcedures",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptRefresh",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptToClipboard",
+                    "when": "false"
+                },
+                {
+                    "command": "mssql.scriptToFile",
+                    "when": "false"
                 },
                 {
                     "command": "mssql.disconnectObjectExplorerNode",
@@ -2895,6 +3071,78 @@
                 "category": "MS SQL"
             },
             {
+                "command": "mssql.scriptAsSelect",
+                "title": "%mssql.scriptAsSelect%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptInsert",
+                "title": "%mssql.scriptInsert%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptUpdate",
+                "title": "%mssql.scriptUpdate%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptDeleteRows",
+                "title": "%mssql.scriptDeleteRows%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptMerge",
+                "title": "%mssql.scriptMerge%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptDropAndCreate",
+                "title": "%mssql.scriptDropAndCreate%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptCreateOrAlter",
+                "title": "%mssql.scriptCreateOrAlter%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptData",
+                "title": "%mssql.scriptData%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptCrudProcedures",
+                "title": "%mssql.scriptCrudProcedures%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptRefresh",
+                "title": "%mssql.scriptRefresh%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptToClipboard",
+                "title": "%mssql.scriptToClipboard%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
+                "command": "mssql.scriptToFile",
+                "title": "%mssql.scriptToFile%",
+                "category": "MS SQL",
+                "enablement": "mssql.scriptingV2Active"
+            },
+            {
                 "command": "mssql.dacpacDialog.launch",
                 "title": "%mssql.dacpacDialog.launch%",
                 "category": "MS SQL",
@@ -3962,6 +4210,12 @@
                         "type": "boolean",
                         "default": false,
                         "markdownDescription": "%mssql.sqlDataPlane.enabled.description%",
+                        "scope": "application"
+                    },
+                    "mssql.scripting.v2.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "%mssql.scripting.v2.enabled.description%",
                         "scope": "application"
                     },
                     "mssql.sqlDataPlane.backend": {

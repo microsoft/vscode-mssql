@@ -47,6 +47,11 @@ export interface DataPlaneSqlReaderOptions {
     readonly defaultTimeoutMs?: number;
     /** Time that a canceled query has to stop before the reader replaces the session. */
     readonly cancelGraceMs?: number;
+    /**
+     * The data plane cuts a value that is longer than 1 MB. With this message, a read with such a
+     * value is rejected with kind `server`. Without it, the reader returns the start of the value.
+     */
+    readonly cutValueMessage?: string;
 }
 
 export const defaultReadTimeoutMs = 60_000;
@@ -60,6 +65,7 @@ export class DataPlaneSqlReader implements SqlReader {
     private _lane: Promise<void> = Promise.resolve();
     private readonly _defaultTimeoutMs: number;
     private readonly _cancelGraceMs: number;
+    private readonly _cutValueMessage: string | undefined;
 
     constructor(
         private readonly _source: DataPlaneSessionSource,
@@ -67,6 +73,7 @@ export class DataPlaneSqlReader implements SqlReader {
     ) {
         this._defaultTimeoutMs = options.defaultTimeoutMs ?? defaultReadTimeoutMs;
         this._cancelGraceMs = options.cancelGraceMs ?? defaultCancelGraceMs;
+        this._cutValueMessage = options.cutValueMessage;
     }
 
     read(sql: string, options: SqlReadOptions = {}): Promise<SqlResultSet[]> {
@@ -143,6 +150,9 @@ export class DataPlaneSqlReader implements SqlReader {
             throw stopError(outcome.reason, timeoutMs);
         }
         if (outcome.summary.status === "succeeded" && collector.errors.length === 0) {
+            if (collector.hasCutValue && this._cutValueMessage) {
+                throw new SqlReadError(this._cutValueMessage, "server");
+            }
             return collector.resultSets();
         }
         const error = toReadError(outcome.summary, collector.errors);
@@ -238,6 +248,7 @@ interface CollectedResultSet {
 
 class ResultCollector implements IQueryEventSink {
     readonly errors: ServerMessage[] = [];
+    hasCutValue = false;
     private readonly _sets: CollectedResultSet[] = [];
     private readonly _setsById = new Map<string, CollectedResultSet>();
 
@@ -273,6 +284,9 @@ class ResultCollector implements IQueryEventSink {
                     nulls && (nulls[bit >> 3] ?? 0) & (1 << (bit & 7))
                         ? { kind: "null" }
                         : decodeCell(values, pageRow, column, columnCount);
+                if ("truncated" in cell && cell.truncated) {
+                    this.hasCutValue = true;
+                }
                 row.push(toSqlValue(cell));
             }
             set.rows.push(row);

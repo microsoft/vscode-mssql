@@ -41,6 +41,7 @@ import {
 } from "./sessions/oeV2ProfileAdapter";
 import { OeV2SessionRegistry } from "./sessions/oeV2SessionRegistry";
 import { registerOeV2NativeCommands } from "./commands/oeV2NativeCommands";
+import { OeV2Scripts, createOeV2Scripts } from "./commands/oeV2Scripts";
 import {
     HandoffConnectionSeam,
     OeV2ClassicHandoffService,
@@ -89,7 +90,7 @@ export interface OeV2ActivationDeps {
 export function activateObjectExplorerV2(
     context: vscode.ExtensionContext,
     deps: OeV2ActivationDeps,
-): void {
+): OeV2Scripts {
     let registration: vscode.Disposable | undefined;
     let controller: OeV2TreeController | undefined;
     let registry: OeV2SessionRegistry | undefined;
@@ -873,4 +874,5 @@ export function activateObjectExplorerV2(
         }),
         { dispose: unregister },
     );
+    return createOeV2Scripts(() => controller);
 }

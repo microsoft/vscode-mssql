@@ -13,6 +13,9 @@
             ],
             "queryStore": [
                 "dist/queryStore/index.d.ts"
+            ],
+            "scripting": [
+                "dist/scripting/index.d.ts"
             ]
         }
     },
@@ -31,6 +34,11 @@
             "types": "./dist/queryStore/index.d.ts",
             "require": "./dist/queryStore/index.js",
             "default": "./dist/queryStore/index.js"
+        },
+        "./scripting": {
+            "types": "./dist/scripting/index.d.ts",
+            "require": "./dist/scripting/index.js",
+            "default": "./dist/scripting/index.js"
         }
     },
     "files": [

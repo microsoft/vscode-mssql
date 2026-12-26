@@ -111,6 +111,8 @@ export class MetadataStoreService {
                             throw new Error(locConstants.Metadata.dataPlaneRequired);
                         }
                     },
+                    // A script with the start of a value would be wrong without a sign of it.
+                    scriptReader: { cutValueMessage: locConstants.Scripting.valueTooLong },
                     ...(this.hostInit?.pollSeconds
                         ? { pollSeconds: this.hostInit.pollSeconds() }
                         : {}),
