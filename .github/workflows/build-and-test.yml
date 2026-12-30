@@ -154,7 +154,7 @@ jobs:
           echo "mssql_unit_tests_pr_exit_code=$UNIT_EXIT_CODE" >> $GITHUB_ENV
 
       - name: MSSQL - Unit Test Report
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         if: success() || failure()
         with:
           name: "Unit Test Report"
@@ -227,7 +227,7 @@ jobs:
           retention-days: 7
 
       - name: Smoke Test Report
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         if: success() || failure()
         with:
           name: "Smoke Test Report"
@@ -246,7 +246,7 @@ jobs:
           fi
 
       - name: Generate Coverage Report
-        uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # v5.6.3
+        uses: danielpalme/ReportGenerator-GitHub-Action@9535cb1281eb2ecd399e00e357c7edeaab0403a7 # v5.6.4
         with:
           reports: "./extensions/mssql/coverage/cobertura-coverage.xml"
           targetdir: "coveragereport"
